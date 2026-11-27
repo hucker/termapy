@@ -1289,6 +1289,7 @@ Ids: 253: 238 registry rows (guarantees 201, assumptions 37), 15 spec sections i
 - `test_cap_out.py`: `TestRedirect.test_a_redirect_writes_the_output_to_cap`
 - `test_cap_poll.py`: `TestFiles.test_csv_file_gets_a_header_and_the_rows`
 - `test_demo_traffic.py`: `test_hexdump_lands_in_cap`
+- `test_dialogs_config_editor.py`: `TestSaveAs.test_save_as_refuses_a_path`
 - `test_firmware.py`: `TestCommands.test_firmware_copy_defaults_to_the_config_folder`, `TestCommands.test_firmware_copy_relative_folder_is_under_the_config`
 - `test_fs_sandbox.py`: `TestMcpHostSandboxed.test_crc_file_write_lands_in_the_config_folder`
 - `test_mcp_boundary.py`: `TestDemoTraffic.test_a_hexdump_lands_in_cap`, `TestProtoRunResults.test_results_stay_in_the_configs_proto_test`

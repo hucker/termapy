@@ -715,19 +715,19 @@ class TestSaveAs:
 
         _run(scenario)
 
-    def test_save_as_writes_the_named_file_and_retitles(self, tmp_path):
-        """Enter in the name row writes <name>.cfg where the name points, appends the stem to the title, and dismisses with the new path."""
+    def test_save_as_writes_the_named_file_and_retitles(self, tmp_path, monkeypatch):
+        """Enter in the name row writes <name>/<name>.cfg under the config root, appends the name to the title, and dismisses with the new path."""
 
         async def scenario():
             cfg, path = _write_cfg(tmp_path)
-            target = tmp_path / "elsewhere" / "copy"
+            monkeypatch.setenv("TERMAPY_CFG_DIR", str(tmp_path))
             app = _Host()
             async with app.run_test() as pilot:
                 screen, results = await _open(app, pilot, cfg, path)
                 await pilot.click("#cfg-save-as")
                 await pilot.pause()
                 name_input = screen.query_one("#save-as-input", Input)
-                name_input.value = str(target)
+                name_input.value = "copy"
                 name_input.focus()
                 await pilot.pause()
 
@@ -736,7 +736,7 @@ class TestSaveAs:
                 await pilot.pause()
 
                 # Assert
-                written = target.with_suffix(".cfg")
+                written = tmp_path / "copy" / "copy.cfg"
                 assert written.exists(), ".cfg appended, folder created"
                 assert json.loads(written.read_text(encoding="utf-8"))["title"] == "Probe - copy"
                 assert len(results) == 1 and results[0] is not None, "dismissed once"
@@ -744,6 +744,38 @@ class TestSaveAs:
                 assert json.loads(path.read_text(encoding="utf-8"))["title"] == "Probe", (
                     "the original is untouched"
                 )
+
+        _run(scenario)
+
+    @pytest.mark.rule("writes-in-cfg-folder")
+    @pytest.mark.parametrize("typed", ["boards/foo", "boards/foo.cfg", "../foo", "ABSOLUTE"])
+    def test_save_as_refuses_a_path(self, tmp_path, monkeypatch, typed):
+        """A config is termapy_cfg/<name>/<name>.cfg, so a typed path is refused in the dialog and nothing is written."""
+
+        async def scenario():
+            cfg, path = _write_cfg(tmp_path)
+            monkeypatch.setenv("TERMAPY_CFG_DIR", str(tmp_path))
+            monkeypatch.chdir(tmp_path)
+            name = str(tmp_path / "elsewhere" / "copy") if typed == "ABSOLUTE" else typed
+            before = sorted(tmp_path.rglob("*"))
+            app = _Host()
+            async with app.run_test() as pilot:
+                screen, results = await _open(app, pilot, cfg, path)
+                await pilot.click("#cfg-save-as")
+                await pilot.pause()
+                screen.query_one("#save-as-input", Input).value = name
+
+                # Act
+                await pilot.click("#cfg-save")
+                await pilot.pause()
+
+                # Assert
+                stem = name.removesuffix(".cfg")
+                assert results == [], "the editor stays open"
+                assert _plain(screen.query_one("#config-error", Static)) == (
+                    f"Name may not contain path separators: {stem}"
+                )
+                assert sorted(tmp_path.rglob("*")) == before, "nothing written anywhere"
 
         _run(scenario)
 
@@ -759,11 +791,14 @@ def _existing_target(tmp_path: Path) -> tuple[Path, Path]:
 
 
 async def _save_as(pilot, screen: ConfigEditor, target: Path) -> None:
-    """Open the Save As row, type ``target`` and press Enter."""
+    """Open the Save As row, type the name of the config ``target`` is and press Enter.
+
+    The caller points ``TERMAPY_CFG_DIR`` at the folder that holds ``target``'s.
+    """
     await pilot.click("#cfg-save-as")
     await pilot.pause()
     name_input = screen.query_one("#save-as-input", Input)
-    name_input.value = str(target)
+    name_input.value = target.stem
     name_input.focus()
     await pilot.pause()
     await pilot.press("enter")
@@ -790,11 +825,12 @@ async def _answer(pilot, app: App, button: str) -> None:
 class TestCreatingOverAConfig:
     """Save As (and Save of a new config) asks before replacing a config."""
 
-    def test_save_as_onto_a_config_asks_and_yes_replaces_only_the_cfg(self, tmp_path):
+    def test_save_as_onto_a_config_asks_and_yes_replaces_only_the_cfg(self, tmp_path, monkeypatch):
         """The overwrite question appears; Yes writes the .cfg, keeps the run script and dismisses."""
 
         async def scenario():
             cfg, path = _write_cfg(tmp_path)
+            monkeypatch.setenv("TERMAPY_CFG_DIR", str(tmp_path))
             target, script = _existing_target(tmp_path)
             app = _Host()
             async with app.run_test() as pilot:
@@ -814,11 +850,12 @@ class TestCreatingOverAConfig:
 
         _run(scenario)
 
-    def test_save_as_onto_a_config_cancel_changes_nothing(self, tmp_path):
+    def test_save_as_onto_a_config_cancel_changes_nothing(self, tmp_path, monkeypatch):
         """Cancel on the question leaves the other config as it was and the editor open."""
 
         async def scenario():
             cfg, path = _write_cfg(tmp_path)
+            monkeypatch.setenv("TERMAPY_CFG_DIR", str(tmp_path))
             target, _ = _existing_target(tmp_path)
             app = _Host()
             async with app.run_test() as pilot:

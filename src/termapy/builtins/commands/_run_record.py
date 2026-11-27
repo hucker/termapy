@@ -52,7 +52,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, TextIO
 
-from termapy.folders import FOLDER_EXTS, RUN, ensure_folder, new_file_name
+from termapy.folders import FOLDER_EXTS, RUN, ensure_folder, new_file_name, validate_portable_name
 from termapy.plugins import CmdResult, UsageError
 
 if TYPE_CHECKING:
@@ -116,6 +116,9 @@ def _start(ctx: PluginContext, raw_name: str) -> CmdResult:
             msg=f"Recording target must be a {ext} file: got {name!r}",
         )
     target = new_file_name(name, ext)
+    reason = validate_portable_name(target)
+    if reason is not None:
+        return CmdResult.fail(msg=reason)
 
     scripts_dir = ensure_folder(ctx.fs.scripts_dir)
     path = scripts_dir / target

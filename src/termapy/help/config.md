@@ -27,12 +27,17 @@ the full JSON editor for fine-grained control.
 A config's name is its folder's and its file's, and a config travels in
 git, so termapy refuses a name any OS it supports cannot hold, on every
 OS: Windows' device names in any case and with any extension (`CON`,
-`NUL`, `AUX`, `PRN`, `COM0` to `COM9`, `LPT0` to `LPT9`), the characters
-`< > : " | ? *`, and a name ending in a dot.  This holds for a rename
-too, and for a file renamed in a data folder.  A device name is no
-config on any OS: termapy neither lists nor opens one, so `termapy COM7`
-is always the port.  A config made before with one of the characters
-still opens.
+`NUL`, `AUX`, `PRN`, `CONIN$`, `CONOUT$`, `COM0` to `COM9` and `LPT0` to
+`LPT9`, and `COM¹` to `COM³` and `LPT¹` to `LPT³` with superscript
+digits), the characters `< > : " | ? *`, and a name ending in a dot.
+This holds for a rename too, for a file renamed in a data folder, and for
+every file termapy makes from a name you type: a capture or a `>`
+redirect, `/cap.poll`, `/profile.save`, the session log, `/run.record`
+and the script and protocol editors' Save.  On Windows such a file would
+be the device: `> nul` would answer with a path and keep nothing.  A
+device name is no config on any OS: termapy neither lists nor opens one,
+so `termapy COM7` is always the port.  A config made before with one of
+the characters still opens.
 
 ![New config quick-setup dialog](img/doc_30_new_cfg.png)
 

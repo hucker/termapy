@@ -691,8 +691,12 @@ Ids: 249: 234 registry rows (guarantees 197, assumptions 37), 15 spec sections i
 
 ### `names-portable` (guarantee, contract)
 
+- `test_cap_out.py`: `TestANameNoOsCanHold.test_a_redirect_is_refused_and_writes_nothing`, `TestANameNoOsCanHold.test_an_agent_is_refused_alike`, `TestANameNoOsCanHold.test_every_writer_asks_the_name` **guard**
 - `test_config_create.py`: `TestCreateConfig.test_a_device_name_is_refused_before_anything_is_written` **guard**
 - `test_config_rename.py`: `TestValidateFileStem.test_a_character_some_os_refuses_is_refused_everywhere` **guard**, `TestValidateFileStem.test_a_device_name_is_refused_in_any_case_and_with_any_extension` **guard**, `TestValidateFileStem.test_a_name_that_only_resembles_a_device_is_fine` **guard**
+- `test_dialogs_small.py`: `TestFileEditors.test_save_and_save_as_refuse_a_name_some_os_refuses` **guard**
+- `test_mcp_boundary.py`: `TestTheGuards.test_a_spelling_windows_rewrites_is_refused_by_its_name`
+- `test_run_record.py`: `TestFilenameHandling.test_a_name_some_os_refuses_is_refused`
 
 ### `network-port-named-exactly` (guarantee, data)
 

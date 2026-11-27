@@ -135,7 +135,9 @@ line is `/cap.out file mode=new cmd=<line>` (`mode=append` for `>>`), and
 the reply names the file in full. An absolute path, or one with `..`, writes
 where it says; a confined session (MCP, a `--web` session served to the
 network) refuses it. `$(X) <- line > file` writes the file too, and the
-variable keeps its path.
+variable keeps its path. A file name some OS cannot hold, such as `nul`,
+`aux.txt` or `a:b`, is refused on every OS, here and for every capture; see
+[Creating a new config](config.md#creating-a-new-config).
 
 The command runs as typed and keeps its own flags: `--json` writes its JSON
 envelope, one line per run, so a file of appended runs is JSON Lines, and a

@@ -836,6 +836,39 @@ class TestFileEditors:
 
         _run(scenario)
 
+    @pytest.mark.rule("names-portable")
+    @pytest.mark.parametrize(("editor_cls", "prefix", "ext", "title", "template"), _EDITORS)
+    def test_save_and_save_as_refuse_a_name_some_os_refuses(
+        self, tmp_path, editor_cls, prefix, ext, title, template
+    ):
+        """Save and Save As each show why a device name cannot be a file, and stay open with nothing written."""
+
+        async def scenario():
+            folder = tmp_path / "folder"
+            app = _Host()
+            async with app.run_test(size=_SIZE) as pilot:
+                results = await _push(app, pilot, editor_cls(folder))
+                screen = app.screen
+                error = screen.query_one(f"#{prefix}-error", Static)
+
+                # Act -- Save under one device name, then Save As under another
+                screen.query_one(f"#{prefix}-name", Input).value = "con"
+                await pilot.click(f"#{prefix}-save")
+                await pilot.pause()
+                save_error = _plain(error)
+                await pilot.click(f"#{prefix}-save-as")
+                await pilot.pause()
+                await _submit(pilot, screen.query_one(f"#{prefix}-save-as-input", Input), "aux")
+                save_as_error = _plain(error)
+
+                # Assert
+                assert save_error == f"Name is reserved, a device name on Windows: con{ext}"
+                assert save_as_error == f"Name is reserved, a device name on Windows: aux{ext}"
+                assert not folder.exists(), "refused before the folder or a file was made"
+                assert results == [], "the editor stays open"
+
+        _run(scenario)
+
     @pytest.mark.parametrize(("editor_cls", "prefix", "ext", "title", "template"), _EDITORS)
     def test_cancel_and_escape_dismiss_none(
         self, tmp_path, editor_cls, prefix, ext, title, template

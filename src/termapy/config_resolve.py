@@ -25,7 +25,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from termapy.folders import FOLDER_EXTS, PROTO, default_file_name, new_file_name
+from termapy.folders import FOLDER_EXTS, PROTO, default_file_name, is_reserved_name, new_file_name
 from termapy.matching import matches
 
 # Where an MCP server looks for a project's config folder, in order.
@@ -114,7 +114,7 @@ def choose_mcp_configs(root: Path) -> tuple[list[Path], str]:
 def resolve_config(name: str) -> str | None:
     """Resolve a config name, path, or directory to a ``.cfg`` file.
 
-    A device name (``COM7``, ``con.cfg``: ``config.RESERVED_NAMES``) names
+    A device name (``COM7``, ``con.cfg``: ``folders.RESERVED_NAMES``) names
     no config on any OS, and the file system is not asked (registry
     ``device-name-never-a-config``).  Config names are cross-platform, so
     one rule holds everywhere; on Windows the name is the device itself, a
@@ -132,7 +132,7 @@ def resolve_config(name: str) -> str | None:
 
     Returns ``None`` if nothing matched.
     """
-    from termapy.config import cfg_dir, is_reserved_name
+    from termapy.config import cfg_dir
 
     p = Path(name)
     if is_reserved_name(p.name):

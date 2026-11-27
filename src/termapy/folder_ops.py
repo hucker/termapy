@@ -54,7 +54,6 @@ from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, TypedDict
 
-from termapy.config import validate_file_stem
 from termapy.folders import (
     FILE_PRINT,
     FILE_PRINT_MAX_BYTES,
@@ -67,6 +66,7 @@ from termapy.folders import (
     file_suggestion,
     inside,
     spec_for,
+    validate_file_stem,
 )
 from termapy.help_dynamic import compose, folder_line
 from termapy.matching import is_glob, matches

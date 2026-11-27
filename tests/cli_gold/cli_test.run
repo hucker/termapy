@@ -588,6 +588,10 @@ MEM.R 0x1000 2 --json
 /cap.dump gold_out.txt
 $(GOLD_FILE) <- /print kept in the file > gold_var.txt
 /cap.dump gold_var.txt
+/print === section: a file name some OS cannot hold is refused ===
+/print a device name is no file > nul
+/print nor is a reserved character > gold?.txt
+/run.record aux
 /print === section: a running capture's file is the capture's ===
 /cap.text gold_cap.txt timeout=60s
 /print planted > gold_cap.txt

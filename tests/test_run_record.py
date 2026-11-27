@@ -8,7 +8,8 @@ Covers:
 - Refuse a second start while one is active.
 - Stop without active recording is an error.
 - Auto-`.run` suffix; reject wrong suffixes.
-- Reject paths with separators (bare filename only).
+- Reject paths with separators (bare filename only) and names some OS
+  refuses (a device name, a reserved character).
 - Flush after each write: kill the process and the recorded
   lines are still on disk.
 """
@@ -240,6 +241,28 @@ class TestFilenameHandling:
         assert "filename" in result.error.lower() or "path" in result.error.lower(), (
             "error explains why"
         )
+
+    @pytest.mark.rule("names-portable")
+    @pytest.mark.parametrize(
+        ("name", "expected"),
+        [
+            ("nul", "Name is reserved, a device name on Windows: nul.run"),
+            ("COM1", "Name is reserved, a device name on Windows: COM1.run"),
+            ("what?", "Name may not contain '?': what?.run"),
+        ],
+    )
+    def test_a_name_some_os_refuses_is_refused(self, env, name, expected):
+        """A device name or a reserved character fails on every OS, before a file is made or recording starts."""
+        # Arrange
+        eng, scripts_dir, _ = env
+
+        # Act
+        result = eng.dispatch(f"run.record {name}")
+
+        # Assert
+        assert (result.success, result.error) == (False, expected)
+        assert list(scripts_dir.iterdir()) == [], "no file created on refusal"
+        assert not _run_record.is_active(), "and nothing is recording"
 
 
 class TestDurability:

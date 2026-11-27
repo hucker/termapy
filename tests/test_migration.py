@@ -1,5 +1,7 @@
 """Tests for config schema versioning and migration chain."""
 
+import pytest
+
 from termapy.migration import (
     CURRENT_CONFIG_VERSION,
     MIGRATIONS,
@@ -1083,6 +1085,27 @@ def test_v40_to_v41_renames_raw_to_term_raw():
     assert actual == ("/term.raw AT", "{prefix}term.raw \\x01"), (
         "both spellings move; the text stays"
     )
+
+
+@pytest.mark.parametrize(
+    ("version", "line", "expected"),
+    [
+        (40, "/raw.quiet AT", "/term.raw.quiet AT"),
+        (40, "/repeat count=2 cmd=/raw AT", "/repeat count=2 cmd=/term.raw AT"),
+        (42, "{prefix}app.kill.silent others", "{prefix}app.stop.silent others"),
+        (39, "/tui.silent", "/app.tui.silent"),
+        (39, "/cli.completion off", "/term.completion off"),
+        (40, "/rawhide AT", "/rawhide AT"),
+        (39, "/demo.vt100", "/demo.vt100"),
+    ],
+)
+def test_a_rename_reaches_a_suffixed_or_nested_spelling(version, line, expected):
+    """A renamed command after a keyword's = or with a level after its dot moves; a longer word or another family's child stays."""
+    # Act
+    actual = migrate_config({"config_version": version, "on_connect_cmd": line})["on_connect_cmd"]
+
+    # Assert
+    assert actual == expected
 
 
 def test_v42_to_v43_renames_app_kill_to_app_stop():

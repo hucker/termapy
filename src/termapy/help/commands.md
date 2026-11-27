@@ -104,6 +104,7 @@ sends to the device) waits in the input line for Enter.
 | `/cap`                    | Open the cap/ folder (same as the Cap button and `/cap.explore`)            |
 | `/cap.bin <f> ...`        | Capture raw binary bytes to a file                                          |
 | `/cap.hex <f> ...`        | Capture hex text lines, decode with format spec to CSV                      |
+| `/cap.out <f> {mode=new\|append} cmd=<command>` | Write what a termapy command prints to a file in cap/; a line ending in `> f` or `>> f` says the same |
 | `/cap.poll {count=N} {delay=<dur>} {file=<f>} cmd=<cmds>` | Poll commands on a schedule; print rows, optionally save CSV/JSONL |
 | `/cap.stop`               | Stop the capture; report its bytes and lines                                |
 | `/cap.struct <f> ...`     | Capture binary data, decode with format spec to CSV                         |

@@ -134,6 +134,7 @@ Ids: 247: 232 registry rows (guarantees 195, assumptions 37), 15 spec sections i
 
 ### `capture-reads-the-flag` (guarantee, requirement)
 
+- `test_cap_out.py`: `TestRedirect.test_a_capture_line_redirects_and_keeps_the_path`
 - `test_var.py`: `TestCaptureKeeps` (6 functions)
 
 ### `cfg-colors-drawable` (guarantee, requirement)
@@ -905,7 +906,7 @@ Ids: 247: 232 registry rows (guarantees 195, assumptions 37), 15 spec sections i
 
 ### `redirect-is-cap-out` (guarantee, requirement)
 
-- `test_cap_out.py`: `TestRedirect.test_a_device_line_keeps_its_operator`, `TestRedirect.test_a_failing_command_leaves_the_file`, `TestRedirect.test_a_page_lands_flush_and_help_keeps_its_indents` **guard**, `TestRedirect.test_a_quoted_operator_is_text`, `TestRedirect.test_a_raw_args_command_keeps_its_operator`, `TestRedirect.test_a_redirect_writes_the_output_to_cap` **guard**, `TestRedirect.test_a_script_line_redirects`, `TestRedirect.test_a_second_redirect_replaces_the_first`, `TestRedirect.test_append_adds_after_what_is_there`, `TestRedirect.test_json_appends_one_envelope_a_line` **guard**, `TestRedirect.test_the_file_does_not_follow_the_session_level`, `TestSplitRedirect.test_a_trailing_operator_is_a_redirect` **guard**, `TestSplitRedirect.test_an_operator_that_is_text_is_no_redirect` **guard**, `TestUnderMcp.test_an_agent_gets_the_person_view`
+- `test_cap_out.py`: `TestRedirect.test_a_capture_line_redirects_and_keeps_the_path`, `TestRedirect.test_a_device_line_keeps_its_operator`, `TestRedirect.test_a_failing_command_leaves_the_file`, `TestRedirect.test_a_page_lands_flush_and_help_keeps_its_indents` **guard**, `TestRedirect.test_a_quoted_operator_in_a_capture_line_is_text`, `TestRedirect.test_a_quoted_operator_is_text`, `TestRedirect.test_a_raw_args_command_keeps_its_operator`, `TestRedirect.test_a_redirect_writes_the_output_to_cap` **guard**, `TestRedirect.test_a_script_line_redirects`, `TestRedirect.test_a_second_redirect_replaces_the_first`, `TestRedirect.test_append_adds_after_what_is_there`, `TestRedirect.test_json_appends_one_envelope_a_line` **guard**, `TestRedirect.test_the_file_does_not_follow_the_session_level`, `TestSplitRedirect.test_a_trailing_operator_is_a_redirect` **guard**, `TestSplitRedirect.test_an_operator_that_is_text_is_no_redirect` **guard**, `TestUnderMcp.test_an_agent_gets_the_person_view`
 
 ### `register-spec-word-form` (guarantee, data)
 

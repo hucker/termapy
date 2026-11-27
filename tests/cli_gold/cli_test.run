@@ -586,6 +586,8 @@ MEM.R 0x1000 2 --json
 /cap.out gold_out.txt cmd=AT
 /nosuch > gold_out.txt
 /cap.dump gold_out.txt
+$(GOLD_FILE) <- /print kept in the file > gold_var.txt
+/cap.dump gold_var.txt
 /print === section: a running capture's file is the capture's ===
 /cap.text gold_cap.txt timeout=60s
 /print planted > gold_cap.txt

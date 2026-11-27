@@ -781,7 +781,8 @@ _CAP_STRUCT_PROSE = (
     "Decodes binary data using C struct field mapping into CSV rows.\n"
     "\n"
     "Parameters:\n"
-    "  <file>            REQUIRED output filename (relative to cap/ dir)\n"
+    "  <file>            REQUIRED file name in cap/, or an absolute path\n"
+    "                    where the session is not confined\n"
     "  fmt=<spec>        REQUIRED format spec, e.g.\n"
     "                    fmt=Temp:U1-2 Pressure:F3-6 Status:H7\n"
     "  records=<N>       REQUIRED record count (or bytes=N for total bytes)\n"
@@ -800,7 +801,8 @@ _CAP_HEX_PROSE = (
     "with the same format spec pipeline.\n"
     "\n"
     "Parameters:\n"
-    "  <file>            REQUIRED output filename (relative to cap/ dir)\n"
+    "  <file>            REQUIRED file name in cap/, or an absolute path\n"
+    "                    where the session is not confined\n"
     "  fmt=<spec>        REQUIRED format spec (same as {prefix}cap.struct)\n"
     "  records=<N>       REQUIRED record count\n"
     "  mode=new|append   file mode (default: new)\n"
@@ -895,7 +897,7 @@ COMMAND = Command(
                     "path",
                     positional=True,
                     required=True,
-                    help="output filename (relative to cap/ dir)",
+                    help="file name in cap/, or an absolute path where the session is not confined",
                 ),
                 ParamSpec(
                     "timeout", "duration", required=True, help="how long to capture, e.g. 3s, 500ms"
@@ -924,7 +926,7 @@ COMMAND = Command(
                     "path",
                     positional=True,
                     required=True,
-                    help="output filename (relative to cap/ dir)",
+                    help="file name in cap/, or an absolute path where the session is not confined",
                 ),
                 ParamSpec("bytes", "int", required=True, help="target byte count"),
                 ParamSpec("mode", "enum", default="new", values=_MODE_VALUES, help="file mode"),
@@ -1021,7 +1023,7 @@ COMMAND = Command(
                     "path",
                     positional=True,
                     required=True,
-                    help="output filename (relative to cap/ dir)",
+                    help="file name in cap/, or an absolute path where the session is not confined",
                 ),
                 ParamSpec("mode", "enum", default="new", values=_MODE_VALUES, help="file mode"),
                 ParamSpec(

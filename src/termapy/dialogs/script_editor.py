@@ -17,7 +17,7 @@ from textual.widgets import Button, Input, TextArea
 
 from termapy.defaults import DEFAULT_CMD_PREFIX, SCRIPT_TEMPLATE
 from termapy.dialogs._common import _DISMISS_BINDINGS, _MODAL_BTN_CSS, EditorTextArea, box_css
-from termapy.folders import FOLDER_EXTS, RUN, ensure_folder, new_file_name
+from termapy.folders import FOLDER_EXTS, RUN, ensure_folder, new_file_name, validate_portable_name
 
 
 class ScriptEditor(ModalScreen[str | None]):
@@ -145,6 +145,10 @@ class ScriptEditor(ModalScreen[str | None]):
             self._show_error("Enter a script name")
             return
         name = new_file_name(name, FOLDER_EXTS[RUN])
+        reason = validate_portable_name(Path(name).name)
+        if reason is not None:
+            self._show_error(reason)
+            return
         content = self.query_one("#sed-editor", TextArea).text
         path = ensure_folder(self.scripts_dir) / name
         path.write_text(content, encoding="utf-8")
@@ -168,6 +172,10 @@ class ScriptEditor(ModalScreen[str | None]):
             self._show_error("Enter a filename")
             return
         name = new_file_name(name, FOLDER_EXTS[RUN])
+        reason = validate_portable_name(Path(name).name)
+        if reason is not None:
+            self._show_error(reason)
+            return
         path = self.scripts_dir / name
         if path.exists() and not self._overwrite_ok:
             self._show_error(f"{name} exists - click Save again to overwrite")

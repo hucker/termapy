@@ -30,7 +30,6 @@ from termapy.config import (
     expand_env_cfg,
     new_config,
     validate_config,
-    validate_file_stem,
 )
 from termapy.defaults import cmd_prefix
 from termapy.dialogs import (
@@ -39,6 +38,7 @@ from termapy.dialogs import (
     ProtoEditor,
     ScriptEditor,
 )
+from termapy.folders import validate_file_stem
 from termapy.plugins import CmdResult
 
 if TYPE_CHECKING:

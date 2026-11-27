@@ -17,7 +17,14 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from termapy.folders import CONFIG_SUFFIX, PLUGIN, VIZ, inside, is_inside
+from termapy.folders import (
+    CONFIG_SUFFIX,
+    PLUGIN,
+    VIZ,
+    inside,
+    is_inside,
+    validate_portable_name,
+)
 from termapy.plugins.capabilities import CapabilitySet, MissingCapability, confined_text
 
 # The folders termapy imports Python from, in the case a typed path may use.
@@ -212,7 +219,7 @@ class FilesystemHandle:
         corrupt it, and a rename or a delete would leave the capture writing
         a file that is gone (registry ``capture-file-held``).  It is matched
         by what it is, not how it is spelled.  ``guard_file_write`` asks
-        this first; a rename or a delete asks it alone.
+        this after the name; a rename or a delete asks it alone.
 
         Args:
             path: The file about to be written, appended to, renamed or
@@ -228,7 +235,12 @@ class FilesystemHandle:
     def guard_file_write(self, path: Path) -> None:
         """Refuse a file write that changes what is not the client's, with no person present.
 
-        In every frontend the running capture's file is refused first
+        In every frontend a name some OS cannot hold is refused first
+        (``validate_portable_name``, registry ``names-portable``), before
+        anything asks the disk, which answers a device name such as ``nul``
+        as a file that exists: Windows takes it as a device that keeps
+        nothing, and a file made elsewhere with ``:`` in its name will not
+        check out there.  Then the running capture's file is refused
         (``guard_capture_file``).  Inside its config's folder an MCP client
         may write over a file, as a person can (decision 2026-11-05).
         Outside it a file is not the config's to change, by replacing it or
@@ -242,11 +254,14 @@ class FilesystemHandle:
             path: The file about to be written or appended to.
 
         Raises:
-            MissingCapability: The running capture writes the file; or the
-                host has no interactive session and the file is a config
-                file, or exists outside the config's folder or with no
-                config loaded.
+            MissingCapability: The file's name is one some OS cannot hold;
+                the running capture writes the file; or the host has no
+                interactive session and the file exists outside the config's
+                folder or with no config loaded, or is a config file.
         """
+        reason = validate_portable_name(path.name)
+        if reason is not None:
+            raise MissingCapability(reason)
         self.guard_capture_file(path)
         if self.capabilities.interactive:
             return

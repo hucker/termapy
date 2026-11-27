@@ -442,6 +442,64 @@ class TestTheCapturesFile:
         assert (_cap(cli) / "other.txt").read_text(encoding="utf-8") == "other\n"
 
 
+class TestANameNoOsCanHold:
+    """A file a write would make with a name some OS refuses is refused on every OS, before anything is made."""
+
+    @pytest.mark.rule("names-portable")
+    @pytest.mark.parametrize(
+        ("name", "expected"),
+        [
+            ("nul", "Name is reserved, a device name on Windows: nul"),
+            ("aux.txt", "Name is reserved, a device name on Windows: aux.txt"),
+            ("what?.txt", "Name may not contain '?': what?.txt"),
+            ("notes.", "Name may not end with a dot: notes."),
+        ],
+    )
+    def test_a_redirect_is_refused_and_writes_nothing(self, cli, name, expected):
+        """> onto a device name, a reserved character or a trailing dot fails with the reason, and cap/ stays unmade."""
+        # Act
+        result = cli.repl.dispatch_full(f"/print hello > {name}")
+
+        # Assert
+        assert (result.success, result.error) == (False, expected)
+        assert not _cap(cli).exists(), "refused before the folder or the file was made"
+
+    @pytest.mark.rule("names-portable")
+    @pytest.mark.parametrize(
+        "line",
+        [
+            "/print hello >> con.log",
+            "/cap.out con.log cmd=/print hello",
+            "/cap.poll count=1 delay=0 file=con.csv --notime cmd=/print 5",
+            "/cfg log_file cap/con.log",
+        ],
+    )
+    def test_every_writer_asks_the_name(self, cli, line):
+        """Append, /cap.out, /cap.poll and the session log refuse a device name alike: the one write guard asks."""
+        # Act
+        result = cli.repl.dispatch_full(line)
+
+        # Assert
+        assert result.success is False, "refused"
+        assert result.error.startswith("Name is reserved, a device name on Windows: con."), (
+            result.error
+        )
+        assert not _cap(cli).exists(), "nothing was made"
+
+    @pytest.mark.rule("names-portable")
+    def test_an_agent_is_refused_alike(self, host):
+        """Under MCP the envelope carries the same refusal and nothing is written."""
+        # Act
+        reply = _call(host, "/print hello > aux.txt")
+
+        # Assert
+        assert (reply["success"], reply["error"]) == (
+            False,
+            "Name is reserved, a device name on Windows: aux.txt",
+        ), "the agent reads the reason, not a file it cannot find"
+        assert not _cap(host).exists(), "nothing was written"
+
+
 class TestUnderMcp:
     @pytest.mark.rule("redirect-is-cap-out")
     def test_an_agent_gets_the_person_view(self, host):

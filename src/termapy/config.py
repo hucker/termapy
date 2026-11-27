@@ -56,7 +56,9 @@ from termapy.folders import (
     file_suggestion,
     inside,
     is_inside,
+    is_reserved_name,
     prune_empty_folders,
+    validate_file_stem,
 )
 from termapy.matching import matches
 from termapy.migration import (
@@ -306,92 +308,6 @@ def is_config_file(path: Path) -> bool:
 def config_files(root: Path) -> list[Path]:
     """The configs under ``root``, sorted by name; a missing folder has none."""
     return sorted(path for path in root.glob(CONFIG_GLOB) if is_config_file(path))
-
-
-#: Names no config or file may take on any OS termapy supports, case ignored
-#: and with or without an extension (``con.cfg`` is CON): Windows' device
-#: names, the union of Microsoft's "Naming Files, Paths, and Namespaces"
-#: and Python's ``ntpath.isreserved``.  A config travels in git, so a name
-#: one OS refuses is refused on all (registry ``names-portable``).  The set
-#: is the vendors', not termapy's, and changes only when theirs does.
-RESERVED_NAMES = frozenset(
-    {
-        "AUX",
-        "CON",
-        "CONIN$",
-        "CONOUT$",
-        "NUL",
-        "PRN",
-        "COM0",
-        "COM1",
-        "COM2",
-        "COM3",
-        "COM4",
-        "COM5",
-        "COM6",
-        "COM7",
-        "COM8",
-        "COM9",
-        "COM¹",
-        "COM²",
-        "COM³",
-        "LPT0",
-        "LPT1",
-        "LPT2",
-        "LPT3",
-        "LPT4",
-        "LPT5",
-        "LPT6",
-        "LPT7",
-        "LPT8",
-        "LPT9",
-        "LPT¹",
-        "LPT²",
-        "LPT³",
-    }
-)
-
-#: Characters no config or file name may hold, from the same two sources:
-#: Windows refuses each, and macOS's Finder shows ``:`` as a separator.
-#: The path separators and whitespace have their own messages.
-RESERVED_CHARS = '<>:"|?*'
-
-
-def is_reserved_name(name: str) -> bool:
-    """Whether ``name`` is a Windows device name (``COM7``, ``con.cfg``): case ignored, with or without an extension."""
-    return name.partition(".")[0].upper() in RESERVED_NAMES
-
-
-def validate_file_stem(name: str) -> str | None:
-    """Why ``name`` cannot be a file or config name, or ``None`` if it can.
-
-    One rule for every creation and rename: a bare name, no path
-    separators (so it cannot escape its folder), no whitespace (command
-    arguments split on it), nothing hidden, and nothing an OS termapy
-    supports refuses (``RESERVED_NAMES``, ``RESERVED_CHARS``, a trailing
-    dot), so a config made anywhere checks out
-    everywhere.  A load does not ask about the characters, so a config made
-    before with one still opens; a device name is no config anywhere
-    (``is_config_file``, ``resolve_config``).
-    """
-    if not name:
-        return "Name is required"
-    if any(char in name for char in "/\\"):
-        return f"Name may not contain path separators: {name}"
-    if any(char.isspace() for char in name):
-        return f"Name may not contain spaces: {name}"
-    if name.startswith("."):
-        return f"Name may not start with a dot: {name}"
-    if name in (".", ".."):
-        return f"Invalid name: {name}"
-    if name.endswith("."):
-        return f"Name may not end with a dot: {name}"
-    for char in name:
-        if char in RESERVED_CHARS:
-            return f"Name may not contain '{char}': {name}"
-    if is_reserved_name(name):
-        return f"Name is reserved, a device name on Windows: {name}"
-    return None
 
 
 def new_cfg_root() -> Path:

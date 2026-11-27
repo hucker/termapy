@@ -1,4 +1,4 @@
-"""Tests for ``config.rename_config``, ``config.delete_config``, ``config.write_config_file`` and ``config.validate_file_stem``.
+"""Tests for ``config.rename_config``, ``config.delete_config``, ``config.write_config_file`` and ``folders.validate_file_stem``.
 
 A config is ``termapy_cfg/<name>/<name>.cfg``: the folder carries the
 run/, proto/, cap/ ... data, so renaming must move the folder and the
@@ -18,10 +18,10 @@ from termapy.config import (
     delete_config,
     delete_config_question,
     rename_config,
-    validate_file_stem,
     write_config_file,
 )
 from termapy.config_resolve import resolve_config
+from termapy.folders import validate_file_stem
 
 
 def _make_cfg(root: Path, name: str, *, folder: str | None = None, history: bool = False):

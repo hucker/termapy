@@ -2419,6 +2419,14 @@ demo> $(GOLD_FILE) <- /print kept in the file > gold_var.txt
   $(GOLD_FILE) = <CFG_DIR>/demo/cap/gold_var.txt
 demo> /cap.dump gold_var.txt
   kept in the file
+demo> /print === section: a file name some OS cannot hold is refused ===
+  === section: a file name some OS cannot hold is refused ===
+demo> /print a device name is no file > nul
+  Error: Name is reserved, a device name on Windows: nul
+demo> /print nor is a reserved character > gold?.txt
+  Error: Name may not contain '?': gold?.txt
+demo> /run.record aux
+  Error: Name is reserved, a device name on Windows: aux.run
 demo> /print === section: a running capture's file is the capture's ===
   === section: a running capture's file is the capture's ===
 demo> /cap.text gold_cap.txt timeout=60s

@@ -626,7 +626,6 @@ class TestNoAutoRun:
             "/cap.text ../p.cfg timeout=100ms",
             "/cap.text ../p.cfg timeout=100ms mode=append",
             "/cap.text ../../made/made.cfg timeout=100ms",
-            "/cap.text x.CFG. timeout=100ms",
         ],
     )
     def test_a_file_write_cannot_make_a_config(self, host, line):
@@ -864,7 +863,7 @@ class TestTheGuards:
         handle.guard_file_write(tmp_path / "c" / "c.cfg")
 
     @pytest.mark.rule("mcp-no-auto-run")
-    @pytest.mark.parametrize("name", ["c.cfg", "C.CFG", "c.cfg.", "c.cfg ", "c.cfg::$DATA"])
+    @pytest.mark.parametrize("name", ["c.cfg", "C.CFG", "c.cfg "])
     def test_a_config_file_is_refused_in_any_spelling(self, tmp_path, name):
         """Windows writes c.cfg for each of these, inside the config's folder or not."""
         # Arrange
@@ -874,6 +873,28 @@ class TestTheGuards:
         # Act / Assert
         with pytest.raises(MissingCapability, match="would be a config file"):
             handle.guard_file_write(root / "c" / name)
+
+    @pytest.mark.rule("names-portable")
+    @pytest.mark.parametrize("capabilities", [CapabilitySet(), CapabilitySet.INTERACTIVE])
+    @pytest.mark.parametrize(
+        ("name", "expected"),
+        [
+            ("c.cfg.", "Name may not end with a dot: c.cfg."),
+            ("c.cfg::$DATA", "Name may not contain ':': c.cfg::$DATA"),
+        ],
+    )
+    def test_a_spelling_windows_rewrites_is_refused_by_its_name(
+        self, tmp_path, capabilities, name, expected
+    ):
+        """The trailing dot and the stream suffix Windows drops are refused by the name rule, before the disk, for an agent and a person alike."""
+        # Arrange
+        root = tmp_path / "termapy_cfg"
+        handle = FilesystemHandle(capabilities=capabilities, cap_dir=root / "c" / "cap")
+
+        # Act / Assert
+        with pytest.raises(MissingCapability) as refused:
+            handle.guard_file_write(root / "c" / name)
+        assert str(refused.value) == expected
 
     @pytest.mark.parametrize("name", ["plugin", "viz", "PLUGIN", "Viz"])
     def test_a_code_folder_is_refused_in_any_case(self, tmp_path, name):

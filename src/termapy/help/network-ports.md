@@ -118,7 +118,9 @@ frame, DTR, RTS and break set there reach the real port.
 - **One client per port at a time.** Another is refused at once, and the
   server prints who holds the port. A client that vanishes without closing,
   a laptop gone to sleep or off the network, is dropped within about a
-  minute, so it never holds the port for good.
+  minute, so it never holds the port for good. One that takes nothing for
+  five seconds, a paused terminal or a stalled tunnel, is dropped too, and
+  the server says so; a slow link that keeps moving is not.
 - **Unplugged or reset, it comes back.** The server notices within about
   a second, whether or not a client is connected: a client is dropped, and
   the port is tried again about once a second while its URL keeps listening.

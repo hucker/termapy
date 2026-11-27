@@ -81,6 +81,13 @@ _JOIN_S = 2.0
 # baud rate never trips it.  Without it one blocked write held the client
 # slot for the server's life (review 2026-11-26, N1).
 WRITE_TIMEOUT_S = 5.0
+# How long a client may take no bytes before it is taken to have stopped
+# reading (a terminal paused, a tunnel gone quiet).  A send waits for room by
+# this, not by the receive poll's timeout, which the socket shares: under that
+# a client whose window was full for 0.2 s was dropped in silence (review
+# 2026-11-26, N3).  Each byte taken starts the wait again, so a slow link
+# that keeps moving is never dropped.
+SEND_TIMEOUT_S = 5.0
 # The smallest slice ``_write_all`` cuts, so a very low rate still moves.
 _MIN_WRITE_SLICE = 64
 
@@ -349,9 +356,35 @@ class _Client:
         return not self._done.is_set()
 
     def write(self, data: bytes) -> None:
-        """Send to the client: the connection ``PortManager`` writes its replies to, from either pump."""
+        """Send to the client: the connection ``PortManager`` writes its replies to, from either pump.
+
+        The socket's timeout is the receive poll's, so a send that finds no
+        room tries again until ``SEND_TIMEOUT_S`` passes with no byte taken
+        (registry ``serve-send-deadline``).  ``send`` rather than ``sendall``,
+        because a timed-out ``sendall`` cannot say how much went, and a retry
+        would send it twice.  A client that takes nothing that long is said to
+        be dropped, and the ``TimeoutError`` ends it as a lost connection does.
+        """
         with self._send_lock:
-            self.conn.sendall(data)
+            view = memoryview(data)
+            taken_at = time.monotonic()
+            while view:
+                try:
+                    sent = self.conn.send(view)
+                except TimeoutError as e:
+                    # The poll's timeout has no errno: no room yet.  One with an
+                    # errno is keepalive giving up, and a client ending is gone.
+                    if e.errno is not None or self._done.is_set():
+                        raise
+                    if time.monotonic() - taken_at < SEND_TIMEOUT_S:
+                        continue
+                    self.server.report(
+                        f"{self.server.name}: {self.who} dropped: it took nothing for "
+                        f"{SEND_TIMEOUT_S:g} s (not reading?)"
+                    )
+                    raise
+                view = view[sent:]
+                taken_at = time.monotonic()
 
     def start(self) -> None:
         """Run both pumps."""

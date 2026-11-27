@@ -15,7 +15,7 @@ rule's guard is marked **guard**, its probe **probe**; a whole module or a
 class that carries the marker is listed once with its test count. The first
 table is the ids no test pins. The process is [traceability.md](traceability.md).
 
-Ids: 254: 239 registry rows (guarantees 202, assumptions 37), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 250. Pinned by none: 4.
+Ids: 255: 240 registry rows (guarantees 203, assumptions 37), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 251. Pinned by none: 4.
 
 ## Pinned by no test
 
@@ -940,6 +940,10 @@ Ids: 254: 239 registry rows (guarantees 202, assumptions 37), 15 spec sections i
 ### `request-drains-first` (assumption, contract)
 
 - `test_proto_crc_reverse.py`: `TestFindCmdMode.test_a_typed_command_before_find_is_not_read_as_the_packet`, `TestReverseCmdMode.test_a_typed_command_before_reverse_is_not_read_as_a_packet`
+
+### `review-ledger-generated` (guarantee, structure)
+
+- `test_review_status_sync.py`: the module (3 functions)
 
 ### `ruff-clean` (guarantee, hygiene)
 

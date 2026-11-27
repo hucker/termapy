@@ -386,8 +386,9 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help=(
             "Answer yes to the command line's questions: --stop, --new's overwrite, "
-            "and a CLI session's (--cli, -e, --run).  Not the TUI's dialogs, and "
-            "never under --mcp"
+            "and a CLI session's (--cli, -e, --run).  Without it they are asked at a "
+            "terminal, else answered no: a pipe never answers.  Not the TUI's "
+            "dialogs, and never under --mcp"
         ),
     )
     settings.add_argument(
@@ -544,19 +545,11 @@ def _run_validate_profile(path_str: str, strict: bool = False) -> None:
     sys.exit(1)
 
 
-def _no_terminal_to_confirm(question: str) -> bool:
-    """The answer to ``--new``'s and ``--stop``'s question when stdin is not a terminal: always No."""
-    print(f"termapy: {question} No terminal to answer on, so no.", file=sys.stderr)
-    return False
-
-
 def _flag_confirm(args: argparse.Namespace) -> Callable[[str], bool]:
-    """How ``--stop`` and ``--new`` ask: yes under ``--yes``, else on stdin, else no."""
-    from termapy.cli_flags import assume_yes, confirm_on_stdin
+    """How ``--stop`` and ``--new`` ask: ``cli_flags.terminal_confirm``, the rule a CLI session asks by too."""
+    from termapy.cli_flags import can_ask_at_terminal, terminal_confirm
 
-    if args.yes:
-        return assume_yes
-    return confirm_on_stdin if sys.stdin.isatty() else _no_terminal_to_confirm
+    return terminal_confirm(args.yes, can_ask_at_terminal())
 
 
 def _resolve_port_positional(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:

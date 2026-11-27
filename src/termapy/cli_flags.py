@@ -1020,11 +1020,45 @@ def assume_yes(message: str) -> bool:
     return True
 
 
+def can_ask_at_terminal() -> bool:
+    """Whether someone at a terminal can read a question and type its answer.
+
+    Both ends, since Windows calls the NUL device a terminal and a
+    redirected stdout hides the question.  The one test outside the TUI:
+    ``terminal_confirm`` asks it for ``--stop``, ``--new`` and every
+    question a CLI session asks, and a CLI leave asks it before asking
+    about unsaved settings.  A piped stdin is never read as an answer: it
+    holds the next command (``termapy --cli < cmds.txt``).
+    """
+    return sys.stdin.isatty() and sys.stdout.isatty()
+
+
+def no_terminal_to_confirm(question: str) -> bool:
+    """The answer when no one at a terminal can give one: No, said on stderr."""
+    print(f"termapy: {question} No terminal to answer on, so no.", file=sys.stderr)
+    return False
+
+
+def terminal_confirm(assume: bool, can_ask: bool) -> Callable[[str], bool]:
+    """How a question is answered outside the TUI: yes under ``--yes``, at the terminal when it can, else no.
+
+    Args:
+        assume: ``-y`` / ``--yes`` was given.
+        can_ask: ``can_ask_at_terminal()``, or a session's copy of it.
+
+    Returns:
+        The function that answers a question.
+    """
+    if assume:
+        return assume_yes
+    return confirm_on_stdin if can_ask else no_terminal_to_confirm
+
+
 def confirm_on_stdin(message: str) -> bool:
     """Ask ``message`` on stdin with a ``[y/N]`` default of No.
 
-    The CLI's one yes/no prompt: ``--new``'s overwrite question and the
-    REPL's ``CLITerminal._confirm`` both ask through it.  A confirmation
+    The CLI's one yes/no prompt, reached through ``terminal_confirm`` only
+    where ``can_ask_at_terminal`` says someone can answer.  A confirmation
     prompt tests for yes; it does not parse a boolean (the exemption named
     in bool-one-vocabulary).  Any vocabulary yes confirms; a bare Enter, an
     unrecognized word, end of input and Ctrl+C all keep the default of No.

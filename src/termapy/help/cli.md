@@ -342,7 +342,10 @@ last, through `/exit`, so it saves its history.
 executable, the folder the session started in and its session log, each
 an absolute path, and the open port's serial number.
 
-With no terminal to answer on (a pipe), the answer is no.  A session you
+A question outside the TUI is answered at a terminal or by `-y`; with no
+terminal to answer on (a pipe, or output sent to a file), the answer is
+no, said on stderr.  A pipe never answers, so `termapy --cli < cmds.txt`
+runs every line as a command.  A session you
 end with `taskkill` or `kill` writes no `Session End` to its log, and a TUI
 ended that way leaves its window as the TUI had it: close the window.  A
 session started before breadcrumbs existed is not listed: end that one
@@ -379,7 +382,7 @@ form, shown first; `-h` prints the same help.
 | `-e`, `--exec CMD...` | Run one command and exit (CLI mode).  The command is the rest of the line, quotes optional, so `-e` goes last.  Implies `--cli` and `--no-color`.  See [One-shot exec](#one-shot-exec--e----exec) below. |
 | `-r`, `--run SCRIPT` | Run a `.run` script headlessly, then exit.                    |
 | `--proto NAME`    | Run a `.pro` protocol test headlessly and write JSON results (see [Protocol testing](protocol-testing.md)). |
-| `-y`, `--yes`     | Answer yes to the command line's questions: `--stop`, `--new`'s overwrite, a CLI session's. Not the TUI's dialogs; never under `--mcp`. |
+| `-y`, `--yes`     | Answer yes to the command line's questions: `--stop`, `--new`'s overwrite, a CLI session's. Without it they are asked at a terminal, else answered no; a pipe never answers. Not the TUI's dialogs; never under `--mcp`. |
 
 ### Settings
 

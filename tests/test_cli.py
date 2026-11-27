@@ -912,6 +912,9 @@ class TestApplyPortEffects:
 class TestConfirm:
     def test_confirm_yes(self, cli):
         """Answering y at the prompt confirms."""
+        # Arrange -- someone at a terminal
+        cli.can_ask = True
+
         # Act
         with patch("builtins.input", return_value="y"):
             actual = cli._confirm("Continue?")
@@ -921,6 +924,9 @@ class TestConfirm:
 
     def test_confirm_no(self, cli):
         """Answering n at the prompt declines."""
+        # Arrange -- someone at a terminal
+        cli.can_ask = True
+
         # Act
         with patch("builtins.input", return_value="n"):
             actual = cli._confirm("Continue?")
@@ -1287,7 +1293,7 @@ class TestExitFromAScript:
 
 
 class TestConfirmInAScript:
-    """/confirm in a CLI script asks on stdin and a No stops the script.
+    """/confirm in a CLI script is answered at a terminal or by --yes, and a No stops the script.
 
     Until 2026-10-16 the script runner called ``ctx.ui.confirm`` itself, the
     CLI did not declare ``confirm_dialog``, and the run died with "Script
@@ -1296,8 +1302,8 @@ class TestConfirmInAScript:
     """
 
     @staticmethod
-    def _run(tmp_path, answer: str) -> str:
-        """Run a script that confirms between two prints, feeding ``answer`` on stdin."""
+    def _run(tmp_path, *flags: str, piped: str = "") -> str:
+        """Run a script that confirms between two prints, with ``flags`` on the line and ``piped`` on a stdin that is no terminal."""
         import subprocess
         import sys as _sys
 
@@ -1310,11 +1316,11 @@ class TestConfirmInAScript:
                 _sys.executable,
                 "-c",
                 "import sys; "
-                f"sys.argv = ['termapy', '--cli', '--demo', '--run', {str(script)!r}, "
+                f"sys.argv = ['termapy', '--cli', '--demo', *{list(flags)!r}, '--run', {str(script)!r}, "
                 f"'--no-color', '--cfg-dir', {str(cfg_root)!r}]; "
                 "from termapy.entry import main; main()",
             ],
-            input=answer,
+            input=piped,
             capture_output=True,
             text=True,
             timeout=30,
@@ -1322,17 +1328,59 @@ class TestConfirmInAScript:
         return result.stdout + result.stderr
 
     def test_yes_continues_the_script(self, tmp_path):
-        """A y on stdin lets the line after /confirm run."""
-        out = self._run(tmp_path, "y\n")
+        """Under --yes the line after /confirm runs."""
+        out = self._run(tmp_path, "--yes")
         assert "reached-the-end" in out, out
         assert "Script error" not in out, "the prompt is the CLI's confirmation"
 
-    def test_no_stops_the_script(self, tmp_path):
-        """An n on stdin stops the script before the next line."""
-        out = self._run(tmp_path, "n\n")
-        assert "Canceled." in out, out
-        assert "reached-the-end" not in out, "a declined confirm stops the run"
+    @pytest.mark.rule("ask-at-a-terminal")
+    def test_a_piped_yes_is_no_answer(self, tmp_path):
+        """A y on a stdin that is no terminal answers nothing: the confirm is a no and the script stops before the next line."""
+        out = self._run(tmp_path, piped="y\n")
+        assert "No terminal to answer on, so no." in out, out
+        assert "Canceled." in out, "a declined confirm stops the run"
+        assert "reached-the-end" not in out, "the line after it never runs"
         assert "Script error" not in out, "the prompt is the CLI's confirmation"
+
+
+class TestAQuestionInAPipedSession:
+    """``termapy --cli < cmds.txt``: stdin holds the commands, so a question never reads its answer there."""
+
+    @pytest.mark.rule("ask-at-a-terminal")
+    def test_the_line_after_a_question_still_runs(self, tmp_path):
+        """A question among piped commands is a no, and the next line runs as a command instead of being taken as the answer."""
+        # Arrange
+        import subprocess
+        import sys as _sys
+
+        cfg_root = tmp_path / "cfg"
+        other = cfg_root / "other" / "other.cfg"
+        other.parent.mkdir(parents=True)
+        other.write_text(json.dumps({"title": "other"}), encoding="utf-8")
+        commands = "/cfg.delete other\n/print after-the-question\n"
+
+        # Act
+        result = subprocess.run(
+            [
+                _sys.executable,
+                "-c",
+                "import sys; "
+                f"sys.argv = ['termapy', '--cli', '--demo', '--no-color', '--cfg-dir', {str(cfg_root)!r}]; "
+                "from termapy.entry import main; main()",
+            ],
+            input=commands,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+
+        # Assert
+        assert "No terminal to answer on, so no." in result.stderr, result.stderr
+        # A piped line is not echoed, so its output shows only if it ran.
+        assert "after-the-question" in result.stdout, (
+            "the next command ran, not read as the answer: " + result.stdout
+        )
+        assert other.is_file(), "the no kept the config"
 
 
 class TestHookRegistration:
@@ -2738,15 +2786,15 @@ class TestNewFlag:
 
 
 class TestCfgNewCommand:
-    """``/cfg.new NAME PORT [SETTING ...]`` in the CLI: creates where /cfg.list looks, asks on stdin.
+    """``/cfg.new NAME PORT [SETTING ...]`` in the CLI: creates where /cfg.list looks, asks first.
 
-    Driven through ``--cli -e`` in a subprocess so the overwrite question
-    is answered on a real stdin, as the /confirm tests do.
+    Driven through ``--cli -e`` in a subprocess, whose piped stdin is no
+    terminal: the overwrite question is answered by ``--yes``, or No.
     """
 
     @staticmethod
-    def _run(cfg_root: Path, command: str, answer: str = ""):
-        """Run one command in a ``--demo`` session over ``cfg_root``, feeding ``answer`` on stdin.
+    def _run(cfg_root: Path, command: str, *flags: str):
+        """Run one command in a ``--demo`` session over ``cfg_root``, with ``flags`` (``--yes``) on the line.
 
         ``--demo`` gives the session a config that connects, so the one-shot
         reaches the command whatever else is in the folder.
@@ -2760,10 +2808,10 @@ class TestCfgNewCommand:
                 "-c",
                 "import sys; "
                 f"sys.argv = ['termapy', '--cli', '--demo', '--cfg-dir', {str(cfg_root)!r}, "
-                f"'-e', {command!r}]; "
+                f"*{list(flags)!r}, '-e', {command!r}]; "
                 "from termapy.entry import main; main()",
             ],
-            input=answer,
+            input="",
             capture_output=True,
             text=True,
             timeout=30,
@@ -2794,12 +2842,12 @@ class TestCfgNewCommand:
 
     @pytest.mark.rule("config-created-once")
     def test_cfg_new_yes_replaces_the_cfg_and_keeps_the_scripts(self, tmp_path):
-        """A y to the question replaces mydev.cfg; the run script stays."""
+        """A yes to the question, by --yes, replaces mydev.cfg; the run script stays."""
         # Arrange
         cfg_path, script = self._existing(tmp_path)
 
         # Act
-        result = self._run(tmp_path, "/cfg.new mydev COM9", answer="y\n")
+        result = self._run(tmp_path, "/cfg.new mydev COM9", "--yes")
 
         # Assert
         assert result.returncode == 0, result.stdout + result.stderr
@@ -2809,12 +2857,12 @@ class TestCfgNewCommand:
 
     @pytest.mark.rule("config-created-once")
     def test_cfg_new_no_changes_nothing_and_fails(self, tmp_path):
-        """An n leaves the config as it was and the command fails."""
+        """No terminal to answer and no --yes is a no: the config is as it was and the command fails."""
         # Arrange
         cfg_path, _ = self._existing(tmp_path)
 
         # Act
-        result = self._run(tmp_path, "/cfg.new mydev COM9", answer="n\n")
+        result = self._run(tmp_path, "/cfg.new mydev COM9")
 
         # Assert
         assert result.returncode == 1
@@ -2848,12 +2896,12 @@ class TestCfgDeleteAndRename:
 
     @pytest.mark.rule("config-deleted-once")
     def test_cfg_delete_yes_removes_the_whole_folder(self, tmp_path):
-        """A y deletes other/ with its run script, and says how much went."""
+        """A yes, by --yes, deletes other/ with its run script, and says how much went."""
         # Arrange
         cfg_path = self._other(tmp_path)
 
         # Act
-        result = self._run(tmp_path, "/cfg.delete other", answer="y\n")
+        result = self._run(tmp_path, "/cfg.delete other", "--yes")
 
         # Assert
         assert result.returncode == 0, result.stdout + result.stderr
@@ -2863,12 +2911,12 @@ class TestCfgDeleteAndRename:
 
     @pytest.mark.rule("config-deleted-once")
     def test_cfg_delete_no_keeps_the_config(self, tmp_path):
-        """An n keeps everything and the command fails."""
+        """No one to answer and no --yes keeps everything, and the command fails."""
         # Arrange
         cfg_path = self._other(tmp_path)
 
         # Act
-        result = self._run(tmp_path, "/cfg.delete other", answer="n\n")
+        result = self._run(tmp_path, "/cfg.delete other")
 
         # Assert
         assert result.returncode == 1
@@ -2879,7 +2927,7 @@ class TestCfgDeleteAndRename:
     def test_cfg_delete_refuses_the_active_config(self, tmp_path):
         """The session's own config is refused without asking."""
         # Act
-        result = self._run(tmp_path, "/cfg.delete demo", answer="y\n")
+        result = self._run(tmp_path, "/cfg.delete demo", "--yes")
 
         # Assert
         assert result.returncode == 1

@@ -314,6 +314,7 @@ The most common ones:
 | `/cap.bin <f> ...`                   | Capture raw binary bytes to a file                                            |
 | `/cap.struct <f> ...`                | Capture binary data, decode with format spec to CSV                           |
 | `/cap.hex <f> ...`                   | Capture hex text lines, decode with format spec to CSV                        |
+| `/cap.out <f> cmd=<command>`         | Write what a termapy command prints to a file; `> f` or `>> f` on a line says the same |
 | `/cap.stop`                          | Stop the capture; report its bytes and lines                                  |
 | `/term.raw <text>`                        | Send text exactly as typed: no line ending, expansion or transforms           |
 | `/exit`                              | Exit termapy                                                                  |

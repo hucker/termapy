@@ -233,6 +233,42 @@ class TestRedirect:
         # Assert
         assert (_cap(cli) / "s.txt").read_text(encoding="utf-8") == "from a script\n"
 
+    @pytest.mark.rule("redirect-is-cap-out")
+    @pytest.mark.rule("capture-reads-the-flag")
+    @pytest.mark.parametrize(
+        ("line", "expected_file"),
+        [
+            ("$(N) <- /print hello > out.txt", "hello\n"),
+            ("$(N) <- /print hello --json >> out.txt", None),
+        ],
+    )
+    def test_a_capture_line_redirects_and_keeps_the_path(self, cli, line, expected_file):
+        """$(X) <- line > file writes the file as the typed line does, and X keeps the file's path."""
+        # Act
+        captured = cli.repl.dispatch_full(line)
+        kept = cli.repl.dispatch_full("/print $(N)")
+
+        # Assert
+        target = _cap(cli) / "out.txt"
+        assert captured.success is True, captured.error
+        assert kept.value == str(target), "the variable keeps the redirect's answer, not the text"
+        written = target.read_text(encoding="utf-8")
+        if expected_file is None:
+            assert json.loads(written)["value"] == "hello", "the --json envelope went to the file"
+        else:
+            assert written == expected_file
+
+    @pytest.mark.rule("redirect-is-cap-out")
+    def test_a_quoted_operator_in_a_capture_line_is_text(self, cli):
+        """A > inside quotes on a capture line is part of the text the variable keeps."""
+        # Act
+        cli.repl.dispatch_full('$(N) <- /print "a > b"')
+        kept = cli.repl.dispatch_full("/print $(N)")
+
+        # Assert
+        assert "a > b" in str(kept.value), "the quoted > stays in the text"
+        assert not _cap(cli).exists(), "and no file is written"
+
 
 class TestCapOut:
     @pytest.mark.rule("command-arg-keeps-its-flags")

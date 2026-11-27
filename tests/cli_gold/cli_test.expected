@@ -190,7 +190,7 @@ demo> /help.idioms
   cycle       Move a setting to its next value, wrapping at the end; made for a custom button.
   bare        A setting with no argument shows its value and changes nothing.
   json        Answer this one call as a JSON object, for a script or an agent.
-  redirect    End a termapy line with > file or >> file to write what it prints to cap/.
+  redirect    End a termapy line with > file or >> file to write what it prints to a file in cap/.
   capture     $(X) <- line stores a command's answer in a variable; --json stores its JSON.
   level       How much one call prints, from nothing to all its detail.
   capability  What a command needs from where it runs; a frontend that lacks it refuses the command.
@@ -1782,7 +1782,7 @@ DESCRIPTION
   fixed duration.  Use /cap.stop to end early.
 
 PARAMETERS
-  <file>           output filename (relative to cap/ dir) (required)
+  <file>           file name in cap/, or an absolute path where the session is not confined (required)
   timeout=<dur>    how long to capture, e.g. 3s, 500ms (required)
   mode=new|append  file mode (default: new)
   echo=on|off      also print captured text to the terminal (default: off)
@@ -2415,6 +2415,10 @@ demo> /nosuch > gold_out.txt
   Error: Unknown command: nosuch
 demo> /cap.dump gold_out.txt
   hello
+demo> $(GOLD_FILE) <- /print kept in the file > gold_var.txt
+  $(GOLD_FILE) = <CFG_DIR>/demo/cap/gold_var.txt
+demo> /cap.dump gold_var.txt
+  kept in the file
 demo> /print === section: a running capture's file is the capture's ===
   === section: a running capture's file is the capture's ===
 demo> /cap.text gold_cap.txt timeout=60s

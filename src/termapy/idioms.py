@@ -118,11 +118,13 @@ which is why this page is {prefix}help json.""",
     Idiom(
         name="redirect",
         aliases=("redirection",),
-        summary="End a termapy line with > file or >> file to write what it prints to cap/.",
+        summary="End a termapy line with > file or >> file to write what it prints to a file in cap/.",
         page="""\
 A termapy line that ends in > file writes what the command prints to that file
 in the config's cap/ folder instead of the screen, and >> file adds to its end.
-The reply names the file in full.
+The reply names the file in full. An absolute path, or one with .., writes
+where it says; a confined session (MCP, a --web session served to the network)
+refuses it.
 
   {prefix}cfg.list > configs.txt
   {prefix}term.info --json >> info.jsonl

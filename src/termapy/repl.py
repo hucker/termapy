@@ -812,14 +812,19 @@ class ReplEngine:
         envelope, one line; without, it runs at quiet, unless it names a level,
         and keeps its value as a person reads it (``value_text``), or, when it
         has none, what it printed: a status page whose facts have no one that
-        leads.  The line runs through ``dispatch_to``, as a ``> file`` line does.
+        leads.  The line runs through ``dispatch_to``, as a ``> file`` line does,
+        and a trailing ``> file`` or ``>> file`` on it is read first, as at the
+        prompt: the output goes to the file and the variable keeps the
+        redirect's answer, the file's path (registry ``redirect-is-cap-out``).
 
         Args:
-            line: The command line, prefix included.
+            line: The command line, prefix included, as written (``/var.capture``
+                takes its text as written, so no transform has run on it).
 
         Returns:
             The command's result, and the text; ``""`` on a failure.
         """
+        line = f"{self.prefix}{self._redirected(line.removeprefix(self.prefix).strip())}"
         word, _, args = line.removeprefix(self.prefix).strip().partition(" ")
         name, _, suffix_json = self.split_suffixes(word)
         head, _ = _split_command_arg(self._plugins.get(name), args)

@@ -132,7 +132,10 @@ numeric value or the command aborts.
 End a termapy line with `> file` to write what the command prints to that
 file in `cap/` instead of the screen, or `>> file` to add to its end. The
 line is `/cap.out file mode=new cmd=<line>` (`mode=append` for `>>`), and
-the reply names the file in full.
+the reply names the file in full. An absolute path, or one with `..`, writes
+where it says; a confined session (MCP, a `--web` session served to the
+network) refuses it. `$(X) <- line > file` writes the file too, and the
+variable keeps its path.
 
 The command runs as typed and keeps its own flags: `--json` writes its JSON
 envelope, one line per run, so a file of appended runs is JSON Lines, and a

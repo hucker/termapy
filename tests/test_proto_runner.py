@@ -16,7 +16,7 @@ from termapy.protocol.runner import (  # private helpers; explicit submodule
     _bytes_to_hex,
     _bytes_to_text,
     _drain,
-    _read_frame,
+    _PortReader,
     build_test_result,
     run_script_tests,
 )
@@ -182,6 +182,33 @@ class TestBuildResult:
 # -- Frame reading from FakeSerial -------------------------------------------
 
 
+class _LatePort:
+    """A port whose scripted chunks each become readable after a delay, with no empty poll before it.
+
+    It stands for the runner waking past the frame gap to find the next
+    frame already waiting: the moment its own frame loop dropped a chunk.
+    Once the script is spent the port is silent.
+    """
+
+    def __init__(self, script: list[tuple[float, bytes]]) -> None:
+        self._script = list(script)
+        self._ready = b""
+
+    @property
+    def in_waiting(self) -> int:
+        """The bytes ready now, after the next scripted chunk's delay when none are."""
+        if not self._ready and self._script:
+            delay, chunk = self._script.pop(0)
+            time.sleep(delay)
+            self._ready = chunk
+        return len(self._ready)
+
+    def read(self, n: int) -> bytes:
+        """Up to ``n`` of the bytes ready."""
+        chunk, self._ready = self._ready[:n], self._ready[n:]
+        return chunk
+
+
 class TestReadFrame:
     def test_read_at_response(self) -> None:
         """After AT, the read returns the demo device's OK frame, ended by the silence gap."""
@@ -191,7 +218,7 @@ class TestReadFrame:
         time.sleep(0.05)  # let FakeSerial process
 
         # Act
-        frame = _read_frame(dev, frame_gap_ms=50, timeout_ms=1000)
+        frame = _PortReader(dev).frame(frame_gap_ms=50, timeout_ms=1000)
 
         # Assert
         assert b"OK" in frame, "AT command returns OK"
@@ -203,10 +230,52 @@ class TestReadFrame:
         # Don't send anything - no response expected
 
         # Act
-        frame = _read_frame(dev, frame_gap_ms=50, timeout_ms=100)
+        frame = _PortReader(dev).frame(frame_gap_ms=50, timeout_ms=100)
 
         # Assert
         assert frame == b"", "timeout → empty bytes"
+
+    @pytest.mark.rule("frame-carry-kept")
+    def test_a_chunk_after_the_gap_is_the_next_reads_frame(self) -> None:
+        """The chunk that ends a frame by arriving after its gap comes back from the next read, not lost."""
+        # Arrange -- "second" is ready 80 ms after "first", past the 50 ms gap,
+        # with no empty poll between them.
+        reader = _PortReader(_LatePort([(0.0, b"first"), (0.08, b"second")]))
+
+        # Act
+        actual_first = reader.frame(frame_gap_ms=50, timeout_ms=1000)
+        actual_second = reader.frame(frame_gap_ms=50, timeout_ms=1000)
+
+        # Assert
+        assert actual_first == b"first", "the frame ends at the gap"
+        assert actual_second == b"second", "the late chunk is the next read's frame, not dropped"
+
+    @pytest.mark.rule("frame-carry-kept")
+    def test_late_chunks_read_back_one_frame_per_call(self) -> None:
+        """Frames that each arrive after the last one's gap read back one per call, in order."""
+        # Arrange
+        reader = _PortReader(_LatePort([(0.0, b"one"), (0.08, b"two"), (0.08, b"three")]))
+        expected = [b"one", b"two", b"three"]
+
+        # Act
+        actual = [reader.frame(frame_gap_ms=50, timeout_ms=1000) for _ in expected]
+
+        # Assert
+        assert actual == expected, "each read returns its own frame and keeps the next"
+
+    @pytest.mark.rule("frame-carry-kept")
+    def test_a_drain_discards_the_carried_chunk(self) -> None:
+        """The drain before each test discards a carried chunk with the port's input, so no stale reply answers it."""
+        # Arrange
+        reader = _PortReader(_LatePort([(0.0, b"first"), (0.08, b"stale")]))
+        reader.frame(frame_gap_ms=50, timeout_ms=1000)
+
+        # Act
+        reader.drain()
+        actual = reader.frame(frame_gap_ms=50, timeout_ms=200)
+
+        # Assert
+        assert actual == b"", "the carried chunk went with the drain"
 
 
 class _StreamingPort:

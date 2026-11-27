@@ -15,7 +15,7 @@ rule's guard is marked **guard**, its probe **probe**; a whole module or a
 class that carries the marker is listed once with its test count. The first
 table is the ids no test pins. The process is [traceability.md](traceability.md).
 
-Ids: 252: 237 registry rows (guarantees 200, assumptions 37), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 248. Pinned by none: 4.
+Ids: 253: 238 registry rows (guarantees 201, assumptions 37), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 249. Pinned by none: 4.
 
 ## Pinned by no test
 
@@ -494,6 +494,11 @@ Ids: 252: 237 registry rows (guarantees 200, assumptions 37), 15 spec sections i
 ### `format-type-table-single-source` (guarantee, repository)
 
 - `test_format_tables_sync.py`: the module (3 functions) **guard**
+
+### `frame-carry-kept` (guarantee, contract)
+
+- `test_proto_runner.py`: `TestReadFrame.test_a_chunk_after_the_gap_is_the_next_reads_frame` **guard**, `TestReadFrame.test_a_drain_discards_the_carried_chunk` **guard**, `TestReadFrame.test_late_chunks_read_back_one_frame_per_call` **guard**
+- `test_serial_port.py`: `TestReadRaw.test_a_chunk_after_the_gap_is_the_next_reads_frame` **guard**, `TestReadRaw.test_a_drain_discards_the_carried_chunk` **guard**, `TestReadRaw.test_late_chunks_read_back_one_frame_per_call` **guard**
 
 ### `gated-call-declares-need` (guarantee, structure)
 

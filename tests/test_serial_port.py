@@ -299,6 +299,7 @@ class TestReadRaw:
         assert b"\x01\x02" in actual, "contains first chunk"
         assert len(actual) >= 4, "both chunks assembled"
 
+    @pytest.mark.rule("frame-carry-kept")
     def test_a_chunk_after_the_gap_is_the_next_reads_frame(self):
         """The chunk that ends a frame by arriving after its gap comes back from the next read, not lost."""
         # Arrange -- "second" lands 80 ms after "first", past the 50 ms gap,
@@ -314,6 +315,7 @@ class TestReadRaw:
         assert actual_first == b"first", "the frame ends at the gap"
         assert actual_second == b"second", "the late chunk is the next read's frame, not dropped"
 
+    @pytest.mark.rule("frame-carry-kept")
     def test_late_chunks_read_back_one_frame_per_call(self):
         """Frames that each arrive after the last one's gap read back one per call, in order."""
         # Arrange
@@ -327,6 +329,7 @@ class TestReadRaw:
         # Assert
         assert actual == expected, "each read returns its own frame and keeps the next"
 
+    @pytest.mark.rule("frame-carry-kept")
     def test_a_drain_discards_the_carried_chunk(self):
         """A drain before the next exchange discards the carried chunk with the queue, and counts it."""
         # Arrange

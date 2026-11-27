@@ -92,6 +92,7 @@ from termapy.protocol.core import (
     parse_pattern,
     parse_proto_script,
     parse_toml_script,
+    read_frame,
     script_name,
     strip_ansi,
 )
@@ -144,6 +145,7 @@ __all__ = [
     "parse_pattern",
     "parse_proto_script",
     "parse_toml_script",
+    "read_frame",
     "script_name",
     "strip_ansi",
     # crc

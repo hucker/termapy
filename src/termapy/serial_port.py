@@ -139,32 +139,17 @@ class SerialPort:
         Returns:
             Complete frame bytes, or empty bytes on timeout.
         """
-        from termapy.protocol import FrameCollector
+        from termapy.protocol import read_frame
 
-        collector = FrameCollector(timeout_ms=frame_gap_ms)
-        deadline = time.monotonic() + timeout_ms / 1000.0
-        if self._carry:
-            collector.feed(self._carry, time.monotonic())
-            self._carry = b""
+        frame, self._carry = read_frame(self._next_chunk, self._carry, timeout_ms, frame_gap_ms)
+        return frame
 
-        while time.monotonic() < deadline:
-            try:
-                chunk = self._rx_queue.get(timeout=0.01)
-            except queue.Empty:
-                frame = collector.flush(time.monotonic())
-                if frame is not None:
-                    return frame
-                continue
-            now = time.monotonic()
-            # A chunk that comes after the gap starts the next frame: end this
-            # one and keep the chunk for the next read, never drop it.
-            frame = collector.flush(now)
-            if frame is not None:
-                self._carry = chunk
-                return frame
-            collector.feed(chunk, now)
-
-        return collector.flush(time.monotonic()) or b""
+    def _next_chunk(self) -> bytes:
+        """The next chunk the reader queued, waiting 10 ms at most; ``b""`` when none came."""
+        try:
+            return self._rx_queue.get(timeout=0.01)
+        except queue.Empty:
+            return b""
 
     def drain(self) -> int:
         """Discard all pending input, in the RX queue AND in the driver.

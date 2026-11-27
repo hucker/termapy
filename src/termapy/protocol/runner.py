@@ -21,11 +21,11 @@ from termapy.config import cap_folder_of, open_serial
 from termapy.defaults import cfg_value
 from termapy.folders import ensure_folder, inside
 from termapy.protocol.core import (
-    FrameCollector,
     ProtoScript,
     TestCase,
     load_proto_script,
     match_response,
+    read_frame,
     strip_ansi,
 )
 
@@ -44,37 +44,38 @@ def _bytes_to_text(data: bytes) -> str:
     return repr(text)[1:-1]  # strip surrounding quotes
 
 
-def _read_frame(ser: Any, frame_gap_ms: int, timeout_ms: int) -> bytes:
-    """Read a complete frame from the serial port using silence-gap detection.
+class _PortReader:
+    """Frames from a port the runner reads itself, with no reader thread, keeping what begins the next.
 
-    Reads directly from the serial object (no queue, no Textual).
+    The framing is ``protocol.read_frame``, the loop ``SerialPort.read_raw``
+    reads by, so a chunk that ends a frame is the next read's first bytes
+    here too.
 
     Args:
         ser: Serial port object (real or FakeSerial).
-        frame_gap_ms: Silence gap to detect end of frame.
-        timeout_ms: Maximum time to wait for any response.
-
-    Returns:
-        Complete frame bytes, or empty bytes on timeout.
     """
-    collector = FrameCollector(timeout_ms=frame_gap_ms)
-    deadline = time.monotonic() + timeout_ms / 1000.0
 
-    while time.monotonic() < deadline:
-        waiting = ser.in_waiting if hasattr(ser, "in_waiting") else 0
+    def __init__(self, ser: Any) -> None:
+        self.ser = ser
+        self._carry = b""
+
+    def frame(self, frame_gap_ms: int, timeout_ms: int) -> bytes:
+        """The next frame, ended by ``frame_gap_ms`` of silence; empty bytes after ``timeout_ms``."""
+        frame, self._carry = read_frame(self._next_chunk, self._carry, timeout_ms, frame_gap_ms)
+        return frame
+
+    def drain(self) -> None:
+        """Discard pending input, the carried chunk with it."""
+        self._carry = b""
+        _drain(self.ser)
+
+    def _next_chunk(self) -> bytes:
+        """What the port holds now, else ``b""`` after a 10 ms wait."""
+        waiting = self.ser.in_waiting if hasattr(self.ser, "in_waiting") else 0
         if waiting > 0:
-            chunk = ser.read(waiting)
-            if chunk:
-                frame = collector.feed(chunk, time.monotonic())
-                if frame is not None:
-                    return frame
-        else:
-            frame = collector.flush(time.monotonic())
-            if frame is not None:
-                return frame
-            time.sleep(0.01)
-
-    return collector.flush(time.monotonic()) or b""
+            return self.ser.read(waiting)
+        time.sleep(0.01)
+        return b""
 
 
 # A device that streams continuously never reports an empty buffer; the
@@ -92,13 +93,13 @@ def _drain(ser: Any) -> None:
         ser.read(waiting)
 
 
-def _run_setup_cmds(ser: Any, cmds: list[str], cfg: dict, frame_gap_ms: int) -> None:
+def _run_setup_cmds(reader: _PortReader, cmds: list[str], cfg: dict, frame_gap_ms: int) -> None:
     """Send setup/teardown commands and drain responses."""
     line_ending = cfg_value(cfg, "eol")
     enc = cfg_value(cfg, "encoding")
     for cmd_text in cmds:
-        ser.write((cmd_text + line_ending).encode(enc))
-        _read_frame(ser, frame_gap_ms, 1000)  # drain response
+        reader.ser.write((cmd_text + line_ending).encode(enc))
+        reader.frame(frame_gap_ms, 1000)  # drain response
 
 
 def build_test_result(
@@ -290,18 +291,19 @@ def run_script_tests(ser: Any, script: ProtoScript, cfg: dict) -> tuple[list[dic
     pass_count = 0
     fail_count = 0
     test_results: list[dict] = []
+    reader = _PortReader(ser)
 
-    _drain(ser)
-    _run_setup_cmds(ser, script.setup, cfg, frame_gap)
+    reader.drain()
+    _run_setup_cmds(reader, script.setup, cfg, frame_gap)
 
     for test in script.tests:
         try:
-            _run_setup_cmds(ser, test.setup, cfg, frame_gap)
-            _drain(ser)
+            _run_setup_cmds(reader, test.setup, cfg, frame_gap)
+            reader.drain()
             ser.write(test.send_data)
 
             t0 = time.monotonic()
-            response = _read_frame(ser, frame_gap, test.timeout_ms)
+            response = reader.frame(frame_gap, test.timeout_ms)
             elapsed_ms = (time.monotonic() - t0) * 1000
             if script.strip_ansi:
                 response = strip_ansi(response)
@@ -317,7 +319,7 @@ def run_script_tests(ser: Any, script: ProtoScript, cfg: dict) -> tuple[list[dic
             else:
                 fail_count += 1
 
-            _run_setup_cmds(ser, test.teardown, cfg, frame_gap)
+            _run_setup_cmds(reader, test.teardown, cfg, frame_gap)
         except OSError as e:
             failed = build_test_result(test, None, 0.0, False)
             failed["error"] = f"Serial error: {e}"
@@ -325,7 +327,7 @@ def run_script_tests(ser: Any, script: ProtoScript, cfg: dict) -> tuple[list[dic
             fail_count += 1
             return test_results, pass_count, fail_count
 
-    _run_setup_cmds(ser, script.teardown, cfg, frame_gap)
+    _run_setup_cmds(reader, script.teardown, cfg, frame_gap)
     return test_results, pass_count, fail_count
 
 

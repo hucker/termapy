@@ -537,6 +537,46 @@ class FrameCollector:
         return len(self._buf)
 
 
+def read_frame(
+    next_chunk: Callable[[], bytes], carry: bytes, timeout_ms: int, frame_gap_ms: int
+) -> tuple[bytes, bytes]:
+    """One frame by its silence gap, and the bytes that begin the next.
+
+    The one framing loop: ``SerialPort.read_raw`` feeds it from the RX
+    queue and the protocol runner from a port it reads itself.  A chunk
+    that arrives after the gap ends the frame and comes back as the
+    carry, the next read's first bytes, so a reply that comes in two
+    frames loses neither (review 2026-11-26, D8: the runner's own copy
+    dropped that chunk).
+
+    Args:
+        next_chunk: The next bytes received, waiting about 10 ms at most;
+            ``b""`` when none came.
+        carry: The previous read's carry, the start of this frame.
+        timeout_ms: How long to wait for a frame.
+        frame_gap_ms: The silence that ends one.
+
+    Returns:
+        ``(frame, carry)``: the frame, ``b""`` at the timeout, and the
+        bytes the next read begins with.
+    """
+    collector = FrameCollector(timeout_ms=frame_gap_ms)
+    deadline = time.monotonic() + timeout_ms / 1000.0
+    if carry:
+        collector.feed(carry, time.monotonic())
+    while time.monotonic() < deadline:
+        chunk = next_chunk()
+        now = time.monotonic()
+        # Silence or not, a frame whose gap has passed is complete; a
+        # chunk that came after it starts the next one.
+        frame = collector.flush(now)
+        if frame is not None:
+            return frame, chunk
+        if chunk:
+            collector.feed(chunk, now)
+    return collector.flush(time.monotonic()) or b"", b""
+
+
 # ---------------------------------------------------------------------------
 # Proto script parsing
 # ---------------------------------------------------------------------------

@@ -1329,6 +1329,58 @@ class TestRunCheck:
         )
         return result.returncode, result.stdout
 
+    def test_a_config_is_found_by_name(self, tmp_path):
+        """--check takes a config's name as every launch does, not only a path to its file."""
+        # Arrange
+        cfg_file = tmp_path / "sim" / "sim.cfg"
+        cfg_file.parent.mkdir()
+        cfg_file.write_text(json.dumps(_cfg_with()))
+
+        # Act
+        code, stdout = self._run("--cfg-dir", str(tmp_path), "sim")
+
+        # Assert
+        assert (code, json.loads(stdout)["status"]) == (0, "ok"), stdout
+
+    def test_a_config_file_that_is_not_there_says_so(self, tmp_path):
+        """A .cfg path to no file is a not-found in --check's JSON, not the OS's open error."""
+        # Arrange
+        missing = str(tmp_path / "gone.cfg")
+
+        # Act
+        code, stdout = self._run(missing)
+
+        # Assert
+        assert (code, json.loads(stdout)) == (
+            1,
+            {"status": "error", "message": f"Config not found: {missing}"},
+        )
+
+    @pytest.mark.parametrize("flag", [["--check"], ["--ports"], ["--version"]])
+    def test_a_command_beside_a_flag_that_exits_is_refused(self, tmp_path, flag):
+        """-e beside a flag that prints and exits is a usage error, never a command dropped in silence."""
+        # Arrange
+        import subprocess
+        import sys
+
+        argv = ["termapy", *flag, "--cfg-dir", str(tmp_path), "-e", "/print never"]
+
+        # Act
+        result = subprocess.run(
+            [
+                sys.executable,
+                "-c",
+                f"import sys; sys.argv = {argv!r}; from termapy.entry import main; main()",
+            ],
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+
+        # Assert
+        assert result.returncode == 2, "argparse's usage exit"
+        assert f"{flag[0]} prints and exits, so -e would never run" in result.stderr, result.stderr
+
     def test_valid_config_ok(self, tmp_path):
         """--check on a clean config prints status ok and exits 0."""
         # Arrange

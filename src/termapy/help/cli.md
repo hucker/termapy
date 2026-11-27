@@ -402,10 +402,13 @@ Shape a CLI run's output; each lasts this run.
 
 ### Ask about the machine (no session, no port opened)
 
+Each of these prints and exits, so a `-e` or `--run` beside one is a usage
+error rather than a command that never runs.
+
 | Flag              | What it does                                                  |
 | ----------------- | ------------------------------------------------------------- |
 | `-V`, `--version` | Print the installed version and exit. Same as `-e /app.ver`.  |
-| `--check`         | Validate your config, print JSON status, exit.                |
+| `--check`         | Validate a config, named or by path, print JSON status, exit. |
 | `-p`, `--ports [PATTERN]` | List the serial ports (see [`--ports`](#--ports-whats-plugged-in-right-now) above). Same as `-e /port.list`. |
 | `-w`, `--watch`   | Print port events as they happen (see [`--watch`](#--watch-live-log-of-port-events) above). |
 | `-i`, `--info [PORT]` | Chip details for one or every port (see [`--info`](#--info-chip-details-for-one-or-every-port) above). Same as `-e /port.chip`. |

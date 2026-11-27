@@ -599,12 +599,21 @@ def run_check(args: argparse.Namespace) -> None:
     Read-only -- does not migrate or write to disk.
     """
     from termapy.config import expand_env_cfg, validate_config
-    from termapy.config_resolve import find_config
+    from termapy.config_resolve import find_config, resolve_config
     from termapy.defaults import DEFAULT_CFG
 
-    # Resolve config
+    # Resolve config: a name, a folder or a path, as every launch reads one
+    # (review 2026-11-26, E18: --check opened the name as a path).
     if args.config:
-        config_path = args.config
+        resolved = resolve_config(args.config)
+        if resolved is None:
+            print(
+                json.dumps(
+                    {"status": "error", "message": f"Config not found: {args.config}"}, indent=2
+                )
+            )
+            sys.exit(1)
+        config_path = resolved
     else:
         found, _ = find_config()
         if not found:

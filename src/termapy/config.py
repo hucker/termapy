@@ -897,7 +897,7 @@ def _deletion(config_path: Path) -> tuple[Path | None, list[Path]]:
 
     The standard layout (a folder named after the config) goes whole, so
     ``folder`` is set and ``files`` is everything in it.  A config in a
-    folder of another name (a Save As to a path) shares it, so ``folder``
+    folder of another name shares it, so ``folder``
     is None and ``files`` is the ``.cfg`` and its stem-named sidecars
     (``folders.SIDECARS``), the same set ``rename_config`` moves.
     """
@@ -914,14 +914,27 @@ def _deletion(config_path: Path) -> tuple[Path | None, list[Path]]:
 
 
 def delete_config_question(config_path: str | Path) -> str:
-    """The question every frontend asks before ``delete_config``, the same words in each."""
+    """The question every frontend asks before ``delete_config``, the same words in each.
+
+    It counts what goes and names the folders inside that hold any of it
+    (``its cap/ and run/ folders included``), so a fresh config's question
+    does not claim scripts, logs and captures it never had.
+    """
     path = Path(config_path)
     folder, files = _deletion(path)
     noun = "file" if len(files) == 1 else "files"
     if folder is not None:
+        held = sorted(
+            {file.relative_to(folder).parts[0] for file in files if file.parent != folder}
+        )
+        named = [f"{name}/" for name in held]
+        listing = ", ".join(named[:-1]) + f" and {named[-1]}" if len(named) > 1 else "".join(named)
+        included = (
+            f", its {listing} folder{'s' if len(named) > 1 else ''} included" if named else ""
+        )
         return (
-            f"Delete config '{path.stem}' and its folder {folder} ({len(files)} {noun}: "
-            "scripts, logs, captures)? This cannot be undone."
+            f"Delete config '{path.stem}' and its folder {folder} ({len(files)} {noun}{included})? "
+            "This cannot be undone."
         )
     return (
         f"Delete config '{path.stem}' ({len(files)} {noun} in {path.parent})? "

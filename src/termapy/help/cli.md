@@ -331,6 +331,7 @@ termapy --stop COM4     # whichever session holds COM4
 termapy --stop m3_bin   # the sessions on that config (m3* picks several)
 termapy --stop all timeout=10s   # give them longer to leave
 termapy --stop all -y            # no question: yes (-y / --yes)
+termapy --stop all --no          # no question: no, so it only lists them
 ```
 
 Inside termapy the same two are `/app.alive` and `/app.stop <target>`:
@@ -342,10 +343,12 @@ last, through `/exit`, so it saves its history.
 executable, the folder the session started in and its session log, each
 an absolute path, and the open port's serial number.
 
-A question outside the TUI is answered at a terminal or by `-y`; with no
-terminal to answer on (a pipe, or output sent to a file), the answer is
-no, said on stderr.  A pipe never answers, so `termapy --cli < cmds.txt`
-runs every line as a command.  A session you
+A question outside the TUI is answered by `-y` (yes) or `--no` (no),
+each shown as the answer typed, else at a terminal; with no terminal to
+answer on (a pipe, or output sent to a file), the answer is no, said on
+stderr.  A pipe never answers, so `termapy --cli < cmds.txt` runs every
+line as a command, and a script run for no one says `-y` or `--no`.  A
+session you
 end with `taskkill` or `kill` writes no `Session End` to its log, and a TUI
 ended that way leaves its window as the TUI had it: close the window.  A
 session started before breadcrumbs existed is not listed: end that one
@@ -382,7 +385,8 @@ form, shown first; `-h` prints the same help.
 | `-e`, `--exec CMD...` | Run one command and exit (CLI mode).  The command is the rest of the line, quotes optional, so `-e` goes last.  Implies `--cli` and `--no-color`.  See [One-shot exec](#one-shot-exec--e----exec) below. |
 | `-r`, `--run SCRIPT` | Run a `.run` script headlessly, then exit.                    |
 | `--proto NAME`    | Run a `.pro` protocol test headlessly and write JSON results (see [Protocol testing](protocol-testing.md)). |
-| `-y`, `--yes`     | Answer yes to the command line's questions: `--stop`, `--new`'s overwrite, a CLI session's. Without it they are asked at a terminal, else answered no; a pipe never answers. Not the TUI's dialogs; never under `--mcp`. |
+| `-y`, `--yes`     | Answer yes to the command line's questions: `--stop`, `--new`'s overwrite, a CLI session's. Without it or `--no` they are asked at a terminal, else answered no; a pipe never answers. Not the TUI's dialogs; never under `--mcp`. |
+| `--no`            | Answer no to the same questions without asking, even at a terminal, shown as answered. Not with `-y`. Not the TUI's dialogs; never under `--mcp`. |
 
 ### Settings
 

@@ -380,15 +380,26 @@ def _build_parser() -> argparse.ArgumentParser:
             "for them to leave.  Bare, list them as --alive does." + _same_as("--stop")
         ),
     )
-    oneshot.add_argument(
+    # One answer for every question, or none: --yes and --no together is a usage error.
+    answer = oneshot.add_mutually_exclusive_group()
+    answer.add_argument(
         "-y",
         "--yes",
         action="store_true",
         help=(
             "Answer yes to the command line's questions: --stop, --new's overwrite, "
-            "and a CLI session's (--cli, -e, --run).  Without it they are asked at a "
-            "terminal, else answered no: a pipe never answers.  Not the TUI's "
-            "dialogs, and never under --mcp"
+            "and a CLI session's (--cli, -e, --run).  Without it or --no they are "
+            "asked at a terminal, else answered no: a pipe never answers.  Not the "
+            "TUI's dialogs, and never under --mcp"
+        ),
+    )
+    answer.add_argument(
+        "--no",
+        action="store_true",
+        help=(
+            "Answer no to the same questions without asking, even at a terminal, "
+            "shown as answered so a log says so.  Not the TUI's dialogs, and never "
+            "under --mcp"
         ),
     )
     settings.add_argument(
@@ -549,7 +560,7 @@ def _flag_confirm(args: argparse.Namespace) -> Callable[[str], bool]:
     """How ``--stop`` and ``--new`` ask: ``cli_flags.terminal_confirm``, the rule a CLI session asks by too."""
     from termapy.cli_flags import can_ask_at_terminal, terminal_confirm
 
-    return terminal_confirm(args.yes, can_ask_at_terminal())
+    return terminal_confirm(can_ask_at_terminal(), yes=args.yes, no=args.no)
 
 
 def _resolve_port_positional(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:

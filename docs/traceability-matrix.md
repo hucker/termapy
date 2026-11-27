@@ -46,7 +46,7 @@ Ids: 255: 240 registry rows (guarantees 203, assumptions 37), 15 spec sections i
 
 ### `ask-at-a-terminal` (guarantee, contract)
 
-- `test_cli.py`: `TestAQuestionInAPipedSession.test_the_line_after_a_question_still_runs` **guard**, `TestConfirmInAScript.test_a_piped_yes_is_no_answer` **guard**
+- `test_cli.py`: `TestAQuestionInAPipedSession.test_the_line_after_a_question_still_runs` **guard**, `TestCfgDeleteAndRename.test_cfg_delete_under_no_keeps_the_config_and_says_so`, `TestConfirm.test_no_answers_no_at_a_terminal_without_asking` **guard**, `TestConfirm.test_yes_and_no_together_is_a_usage_error` **guard**, `TestConfirmInAScript.test_a_piped_yes_is_no_answer` **guard**
 
 ### `available-matches-registration` (guarantee, structure)
 
@@ -241,7 +241,7 @@ Ids: 255: 240 registry rows (guarantees 203, assumptions 37), 15 spec sections i
 ### `config-deleted-once` (assumption, contract)
 
 - `test_app_pilot_targets.py`: `TestConfigPicked.test_delete_asks_first_and_deletes_the_folder_on_yes`, `TestConfigPicked.test_deleting_the_active_config_is_refused`
-- `test_cli.py`: `TestCfgDeleteAndRename.test_cfg_delete_no_keeps_the_config`, `TestCfgDeleteAndRename.test_cfg_delete_refuses_the_active_config`, `TestCfgDeleteAndRename.test_cfg_delete_yes_removes_the_whole_folder`
+- `test_cli.py`: `TestCfgDeleteAndRename.test_cfg_delete_no_keeps_the_config`, `TestCfgDeleteAndRename.test_cfg_delete_refuses_the_active_config`, `TestCfgDeleteAndRename.test_cfg_delete_under_no_keeps_the_config_and_says_so`, `TestCfgDeleteAndRename.test_cfg_delete_yes_removes_the_whole_folder`
 - `test_config_rename.py`: `TestDeleteConfig` (6 functions)
 
 ### `config-files-one-reader` (guarantee, structure)

@@ -352,7 +352,7 @@ Ids: 256: 241 registry rows (guarantees 204, assumptions 37), 15 spec sections i
 ### `did-you-mean-one` (guarantee, data)
 
 - `test_architecture.py`: `test_suggestion_guard_fires_on_a_probe`, `test_suggestions_have_one_owner` **guard**, `test_the_suggestion_allowlist_is_not_stale`
-- `test_did_you_mean.py`: the module (22 functions) **guard**
+- `test_did_you_mean.py`: the module (25 functions) **guard**
 - `test_help_idioms.py`: `TestALookup.test_a_near_miss_suggests_what_it_meant`
 - `test_matching.py`: the module (7 functions) **guard**
 - `test_params.py`: `TestMisspelledKeywords` (3 functions)

@@ -62,7 +62,12 @@ _LEAKED_PROTOCOL = re.compile(r"^\s*\*\*")
 
 
 def _run_demo_script(script: Path, tmp_path: Path) -> subprocess.CompletedProcess[str]:
-    """Run ``script`` the way a user does: the CLI on the demo device, in a fresh config root."""
+    """Run ``script`` the way a user does: the CLI on the demo device, in a fresh config root.
+
+    ``--yes`` answers its questions (``/confirm``) as a person saying yes
+    would: no one is at this run's terminal, and without it a question
+    is a no that stops the script there.
+    """
     cfg_root = tmp_path / "termapy_cfg"
     cfg_root.mkdir()
     return subprocess.run(
@@ -70,7 +75,7 @@ def _run_demo_script(script: Path, tmp_path: Path) -> subprocess.CompletedProces
             sys.executable,
             "-c",
             "import sys; "
-            f"sys.argv = ['termapy', '--cli', '--demo', '--run', {str(script)!r}, "
+            f"sys.argv = ['termapy', '--cli', '--demo', '--yes', '--run', {str(script)!r}, "
             f"'--no-color', '--term-width', '120', '--cfg-dir', {str(cfg_root)!r}]; "
             "from termapy.entry import main; main()",
         ],

@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from termapy.capture import CaptureEngine, format_capture_result
-from termapy.cli_flags import assume_yes, confirm_on_stdin
+from termapy.cli_flags import can_ask_at_terminal, terminal_confirm
 from termapy.config import (
     CONFIG_LOAD_ERRORS,
     cfg_dir,
@@ -121,10 +121,9 @@ class CLITerminal(TerminalHost):
         # -y / --yes: every question this session asks is answered yes.
         self._assume_yes = assume_yes
         self.switch_to: str | None = None
-        # Whether a leave can ask about unsaved settings: someone at a terminal,
-        # reading the question and typing the answer.  Both ends, since Windows
-        # calls the NUL device a terminal and redirected output hides a question.
-        self.can_ask = sys.stdin.isatty() and sys.stdout.isatty()
+        # Whether someone at a terminal can answer a question: every question
+        # this session asks and a leave's unsaved-settings question read it.
+        self.can_ask = can_ask_at_terminal()
         # The interactive prompt, once _run_interactive builds it; None in
         # the one-shot modes and on the plain input() path.
         self._session: PromptSession | None = None
@@ -501,10 +500,12 @@ class CLITerminal(TerminalHost):
     # -- Confirmation ---------------------------------------------------------
 
     def _confirm(self, message: str) -> bool:
-        """Prompt for y/n confirmation on stdin (``cli_flags.confirm_on_stdin``); yes under ``--yes``."""
-        if self._assume_yes:
-            return assume_yes(message)
-        return confirm_on_stdin(message)
+        """Answer by ``cli_flags.terminal_confirm``: yes under ``--yes``, at a terminal, else no.
+
+        Never from a piped stdin, which holds the next command
+        (``termapy --cli < cmds.txt``), not an answer.
+        """
+        return terminal_confirm(self._assume_yes, self.can_ask)(message)
 
     # -- Prompt session (history + tab completion via prompt_toolkit) ----------
 

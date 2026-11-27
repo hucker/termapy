@@ -15,7 +15,7 @@ rule's guard is marked **guard**, its probe **probe**; a whole module or a
 class that carries the marker is listed once with its test count. The first
 table is the ids no test pins. The process is [traceability.md](traceability.md).
 
-Ids: 249: 234 registry rows (guarantees 197, assumptions 37), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 245. Pinned by none: 4.
+Ids: 250: 235 registry rows (guarantees 198, assumptions 37), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 246. Pinned by none: 4.
 
 ## Pinned by no test
 
@@ -43,6 +43,10 @@ Ids: 249: 234 registry rows (guarantees 197, assumptions 37), 15 spec sections i
 ### `architecture-generated` (guarantee, repository)
 
 - `test_architecture_sync.py`: `test_an_identifier_only_docstring_is_refused` **guard**, `test_every_block_keeps_its_markers` **guard**, `test_generated_blocks_are_in_sync` **guard**, `test_the_line_counts_stay_release_preps` **guard**
+
+### `ask-at-a-terminal` (guarantee, contract)
+
+- `test_cli.py`: `TestAQuestionInAPipedSession.test_the_line_after_a_question_still_runs` **guard**, `TestConfirmInAScript.test_a_piped_yes_is_no_answer` **guard**
 
 ### `available-matches-registration` (guarantee, structure)
 

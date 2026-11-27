@@ -1417,7 +1417,11 @@ class TestBusyPortNamesItsSession:
 
 @pytest.fixture
 def cli_demo(tmp_path):
-    """A CLI session on the DEMO simulator, its config on disk."""
+    """A CLI session on the DEMO simulator, its config on disk, with someone at its terminal.
+
+    ``can_ask`` says a person can answer, so a question is asked and a
+    test answers it through a patched ``input``.
+    """
     from termapy.cli import CLITerminal
     from termapy.defaults import DEFAULT_CFG
 
@@ -1428,6 +1432,7 @@ def cli_demo(tmp_path):
     config_path.parent.mkdir()
     config_path.write_text(json.dumps(cfg), encoding="utf-8")
     cli = CLITerminal(cfg, str(config_path))
+    cli.can_ask = True
     yield cli
     if cli.engine.is_connected:
         cli._disconnect()

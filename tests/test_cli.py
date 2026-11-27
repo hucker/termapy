@@ -3142,6 +3142,12 @@ class TestServeFlags:
         [
             ("0.0.0.0", "0.0.0.0 listens everywhere but gives a client no address to name"),
             ("::", ":: listens everywhere but gives a client no address to name"),
+            ("::0", "::0 listens everywhere but gives a client no address to name"),
+            ("0000::", "0000:: listens everywhere but gives a client no address to name"),
+            (
+                "::ffff:0.0.0.0",
+                "::ffff:0.0.0.0 listens everywhere but gives a client no address to name",
+            ),
             ("192.168.1.57:2217", "192.168.1.57:2217 names a TCP port"),
         ],
     )

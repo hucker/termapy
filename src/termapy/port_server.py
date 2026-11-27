@@ -46,6 +46,7 @@ from serial import SerialException, SerialTimeoutException
 from serial.rfc2217 import PortManager
 
 from termapy.breadcrumbs import listen_url
+from termapy.env_flags import is_unspecified_address
 from termapy.port_allow import PortNotAllowedError, url_scheme
 
 if TYPE_CHECKING:
@@ -579,6 +580,14 @@ def _listen(host: str, tcp_port: int) -> list[socket.socket]:
     """
     addresses: list[tuple[int, str]] = []
     for family, _, _, _, sockaddr in socket.getaddrinfo(host, tcp_port, type=socket.SOCK_STREAM):
+        # What a name resolves to is checked too: "0" is 0.0.0.0 on Linux
+        # (registry serve-listen-named; review 2026-11-26, N9).
+        if is_unspecified_address(str(sockaddr[0])):
+            raise OSError(
+                errno.EINVAL,
+                f"{host} is {sockaddr[0]}, every address, which gives a client none to name; "
+                "give this machine's own address",
+            )
         if (family, sockaddr[0]) not in addresses:
             addresses.append((family, str(sockaddr[0])))
     listeners: list[socket.socket] = []

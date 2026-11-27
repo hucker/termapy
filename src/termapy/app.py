@@ -4485,7 +4485,7 @@ def _run_web_mode(args: argparse.Namespace) -> None:
     for hint in hints_lacking("WEB", "TUI"):
         print(f"    - {hint}")
     print(f"  {DEFAULT_CMD_PREFIX}help <command> says under AVAILABLE when a command needs them.")
-    if host not in env_flags.LOOPBACK_HOSTS:
+    if not env_flags.is_loopback_host(host):
         print(f"  Open to the network at {host}. There is no login:")
         print("  anyone who can reach this address can drive the port.")
     print("=" * 60)

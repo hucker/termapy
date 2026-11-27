@@ -5499,9 +5499,11 @@ RAW_MODULE_HOMES: dict[str, frozenset[str]] = {
             "builtins/commands/log.py",  # /log.fingerprint: host_info
         }
     ),
-    # /log.fingerprint's hostname (host_info), and --serve's listener, the one
-    # network server (registry serve-listen-named).
-    "socket": frozenset({"builtins/commands/log.py", "port_server.py"}),
+    # /log.fingerprint's hostname (host_info), --serve's listener, the one
+    # network server (registry serve-listen-named), and env_flags' loopback
+    # reader, which resolves a --listen or --web name the user typed and
+    # reveals nothing of the host (review 2026-11-26, N10).
+    "socket": frozenset({"builtins/commands/log.py", "env_flags.py", "port_server.py"}),
 }
 
 # A name that IS a raw primitive -> the files that may reference it; an

@@ -103,10 +103,12 @@ def _serve_threads() -> list[str]:
 
 @pytest.fixture
 def served() -> Iterator[Callable[..., tuple[Bridge, list[str]]]]:
-    """Open and start a bridge, on 127.0.0.1 unless ``host`` says; every one made is stopped after the test."""
+    """Open and start a bridge, on 127.0.0.1 unless ``host`` says, unstarted when ``start`` is False; every one made is stopped after the test."""
     bridges: list[Bridge] = []
 
-    def serve(*ports: str, opener=None, policy=None, host=LOCAL) -> tuple[Bridge, list[str]]:
+    def serve(
+        *ports: str, opener=None, policy=None, host=LOCAL, start: bool = True
+    ) -> tuple[Bridge, list[str]]:
         events: list[str] = []
         bridge = Bridge.open(
             [ServeEntry(port, 0) for port in ports],
@@ -116,7 +118,8 @@ def served() -> Iterator[Callable[..., tuple[Bridge, list[str]]]]:
             policy=policy,
         )
         bridges.append(bridge)
-        bridge.start()
+        if start:
+            bridge.start()
         return bridge, events
 
     yield serve
@@ -816,3 +819,79 @@ class TestAClientThatStopsReading:
 
         # Assert
         assert _serve_threads() == [], "the stop joined both pumps and the accept thread"
+
+
+class _FailingListener:
+    """A listening socket whose next ``failures`` accepts lose their connection with ``error``, as a reset before accept does.
+
+    A failed accept cannot be caused on demand (160 resets before accept on
+    Windows loopback raised none), so the real socket takes the connection
+    and drops it, and the accept loop sees the error; ``select`` still waits
+    on the real socket through ``fileno``.
+    """
+
+    def __init__(self, inner: socket.socket, error: OSError) -> None:
+        self.inner = inner
+        self.error = error
+        self.failures = 0
+
+    def fileno(self) -> int:
+        """The real socket's, so the accept loop's ``select`` waits on it."""
+        return self.inner.fileno()
+
+    def accept(self) -> tuple[socket.socket, tuple]:
+        """Lose the waiting connection with ``error`` while failures remain, else hand it over."""
+        conn, address = self.inner.accept()
+        if self.failures:
+            self.failures -= 1
+            conn.close()
+            raise self.error
+        return conn, address
+
+    def __getattr__(self, name: str):
+        return getattr(self.inner, name)
+
+
+class TestAFailedAccept:
+    """A failed accept loses that connection, never the server."""
+
+    @pytest.mark.rule("serve-accept-survives")
+    @pytest.mark.parametrize(
+        "error",
+        [
+            ConnectionAbortedError(errno.ECONNABORTED, "Software caused connection abort"),
+            OSError(errno.EMFILE, "Too many open files"),
+        ],
+        ids=["reset-before-accept", "out-of-handles"],
+    )
+    def test_the_next_client_is_served_and_the_cause_said_once(self, served, error):
+        """Twice: three accepts that fail in a row are one line, and the client after them is served."""
+        # Arrange
+        bridge, events = served("loop://", start=False)
+        server = bridge.servers[0]
+        [real] = server._listeners
+        failing = _FailingListener(real, error)
+        server._listeners = [
+            failing
+        ]  # before the accept loop starts, so it never waits on the real one
+        bridge.start()
+
+        for attempt in (1, 2):
+            # Act
+            failing.failures = 3
+            lost = [socket.create_connection((LOCAL, server.tcp_port)) for _ in range(3)]
+            consumed = _until(lambda: failing.failures == 0)
+            for raw in lost:
+                raw.close()
+            after = _client(server)
+            after.write(b"served")
+            reply = _read(after, 6)
+            after.close()
+            freed = _until(lambda: not server.client_address)
+
+            # Assert
+            said = [event for event in events if "failed before it was accepted" in event]
+            assert consumed, "precondition: the three accepts failed"
+            assert reply == b"served", f"the client after the failures is served (round {attempt})"
+            assert freed, "and its slot is free again"
+            assert len(said) == attempt, f"three failures in a row are one line: {said}"

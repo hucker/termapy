@@ -627,6 +627,9 @@ class PortServer:
         self.device = _device_of(port, entry.port)
         self._client: _Client | None = None
         self._stop = threading.Event()
+        # The cause of the last failed accept, said once until a client is
+        # accepted again; None when the last accept worked.
+        self._accept_failure: str | None = None
         try:
             self._listeners = _listen(host, entry.tcp_port)
         except OSError as e:
@@ -722,16 +725,41 @@ class PortServer:
                     self._check_idle_port()
             try:
                 ready, _, _ = select.select(self._listeners, [], [], _ACCEPT_POLL_S)
-            except (OSError, ValueError):
-                break  # a listener closed under it: the server is stopping
+            except (OSError, ValueError) as e:
+                if self._stop.is_set():
+                    return  # a listener closed under it: the server is stopping
+                self._accept_failed(e)
+                continue
             for listener in ready:
                 try:
                     conn, address = listener.accept()
                 except TimeoutError:
                     continue  # the client gave up before it was accepted
-                except OSError:
-                    return
+                except OSError as e:
+                    if self._stop.is_set():
+                        return
+                    self._accept_failed(e)
+                    continue
+                self._accept_failure = None
                 self._admit(conn, str(address[0]))
+
+    def _accept_failed(self, error: Exception) -> None:
+        """An accept failed: that connection is lost, the server is not; said once per cause.
+
+        A connection reset before it was accepted (``ECONNABORTED``, Linux's
+        ``EPROTO``) loses that client only, and a process out of file handles
+        (``EMFILE``) refuses each client until one closes.  Neither may end
+        the accept thread: the port would go on listening with no one to
+        accept, so later clients would hang, and the idle check and the
+        reopen, which run on this thread, would stop with it (review
+        2026-11-26, N7).  The pause, which a stop cuts short, keeps a lasting
+        cause from being spun on (registry ``serve-accept-survives``).
+        """
+        cause = f"{type(error).__name__}: {error}"
+        if cause != self._accept_failure:
+            self._accept_failure = cause
+            self.report(f"{self.name}: a connection failed before it was accepted: {cause}")
+        self._stop.wait(_ACCEPT_POLL_S)
 
     def _check_idle_port(self) -> None:
         """Notice a port that vanished while no client used it, as a client's failed read would.

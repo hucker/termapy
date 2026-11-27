@@ -163,6 +163,7 @@ class TestCliExec:
             f"stdout={result.stdout!r} stderr={result.stderr!r}"
         )
 
+    @pytest.mark.rule("exec-is-the-rest-of-the-line")
     def test_the_rest_of_the_line_is_the_command(self, tmp_path):
         """The words after -e are the command, joined with spaces, so a one-liner needs no quotes."""
         # Act
@@ -172,6 +173,7 @@ class TestCliExec:
         assert result.returncode == 0, f"stderr={result.stderr!r}"
         assert result.stdout.strip() == "hello wide world", "the words joined with single spaces"
 
+    @pytest.mark.rule("exec-is-the-rest-of-the-line")
     def test_quoted_and_unquoted_run_the_same_command(self, tmp_path):
         """One quoted word and the same text as separate words are the same command."""
         # Act
@@ -181,6 +183,7 @@ class TestCliExec:
         # Assert
         assert quoted.stdout == unquoted.stdout, "the join makes the two spellings one command"
 
+    @pytest.mark.rule("exec-is-the-rest-of-the-line")
     def test_a_flag_after_exec_belongs_to_the_command(self, tmp_path):
         """Everything after -e is the command, a termapy flag included, so termapy's flags go before it."""
         # Act -- argparse's own --version would print the version and exit

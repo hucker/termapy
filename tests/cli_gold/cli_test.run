@@ -632,3 +632,5 @@ $(GOLD_FILE) <- /print kept in the file > gold_var.txt
 /print === section: missing port fails ===
 /port.chip.driver COM99
 /port.chip COM99
+/print === section: the chip table is the same on every machine ===
+/port.chip.list FT232R

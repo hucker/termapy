@@ -2521,4 +2521,10 @@ Connected: DEMO
   === section: missing port fails ===
   Error: No port matching 'COM99'
   Error: No port matching 'COM99'
+  === section: the chip table is the same on every machine ===
+  USB-serial chips - 2 chips
+  VID:PID    CHIP MODEL                            SPEED  MAX BAUD
+  -- -- -- --
+  0403:6001  FTDI FT232R / FT245R                  full   3,000,000
+  0403:6006  FTDI FT232R / FT245R (alternate PID)  full   3,000,000
 Disconnected: DEMO

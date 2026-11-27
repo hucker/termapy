@@ -2902,6 +2902,38 @@ class TestBatchedOutputIsEquivalent:
         _run(scenario)
 
 
+class TestTheCapturesFile:
+    """The file a running capture writes is the capture's in the TUI too."""
+
+    @pytest.mark.rule("capture-file-held")
+    def test_a_redirect_onto_the_captures_file_is_refused(self, app_factory):
+        """The TUI's capture holds its file as every frontend's does: > onto it fails and its lines stay."""
+
+        async def scenario():
+            app, _, _ = app_factory()
+            async with app.run_test() as pilot:
+                await pilot.pause()
+                # Arrange
+                target = Path(app.config_path).parent / "cap" / "out.txt"
+                started = app._capture.start(path=target, file_mode="w", mode="text", duration=30.0)
+                assert started is True, "precondition: capture running"
+                app._capture.feed_text(["first reply"])
+
+                # Act
+                result, _ = await dispatch_on_worker(pilot, app, "/print planted > out.txt")
+                app._capture.feed_text(["second reply"])
+                app._capture.stop()
+
+                # Assert
+                assert result.success is False, "the redirect is refused"
+                actual = target.read_text(encoding="utf-8")
+                assert actual == "first reply\nsecond reply\n", (
+                    f"the capture keeps both replies, got {actual!r}"
+                )
+
+        _run(scenario)
+
+
 class TestScreenshots:
     """/ss.svg saves a new file every time, and its .silent form says nothing."""
 

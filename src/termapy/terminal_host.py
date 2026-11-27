@@ -738,6 +738,7 @@ class TerminalHost:
             # raw-primitive-one-home).
             _open_file_impl=lambda path: open_with_system(str(path)),
             _reveal_file_impl=lambda path: reveal_in_file_manager(str(path)),
+            _capture_file=lambda: self.capture.path if self.capture.active else None,
         )
 
         ui = UIHandle(

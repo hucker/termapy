@@ -12,6 +12,7 @@ populated by ``PluginContext.__post_init__``).
 
 from __future__ import annotations
 
+import os
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -50,6 +51,9 @@ class FilesystemHandle:
     # way the desktop's opener is reached (registry raw-primitive-one-home).
     _open_file_impl: Callable = lambda path: None
     _reveal_file_impl: Callable = lambda path: None
+    # The file the running capture writes, None when none runs: the
+    # host's capture engine answers, and guard_file_write refuses it.
+    _capture_file: Callable[[], Path | None] = lambda: None
 
     # Capability snapshot for the gates.  PluginContext sets this in
     # __post_init__ to its own CapabilitySet.
@@ -201,25 +205,49 @@ class FilesystemHandle:
                     f"Folder {part!r} holds code termapy imports: an MCP client cannot write there."
                 )
 
+    def guard_capture_file(self, path: Path) -> None:
+        """Refuse a change to the file a running capture writes, in every frontend.
+
+        The file is the capture's until it stops: a write or an append would
+        corrupt it, and a rename or a delete would leave the capture writing
+        a file that is gone (registry ``capture-file-held``).  It is matched
+        by what it is, not how it is spelled.  ``guard_file_write`` asks
+        this first; a rename or a delete asks it alone.
+
+        Args:
+            path: The file about to be written, appended to, renamed or
+                deleted.
+
+        Raises:
+            MissingCapability: The running capture writes the file.
+        """
+        held = self._capture_file()
+        if held is not None and path.exists() and held.exists() and os.path.samefile(path, held):
+            raise MissingCapability(f"File in use: {path.name} (the running capture writes it)")
+
     def guard_file_write(self, path: Path) -> None:
         """Refuse a file write that changes what is not the client's, with no person present.
 
-        Inside its config's folder an MCP client may write over a file, as a
-        person can (decision 2026-11-05).  Outside it a file is not the
-        config's to change, by replacing it or by adding to it, and no flag
-        lifts this (registry ``mcp-no-code-writes``).  Nor does a file write
-        make a config file, whose on-connect commands a person's session runs
-        with no one asking (registry ``mcp-no-auto-run``).  A code folder is
+        In every frontend the running capture's file is refused first
+        (``guard_capture_file``).  Inside its config's folder an MCP client
+        may write over a file, as a person can (decision 2026-11-05).
+        Outside it a file is not the config's to change, by replacing it or
+        by adding to it, and no flag lifts this (registry
+        ``mcp-no-code-writes``).  Nor does a file write make a config file,
+        whose on-connect commands a person's session runs with no one asking
+        (registry ``mcp-no-auto-run``).  A code folder is
         ``guard_code_folder``'s answer.
 
         Args:
             path: The file about to be written or appended to.
 
         Raises:
-            MissingCapability: The file is a config file, or it exists outside
-                the config's folder or with no config loaded, and the host has
-                no interactive session.
+            MissingCapability: The running capture writes the file; or the
+                host has no interactive session and the file is a config
+                file, or exists outside the config's folder or with no
+                config loaded.
         """
+        self.guard_capture_file(path)
         if self.capabilities.interactive:
             return
         if path.exists():

@@ -2415,6 +2415,18 @@ demo> /nosuch > gold_out.txt
   Error: Unknown command: nosuch
 demo> /cap.dump gold_out.txt
   hello
+demo> /print === section: a running capture's file is the capture's ===
+  === section: a running capture's file is the capture's ===
+demo> /cap.text gold_cap.txt timeout=60s
+  Capture started: <CFG_DIR>/demo/cap/gold_cap.txt (text)
+demo> /print planted > gold_cap.txt
+  Error: File in use: gold_cap.txt (the running capture writes it)
+demo> /cap.rename gold_cap.txt gold_moved
+  Error: File in use: gold_cap.txt (the running capture writes it)
+demo> /cap.delete gold_cap.txt
+  Error: File in use: gold_cap.txt (the running capture writes it)
+demo> /cap.delete gold_cap.txt
+    Deleted gold_cap.txt from cap/.
 demo> /print === section: port by USB serial number (DEMO answers to TERMAPY-DEMO) ===
   === section: port by USB serial number (DEMO answers to TERMAPY-DEMO) ===
 demo> /port.disconnect

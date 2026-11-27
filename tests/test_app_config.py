@@ -475,6 +475,71 @@ class TestLoadConfig:
             "mutating the loaded config must not change DEFAULT_CFG"
         )
 
+    @pytest.mark.rule("cfg-newer-refused")
+    def test_a_newer_config_is_refused_and_left_as_written(self, tmp_path):
+        """A config from a newer termapy fails to load with the upgrade line, and its file is not rewritten."""
+        # Arrange
+        from termapy.config import newer_config_text
+        from termapy.migration import CURRENT_CONFIG_VERSION
+
+        newer = CURRENT_CONFIG_VERSION + 2
+        config_path = tmp_path / "dev" / "dev.cfg"
+        config_path.parent.mkdir()
+        config_path.write_text(
+            json.dumps({"_comment": "mine", "config_version": newer, "a_later_key": 1}, indent=4),
+            encoding="utf-8",
+        )
+        before = config_path.read_bytes()
+
+        # Act
+        with pytest.raises(ValueError) as refused:
+            load_config(str(config_path))
+
+        # Assert
+        assert str(refused.value) == newer_config_text(newer)
+        assert config_path.read_bytes() == before, "not stamped down, nothing dropped"
+
+    @pytest.mark.rule("cfg-notes-kept")
+    def test_a_load_keeps_the_files_notes_and_no_session_key(self, tmp_path):
+        """A migrating load writes the file's own _ keys back, and none of the keys it keeps for the session."""
+        # Arrange
+        from termapy.config import RUNTIME_KEYS
+
+        config_path = tmp_path / "dev" / "dev.cfg"
+        config_path.parent.mkdir()
+        notes = {"_comment": "bench rig", "_notes": {"why": "slow baud"}}
+        config_path.write_text(
+            json.dumps({**notes, "title": "Dev", "config_version": 31}, indent=4), encoding="utf-8"
+        )
+
+        # Act
+        loaded = load_config(str(config_path))
+
+        # Assert
+        written = json.loads(config_path.read_text(encoding="utf-8"))
+        assert "_migration_steps" in loaded, "precondition: the load kept a session key"
+        assert {key: written.get(key) for key in notes} == notes, "the notes are written back"
+        assert not set(written) & RUNTIME_KEYS, "no session key reaches the file"
+
+    @pytest.mark.rule("cfg-notes-kept")
+    def test_cfg_save_keeps_the_files_notes(self, tmp_path):
+        """/cfg.save's writer keeps a _comment while it writes a changed setting."""
+        # Arrange
+        from termapy.config import SessionChange, save_settings
+
+        config_path = tmp_path / "dev" / "dev.cfg"
+        config_path.parent.mkdir()
+        config_path.write_text(
+            json.dumps({"_comment": "bench rig", "title": "Dev"}, indent=4), encoding="utf-8"
+        )
+
+        # Act
+        save_settings(config_path, [SessionChange("title", "Dev", "Bench")])
+
+        # Assert
+        written = json.loads(config_path.read_text(encoding="utf-8"))
+        assert (written["_comment"], written["title"]) == ("bench rig", "Bench")
+
 
 # -- SCRIPT_TEMPLATE -------------------------------------------------------
 

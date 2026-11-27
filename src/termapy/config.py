@@ -735,18 +735,37 @@ def save_settings(path: str | Path, changes: list[SessionChange]) -> None:
     write_config_file(path, cfg)
 
 
+#: The keys termapy puts on a loaded config for the session and never in its
+#: file: where it was loaded from, what a migration did and the warnings to
+#: show.  Any other ``_`` key is the file's own, a note such as ``_comment``,
+#: which ``validate_config`` never warns about and every write keeps
+#: (registry ``cfg-notes-kept``).  A new key termapy keeps on a config for the
+#: session goes here, or every config file it touches would carry it.
+RUNTIME_KEYS = frozenset(
+    {
+        "_config_path",
+        "_config_warnings",
+        "_migrated_from",
+        "_migration_run_files",
+        "_migration_steps",
+        "_migration_warnings",
+    }
+)
+
+
 def write_config_file(path: str | Path, cfg: Mapping) -> None:
     """Write ``cfg`` to ``path`` in the standard order (``ordered_cfg``).
 
     The one writer of a ``.cfg`` (registry ``cfg-written-in-order``):
     load's migration write-back, ``create_config`` and the config editor's
     Save, so a file reads group by group whichever of them wrote it.
-    ``_`` keys are session state (migration steps, warnings) and are never
-    saved.  The file is written beside itself and renamed into place, so a
+    termapy's session keys (``RUNTIME_KEYS``) are never saved; a ``_`` key
+    the file had, such as ``_comment``, is (registry ``cfg-notes-kept``).
+    The file is written beside itself and renamed into place, so a
     kill or a full disk mid-write leaves the old config, not a broken one
     (review 2026-11-26, F5).
     """
-    saved = {key: value for key, value in cfg.items() if not key.startswith("_")}
+    saved = {key: value for key, value in cfg.items() if key not in RUNTIME_KEYS}
     target = Path(path)
     partial = target.with_name(f"{target.name}.tmp")
     try:
@@ -1317,14 +1336,7 @@ def validate_config(cfg: dict) -> list[str]:
             # they're fields from the future.  Emit one clear
             # upgrade hint and suppress the per-key spam.
             from_future = True
-            from termapy.install_info import upgrade_command
-
-            warnings.append(
-                f"cfg was created by a newer termapy "
-                f"(config_version {ver} > {CURRENT_CONFIG_VERSION}).  "
-                f"Upgrade with: {upgrade_command()}.  "
-                f"Then restart termapy."
-            )
+            warnings.append(newer_config_text(ver))
         else:
             # Older cfg -- migrate_config() will bring it forward
             # automatically; the warning is just informational.
@@ -1723,6 +1735,18 @@ def cfg_value_text(value: object) -> str:
     return value_text(value)
 
 
+def newer_config_text(version: int) -> str:
+    """What a config a newer termapy wrote is told: both versions and how to upgrade."""
+    from termapy.install_info import upgrade_command
+
+    return (
+        f"cfg was created by a newer termapy "
+        f"(config_version {version} > {CURRENT_CONFIG_VERSION}).  "
+        # No period after the command, which may end in one (``-e .``).
+        f"Upgrade with: {upgrade_command()} -- then restart termapy."
+    )
+
+
 def load_config(path: str) -> dict:
     """Load and validate JSON config, applying defaults for missing fields.
 
@@ -1737,6 +1761,9 @@ def load_config(path: str) -> dict:
 
     Raises:
         FileNotFoundError: If the config file does not exist.
+        ValueError: It is not JSON, or a newer termapy wrote it
+            (``newer_config_text``), which this one neither loads nor
+            writes back (registry ``cfg-newer-refused``).
     """
     p = Path(path)
     if not p.exists():
@@ -1750,8 +1777,12 @@ def load_config(path: str) -> dict:
         except json.JSONDecodeError as e:
             raise ValueError(f"Invalid JSON at line {e.lineno}, column {e.colno}: {e.msg}") from e
 
-    # Run migrations before applying defaults
+    # A newer termapy's config is refused before anything migrates or is
+    # written: stamping it down to this version would drop what this one
+    # does not know (review 2026-11-26, F12).
     old_version = cfg.get("config_version", 0)
+    if isinstance(old_version, int) and old_version > CURRENT_CONFIG_VERSION:
+        raise ValueError(newer_config_text(old_version))
     cfg = migrate_config(cfg)
     migrated = old_version != CURRENT_CONFIG_VERSION
     changed = migrated

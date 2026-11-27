@@ -88,6 +88,12 @@ refuses it (`Invalid max_lines: 0 (must be a positive integer)`).
 `config_version` is termapy's to write, so `/cfg` refuses that too. A non-standard
 baud rate is flagged everywhere and allowed, since some hardware needs one.
 
+**Notes and versions.** A key that starts with `_` is yours, a note such as
+`"_comment": "bench rig, slow baud"`: termapy never warns about it, and every
+save keeps it. A config a newer termapy wrote is refused at load with the command
+that upgrades this one, and its file is left as written, so an older termapy
+never drops what it does not know.
+
 Here is an example config for a device called `iot_device`:
 
 <!-- validate-config-keys -->

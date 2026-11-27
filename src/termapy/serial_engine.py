@@ -189,9 +189,12 @@ def network_error_text(port_name: str, exc: BaseException) -> str | None:
 
     pyserial words these by its internals: ``[WinError 10061] No connection
     could be made...``, ``Remote does not seem to support RFC2217 or BINARY
-    mode``, ``connection failed (reader thread died)``.  For a ``socket://``
-    or ``rfc2217://`` port each has a plainer cause.  A failure it does not
-    know is None, so the caller keeps its own wording.
+    mode``, ``connection failed (reader thread died)``, and for a server that
+    closes a ``socket://`` port, ``[Errno None] read failed: socket
+    disconnected`` with no socket error in the chain (its read wraps its own
+    ``SerialException``).  For a ``socket://`` or ``rfc2217://`` port each
+    has a plainer cause.  A failure it does not know is None, so the caller
+    keeps its own wording.
 
     Args:
         port_name: The port as opened, a URL for a network port.
@@ -214,7 +217,7 @@ def network_error_text(port_name: str, exc: BaseException) -> str | None:
             f"The server at {where} did not take the connection: busy with another "
             "client, or not an RFC 2217 server"
         )
-    if "reader thread died" in lowered or any(
+    if any(text in lowered for text in ("reader thread died", "socket disconnected")) or any(
         isinstance(link, (ConnectionResetError, ConnectionAbortedError)) for link in chain
     ):
         return f"The connection to {where} closed: the server stopped or the network dropped it"

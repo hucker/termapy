@@ -498,7 +498,7 @@ Ids: 255: 240 registry rows (guarantees 203, assumptions 37), 15 spec sections i
 ### `frame-carry-kept` (guarantee, contract)
 
 - `test_proto_runner.py`: `TestReadFrame.test_a_chunk_after_the_gap_is_the_next_reads_frame` **guard**, `TestReadFrame.test_a_drain_discards_the_carried_chunk` **guard**, `TestReadFrame.test_late_chunks_read_back_one_frame_per_call` **guard**
-- `test_serial_port.py`: `TestReadRaw.test_a_chunk_after_the_gap_is_the_next_reads_frame` **guard**, `TestReadRaw.test_a_drain_discards_the_carried_chunk` **guard**, `TestReadRaw.test_late_chunks_read_back_one_frame_per_call` **guard**
+- `test_serial_port.py`: `TestReadRaw.test_a_chunk_after_the_gap_is_the_next_reads_frame` **guard**, `TestReadRaw.test_a_drain_discards_the_carried_chunk` **guard**, `TestReadRaw.test_late_chunks_read_back_one_frame_per_call` **guard**, `test_a_reply_cut_by_the_timeout_is_returned_and_nothing_is_held` **guard**
 
 ### `gated-call-declares-need` (guarantee, structure)
 

@@ -536,6 +536,12 @@ class FrameCollector:
         """Number of bytes currently buffered."""
         return len(self._buf)
 
+    def take(self) -> bytes:
+        """The bytes buffered so far, removed, whether or not a gap has ended them."""
+        data = bytes(self._buf)
+        self.reset()
+        return data
+
 
 def read_frame(
     next_chunk: Callable[[], bytes], carry: bytes, timeout_ms: int, frame_gap_ms: int
@@ -557,8 +563,11 @@ def read_frame(
         frame_gap_ms: The silence that ends one.
 
     Returns:
-        ``(frame, carry)``: the frame, ``b""`` at the timeout, and the
-        bytes the next read begins with.
+        ``(frame, carry)``: the frame, and the bytes the next read begins
+        with.  When the timeout comes before a gap, the frame is what
+        arrived, ``b""`` if nothing did: a reply cut by the timeout is
+        returned, never dropped, and never held as a carry, which a device
+        that never pauses would grow without end (review 2026-11-26, N8).
     """
     collector = FrameCollector(timeout_ms=frame_gap_ms)
     deadline = time.monotonic() + timeout_ms / 1000.0
@@ -574,7 +583,7 @@ def read_frame(
             return frame, chunk
         if chunk:
             collector.feed(chunk, now)
-    return collector.flush(time.monotonic()) or b"", b""
+    return collector.take(), b""
 
 
 # ---------------------------------------------------------------------------

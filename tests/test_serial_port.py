@@ -1322,3 +1322,27 @@ class TestUnterminatedStreamIsBounded:
         # Assert
         assert result.lines == ["alpha", "beta"], "normal splitting is unaffected"
         assert reader._buf == "", "nothing pending after a clean terminator"
+
+
+@pytest.mark.timing
+@pytest.mark.rule("frame-carry-kept")
+def test_a_reply_cut_by_the_timeout_is_returned_and_nothing_is_held():
+    """A device that never pauses for the gap: the timeout returns every byte that came, and carries none."""
+    # Arrange -- a chunk every 5 ms, well inside the 50 ms gap
+    from termapy.protocol import read_frame
+
+    sent: list[bytes] = []
+
+    def next_chunk() -> bytes:
+        time.sleep(0.005)
+        sent.append(b"x")
+        return b"x"
+
+    # Act
+    frame, carry = read_frame(next_chunk, b"", timeout_ms=100, frame_gap_ms=50)
+
+    # Assert
+    assert frame == b"".join(sent), "what arrived before the timeout, not dropped"
+    assert carry == b"", (
+        "nothing held for the next read, so a stream that never pauses cannot grow it"
+    )

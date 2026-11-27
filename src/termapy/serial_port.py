@@ -137,7 +137,8 @@ class SerialPort:
             frame_gap_ms: Silence gap to detect frame end (milliseconds).
 
         Returns:
-            Complete frame bytes, or empty bytes on timeout.
+            Complete frame bytes; at the timeout, what arrived, empty bytes
+            when nothing did.
         """
         from termapy.protocol import read_frame
 

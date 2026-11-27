@@ -330,7 +330,8 @@ The picker's actions:
 The JSON editor provides:
 
 - **Save:** write changes to the current config file
-- **Save As:** save as a new config (creates a new subfolder)
+- **Save As:** save as a new config: type its name, and it is written to
+  `termapy_cfg/<name>/<name>.cfg`, as `/cfg.new` writes one; a path is refused
 - **Cancel:** discard changes
 
 ![Config JSON editor](img/doc_23_config_editor.svg)

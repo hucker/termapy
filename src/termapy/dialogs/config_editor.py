@@ -44,6 +44,7 @@ from termapy.dialogs._common import (
     box_css,
 )
 from termapy.dialogs.confirm_dialog import ConfirmDialog
+from termapy.folders import validate_file_stem
 from termapy.markup import escape_markup
 from termapy.matching import closest
 from termapy.plugins import PluginContext, interpolate_help
@@ -564,13 +565,19 @@ class ConfigEditor(ModalScreen[tuple | None]):
             err.update("File must have a .cfg extension")
             err.add_class("visible")
             return
-        if not ext:
-            filename += ".cfg"
-        # Place in termapy_cfg/<name>/<name>.cfg
-        p = Path(filename)
-        if not p.parent or p.parent == Path("."):
-            name = p.stem
-            p = cfg_path_for_name(name)
+        # A config is termapy_cfg/<name>/<name>.cfg, so Save As takes a name, as
+        # /cfg.new does (registry config-created-once): a typed path is refused,
+        # never written beside the working folder (review 2026-11-26, F17).
+        name = filename[: -len(ext)] if ext else filename
+        reason = validate_file_stem(name)
+        if reason:
+            from textual.widgets import Static
+
+            err = self.query_one("#config-error", Static)
+            err.update(reason)
+            err.add_class("visible")
+            return
+        p = cfg_path_for_name(name)
         # Update title to reflect new filename
         base = p.stem
         old_title = new_cfg.get("title", "")

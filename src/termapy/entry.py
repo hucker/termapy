@@ -578,6 +578,23 @@ def _resolve_port_positional(args: argparse.Namespace, parser: argparse.Argument
 
 
 def main() -> None:
+    """termapy's entry point: ``_main``, with a Ctrl+C nothing else answered ending in one line.
+
+    A frontend answers Ctrl+C once it runs (the CLI prompt, the TUI, MCP,
+    ``--serve``); before that, during plugin, config and port loading, it
+    reached the top as a traceback and Windows' exit ``0xC000013A``.  Here
+    it is one line on stderr and exit 130, the shell's code for an
+    interrupt, on every OS (review 2026-11-26, E14).  Cleanup still runs:
+    the ``finally`` blocks it passes through.
+    """
+    try:
+        _main()
+    except KeyboardInterrupt:
+        print("termapy: interrupted", file=sys.stderr)
+        sys.exit(130)
+
+
+def _main() -> None:
     """Argparse + dispatch.  Print-and-exit flags run Textual-free."""
     parser = _build_parser()
     # Intermixed: a flag may sit between the positionals too

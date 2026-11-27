@@ -15,7 +15,7 @@ rule's guard is marked **guard**, its probe **probe**; a whole module or a
 class that carries the marker is listed once with its test count. The first
 table is the ids no test pins. The process is [traceability.md](traceability.md).
 
-Ids: 253: 238 registry rows (guarantees 201, assumptions 37), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 249. Pinned by none: 4.
+Ids: 254: 239 registry rows (guarantees 202, assumptions 37), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 250. Pinned by none: 4.
 
 ## Pinned by no test
 
@@ -576,6 +576,10 @@ Ids: 253: 238 registry rows (guarantees 201, assumptions 37), 15 spec sections i
 ### `infra-not-under-builtins` (assumption, structure)
 
 - `test_architecture.py`: `test_plugins_import_published_only` **guard**
+
+### `interrupt-one-line` (guarantee, contract)
+
+- `test_cli_exec.py`: `TestCtrlCBeforeTheCommand.test_a_ctrl_c_while_plugins_load_is_one_line` **guard**
 
 ### `io-semantic-channels` (guarantee, structure)
 

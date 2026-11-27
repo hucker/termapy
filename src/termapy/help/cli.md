@@ -494,7 +494,9 @@ requires a device profile that parses the response, or you can
 `--run` follows the same contract for the whole script: exit `0` when
 every line succeeded, `1` when a line failed or the script was not
 found, `130` on Ctrl+C.  A script runs past a failing line, so the exit
-code is how a CI step learns that one did.
+code is how a CI step learns that one did.  A Ctrl+C before any command
+runs, while plugins, the config or the port load, exits `130` too, with
+`termapy: interrupted` on stderr.
 
 Three things a one-shot never does: start a TUI (`-e` with no command
 is a usage error, exit `2`, and `/app.tui` in a one-shot or a `--run`

@@ -160,8 +160,9 @@ class _VanishedPeer:
     def setsockopt(self, level: int, option: int, value: int) -> None:
         """Accepted, as a real socket does."""
 
-    def sendall(self, data: bytes) -> None:
-        """The negotiation goes out before anything is known to be wrong."""
+    def send(self, data: bytes) -> int:
+        """The negotiation goes out, all of it, before anything is known to be wrong."""
+        return len(data)
 
     def recv(self, size: int) -> bytes:
         """What the OS reports once its keepalive probes go unanswered."""
@@ -683,3 +684,135 @@ class TestPumpFailures:
         # Assert
         assert said, f"the drop is one report line: {events}"
         assert reply == b"still", "the next client is served"
+
+
+class _Streaming:
+    """A served port whose device sends ``total`` bytes of ``x`` as fast as they are taken, then nothing."""
+
+    def __init__(self, total: int) -> None:
+        self.inner = serial.serial_for_url("loop://", timeout=0.05)
+        self.left = total
+        self.write_timeout: float | None = None
+
+    @property
+    def in_waiting(self) -> int:
+        """What the device has ready: a 64 KB read at a time while the stream lasts."""
+        return min(self.left, 65536)
+
+    def read(self, size: int = 1) -> bytes:
+        """The next piece of the stream, or the loop's quiet read once it is spent."""
+        if not self.left:
+            return self.inner.read(size)
+        chunk = min(size, self.left)
+        self.left -= chunk
+        return b"x" * chunk
+
+    def __getattr__(self, name: str):
+        return getattr(self.inner, name)
+
+
+def _raw_client(server: PortServer) -> socket.socket:
+    """A plain TCP client with a small receive window, which reads only when the test says.
+
+    pyserial's ``rfc2217://`` client drains its socket from a thread of its
+    own, so it can never be the client that stops reading.
+    """
+    raw = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    raw.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 4096)
+    raw.connect((LOCAL, server.tcp_port))
+    return raw
+
+
+def _blocked(streaming: _Streaming, seconds: float) -> bool:
+    """Wait until the stream has stood still for ``seconds``: the client's window is full and the send waits."""
+    deadline = time.monotonic() + 15.0
+    last, still_since = streaming.left, time.monotonic()
+    while time.monotonic() < deadline:
+        time.sleep(0.05)
+        if streaming.left != last:
+            last, still_since = streaming.left, time.monotonic()
+        elif time.monotonic() - still_since >= seconds:
+            return True
+    return False
+
+
+@pytest.mark.timing
+class TestAClientThatStopsReading:
+    """A send waits for the client's room by its own deadline, not the receive poll's 0.2 s."""
+
+    @pytest.mark.rule("serve-send-deadline")
+    def test_a_pause_longer_than_the_poll_keeps_the_client_and_every_byte(self, served):
+        """A client that stops reading for a second is still served after, and gets every byte the device sent."""
+        # Arrange
+        total = 4 * 1024 * 1024
+        streaming = _Streaming(total)
+        bridge, events = served("streaming", opener=lambda cfg, policy=None: streaming)
+        raw = _raw_client(bridge.servers[0])
+
+        # Act
+        stood_still = _blocked(streaming, seconds=1.0)
+        unsent = streaming.left
+        raw.settimeout(2.0)
+        received = 0
+        while received < total:
+            try:
+                chunk = raw.recv(65536)
+            except TimeoutError:
+                break
+            if not chunk:
+                break
+            received += chunk.count(b"x")
+        raw.close()
+
+        # Assert
+        assert stood_still, "precondition: the client's window filled and the send waited"
+        assert unsent > 0, "precondition: the stream outlasted the buffers, so the send waited"
+        assert received == total, "every byte came through after the pause"
+        assert not any("dropped" in event for event in events), f"no drop was said: {events}"
+
+    @pytest.mark.rule("serve-send-deadline")
+    @pytest.mark.rule("serve-pumps-joined")
+    def test_a_client_that_never_reads_is_dropped_said_and_frees_the_port(
+        self, served, monkeypatch
+    ):
+        """Twice: a client that takes nothing for the send deadline is dropped in one line, and the next client is admitted."""
+        # Arrange -- a short deadline, so the test waits a fraction of a second
+        monkeypatch.setattr(port_server, "SEND_TIMEOUT_S", 0.5)
+        streaming = _Streaming(1 << 40)
+        bridge, events = served("streaming", opener=lambda cfg, policy=None: streaming)
+        server = bridge.servers[0]
+
+        for attempt in (1, 2):
+            # Act
+            raw = _raw_client(server)
+            said = _until(
+                lambda: (
+                    events.count(
+                        "streaming: 127.0.0.1 dropped: it took nothing for 0.5 s (not reading?)"
+                    )
+                    == attempt
+                ),
+                seconds=10.0,
+            )
+            freed = _until(lambda: not server.client_address)
+            raw.close()
+
+            # Assert
+            assert said, f"drop {attempt} is one line naming the deadline: {events}"
+            assert freed and server.connected, "the slot is free and the port still served"
+
+    @pytest.mark.rule("serve-pumps-joined")
+    def test_a_stop_while_a_client_is_not_reading_leaves_no_thread(self, served):
+        """A send waiting for room does not hold the stop: every serve thread is gone after it."""
+        # Arrange
+        streaming = _Streaming(1 << 40)
+        bridge, _ = served("streaming", opener=lambda cfg, policy=None: streaming)
+        raw = _raw_client(bridge.servers[0])
+        assert _blocked(streaming, seconds=0.5), "precondition: the send is waiting for room"
+
+        # Act
+        bridge.stop()
+        raw.close()
+
+        # Assert
+        assert _serve_threads() == [], "the stop joined both pumps and the accept thread"

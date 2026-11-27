@@ -15,7 +15,7 @@ rule's guard is marked **guard**, its probe **probe**; a whole module or a
 class that carries the marker is listed once with its test count. The first
 table is the ids no test pins. The process is [traceability.md](traceability.md).
 
-Ids: 247: 232 registry rows (guarantees 195, assumptions 37), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 243. Pinned by none: 4.
+Ids: 248: 233 registry rows (guarantees 196, assumptions 37), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 244. Pinned by none: 4.
 
 ## Pinned by no test
 
@@ -984,7 +984,11 @@ Ids: 247: 232 registry rows (guarantees 195, assumptions 37), 15 spec sections i
 
 ### `serve-pumps-joined` (guarantee, concurrency)
 
-- `test_port_server.py`: `TestBridge.test_a_client_connection_keeps_alive_at_the_set_timings` **guard**, `TestBridge.test_a_healthy_idle_port_is_checked_and_kept`, `TestBridge.test_a_lost_port_drops_its_client_refuses_while_gone_and_is_reopened` **guard**, `TestBridge.test_a_port_lost_with_no_client_is_noticed_and_reopened` **guard**, `TestBridge.test_a_vanished_client_is_dropped_and_frees_the_port` **guard**, `TestBridge.test_stop_twice_leaves_no_thread_and_closes_the_port` **guard**, `TestPumpFailures.test_a_port_that_takes_nothing_drops_the_client_and_keeps_serving`
+- `test_port_server.py`: `TestAClientThatStopsReading.test_a_client_that_never_reads_is_dropped_said_and_frees_the_port`, `TestAClientThatStopsReading.test_a_stop_while_a_client_is_not_reading_leaves_no_thread`, `TestBridge.test_a_client_connection_keeps_alive_at_the_set_timings` **guard**, `TestBridge.test_a_healthy_idle_port_is_checked_and_kept`, `TestBridge.test_a_lost_port_drops_its_client_refuses_while_gone_and_is_reopened` **guard**, `TestBridge.test_a_port_lost_with_no_client_is_noticed_and_reopened` **guard**, `TestBridge.test_a_vanished_client_is_dropped_and_frees_the_port` **guard**, `TestBridge.test_stop_twice_leaves_no_thread_and_closes_the_port` **guard**, `TestPumpFailures.test_a_port_that_takes_nothing_drops_the_client_and_keeps_serving`
+
+### `serve-send-deadline` (guarantee, concurrency)
+
+- `test_port_server.py`: `TestAClientThatStopsReading.test_a_client_that_never_reads_is_dropped_said_and_frees_the_port` **guard**, `TestAClientThatStopsReading.test_a_pause_longer_than_the_poll_keeps_the_client_and_every_byte` **guard**
 
 ### `session-changes-one-diff` (guarantee, requirement)
 

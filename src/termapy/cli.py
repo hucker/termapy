@@ -79,6 +79,7 @@ class CLITerminal(TerminalHost):
         zero_config: bool = False,
         output_level: str | None = None,
         assume_yes: bool = False,
+        assume_no: bool = False,
     ) -> None:
         """Create a CLI terminal frontend.
 
@@ -100,6 +101,7 @@ class CLITerminal(TerminalHost):
                 from CLI flags.  None means use the default.
             assume_yes: ``-y`` / ``--yes``: answer yes to every question
                 the session asks (``_confirm``).
+            assume_no: ``--no``: answer no to every one, without asking.
         """
         self.cfg = cfg
         self.config_path = config_path
@@ -118,8 +120,10 @@ class CLITerminal(TerminalHost):
         self._run_exit_code = 0
         # Set by /exit and /app.tui (_request_exit); the prompt loop ends on it.
         self._exit_requested = False
-        # -y / --yes: every question this session asks is answered yes.
+        # -y / --yes and --no: every question this session asks is answered
+        # yes, or no, without asking.
         self._assume_yes = assume_yes
+        self._assume_no = assume_no
         self.switch_to: str | None = None
         # Whether someone at a terminal can answer a question: every question
         # this session asks and a leave's unsaved-settings question read it.
@@ -505,7 +509,7 @@ class CLITerminal(TerminalHost):
         Never from a piped stdin, which holds the next command
         (``termapy --cli < cmds.txt``), not an answer.
         """
-        return terminal_confirm(self._assume_yes, self.can_ask)(message)
+        return terminal_confirm(self.can_ask, yes=self._assume_yes, no=self._assume_no)(message)
 
     # -- Prompt session (history + tab completion via prompt_toolkit) ----------
 
@@ -1000,6 +1004,7 @@ def _run_cli_mode(args: argparse.Namespace) -> str | None:
                 zero_config=True,
                 output_level=getattr(args, "output_level", None),
                 assume_yes=getattr(args, "yes", False),
+                assume_no=getattr(args, "no", False),
             )
             result = cli.run()
             if exec_cmd:
@@ -1025,6 +1030,7 @@ def _run_cli_mode(args: argparse.Namespace) -> str | None:
         term_width=getattr(args, "term_width", None),
         output_level=getattr(args, "output_level", None),
         assume_yes=getattr(args, "yes", False),
+        assume_no=getattr(args, "no", False),
     )
     result = cli.run()
     if exec_cmd:

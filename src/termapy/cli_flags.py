@@ -1020,6 +1020,12 @@ def assume_yes(message: str) -> bool:
     return True
 
 
+def assume_no(message: str) -> bool:
+    """The answer under ``--no``: no, shown as if typed, so a log says what was assumed."""
+    print(f"  {message} [y/N] n (--no)")
+    return False
+
+
 def can_ask_at_terminal() -> bool:
     """Whether someone at a terminal can read a question and type its answer.
 
@@ -1039,18 +1045,23 @@ def no_terminal_to_confirm(question: str) -> bool:
     return False
 
 
-def terminal_confirm(assume: bool, can_ask: bool) -> Callable[[str], bool]:
-    """How a question is answered outside the TUI: yes under ``--yes``, at the terminal when it can, else no.
+def terminal_confirm(
+    can_ask: bool, *, yes: bool = False, no: bool = False
+) -> Callable[[str], bool]:
+    """How a question is answered outside the TUI: by ``--yes`` or ``--no``, else at the terminal when it can, else no.
 
     Args:
-        assume: ``-y`` / ``--yes`` was given.
         can_ask: ``can_ask_at_terminal()``, or a session's copy of it.
+        yes: ``-y`` / ``--yes`` was given.
+        no: ``--no`` was given; the parser refuses it beside ``--yes``.
 
     Returns:
         The function that answers a question.
     """
-    if assume:
+    if yes:
         return assume_yes
+    if no:
+        return assume_no
     return confirm_on_stdin if can_ask else no_terminal_to_confirm
 
 

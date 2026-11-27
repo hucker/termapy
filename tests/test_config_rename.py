@@ -280,8 +280,8 @@ class TestDeleteConfig:
         # Arrange
         path = _make_cfg(tmp_path, "mydev")
         expected = (
-            f"Delete config 'mydev' and its folder {path.parent} (2 files: "
-            "scripts, logs, captures)? This cannot be undone."
+            f"Delete config 'mydev' and its folder {path.parent} (2 files, "
+            "its run/ folder included)? This cannot be undone."
         )
 
         # Act
@@ -289,6 +289,37 @@ class TestDeleteConfig:
 
         # Assert
         assert actual == expected
+
+    @pytest.mark.parametrize(
+        ("folders", "expected_tail"),
+        [
+            ((), "(1 file)"),
+            (("cap", "log"), "(3 files, its cap/ and log/ folders included)"),
+            (("run", "cap", "log"), "(4 files, its cap/, log/ and run/ folders included)"),
+        ],
+    )
+    def test_the_question_names_only_the_folders_that_hold_files(
+        self, tmp_path, folders, expected_tail
+    ):
+        """A fresh config's question claims no scripts or captures; a used one names its folders, sorted."""
+        # Arrange
+        folder = tmp_path / "bench"
+        folder.mkdir()
+        path = folder / "bench.cfg"
+        path.write_text("{}", encoding="utf-8")
+        (folder / "empty").mkdir()
+        for name in folders:
+            (folder / name).mkdir()
+            (folder / name / "one.txt").write_text("x", encoding="utf-8")
+
+        # Act
+        actual = delete_config_question(path)
+
+        # Assert
+        assert (
+            actual
+            == f"Delete config 'bench' and its folder {folder} {expected_tail}? This cannot be undone."
+        )
 
 
 class TestRenameAndWriteFailures:

@@ -922,6 +922,34 @@ class TestConfirm:
         # Assert
         assert actual is True, "y means yes"
 
+    @pytest.mark.rule("ask-at-a-terminal")
+    def test_no_answers_no_at_a_terminal_without_asking(self, cli, capsys):
+        """Under --no a question is a no even with someone at the terminal, shown as the answer typed, never read from stdin."""
+        # Arrange -- someone at a terminal; pytest's stdin refuses a read
+        cli.can_ask = True
+        cli._assume_no = True
+
+        # Act
+        actual = cli._confirm("Continue?")
+
+        # Assert
+        assert actual is False, "--no answers no"
+        assert "Continue? [y/N] n (--no)" in capsys.readouterr().out, "the answer shown as typed"
+
+    @pytest.mark.rule("ask-at-a-terminal")
+    def test_yes_and_no_together_is_a_usage_error(self, capsys):
+        """--yes and --no are one answer or the other: both together exit 2 with argparse's reason."""
+        # Arrange
+        from termapy.entry import _build_parser
+
+        # Act
+        with pytest.raises(SystemExit) as refused:
+            _build_parser().parse_intermixed_args(["--yes", "--no", "--ports"])
+
+        # Assert
+        assert refused.value.code == 2, "a usage error"
+        assert "not allowed with argument -y/--yes" in capsys.readouterr().err
+
     def test_confirm_no(self, cli):
         """Answering n at the prompt declines."""
         # Arrange -- someone at a terminal
@@ -2921,6 +2949,25 @@ class TestCfgDeleteAndRename:
         # Assert
         assert result.returncode == 1
         assert "Config not deleted: other" in result.stdout
+        assert cfg_path.is_file(), "the config is kept"
+
+    @pytest.mark.rule("config-deleted-once")
+    @pytest.mark.rule("ask-at-a-terminal")
+    def test_cfg_delete_under_no_keeps_the_config_and_says_so(self, tmp_path):
+        """--no answers the delete question no in the transcript, with no stderr note, and the config stays."""
+        # Arrange
+        cfg_path = self._other(tmp_path)
+
+        # Act
+        result = self._run(tmp_path, "/cfg.delete other", "--no")
+
+        # Assert
+        assert result.returncode == 1, "a declined delete fails"
+        assert "Delete config 'other' and its folder" in result.stdout, "the shared question"
+        assert "[y/N] n (--no)" in result.stdout, "the answer shown as typed"
+        assert "No terminal to answer on" not in result.stderr, (
+            "an answer was given, none was missing"
+        )
         assert cfg_path.is_file(), "the config is kept"
 
     @pytest.mark.rule("config-deleted-once")

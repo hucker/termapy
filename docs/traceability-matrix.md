@@ -242,7 +242,7 @@ Ids: 255: 240 registry rows (guarantees 203, assumptions 37), 15 spec sections i
 
 - `test_app_pilot_targets.py`: `TestConfigPicked.test_delete_asks_first_and_deletes_the_folder_on_yes`, `TestConfigPicked.test_deleting_the_active_config_is_refused`
 - `test_cli.py`: `TestCfgDeleteAndRename.test_cfg_delete_no_keeps_the_config`, `TestCfgDeleteAndRename.test_cfg_delete_refuses_the_active_config`, `TestCfgDeleteAndRename.test_cfg_delete_under_no_keeps_the_config_and_says_so`, `TestCfgDeleteAndRename.test_cfg_delete_yes_removes_the_whole_folder`
-- `test_config_rename.py`: `TestDeleteConfig` (6 functions)
+- `test_config_rename.py`: `TestDeleteConfig` (7 functions)
 
 ### `config-files-one-reader` (guarantee, structure)
 
@@ -1017,7 +1017,7 @@ Ids: 255: 240 registry rows (guarantees 203, assumptions 37), 15 spec sections i
 
 ### `serve-pumps-joined` (guarantee, concurrency)
 
-- `test_port_server.py`: `TestAClientThatStopsReading.test_a_client_that_never_reads_is_dropped_said_and_frees_the_port`, `TestAClientThatStopsReading.test_a_stop_while_a_client_is_not_reading_leaves_no_thread`, `TestBridge.test_a_client_connection_keeps_alive_at_the_set_timings` **guard**, `TestBridge.test_a_healthy_idle_port_is_checked_and_kept`, `TestBridge.test_a_lost_port_drops_its_client_refuses_while_gone_and_is_reopened` **guard**, `TestBridge.test_a_port_lost_with_no_client_is_noticed_and_reopened` **guard**, `TestBridge.test_a_vanished_client_is_dropped_and_frees_the_port` **guard**, `TestBridge.test_stop_twice_leaves_no_thread_and_closes_the_port` **guard**, `TestPumpFailures.test_a_port_that_takes_nothing_drops_the_client_and_keeps_serving`
+- `test_port_server.py`: `TestAClientThatStopsReading.test_a_client_that_never_reads_is_dropped_said_and_frees_the_port`, `TestAClientThatStopsReading.test_a_stop_while_a_client_is_not_reading_leaves_no_thread`, `TestBridge.test_a_client_connection_keeps_alive_at_the_set_timings` **guard**, `TestBridge.test_a_healthy_idle_port_is_checked_and_kept`, `TestBridge.test_a_lost_port_drops_its_client_refuses_while_gone_and_is_reopened` **guard**, `TestBridge.test_a_port_lost_with_no_client_is_noticed_and_reopened` **guard**, `TestBridge.test_a_vanished_client_is_dropped_and_frees_the_port` **guard**, `TestBridge.test_stop_twice_leaves_no_thread_and_closes_the_port` **guard**, `TestPumpFailures.test_a_port_that_takes_nothing_drops_the_client_and_keeps_serving`, `TestServeLifecycle.test_a_stop_says_what_it_left_and_closes_a_late_reopen` **guard**, `TestServeLifecycle.test_everything_after_the_bridge_opens_is_inside_the_try` **guard**, `TestServeLifecycle.test_two_pumps_ending_at_once_end_the_client_once`
 
 ### `serve-send-deadline` (guarantee, concurrency)
 

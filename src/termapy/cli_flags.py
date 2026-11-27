@@ -886,35 +886,40 @@ def run_serve(args: argparse.Namespace, *, usage_error: Callable[[str], NoReturn
     except port_server.ServeError as e:
         print(f"termapy: {e}", file=sys.stderr)
         sys.exit(1)
-    leave(detailed=False)
     stop = threading.Event()
 
     def stop_requested(by: int) -> None:
         stop.set()  # first: nothing after it may keep the server from leaving
         report(f"stop requested by termapy PID {by}")
 
-    breadcrumbs.on_stop_request(stop_requested)
-    bridge.start()
-    print("termapy --serve (prototype): serial ports on the network over RFC 2217")
-    width = max(
-        len(_served_name(server.name, server.device, same_port)) for server in bridge.servers
-    )
-    for server in bridge.servers:
-        print(f"  {_served_name(server.name, server.device, same_port):<{width}}  ->  {server.url}")
-    if host in LOOPBACK_HOSTS:
-        print("  This machine only: --listen <this machine's address> opens it to the network.")
-    else:
-        print(f"  Open to the network at {host}. There is no login:")
-        print("  anyone who can reach this address can drive these ports.")
-    print(
-        f"  Stop with Ctrl+C, or from any termapy: {DEFAULT_CMD_PREFIX}app.stop serve "
-        "(termapy --stop serve)."
-    )
-    print(flush=True)
-    # The version and the program that started this one, for --alive: read
-    # now that every port listens, never before.
-    leave(detailed=True)
+    # Everything from here is inside the try, so a Ctrl+C at any moment after
+    # the ports open, the banner included, still stops the bridge: closes its
+    # clients, its listeners and its ports (review 2026-11-26, N14).
     try:
+        leave(detailed=False)
+        breadcrumbs.on_stop_request(stop_requested)
+        bridge.start()
+        print("termapy --serve (prototype): serial ports on the network over RFC 2217")
+        width = max(
+            len(_served_name(server.name, server.device, same_port)) for server in bridge.servers
+        )
+        for server in bridge.servers:
+            print(
+                f"  {_served_name(server.name, server.device, same_port):<{width}}  ->  {server.url}"
+            )
+        if host in LOOPBACK_HOSTS:
+            print("  This machine only: --listen <this machine's address> opens it to the network.")
+        else:
+            print(f"  Open to the network at {host}. There is no login:")
+            print("  anyone who can reach this address can drive these ports.")
+        print(
+            f"  Stop with Ctrl+C, or from any termapy: {DEFAULT_CMD_PREFIX}app.stop serve "
+            "(termapy --stop serve)."
+        )
+        print(flush=True)
+        # The version and the program that started this one, for --alive: read
+        # now that every port listens, never before.
+        leave(detailed=True)
         while not stop.wait(0.5):
             pass
     except KeyboardInterrupt:

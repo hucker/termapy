@@ -16,6 +16,7 @@ import sys
 import threading
 import time
 from collections.abc import Callable, Iterator
+from pathlib import Path
 
 import pytest
 import serial
@@ -895,3 +896,161 @@ class TestAFailedAccept:
             assert reply == b"served", f"the client after the failures is served (round {attempt})"
             assert freed, "and its slot is free again"
             assert len(said) == attempt, f"three failures in a row are one line: {said}"
+
+
+def _tcp_pair() -> tuple[socket.socket, socket.socket]:
+    """Two ends of one local TCP connection: the server's and the client's."""
+    with socket.create_server((LOCAL, 0)) as listener:
+        far = socket.create_connection(listener.getsockname())
+        near, _ = listener.accept()
+    return near, far
+
+
+class _Ends:
+    """What a client tells its server: the name it asks for, the lines it reports, each end it hears."""
+
+    def __init__(self) -> None:
+        self.entry = ServeEntry("COM9", 0)
+        self.name = "COM9"
+        self.lines: list[str] = []
+        self.ended: list[object] = []
+
+    def report(self, line: str) -> None:
+        """Keep the line."""
+        self.lines.append(line)
+
+    def client_ended(self, client: object) -> None:
+        """Count the end."""
+        self.ended.append(client)
+
+
+class _MeetAtTheCheck(threading.Event):
+    """An event whose first two ``is_set`` calls wait for each other, half a second at most.
+
+    Two threads that test it with no lock between them both find it clear,
+    which is how two pumps leaving at once both ended a client.  With the
+    lock the second never reaches the meeting, the first goes on alone after
+    the wait, and the second then finds it set.
+    """
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._meeting = threading.Barrier(2, timeout=0.5)
+        self._count_lock = threading.Lock()
+        self._calls = 0
+
+    def is_set(self) -> bool:
+        """Read the flag, then wait at the meeting on the first two calls, then answer what was read."""
+        answer = super().is_set()
+        with self._count_lock:
+            self._calls += 1
+            meets = self._calls <= 2
+        if meets:
+            try:
+                self._meeting.wait()
+            except threading.BrokenBarrierError:
+                pass
+        return answer
+
+
+class _StallingOpener(_Opener):
+    """An opener whose reopens wait for ``release``: a stalled opener, as a slow serial-number lookup is."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.stalled = threading.Event()
+        self.release = threading.Event()
+
+    def __call__(self, cfg: dict, *, policy=None) -> _Flaky:
+        """The first open, the bridge's, at once; each later one after ``release``."""
+        if self.opened:
+            self.stalled.set()
+            self.release.wait(10.0)
+        return super().__call__(cfg, policy=policy)
+
+
+class TestServeLifecycle:
+    """A client ends once, a stop says what it left running and keeps no late port, and a Ctrl+C after the open still stops."""
+
+    @pytest.mark.rule("serve-pumps-joined")
+    def test_two_pumps_ending_at_once_end_the_client_once(self):
+        """Both pumps leaving together tell the server once: one disconnected line, one breadcrumb rewrite."""
+        # Arrange -- the pumps never start; two threads play them, meeting at the check
+        from termapy.port_server import _Client
+
+        near, far = _tcp_pair()
+        server = _Ends()
+        client = _Client(server, FakeSerial(), near, "10.0.0.5")  # ty: ignore[invalid-argument-type] -- a stand-in server
+        client._done = _MeetAtTheCheck()
+        pumps = [threading.Thread(target=client.end) for _ in range(2)]
+
+        # Act
+        for pump in pumps:
+            pump.start()
+        for pump in pumps:
+            pump.join(5.0)
+        far.close()
+
+        # Assert
+        assert len(server.ended) == 1, "ended once, not once per pump"
+
+    @pytest.mark.rule("serve-pumps-joined")
+    def test_a_stop_says_what_it_left_and_closes_a_late_reopen(self, served, monkeypatch):
+        """A reopen stalled past the stop's wait is named, and the port it opens afterwards is closed, not kept."""
+        # Arrange -- the port is lost, and its reopen stalls
+        monkeypatch.setattr(port_server, "_JOIN_S", 0.2)
+        opener = _StallingOpener()
+        bridge, events = served("COM9", opener=opener)
+        opener.opened[0].gone = True
+        assert opener.stalled.wait(10.0), "precondition: the reopen is under way"
+
+        # Act
+        bridge.stop()
+        opener.release.set()
+        left = _until(lambda: not _serve_threads())
+
+        # Assert
+        assert any("still running 0.2 s after the stop" in line for line in events), events
+        assert left, "the accept thread ended once the opener returned"
+        assert len(opener.opened) == 2, "precondition: the reopen did open a port"
+        assert not opener.opened[1].is_open, (
+            "the late port is closed, not kept with no one to close it"
+        )
+        assert not any("reopened" in line for line in events), "and never announced"
+
+    @pytest.mark.rule("serve-pumps-joined")
+    def test_everything_after_the_bridge_opens_is_inside_the_try(self):
+        """In run_serve nothing that can take a Ctrl+C runs between Bridge.open and the try whose finally stops the bridge."""
+        # Arrange
+        import ast
+
+        from termapy import cli_flags
+
+        tree = ast.parse(Path(cli_flags.__file__).read_text(encoding="utf-8"))
+        run_serve = next(
+            node
+            for node in ast.walk(tree)
+            if isinstance(node, ast.FunctionDef) and node.name == "run_serve"
+        )
+        body = run_serve.body
+        opened = next(
+            index for index, stmt in enumerate(body) if "Bridge.open" in ast.unparse(stmt)
+        )
+        guarded = next(
+            index
+            for index, stmt in enumerate(body)
+            if isinstance(stmt, ast.Try)
+            and "bridge.stop()" in "\n".join(map(ast.unparse, stmt.finalbody))
+        )
+
+        # Act
+        calls = [
+            ast.unparse(node)
+            for stmt in body[opened + 1 : guarded]
+            if not isinstance(stmt, ast.FunctionDef)
+            for node in ast.walk(stmt)
+            if isinstance(node, ast.Call)
+        ]
+
+        # Assert
+        assert calls == ["threading.Event()"], "only the stop event is made outside the guarded try"

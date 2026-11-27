@@ -315,6 +315,11 @@ def _open(opener: Opener, port: str, policy: Any) -> Any:
         raise OSError(str(e)) from e
 
 
+def _still_running(thread: threading.Thread) -> str:
+    """The line a stop says of a thread that outlived its join: it is left running, as a daemon."""
+    return f"{thread.name} still running {_JOIN_S:g} s after the stop; left to end with the process"
+
+
 class _Client:
     """One connected client: the socket, pyserial's protocol state and the two pumps."""
 
@@ -335,6 +340,8 @@ class _Client:
         self.conn = conn
         self.who = who
         self._send_lock = threading.Lock()
+        # end()'s test and set, one step: both pumps may leave at once.
+        self._end_lock = threading.Lock()
         self._done = threading.Event()
         conn.settimeout(_RECV_POLL_S)
         conn.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
@@ -392,10 +399,16 @@ class _Client:
             thread.start()
 
     def end(self) -> None:
-        """Stop pumping and close the socket; safe from either pump, and twice."""
-        if self._done.is_set():
-            return
-        self._done.set()
+        """Stop pumping and close the socket; safe from either pump, and twice.
+
+        The test and the set are one step under a lock, so both pumps leaving
+        at once end the client once: one "disconnected" line, one breadcrumb
+        rewrite (review 2026-11-26, N12).
+        """
+        with self._end_lock:
+            if self._done.is_set():
+                return
+            self._done.set()
         try:
             self.conn.shutdown(socket.SHUT_RDWR)
         except OSError:
@@ -404,11 +417,13 @@ class _Client:
         self.server.client_ended(self)
 
     def join(self) -> None:
-        """End the client and wait for both pumps; never from a pump itself."""
+        """End the client and wait for both pumps, saying so of one still running; never from a pump itself."""
         self.end()
         for thread in self._threads:
             if thread is not threading.current_thread():
                 thread.join(_JOIN_S)
+                if thread.is_alive():
+                    self.server.report(_still_running(thread))
 
     def _network_to_port(self) -> None:
         """What the client sends goes to the port, its RFC 2217 requests applied on the way."""
@@ -676,6 +691,8 @@ class PortServer:
         self._stop.set()
         if self._thread.is_alive() and self._thread is not threading.current_thread():
             self._thread.join(_JOIN_S)
+            if self._thread.is_alive():
+                self.report(_still_running(self._thread))
         with self._lock:
             client = self._client
         if client is not None:
@@ -782,13 +799,23 @@ class PortServer:
             self.port_lost(port, e)
 
     def _try_reopen(self) -> None:
-        """Open the lost port again; quiet while it is still gone."""
+        """Open the lost port again; quiet while it is still gone.
+
+        A reopen that finishes after a stop closes what it opened: the stop
+        has already let go of the port, so a port kept here is one nobody
+        closes (review 2026-11-26, N13).
+        """
         try:
             port = self._reopen()
         except _OPEN_ERRORS:
             return
         with self._lock:
-            self._port = port
+            stopping = self._stop.is_set()
+            if not stopping:
+                self._port = port
+        if stopping:
+            _close_quietly(port)
+            return
         self.device = _device_of(port, self.entry.port)
         self.report(f"{self.name}: reopened ({self.device})")
         self._changed()

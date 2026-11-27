@@ -416,6 +416,7 @@
     "RXABORT",
     "RXCLEAR",
     "SAMD",
+    "samefile",
     "sandboxed",
     "SCPI",
     "scriptable",

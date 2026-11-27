@@ -53,6 +53,26 @@ def _call(host: MCPHost, line: str) -> dict:
     return asyncio.run(host.run_command_async(line, "normal", 8.0))
 
 
+# What a capture holds once _finish has fed it its second reply.
+_CAPTURED = "first reply\nsecond reply\n"
+
+
+def _capturing(session: CLITerminal | MCPHost, name: str) -> Path:
+    """Start a text capture into ``cap/<name>`` and feed it one reply; return its file."""
+    target = _cap(session) / name
+    started = session.capture.start(path=target, file_mode="w", mode="text", duration=60.0)
+    assert started is True, "precondition: capture running"
+    session.capture.feed_text(["first reply"])
+    return target
+
+
+def _finish(session: CLITerminal | MCPHost, target: Path) -> str:
+    """Feed the capture a second reply, stop it, and return what its file holds."""
+    session.capture.feed_text(["second reply"])
+    session.capture.stop()
+    return target.read_text(encoding="utf-8")
+
+
 class TestSplitRedirect:
     @pytest.mark.rule("redirect-is-cap-out")
     @pytest.mark.parametrize(
@@ -269,6 +289,123 @@ class TestCapOut:
         assert '"cmd": "/repeat' in before, "before cmd= it is"
 
 
+class TestTheCapturesFile:
+    """The file a running capture writes is the capture's until it stops."""
+
+    @pytest.mark.rule("capture-file-held")
+    @pytest.mark.parametrize("operator", [">", ">>"])
+    def test_a_redirect_onto_it_is_refused(self, cli, operator):
+        """> and >> onto the capture's file fail and leave every line the capture writes."""
+        # Arrange
+        target = _capturing(cli, "log.txt")
+
+        # Act
+        result = cli.repl.dispatch_full(f"/print planted {operator} log.txt")
+        actual = _finish(cli, target)
+
+        # Assert
+        assert result.success is False, "the redirect is refused"
+        assert result.error == "File in use: log.txt (the running capture writes it)"
+        assert actual == _CAPTURED, "the capture keeps both replies, with nothing between them"
+
+    @pytest.mark.rule("capture-file-held")
+    def test_its_absolute_path_is_refused(self, cli):
+        """The file is matched by what it is, not how it is spelled."""
+        # Arrange
+        target = _capturing(cli, "log.txt")
+
+        # Act
+        result = cli.repl.dispatch_full(f"/cap.out {target} cmd=/print planted")
+        actual = _finish(cli, target)
+
+        # Assert
+        assert result.success is False, "another spelling of the file is the same file"
+        assert actual == _CAPTURED, "the capture keeps both replies"
+
+    @pytest.mark.rule("capture-file-held")
+    @pytest.mark.parametrize(
+        "line", ["/cap.rename log.txt kept", "/cap.delete log.txt", "/cap.delete *"]
+    )
+    def test_a_rename_or_delete_leaves_it(self, cli, line):
+        """Rename and delete refuse it with the reason on every OS, not only where an open file is locked."""
+        # Arrange
+        target = _capturing(cli, "log.txt")
+        other = _cap(cli) / "other.txt"
+        other.write_text("kept\n", encoding="utf-8")
+
+        # Act
+        result = cli.repl.dispatch_full(line)
+        actual = _finish(cli, target)
+
+        # Assert
+        assert result.error == "File in use: log.txt (the running capture writes it)"
+        assert other.exists(), "a pattern that takes in the capture's file deletes nothing"
+        assert actual == _CAPTURED, "the capture's file is where it was, with both replies"
+
+    @pytest.mark.rule("capture-file-held")
+    def test_poll_never_overwrites_it(self, cli):
+        """/cap.poll --overwrite onto the capture's CSV is refused before it polls."""
+        # Arrange
+        target = _capturing(cli, "data.csv")
+
+        # Act
+        result = cli.repl.dispatch_full(
+            "/cap.poll count=1 delay=0 file=data.csv --overwrite --notime cmd=/print 5"
+        )
+        actual = _finish(cli, target)
+
+        # Assert
+        assert result.error == "File in use: data.csv (the running capture writes it)"
+        assert actual == _CAPTURED, "the capture keeps both replies"
+
+    @pytest.mark.rule("capture-file-held")
+    def test_a_log_file_on_it_is_refused(self, cli):
+        """/cfg log_file never points the session log at the capture's file."""
+        # Arrange
+        target = _capturing(cli, "log.txt")
+
+        # Act
+        result = cli.repl.dispatch_full("/cfg log_file cap/log.txt")
+        _finish(cli, target)
+
+        # Assert
+        assert result.error == "File in use: log.txt (the running capture writes it)"
+
+    @pytest.mark.rule("capture-file-held")
+    def test_the_file_is_free_after_a_stop_and_held_by_the_next_capture(self, cli):
+        """After the stop a redirect writes the file; a second capture on it holds it again."""
+        # Arrange
+        first = _capturing(cli, "log.txt")
+        _finish(cli, first)
+
+        # Act
+        written = cli.repl.dispatch_full("/print after > log.txt")
+        between = first.read_text(encoding="utf-8")
+        second = _capturing(cli, "log.txt")
+        refused = cli.repl.dispatch_full("/print planted >> log.txt")
+        actual = _finish(cli, second)
+
+        # Assert
+        assert written.success is True, written.error
+        assert between == "after\n", "with no capture running the file is anyone's"
+        assert refused.success is False, "the second capture holds the file as the first did"
+        assert actual == _CAPTURED, "the second capture keeps both replies"
+
+    @pytest.mark.rule("capture-file-held")
+    def test_another_file_writes_while_it_runs(self, cli):
+        """Only the capture's own file is held: a redirect to another file in cap/ writes."""
+        # Arrange
+        target = _capturing(cli, "log.txt")
+
+        # Act
+        result = cli.repl.dispatch_full("/print other > other.txt")
+        _finish(cli, target)
+
+        # Assert
+        assert result.success is True, result.error
+        assert (_cap(cli) / "other.txt").read_text(encoding="utf-8") == "other\n"
+
+
 class TestUnderMcp:
     @pytest.mark.rule("redirect-is-cap-out")
     def test_an_agent_gets_the_person_view(self, host):
@@ -306,6 +443,21 @@ class TestUnderMcp:
         # Assert
         assert "File exists: victim.txt" in reply["error"], reply["error"]
         assert victim.read_text(encoding="utf-8") == "mine\n", "the file is untouched"
+
+    @pytest.mark.rule("capture-file-held")
+    def test_an_agent_cannot_redirect_onto_the_captures_file(self, host):
+        """Inside the config's folder, where an agent may replace a file, the capture's file is still held."""
+        # Arrange
+        target = _capturing(host, "log.txt")
+
+        # Act
+        reply = _call(host, "/print planted > log.txt")
+        actual = _finish(host, target)
+
+        # Assert
+        assert reply["success"] is False, "the redirect is refused under MCP too"
+        assert "File in use: log.txt" in reply["error"], reply["error"]
+        assert actual == _CAPTURED, "the capture keeps both replies"
 
     @pytest.mark.rule("mcp-no-auto-run")
     def test_an_agent_cannot_redirect_into_a_config(self, host):

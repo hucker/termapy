@@ -2989,7 +2989,6 @@ NOT_IN_GOLD: dict[str, str] = {
     "cap.hex": "a capture runs on the device's timing; tests/test_capture*.py drive it",
     "cap.show": _OPENS_APP,
     "cap.struct": "a capture runs on the device's timing; tests/test_capture*.py drive it",
-    "cap.text": "a capture runs on the device's timing; tests/test_capture*.py drive it",
     "cap.wire": _TIMED,
     "cfg.edit": _OPENS_APP,
     "cfg.explore": _OPENS_APP,

@@ -676,6 +676,10 @@ def _make_delete_handler(
                 return path
             files, shown = [path], path.name
             question = "" if generated else f"Delete {shown} from {folder}/? This cannot be undone."
+        for file in files:
+            # The running capture's file is refused before anything goes
+            # or anyone is asked (registry capture-file-held).
+            ctx.fs.guard_capture_file(file)
         if question and ctx.capabilities.confirm_dialog and not ctx.ui.confirm(question):
             return CmdResult.fail(msg=f"Nothing deleted from {folder}/")
         try:
@@ -739,7 +743,9 @@ def _make_rename_handler(folder: str, ext: str) -> Callable[[PluginContext, str]
         data_dir = _folder_path(ctx, folder)
         old_name = str(ctx.arg("old"))
         # The file a bare old name means, for the message: it is gone after.
-        shown = default_file_name(data_dir / old_name, ext).name
+        old = default_file_name(data_dir / old_name, ext)
+        shown = old.name
+        ctx.fs.guard_capture_file(old)  # never the running capture's (registry capture-file-held)
         try:
             new = rename_file(data_dir, old_name, ctx.arg("new"), ext)
         except ValueError as e:

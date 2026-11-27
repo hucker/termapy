@@ -9,6 +9,11 @@ value is the bytes written, and its data the file, bytes, lines and seconds.
 The line is its answer, so `/cap.stop --json` holds it in `output_lines` and
 `--silent` prints nothing. With no capture running it says so.
 
+While a capture runs, its file is the capture's. A `>` or `>>`, `/cap.out`,
+`/cap.poll --overwrite`, `/cap.rename` or `/cap.delete` that names it fails
+with `File in use: log.txt (the running capture writes it)` and changes
+nothing; `/cap.stop` frees it.
+
 ## Text capture (timed)
 
 ```text

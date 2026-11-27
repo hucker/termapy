@@ -15,7 +15,7 @@ rule's guard is marked **guard**, its probe **probe**; a whole module or a
 class that carries the marker is listed once with its test count. The first
 table is the ids no test pins. The process is [traceability.md](traceability.md).
 
-Ids: 246: 231 registry rows (guarantees 194, assumptions 37), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 242. Pinned by none: 4.
+Ids: 247: 232 registry rows (guarantees 195, assumptions 37), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 243. Pinned by none: 4.
 
 ## Pinned by no test
 
@@ -122,6 +122,11 @@ Ids: 246: 231 registry rows (guarantees 194, assumptions 37), 15 spec sections i
 
 - `test_help_capabilities.py`: the module (15 functions)
 - `test_plugins.py`: `TestRequirementHints.test_every_restrictive_field_has_a_hint` **guard**, `TestRequirementHints.test_hints_fit_the_requires_stem` **guard**
+
+### `capture-file-held` (guarantee, requirement)
+
+- `test_app_pilot.py`: `TestTheCapturesFile.test_a_redirect_onto_the_captures_file_is_refused`
+- `test_cap_out.py`: `TestTheCapturesFile.test_a_log_file_on_it_is_refused`, `TestTheCapturesFile.test_a_redirect_onto_it_is_refused` **guard**, `TestTheCapturesFile.test_a_rename_or_delete_leaves_it` **guard**, `TestTheCapturesFile.test_another_file_writes_while_it_runs`, `TestTheCapturesFile.test_its_absolute_path_is_refused`, `TestTheCapturesFile.test_poll_never_overwrites_it`, `TestTheCapturesFile.test_the_file_is_free_after_a_stop_and_held_by_the_next_capture` **guard**, `TestUnderMcp.test_an_agent_cannot_redirect_onto_the_captures_file`
 
 ### `capture-owns-claim` (guarantee, concurrency)
 

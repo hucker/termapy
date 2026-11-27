@@ -586,6 +586,13 @@ MEM.R 0x1000 2 --json
 /cap.out gold_out.txt cmd=AT
 /nosuch > gold_out.txt
 /cap.dump gold_out.txt
+/print === section: a running capture's file is the capture's ===
+/cap.text gold_cap.txt timeout=60s
+/print planted > gold_cap.txt
+/cap.rename gold_cap.txt gold_moved
+/cap.delete gold_cap.txt
+/cap.stop.silent
+/cap.delete gold_cap.txt
 /print === section: port by USB serial number (DEMO answers to TERMAPY-DEMO) ===
 /port.disconnect
 /port.connect TERMAPY-DEMO

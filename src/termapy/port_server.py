@@ -69,11 +69,16 @@ _RECV_BYTES = 4096
 # A client that vanishes without closing (a laptop asleep, Wi-Fi gone) sends
 # nothing, so only TCP keepalive notices: a probe after this much silence,
 # another every interval, and the connection given up after this many go
-# unanswered.  A dead peer frees its port in about 50 s (registry
+# unanswered.  An idle dead peer frees its port in about 50 s (registry
 # serve-pumps-joined).
 KEEPALIVE_IDLE_S = 30
 KEEPALIVE_INTERVAL_S = 5
 KEEPALIVE_PROBES = 4
+# Keepalive probes only an idle connection.  One the device is still sending
+# to is given up when retransmission gives up, which Linux lets a socket
+# bound (TCP_USER_TIMEOUT): set to keepalive's time, so a vanished client
+# goes as soon either way there (review 2026-11-26, N15).
+KEEPALIVE_GIVE_UP_S = KEEPALIVE_IDLE_S + KEEPALIVE_INTERVAL_S * KEEPALIVE_PROBES
 # How long a stop waits for each thread: every loop wakes within a poll.
 _JOIN_S = 2.0
 # How long a write to the port may take before the device is taken to be
@@ -276,14 +281,17 @@ def _keep_alive(conn: socket.socket) -> None:
     """Turn on TCP keepalive for ``conn`` at the timings above, as far as this OS lets them be set.
 
     macOS names the idle time ``TCP_KEEPALIVE`` where Linux and Windows say
-    ``TCP_KEEPIDLE``.  An OS that refuses one timing keeps its own default
-    for it; keepalive itself is still on.
+    ``TCP_KEEPIDLE``.  Linux also takes ``TCP_USER_TIMEOUT``, in milliseconds,
+    the bound on unacknowledged data (``KEEPALIVE_GIVE_UP_S``).  An OS that
+    refuses one timing keeps its own default for it; keepalive itself is
+    still on.
     """
     idle = getattr(socket, "TCP_KEEPIDLE", None) or getattr(socket, "TCP_KEEPALIVE", None)
     timings = (
         (idle, KEEPALIVE_IDLE_S),
         (getattr(socket, "TCP_KEEPINTVL", None), KEEPALIVE_INTERVAL_S),
         (getattr(socket, "TCP_KEEPCNT", None), KEEPALIVE_PROBES),
+        (getattr(socket, "TCP_USER_TIMEOUT", None), KEEPALIVE_GIVE_UP_S * 1000),
     )
     settings = [(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)]
     settings += [(socket.IPPROTO_TCP, option, value) for option, value in timings if option]

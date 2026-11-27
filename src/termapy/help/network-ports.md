@@ -42,7 +42,7 @@ host exactly; see [MCP server](mcp-server.md).
 | --- | --- |
 | `Nothing answers at host:port: no server listens there` | The server is not running, or the TCP port is wrong |
 | `No answer from host:port in time: the host is off or unreachable` | The machine is off, asleep, or not on this network |
-| `The server at host:port did not take the connection: busy with another client, or not an RFC 2217 server` | A `--serve` port takes one client at a time; or the server speaks raw TCP, so use `socket://` |
+| `The server at host:port did not take the connection: busy with another client, its serial port is gone, or not an RFC 2217 server` | A `--serve` port takes one client at a time, and refuses every client while its serial port is unplugged (its window says which); or the server speaks raw TCP, so use `socket://` |
 | `The connection to host:port closed: the server stopped or the network dropped it` | The far end went away during the session |
 | `Invalid port: socket://host (a network port is scheme://host:port)` | The URL has no TCP port number |
 
@@ -118,7 +118,10 @@ frame, DTR, RTS and break set there reach the real port.
 - **One client per port at a time.** Another is refused at once, and the
   server prints who holds the port. A client that vanishes without closing,
   a laptop gone to sleep or off the network, is dropped within about a
-  minute, so it never holds the port for good. One that takes nothing for
+  minute while the line is idle, so it never holds the port for good. If
+  the device keeps sending to it, it goes when the network gives up
+  resending: in about a minute on Linux too, on Windows and macOS when
+  their own TCP limits run out. One that takes nothing for
   five seconds, a paused terminal or a stalled tunnel, is dropped too, and
   the server says so; a slow link that keeps moving is not.
 - **Unplugged or reset, it comes back.** The server notices within about

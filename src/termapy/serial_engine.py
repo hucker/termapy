@@ -215,7 +215,7 @@ def network_error_text(port_name: str, exc: BaseException) -> str | None:
     if "does not seem to support rfc2217" in lowered:
         return (
             f"The server at {where} did not take the connection: busy with another "
-            "client, or not an RFC 2217 server"
+            "client, its serial port is gone, or not an RFC 2217 server"
         )
     if any(text in lowered for text in ("reader thread died", "socket disconnected")) or any(
         isinstance(link, (ConnectionResetError, ConnectionAbortedError)) for link in chain

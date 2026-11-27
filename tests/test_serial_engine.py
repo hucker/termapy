@@ -995,7 +995,7 @@ class TestNetworkPortWording:
                     "[we-BINARY:False(INACTIVE), we-RFC2217:False(REQUESTED)]"
                 ),
                 "The server at bench:2217 did not take the connection: busy with another "
-                "client, or not an RFC 2217 server",
+                "client, its serial port is gone, or not an RFC 2217 server",
             ),
         ],
     )

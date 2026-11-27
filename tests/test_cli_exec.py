@@ -450,3 +450,37 @@ class TestOneShotHangs:
         assert "Traceback" not in text, text
         assert "Plugin error" not in text, "a closed pipe is not the command's fault"
         assert process.returncode == 0, f"exit {process.returncode}; stderr: {text}"
+
+
+class TestCtrlCBeforeTheCommand:
+    """A Ctrl+C before a frontend runs ends termapy in one line, exit 130."""
+
+    @pytest.mark.rule("interrupt-one-line")
+    def test_a_ctrl_c_while_plugins_load_is_one_line(self, tmp_path):
+        """An interrupt during plugin load says so in one line on stderr and exits 130, with no traceback."""
+        # Arrange -- a config plugin that raises at import, as a Ctrl+C there does
+        from termapy.config import create_config, new_config
+        from termapy.folders import PLUGIN
+
+        create_config(tmp_path / "probe" / "probe.cfg", new_config("probe", port="DEMO"))
+        plugin_folder = tmp_path / "probe" / PLUGIN
+        plugin_folder.mkdir()
+        (plugin_folder / "ctrl_c.py").write_text("raise KeyboardInterrupt\n", encoding="utf-8")
+
+        # Act
+        result = subprocess.run(
+            [
+                sys.executable,
+                "-c",
+                "import sys; "
+                f"sys.argv = ['termapy', 'probe', '--no-color', '--cfg-dir', {str(tmp_path)!r}, "
+                "'-e', '/print never']; from termapy.entry import main; main()",
+            ],
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+
+        # Assert
+        assert (result.returncode, result.stderr) == (130, "termapy: interrupted\n"), result.stderr
+        assert "never" not in result.stdout, "the command never ran"

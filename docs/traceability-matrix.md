@@ -15,7 +15,7 @@ rule's guard is marked **guard**, its probe **probe**; a whole module or a
 class that carries the marker is listed once with its test count. The first
 table is the ids no test pins. The process is [traceability.md](traceability.md).
 
-Ids: 248: 233 registry rows (guarantees 196, assumptions 37), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 244. Pinned by none: 4.
+Ids: 249: 234 registry rows (guarantees 197, assumptions 37), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 245. Pinned by none: 4.
 
 ## Pinned by no test
 
@@ -965,6 +965,10 @@ Ids: 248: 233 registry rows (guarantees 196, assumptions 37), 15 spec sections i
 ### `section-default-access` (guarantee, data)
 
 - `test_symbols_table.py`: `TestSectionAccess.test_file_stores_access_only_where_it_differs` **guard**, `TestSectionAccess.test_round_trip_keeps_an_override` **guard**, `TestSectionAccess.test_unstated_access_is_the_sections` **guard**
+
+### `serve-accept-survives` (guarantee, concurrency)
+
+- `test_port_server.py`: `TestAFailedAccept.test_the_next_client_is_served_and_the_cause_said_once` **guard**
 
 ### `serve-detaches` (guarantee, contract)
 

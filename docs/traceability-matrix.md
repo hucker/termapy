@@ -15,7 +15,7 @@ rule's guard is marked **guard**, its probe **probe**; a whole module or a
 class that carries the marker is listed once with its test count. The first
 table is the ids no test pins. The process is [traceability.md](traceability.md).
 
-Ids: 266: 251 registry rows (guarantees 213, assumptions 38), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 262. Pinned by none: 4.
+Ids: 267: 252 registry rows (guarantees 214, assumptions 38), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 263. Pinned by none: 4.
 
 ## Pinned by no test
 
@@ -335,6 +335,10 @@ Ids: 266: 251 registry rows (guarantees 213, assumptions 38), 15 spec sections i
 - `test_folder_ops_delete.py`: the module (14 functions)
 - `test_mcp_profile_executor.py`: `TestDestructiveGate` (4 functions), `TestUnknownSafetyTier` (2 functions)
 - `test_mcp_safety.py`: `TestCommandDeclaration.test_each_command_declares_its_tier`, `TestCommandDeclaration.test_every_delete_command_is_destructive`, `TestMcpGate.test_a_command_mcp_cannot_run_is_refused_not_gated`, `TestMcpGate.test_a_delete_is_refused_not_gated`
+
+### `dev-list-shows-failures` (guarantee, contract)
+
+- `test_sym_commands.py`: `TestDevices.test_a_device_file_that_fails_is_a_dev_list_row_saying_why` **guard**
 
 ### `device-files-not-build` (assumption, data)
 

@@ -197,9 +197,15 @@ def device_columns(*, address_bits: int = 32) -> tuple[Column, ...]:
 
     return (
         Column("DEVICE", lambda record: record["device"]),
-        Column("REGISTERS", lambda record: str(record["registers"]), right=True),
+        Column(
+            "REGISTERS",
+            lambda record: str(record["registers"]) if record["loaded"] else "-",
+            right=True,
+        ),
         Column("LAYER", lambda record: record["layer"] or "-"),
         Column("PLACEMENT", placement),
+        # Only a file that did not load fills it, so it shows only then.
+        Column("PROBLEM", lambda record: record["error"], hide_empty=True),
     )
 
 
@@ -356,9 +362,37 @@ def device_records(devices: list[Device]) -> list[dict[str, Any]]:
             "registers": len(device),
             "layer": device.layer,
             "path": str(device.path) if device.path else "",
+            "loaded": True,
+            "error": "",
         }
         for device in devices
     ]
+
+
+def device_error_records(errors: list[str]) -> list[dict[str, Any]]:
+    """A ``/dev.list`` record per device file that did not load, beside ``device_records``' shape.
+
+    Each error is ``"<file>: <problem>"`` (``devices.resolve_devices``), so
+    the row names the file as its DEVICE and the problem as its PROBLEM.
+    """
+    records = []
+    for error in errors:
+        file, _, problem = error.partition(": ")
+        records.append(
+            {
+                "device": file,
+                "description": "",
+                "vendor": "",
+                "relocatable": False,
+                "instances": [],
+                "registers": 0,
+                "layer": "",
+                "path": "",
+                "loaded": False,
+                "error": problem or error,
+            }
+        )
+    return records
 
 
 def table_record(table: SymbolTable, *, file: str = "") -> dict[str, Any]:

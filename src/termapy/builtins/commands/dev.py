@@ -56,9 +56,16 @@ from termapy.help_dynamic import compose, state_line
 from termapy.matching import closest, did_you_mean, matches
 from termapy.plugins import BoundaryException, CapabilitySet, CmdResult, Command, UsageError
 from termapy.plugins.params import ParamSpec
-from termapy.symbols import get_devices, get_table, install_devices, parse_number
+from termapy.symbols import (
+    get_device_errors,
+    get_devices,
+    get_table,
+    install_devices,
+    parse_number,
+)
 from termapy.symbols.format import (
     device_columns,
+    device_error_records,
     device_records,
     hex_addr,
     library_columns,
@@ -233,8 +240,15 @@ def _write_reference(
 
 
 def _handler_list(ctx: PluginContext, args: str) -> CmdResult:
-    """What THIS config loaded: one row per device, with its layer."""
-    return CmdResult.table("devices", "device", device_columns(), device_records(get_devices(ctx)))
+    """What THIS config loaded: one row per device, with its layer, and one per file that did not load.
+
+    A ``dev/`` file that failed (bad JSON, a duplicate part, a register two
+    parts claim) is a row too, its PROBLEM column saying why, so the list
+    never answers empty while ``/dev.dump`` prints the file (review
+    2026-11-26, F18).
+    """
+    records = device_records(get_devices(ctx)) + device_error_records(get_device_errors(ctx))
+    return CmdResult.table("devices", "device", device_columns(), records)
 
 
 def _handler_regs(ctx: PluginContext, args: str) -> CmdResult:
@@ -406,7 +420,7 @@ def _reload(ctx: PluginContext) -> list[str]:
     devices, errors = resolve_devices(ctx.config_path)
     for error in errors:
         ctx.io.output(f"Device: {error}", "yellow")
-    install_devices(ctx, devices)
+    install_devices(ctx, devices, errors)
     return errors
 
 
@@ -454,7 +468,7 @@ def _long_help(ctx: PluginContext) -> str:
 # (registry folder-family-from-table lets a family replace .list alone).
 _FOLDER_SUBS = build_folder_subcommands("dev")
 _FOLDER_SUBS["list"] = Command(
-    help="List the devices this config has loaded, with their layer and placement.",
+    help="List the devices this config has loaded, with their layer and placement, and the files that did not load.",
     handler=_handler_list,
     shows=True,
     state=True,

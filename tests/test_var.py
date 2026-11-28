@@ -661,38 +661,8 @@ class TestDatetimeFormatSpec:
         assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", actual), "default format intact"
 
 
-class TestRetiredPlaceholders:
-    """Back-compat: {clock}/{datetime} rewrite to $() form inside expand_vars.
-
-    The rewrite lives at the head of the $() transform so it runs before
-    expansion and works transparently on both REPL and device lines.
-    """
-
-    def test_datetime_rewrites_and_expands(self):
-        """{datetime} becomes a filename-safe stamp with no placeholder left over."""
-        # Act - {datetime} -> $(DATETIME:%Y%m%d_%H%M%S) -> expanded in one pass
-        actual = expand_vars(_CTX, "run_{datetime}.log")
-
-        # Assert - filename-safe stamp, no leftover placeholder
-        assert re.fullmatch(r"run_\d{8}_\d{6}\.log", actual), (
-            "{datetime} rewrites to the filename-safe stamp"
-        )
-
-    def test_clock_rewrites_and_expands(self):
-        """{clock} becomes the current HH:MM:SS by way of $(TIME)."""
-        # Act - {clock} -> $(TIME) -> expanded
-        actual = expand_vars(_CTX, "at {clock}")
-
-        # Assert
-        assert re.fullmatch(r"at \d{2}:\d{2}:\d{2}", actual), "{clock} rewrites to $(TIME)"
-
-    def test_both_in_one_line(self):
-        """Both retired placeholders on one line are rewritten in the same pass."""
-        # Act
-        actual = expand_vars(_CTX, "{clock} {datetime}")
-
-        # Assert - both rewritten and expanded
-        assert re.fullmatch(r"\d{2}:\d{2}:\d{2} \d{8}_\d{6}", actual), "both rewritten"
+class TestBracePlaceholders:
+    """The $() transform leaves {} placeholders alone: they belong to the scripting templates."""
 
     def test_per_run_placeholders_untouched(self):
         """Per-run {seq1+}, {starttime}, {elapsed} are left for the template expander."""

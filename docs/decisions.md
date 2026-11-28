@@ -2848,3 +2848,19 @@ said stop (`request_stop`, `stop_sessions`, `running/<pid>.stop`). They are now 
 `kill` stays free for a command that forces an end, which termapy does not have.
 **Behavior changed:** the old names are gone, with no alias. Config migration v43 renames the
 command in the on-connect keys and custom buttons; a `.run` file that names it is not rewritten.
+
+## 2026-11-28 — Compatibility reaches two config versions back
+
+termapy has no installed base to protect: one person runs it, and the migration ladder is more
+insurance than need. So a config, script or install more than two config versions old carries no
+weight in a design trade: it never decides which module owns a table, never keeps a shim alive,
+and is never the example a test is built around. The migration mechanism itself stays (a renamed
+key or command still gets its rung), and pruning old rungs is a separate call.
+
+The first thing it retires is the runtime rewrite of `{clock}` and `{datetime}`, which
+`variables.expand_vars` ran on every line so a script from before config v24 kept its stamps.
+**Behavior removed:** a `.run` file or a typed line that still spells them prints them as text;
+`$(TIME)` and `$(DATETIME:%Y%m%d_%H%M%S)` are the spellings. A config's on-connect commands were
+rewritten by the v24 migration and still are, and `{datetime}` in a protocol result's
+`json_file` name, a placeholder of its own, is unchanged.
+

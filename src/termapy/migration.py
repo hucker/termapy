@@ -528,10 +528,8 @@ MIGRATIONS[22] = _migrate_v22_to_v23
 # Ambient wall-clock placeholders retired from the {} scripting-template
 # system in v24; they moved to the $() variable system (which gained a :fmt
 # suffix).  {seqN}/{starttime}/{elapsed} stay as per-run stamps and are NOT
-# rewritten.  Plain token swaps -- the placeholders are unambiguous.  The one
-# table: the v24 migration is history and keeps it, and the $() transform's
-# runtime shim (variables.expand_vars) reads it until that shim retires.
-RETIRED_PLACEHOLDERS = {
+# rewritten.  Plain token swaps -- the placeholders are unambiguous.
+_RETIRED_PLACEHOLDERS = {
     "{clock}": "$(TIME)",
     "{datetime}": "$(DATETIME:%Y%m%d_%H%M%S)",
 }
@@ -545,7 +543,7 @@ def _rewrite_placeholders_in_chain(text: str) -> str:
     """
     if not isinstance(text, str):
         return text
-    for old, new in RETIRED_PLACEHOLDERS.items():
+    for old, new in _RETIRED_PLACEHOLDERS.items():
         if old in text:
             text = text.replace(old, new)
     return text

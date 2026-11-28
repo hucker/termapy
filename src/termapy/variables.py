@@ -78,15 +78,6 @@ _DT_DEFAULTS: dict[str, str] = {
 
 _ESCAPE_SENTINEL = "\x00"
 
-# Retired ambient wall-clock placeholders -> their $() equivalents.  These
-# moved out of the {} scripting-template system when $() gained :fmt; the
-# rewrite happens here, at the head of the $() transform, so the emitted
-# $(TIME)/$(DATETIME:...) expands in the same pass and works transparently on
-# both REPL and device lines.  {seqN}/{starttime}/{elapsed} are NOT here --
-# they remain per-run stamps in the scripting layer.  Back-compat shim;
-# retire in a future major once the v24 migration has aged out.  The table is
-# the migration's (migration.RETIRED_PLACEHOLDERS), which outlives the shim.
-
 
 # ── User variables ────────────────────────────────────────────────────────────
 
@@ -490,13 +481,6 @@ def expand_vars(ctx: PluginContext, text: str) -> str:
     Returns:
         String with known variables expanded.
     """
-    # Back-compat: rewrite retired {clock}/{datetime} to their $() form first,
-    # so the emitted references expand below in this same pass.
-    if "{clock}" in text or "{datetime}" in text:
-        from termapy.migration import RETIRED_PLACEHOLDERS
-
-        for old, new in RETIRED_PLACEHOLDERS.items():
-            text = text.replace(old, new)
     # Swap \$ -> sentinel so the regex doesn't see it as a var reference
     text = text.replace("\\$", _ESCAPE_SENTINEL)
 

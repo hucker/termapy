@@ -49,7 +49,7 @@ from termapy.config import (
 )
 from termapy.defaults import cfg_value
 from termapy.folder_ops import file_record
-from termapy.folders import PROFILE_SUFFIX, inside, is_inside
+from termapy.folders import PROFILE_SUFFIX, inside, is_inside, sidecar_path
 from termapy.markup import markup_to_plain
 from termapy.mcp.catalog import (
     catalog_json,
@@ -569,8 +569,7 @@ class MCPHost(TerminalHost):
         if explicit and isinstance(explicit, str):
             candidate = cfg_relative_path(self.config_path or "", explicit, PROFILE_SUFFIX)
         elif self.config_path:
-            cfg_path = Path(self.config_path)
-            convention = cfg_path.parent / f"{cfg_path.stem}{PROFILE_SUFFIX}"
+            convention = sidecar_path(self.config_path, PROFILE_SUFFIX)
             if convention.exists():
                 candidate = convention
         if candidate is None:

@@ -58,6 +58,7 @@ from termapy.folders import (
     is_inside,
     is_reserved_name,
     prune_empty_folders,
+    sidecar_path,
     validate_file_stem,
     write_atomic,
 )
@@ -256,8 +257,8 @@ def prepare_cfg_folder(config_path: str) -> Path:
     for suffix, sub in SIDECARS:
         if sub is None:
             continue
-        old_file = d / f"{stem}{suffix}"
-        new_file = d / sub / f"{stem}{suffix}"
+        old_file = d / f"{stem}{suffix}"  # where it lived before it had a folder
+        new_file = sidecar_path(config_path, suffix)
         if old_file.is_file() and not new_file.exists():
             ensure_folder(new_file.parent)
             old_file.rename(new_file)
@@ -265,7 +266,7 @@ def prepare_cfg_folder(config_path: str) -> Path:
     # until 2026-11-05 and is now <stem>.mcp.log beside the TUI's <stem>.log.
     # Nothing else was ever written to mcp/, so an emptied folder goes too.
     old_mcp_log = d / _OLD_MCP_DIR / _OLD_MCP_LOG
-    new_mcp_log = d / f"{stem}{MCP_LOG_SUFFIX}"
+    new_mcp_log = sidecar_path(config_path, MCP_LOG_SUFFIX)
     if old_mcp_log.is_file() and not new_mcp_log.exists():
         old_mcp_log.rename(new_mcp_log)
         prune_empty_folders(d, (_OLD_MCP_DIR,))
@@ -1061,8 +1062,8 @@ def hardware_signals(port_obj: object) -> str:
 
 def cfg_log_path(config_path: str) -> str:
     """Return the default log file path for a config."""
-    name = Path(config_path).stem + LOG_SUFFIX
-    return str((cfg_data_dir(config_path) / name).resolve())
+    cfg_data_dir(config_path)  # refuses the bundled template
+    return str(sidecar_path(config_path, LOG_SUFFIX).resolve())
 
 
 def session_log_file(cfg: Mapping[str, Any], config_path: str | None) -> Path | None:
@@ -1099,8 +1100,7 @@ def mcp_log_path(config_path: str) -> Path:
     frontend, beside the TUI's ``<stem>.log``.  A path, whether or not the
     file exists.
     """
-    path = Path(config_path)
-    return path.parent / f"{path.stem}{MCP_LOG_SUFFIX}"
+    return sidecar_path(config_path, MCP_LOG_SUFFIX)
 
 
 def cfg_history_path(config_path: str | None) -> str:
@@ -1114,8 +1114,7 @@ def cfg_history_path(config_path: str | None) -> str:
     ``Path.cwd()`` while the TUI used ``cfg_dir()``).
     """
     if config_path:
-        p = Path(config_path)
-        return str(p.parent / f"{p.stem}{HISTORY_SUFFIX}")
+        return str(sidecar_path(config_path, HISTORY_SUFFIX))
     return str(cfg_dir() / HISTORY_FILE)
 
 

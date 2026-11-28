@@ -717,5 +717,4 @@ def sidecar_path(config_path: str) -> Path | None:
     """
     if not config_path:
         return None
-    cfg_file = Path(config_path)
-    return cfg_file.parent / folders.SYM / f"{cfg_file.stem}{folders.SYMBOLS_SUFFIX}"
+    return folders.sidecar_path(config_path, folders.SYMBOLS_SUFFIX)

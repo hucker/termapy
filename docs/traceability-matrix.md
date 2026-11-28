@@ -1096,6 +1096,7 @@ Ids: 261: 246 registry rows (guarantees 209, assumptions 37), 15 spec sections i
 ### `sidecars-listed-once` (assumption, repository)
 
 - `test_config_rename.py`: `TestRenameConfig.test_non_standard_layout_renames_only_the_file`
+- `test_folders.py`: `TestSidecarPath` (2 functions)
 
 ### `socket-port-settings-refused` (guarantee, contract)
 

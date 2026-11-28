@@ -1760,9 +1760,9 @@ SYNOPSIS
   /profile.save {path}
 
 DESCRIPTION
-  Saves the active profile dict to disk so the next connect auto-loads it via the profile_path/file-existence path.
+  Saves the active profile dict to disk. Every frontend loads it at connect when the config's profile_path names it; with profile_path empty, MCP loads <cfg_stem>.profile.json beside the config by convention and the TUI and CLI load nothing.
 
-  Default path is <cfg_dir>/<cfg_stem>.profile.json so the saved file co-locates with the cfg that drove the session and gets picked up automatically on reconnect.
+  Default path is <cfg_dir>/<cfg_stem>.profile.json, beside the cfg that drove the session.
 
   Warns if every command in the profile has enabled=false (typical for a freshly-fetched device dump before audit) -- saving is fine, just a nudge that audit is pending.
 

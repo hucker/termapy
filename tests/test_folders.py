@@ -25,6 +25,7 @@ from termapy.folders import (
     inside,
     is_inside,
     new_file_name,
+    sidecar_path,
     write_atomic,
 )
 
@@ -142,6 +143,31 @@ class TestNewFileName:
         # Assert
         assert actual == {spec.name: spec.ext for spec in FOLDERS}, "derived, never hand-kept"
         assert actual["run"] == ".run" and actual["proto"] == ".pro", "termapy's own two types"
+
+
+@pytest.mark.rule("sidecars-listed-once")
+class TestSidecarPath:
+    """A sidecar's path comes from the SIDECARS table: its folder there, else beside the .cfg."""
+
+    def test_a_sidecar_lives_where_the_table_puts_it(self, tmp_path):
+        """The history sits beside the config and the symbol table in sym/, each named for the config's stem."""
+        # Arrange
+        config = tmp_path / "bench" / "bench.cfg"
+
+        # Act
+        actual = (sidecar_path(config, ".history"), sidecar_path(config, ".symbols.json"))
+
+        # Assert
+        expected = (
+            tmp_path / "bench" / "bench.history",
+            tmp_path / "bench" / "sym" / "bench.symbols.json",
+        )
+        assert actual == expected, "the folder is the table's, the name the stem's"
+
+    def test_a_suffix_the_table_lacks_is_refused(self, tmp_path):
+        """A sidecar missing from SIDECARS is one a rename would leave behind, so its path is never built."""
+        with pytest.raises(ValueError, match="Unknown sidecar"):
+            sidecar_path(tmp_path / "bench.cfg", ".notes")
 
 
 @pytest.mark.rule("json-files-written-whole")

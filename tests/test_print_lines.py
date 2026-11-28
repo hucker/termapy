@@ -1,4 +1,4 @@
-"""A file's text printed a person can stop: waiting.print_lines, behind /cfg.file and the .dump family."""
+"""A file's text printed a person can stop: waiting.print_lines, behind /cfg.file, /show and the /log dumps."""
 
 from __future__ import annotations
 

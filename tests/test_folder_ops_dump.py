@@ -184,3 +184,55 @@ class TestShowName:
         # Assert
         assert not result.success, "the name escapes cap/"
         assert opened == [], "nothing was opened"
+
+
+@pytest.mark.rule("dump-reads-any-file")
+class TestDumpAnswer:
+    """A .dump reads any file, at most DUMP_MAX_BYTES of it, and answers once: the text in value, the lines a view."""
+
+    @staticmethod
+    def _cap(cli) -> Path:
+        """The rig's cap/ folder, made."""
+        cap = Path(cli.config_path).parent / "cap"
+        cap.mkdir(exist_ok=True)
+        return cap
+
+    def test_a_binary_file_dumps_with_replacement_characters(self, cli):
+        """Bytes that are not UTF-8 show as U+FFFD instead of failing the read with a plugin error."""
+        # Arrange
+        (self._cap(cli) / "blob.bin").write_bytes(b"ok\xff\xfe\x00end")
+
+        # Act
+        result = cli.repl.dispatch("cap.dump blob.bin")
+
+        # Assert
+        assert result.success, result.error
+        assert result.value == "ok\ufffd\ufffd\x00end", "the bytes it could not decode, replaced"
+
+    def test_a_file_past_the_cap_is_cut_and_says_so(self, cli):
+        """Past DUMP_MAX_BYTES the value holds the first part, data says it was cut, and a note tells a person."""
+        # Arrange
+        from termapy.folders import DUMP_MAX_BYTES
+
+        (self._cap(cli) / "big.txt").write_bytes(b"x" * (DUMP_MAX_BYTES + 100))
+
+        # Act
+        result = cli.repl.dispatch("cap.dump big.txt")
+
+        # Assert
+        actual = (len(result.value), result.data["truncated"], result.data["bytes"])
+        assert actual == (DUMP_MAX_BYTES, True, DUMP_MAX_BYTES + 100), "cut at the cap, and said"
+
+    def test_json_carries_the_text_once(self, cli, capsys):
+        """Under --json the text is the value alone: output_lines does not carry it a second time."""
+        # Arrange
+        (self._cap(cli) / "notes.txt").write_text("one\ntwo\n", encoding="utf-8")
+        capsys.readouterr()
+
+        # Act
+        cli.repl.dispatch_full("/cap.dump notes.txt --json")
+
+        # Assert
+        envelope = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
+        actual = (envelope["value"], envelope["output_lines"], envelope["data"]["truncated"])
+        assert actual == ("one\ntwo\n", [], False), "the text once, in value"

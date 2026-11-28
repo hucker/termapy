@@ -55,6 +55,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, TypedDict
 
 from termapy.folders import (
+    DUMP_MAX_BYTES,
     FILE_PRINT,
     FILE_PRINT_MAX_BYTES,
     FOLDER_EXTS,
@@ -73,7 +74,7 @@ from termapy.matching import is_glob, matches
 from termapy.plugins import CapabilitySet, CmdResult, Command, UsageError
 from termapy.plugins.command import PICKERS
 from termapy.plugins.params import ParamSpec
-from termapy.plugins.views import Column
+from termapy.plugins.views import Column, TextLine
 from termapy.plugins.waiting import print_lines
 from termapy.scripting import filename_timestamp, format_age, format_size, select_lines
 
@@ -643,19 +644,42 @@ def _make_show_handler(
 def _make_dump_handler(
     folder: str, pattern: str, ext: str = "*"
 ) -> Callable[[PluginContext, str], CmdResult]:
-    """Handler: print the newest (or named) file to the terminal."""
+    """Handler: print the newest (or named) file to the terminal; its text is the value.
+
+    Any file reads: bytes that are not UTF-8 show as the replacement
+    character (``/cap.bin`` writes binaries into ``cap/``), and at most
+    ``folders.DUMP_MAX_BYTES`` of it, a note saying where it stopped.  The
+    answer is a record (review 2026-11-26, F15): ``value`` is the text, so
+    ``$(X) <- /run.dump boot`` captures it, ``data`` says how big the file
+    is and whether it was cut, and the lines are the view, which a caller
+    that wants data never gets beside the value.
+    """
 
     def handler(ctx: PluginContext, args: str) -> CmdResult:
         path = _named_or_newest(ctx, folder, pattern, ext, args.strip())
         if isinstance(path, CmdResult):
             return path
         try:
-            text = path.read_text(encoding="utf-8")
-            print_lines(ctx, text.splitlines())
+            size = path.stat().st_size
+            with path.open("rb") as file:
+                data = file.read(DUMP_MAX_BYTES)
+            # Line endings read as text mode reads them: CRLF and a lone CR are LF.
+            text = data.decode("utf-8", errors="replace")
+            text = text.replace("\r\n", "\n").replace("\r", "\n")
         except OSError as e:
             return CmdResult.fail(msg=f"Read error: {e}")
-        # Return the dumped contents so scripts can capture / grep them.
-        return CmdResult.ok(value=text)
+        truncated = size > DUMP_MAX_BYTES
+        notes = (
+            [(f"First {format_size(DUMP_MAX_BYTES)} of {format_size(size)} shown.", "yellow")]
+            if truncated
+            else []
+        )
+        return CmdResult.record(
+            {"path": str(path), "bytes": size, "truncated": truncated},
+            [TextLine(line, "dim") for line in text.splitlines()],
+            value=text,
+            notes=notes,
+        )
 
     # The /help.dev text of each command built here (registry handler-docstring).
     handler.__doc__ = (

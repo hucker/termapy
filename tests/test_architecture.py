@@ -3480,6 +3480,10 @@ HEX_PARSE_ALLOWED: dict[tuple[str, str], str] = {
         "protocol/core.py",
         "_match_hex_byte",
     ): "the one hex-byte tokenizer behind parse_data, parse_data_segments and parse_pattern",
+    (
+        "protocol/core.py",
+        "quoted_bytes",
+    ): "the one reader of a quoted payload's \\xNN escape, behind parse_data and parse_pattern",
     ("symbols/address.py", "parse_number"): "the published number reader",
     ("port_format.py", "split_vid_pid"): "the USB id reader; USB ids are hex by convention",
     ("demo.py", "FakeSerial._parse_hex_addr"): "the simulated device's own grammar",

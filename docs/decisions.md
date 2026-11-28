@@ -2864,3 +2864,14 @@ The first thing it retires is the runtime rewrite of `{clock}` and `{datetime}`,
 rewritten by the v24 migration and still are, and `{datetime}` in a protocol result's
 `json_file` name, a placeholder of its own, is unchanged.
 
+## 2026-11-28 — A quoted payload reads every escape termapy writes
+
+The `--ascii` view of a byte dump writes `\a \b \v \f \"` and `\xNN` besides the five escapes a
+quoted payload read (`\r \n \t \\ \0`), and the reader replaced them one after another, so a
+dump pasted back as a payload sent other bytes: `61 5C 6E 62` came back `61 5C 0A 62`, and a
+quote mark could not be written inside quotes at all. The reader now knows everything the writer
+writes, from one table in `protocol/core.py` (`TEXT_ESCAPES`), read in one pass; `\xNN` is the
+byte itself, and an escape outside the table stays as written (registry `quoted-text-round-trips`).
+**Behavior changed:** inside a quoted payload (`/proto.send`, `/proto.crc.calc`, `/traffic.snoop`,
+`.pro` files, an expect pattern) `\a \b \v \f \"` and `\xNN` are now the bytes they name, where
+they were sent as typed, and `\\n` is a backslash and an `n`.

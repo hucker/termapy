@@ -169,8 +169,9 @@ All other paths relative to `src/termapy/`.
     2026-10-13, which also records the calc text-guessing bug it
     replaced).
   - **Strings.** Identity (`str`/`path`/`command` params, rest args).
-    Quoted-string escapes are `protocol.core._ESCAPE_MAP`
-    (`\r \n \t \\ \0`).  A command string is ONE command, never split
+    Quoted-string escapes are `protocol.core.TEXT_ESCAPES`
+    (`\0 \a \b \t \n \v \f \r \" \\` and `\xNN`), read by
+    `quoted_bytes` and written by `quoted_text`, so they round-trip.  A command string is ONE command, never split
     on `\n` -- an on-connect field and `-e` alike; several commands are
     a `.run` file (decision 2026-10-14, `config.on_connect_commands`).
   - **File names.** A command that reads an existing file of a known type

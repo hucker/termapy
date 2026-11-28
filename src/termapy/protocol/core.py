@@ -33,15 +33,27 @@ _ANSI_ESCAPE = re.compile(rb"\x1b\[[0-9;]*[A-Za-z]")
 _HEX_DIGITS = "0123456789abcdefABCDEF"
 _HEX_PAIR = re.compile(r"[0-9a-fA-F]{2}")
 _HEX_PREFIXED = re.compile(r"0[xX]([0-9a-fA-F]*)")
-_QUOTED_STR = re.compile(r'"([^"]*)"')
+# A quoted string runs to the first quote no backslash escapes.
+_QUOTED_STR = re.compile(r'"((?:[^"\\]|\\.)*)"', re.DOTALL)
 
-_ESCAPE_MAP = {
-    "\\r": "\r",
-    "\\n": "\n",
-    "\\t": "\t",
-    "\\\\": "\\",
-    "\\0": "\0",
+# The escapes a quoted string takes, byte to spelling: the one table the
+# reader (``quoted_bytes``) and the writer (``quoted_text``) share, so bytes
+# written as text read back as the same bytes (decision 2026-11-28).  Any
+# other byte outside printable ASCII is ``\xNN``.
+TEXT_ESCAPES: dict[int, str] = {
+    0x00: r"\0",
+    0x07: r"\a",
+    0x08: r"\b",
+    0x09: r"\t",
+    0x0A: r"\n",
+    0x0B: r"\v",
+    0x0C: r"\f",
+    0x0D: r"\r",
+    0x22: r"\"",
+    0x5C: "\\\\",
 }
+_UNESCAPES = {spelling[1]: byte for byte, spelling in TEXT_ESCAPES.items()}
+_ESCAPE = re.compile(r"\\(x[0-9A-Fa-f]{2}|.)", re.DOTALL)
 
 
 def strip_ansi(data: bytes) -> bytes:
@@ -59,11 +71,49 @@ def strip_ansi(data: bytes) -> bytes:
     return _ANSI_ESCAPE.sub(b"", data)
 
 
-def _unescape(s: str) -> str:
-    """Process backslash escapes in a quoted string."""
-    for esc, char in _ESCAPE_MAP.items():
-        s = s.replace(esc, char)
-    return s
+def quoted_bytes(body: str) -> bytes:
+    """A quoted string's body as bytes: its text UTF-8, each escape the byte it names.
+
+    One pass, left to right, so ``\\\\n`` is a backslash and an ``n``, never
+    a newline; ``\\xNN`` is the byte NN itself, and an escape not in
+    ``TEXT_ESCAPES`` stays as written.  The reader of everything
+    ``quoted_text`` writes.
+
+    Args:
+        body: The text between the quotes, as typed.
+    """
+    data = bytearray()
+    pos = 0
+    for match in _ESCAPE.finditer(body):
+        data += body[pos : match.start()].encode("utf-8")
+        token = match.group(1)
+        if len(token) == 3:
+            data.append(int(token[1:], 16))
+        elif token in _UNESCAPES:
+            data.append(_UNESCAPES[token])
+        else:
+            data += match.group(0).encode("utf-8")
+        pos = match.end()
+    data += body[pos:].encode("utf-8")
+    return bytes(data)
+
+
+def quoted_text(data: bytes) -> str:
+    """Bytes as a quoted string that ``quoted_bytes`` reads back to the same bytes.
+
+    Printable ASCII is itself, a byte in ``TEXT_ESCAPES`` its escape
+    (``\\n``, ``\\"``, ``\\\\``), any other ``\\xNN``: the ``--ascii`` view of
+    a byte dump, and a payload a person can paste back as it reads.
+    """
+    pieces: list[str] = []
+    for byte in data:
+        if byte in TEXT_ESCAPES:
+            pieces.append(TEXT_ESCAPES[byte])
+        elif 0x20 <= byte < 0x7F:
+            pieces.append(chr(byte))
+        else:
+            pieces.append(f"\\x{byte:02X}")
+    return '"' + "".join(pieces) + '"'
 
 
 def _one_byte_error(token: str, *, text_allowed: bool) -> ValueError:
@@ -145,8 +195,8 @@ def parse_hex(text: str) -> bytes:
 def parse_data(text: str) -> bytes:
     """Parse mixed hex and quoted text into bytes.
 
-    Quoted strings are UTF-8 encoded with escape support
-    (``\\r``, ``\\n``, ``\\t``, ``\\\\``, ``\\0``).
+    Quoted strings are UTF-8 text with the escapes of ``TEXT_ESCAPES``
+    and ``\\xNN`` (``quoted_bytes``).
     Hex bytes and quoted strings can be freely mixed.
 
     Example: ``'02 "HELLO\\r" 03'`` -> ``b'\\x02HELLO\\r\\x03'``.
@@ -175,7 +225,7 @@ def parse_data(text: str) -> bytes:
             m = _QUOTED_STR.match(remaining, pos)
             if not m:
                 raise ValueError(f"Unterminated string at position {pos}")
-            result.extend(_unescape(m.group(1)).encode("utf-8"))
+            result.extend(quoted_bytes(m.group(1)))
             pos = m.end()
             continue
 
@@ -416,7 +466,7 @@ def parse_pattern(text: str) -> tuple[bytes, bytes]:
             m = _QUOTED_STR.match(text, pos)
             if not m:
                 raise ValueError(f"Unterminated string at position {pos}")
-            for byte in _unescape(m.group(1)).encode("utf-8"):
+            for byte in quoted_bytes(m.group(1)):
                 data.append(byte)
                 mask.append(0xFF)
             pos = m.end()

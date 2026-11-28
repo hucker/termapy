@@ -31,6 +31,7 @@ from termapy.protocol import (
     parse_pattern,
     parse_proto_script,
     parse_toml_script,
+    quoted_text,
     reset_crc_registry,
     script_name,
 )
@@ -142,6 +143,34 @@ class TestParseData:
         actual = parse_data('"\\0"')
         expected = b"\x00"
         assert actual == expected, "null escape should produce zero byte"
+
+    @pytest.mark.rule("quoted-text-round-trips")
+    def test_every_byte_written_as_text_reads_back_the_same(self):
+        """quoted_text writes all 256 byte values so that parse_data reads back exactly those bytes."""
+        # Arrange
+        every = bytes(range(256))
+
+        # Act
+        actual = parse_data(quoted_text(every))
+
+        # Assert
+        assert actual == every, "the writer and the reader share one escape table"
+
+    @pytest.mark.rule("quoted-text-round-trips")
+    @pytest.mark.parametrize(
+        ("typed", "expected"),
+        [
+            ('"a\\\\nb"', bytes.fromhex("61 5C 6E 62")),
+            ('"a\\"b"', b'a"b'),
+            ('"\\x01\\a\\v"', b"\x01\x07\x0b"),
+            ('"\\xFF"', b"\xff"),
+            ('"\\q"', b"\\q"),
+        ],
+        ids=["backslash then n", "escaped quote", "hex and control", "a high byte", "unknown kept"],
+    )
+    def test_an_escape_reads_as_the_byte_it_names(self, typed, expected):
+        """One pass reads each escape once: \\\\n is a backslash and an n, \\xFF the byte FF, an unknown escape stays."""
+        assert parse_data(typed) == expected, f"{typed} read as written"
 
     def test_unterminated_string_raises(self):
         """A missing closing quote is an error, not text to end of line."""

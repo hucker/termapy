@@ -615,7 +615,7 @@ Ids: 257: 242 registry rows (guarantees 205, assumptions 37), 15 spec sections i
 ### `leave-asks-unsaved` (guarantee, requirement)
 
 - `test_app_pilot.py`: `TestCfgAppliesAtOnce.test_cfg_applies_with_no_dialog_and_counts_as_unsaved` **guard**, `TestUnsavedSettings.test_a_mode_switch_asks_and_cancel_stays` **guard**, `TestUnsavedSettings.test_a_stop_request_asks_before_leaving` **guard**
-- `test_session_changes.py`: `test_a_cli_exit_asks_only_where_someone_can_answer` **guard**, `test_a_cli_load_asks_before_dropping_unsaved_settings` **guard**
+- `test_session_changes.py`: `test_a_cli_exit_asks_only_where_someone_can_answer` **guard**, `test_a_cli_load_asks_before_dropping_unsaved_settings` **guard**, `test_ctrl_c_and_ctrl_d_ask_where_a_key_was_pressed`, `test_quit_asks_and_no_keeps_the_session`, `test_quit_asks_and_yes_leaves`, `test_with_no_one_to_answer_quit_leaves_without_asking`
 
 ### `link-explains-itself` (guarantee, requirement)
 
@@ -1036,7 +1036,7 @@ Ids: 257: 242 registry rows (guarantees 205, assumptions 37), 15 spec sections i
 
 - `test_app_pilot.py`: `TestUnsavedSettings.test_a_script_load_never_asks` **guard**, `TestUnsavedSettings.test_a_typed_load_asks_and_cancel_keeps_the_session`, `TestUnsavedSettings.test_ctrl_q_asks_too`, `TestUnsavedSettings.test_exit_asks_about_unsaved_settings` **guard**, `TestUnsavedSettings.test_the_editor_asks_about_unsaved_settings`, `TestUnsavedSettings.test_the_mark_goes_when_the_settings_are_saved`, `TestUnsavedSettings.test_with_nothing_changed_exit_leaves_at_once`, `TestUnsavedSettings.test_with_nothing_changed_the_editor_opens_at_once`
 - `test_architecture.py`: `test_editor_opener_guard_fires_on_a_probe` **guard**, `test_the_config_editor_has_one_opener` **guard**
-- `test_session_changes.py`: the module (15 functions)
+- `test_session_changes.py`: the module (19 functions)
 
 ### `session-kinds-one-table` (guarantee, structure)
 

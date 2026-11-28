@@ -422,12 +422,17 @@ class CLITerminal(TerminalHost):
     def _may_leave(self, verb: str) -> bool:
         """Ask at the prompt before ``verb`` drops unsaved settings; a yes goes on, ``/cfg.save`` keeps them.
 
-        Asked only where someone can answer: a terminal, outside a script
-        and a one-shot.  A stop request from ``--stop`` does not ask: it
-        arrives while the prompt owns the terminal.
+        The question goes the way every question does (``_confirm``): ``-y``
+        or ``--no`` answers it, shown as answered, else a person at the
+        terminal does.  With neither, no one can keep the session, so it
+        leaves without asking, as a script and a one-shot always do.  A stop
+        request from ``--stop`` does not ask: it arrives while the prompt
+        owns the terminal.
         """
         changes = self.session_changes()
-        if not changes or not self.can_ask or self.is_oneshot or self.repl.in_script:
+        if not changes or self.is_oneshot or self.repl.in_script:
+            return True
+        if not (self.can_ask or self._assume_yes or self._assume_no):
             return True
         names = ", ".join(change.path for change in changes)
         return self._confirm(f"{verb} without saving {names}? ({self.prefix}cfg.save keeps them)")
@@ -845,8 +850,16 @@ class CLITerminal(TerminalHost):
                     line = (
                         s.prompt(prompt, pre_run=self._end_prompt_if_asked) if s else input(prompt)
                     )
-                except EOFError:
-                    break
+                except (EOFError, KeyboardInterrupt) as way_out:
+                    # Ctrl+D at a terminal and Ctrl+C leave as /exit does, asking
+                    # first about unsaved settings (review 2026-11-26, F11).  A
+                    # stop request (it ends the prompt with EOFError) leaves
+                    # without asking, and so does the end of piped input:
+                    # nothing more can be typed, so a no could keep nothing.
+                    input_ended = isinstance(way_out, EOFError) and not self.can_ask
+                    if self._exit_requested or input_ended or self._may_leave("Exit"):
+                        break
+                    continue
 
                 line = line.strip()
                 if not line:
@@ -854,9 +867,9 @@ class CLITerminal(TerminalHost):
                         self._dispatch("")
                     continue
 
-                # /quit is the prompt's own word for /exit (no command).
+                # /quit is the prompt's own word for /exit, and leaves as it does.
                 if line.lower() == self.prefix + "quit":
-                    break
+                    line = self.prefix + "exit"
 
                 self._dispatch_typed(line)
                 if self._exit_requested:

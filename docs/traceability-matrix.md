@@ -15,7 +15,7 @@ rule's guard is marked **guard**, its probe **probe**; a whole module or a
 class that carries the marker is listed once with its test count. The first
 table is the ids no test pins. The process is [traceability.md](traceability.md).
 
-Ids: 258: 243 registry rows (guarantees 206, assumptions 37), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 254. Pinned by none: 4.
+Ids: 259: 244 registry rows (guarantees 207, assumptions 37), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 255. Pinned by none: 4.
 
 ## Pinned by no test
 
@@ -243,6 +243,10 @@ Ids: 258: 243 registry rows (guarantees 206, assumptions 37), 15 spec sections i
 - `test_app_pilot_targets.py`: `TestConfigPicked.test_delete_asks_first_and_deletes_the_folder_on_yes`, `TestConfigPicked.test_deleting_the_active_config_is_refused`
 - `test_cli.py`: `TestCfgDeleteAndRename.test_cfg_delete_no_keeps_the_config`, `TestCfgDeleteAndRename.test_cfg_delete_refuses_the_active_config`, `TestCfgDeleteAndRename.test_cfg_delete_under_no_keeps_the_config_and_says_so`, `TestCfgDeleteAndRename.test_cfg_delete_yes_removes_the_whole_folder`
 - `test_config_rename.py`: `TestDeleteConfig` (7 functions)
+
+### `config-file-read-once` (guarantee, contract)
+
+- `test_bom_files.py`: `test_a_config_that_is_not_an_object_is_refused_by_name`, `test_check_answers_for_the_config_a_load_sees` **guard**, `test_every_reader_of_a_config_reads_the_mark_the_same` **guard**
 
 ### `config-files-one-reader` (guarantee, structure)
 

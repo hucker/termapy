@@ -595,7 +595,7 @@ def quick_config(port: str, settings: str) -> tuple[Path, str]:
 
     # The file as written, not load_config's view: that one has its
     # $(env.X) values expanded, which saving would bake into the file.
-    cfg = json.loads(path.read_text(encoding="utf-8-sig"))
+    cfg = read_config_file(path)
     cfg.setdefault("serial", {})
     changed = bool(settings.split())
     if changed:
@@ -726,7 +726,7 @@ def save_settings(path: str | Path, changes: list[SessionChange]) -> None:
         OSError: The file cannot be read or written.
         ValueError: It is not JSON.
     """
-    cfg = json.loads(Path(path).read_text(encoding="utf-8-sig"))
+    cfg = read_config_file(path)
     for change in changes:
         # A path is a top-level key or one section and its leaf.
         section, dot, leaf = change.path.rpartition(".")
@@ -1760,6 +1760,96 @@ def newer_config_text(version: int) -> str:
     )
 
 
+def read_config_file(path: str | Path) -> dict:
+    """A config file as written: UTF-8 whatever the platform's default, a byte-order mark skipped.
+
+    The one reader of a ``.cfg`` (review 2026-11-26, D4): a load, a listing,
+    ``--check``, the config editor, a quick open, a save of session settings
+    and ``/board.update`` read it here, so a BOM an editor saved, or a locale
+    that is not UTF-8, reads the same everywhere.  Nothing is migrated,
+    expanded or backfilled: that is ``load_config``'s, in memory
+    ``check_config``'s.
+
+    Raises:
+        OSError: The file cannot be read (``FileNotFoundError`` included).
+        ValueError: It is not JSON, at the line and column the parse
+            stopped, or not a JSON object.
+    """
+    with open(path, encoding="utf-8-sig") as f:
+        try:
+            cfg = json.load(f)
+        except json.JSONDecodeError as e:
+            raise ValueError(f"Invalid JSON at line {e.lineno}, column {e.colno}: {e.msg}") from e
+    if not isinstance(cfg, dict):
+        raise ValueError(f"Not a JSON object: {path}")
+    return cfg
+
+
+def _as_loaded(cfg: dict) -> tuple[dict, int, bool]:
+    """``cfg`` as a load sees it in memory: refused when newer, migrated, every default backfilled.
+
+    The steps ``load_config`` and ``check_config`` share, writing nothing:
+    a newer termapy's config is refused before anything migrates (review
+    2026-11-26, F12), and a missing key, or a missing key of a nested
+    section such as ``serial``, takes its default.
+
+    Returns:
+        The config, the version it was written at, and whether anything
+        changed (a migration or a backfilled key).
+
+    Raises:
+        ValueError: A newer termapy wrote it (``newer_config_text``).
+    """
+    old_version = cfg.get("config_version", 0)
+    if isinstance(old_version, int) and old_version > CURRENT_CONFIG_VERSION:
+        raise ValueError(newer_config_text(old_version))
+    cfg = migrate_config(cfg)
+    changed = old_version != CURRENT_CONFIG_VERSION
+    for key, val in DEFAULT_CFG.items():
+        if key not in cfg:
+            # deepcopy so a mutable default (e.g. the custom_buttons list)
+            # backfilled into a user config isn't an alias of the module-
+            # global DEFAULT_CFG -- otherwise an in-session edit to the
+            # user's buttons would mutate the process-wide default.
+            cfg[key] = copy.deepcopy(val)
+            changed = True
+        elif isinstance(val, dict) and isinstance(cfg[key], dict):
+            # One-level recursive backfill for nested-dict defaults
+            # (e.g. cfg["serial"], cfg["ndjson_field_routing"]).
+            # Lets users partial-set nested keys without losing their
+            # siblings to "key missing" surprises at access sites.
+            for sub_key, sub_val in val.items():
+                if sub_key not in cfg[key]:
+                    cfg[key][sub_key] = copy.deepcopy(sub_val)
+                    changed = True
+    return cfg, old_version, changed
+
+
+def check_config(path: str | Path) -> list[str]:
+    """What loading ``path`` would warn about, read and upgraded in memory, nothing written.
+
+    ``--check``'s answer: the file read as a load reads it
+    (``read_config_file``), upgraded as a load upgrades it (``_as_loaded``:
+    migrated, nested sections backfilled), its ``$(env.X)`` values expanded
+    and the result validated, so a config ``--check`` passes loads the same.
+    A load also writes the upgraded file and a migration's run files;
+    ``--check`` writes neither.
+
+    Returns:
+        The warnings: a migration's, the expansion's and the validation's.
+
+    Raises:
+        OSError: The file cannot be read.
+        ValueError: It is not a JSON object, a newer termapy wrote it, or a
+            templated value is one a load refuses.
+    """
+    cfg, _, _ = _as_loaded(read_config_file(path))
+    migration_warnings = cfg.pop("_migration_warnings", [])
+    expand_warnings: list[str] = []
+    cfg = expand_env_cfg(cfg, expand_warnings)
+    return list(migration_warnings) + expand_warnings + validate_config(cfg)
+
+
 def load_config(path: str) -> dict:
     """Load and validate JSON config, applying defaults for missing fields.
 
@@ -1782,41 +1872,11 @@ def load_config(path: str) -> dict:
     if not p.exists():
         raise FileNotFoundError(f"Config file not found: {path}")
 
-    # UTF-8 whatever the platform's default, and a byte-order mark an editor
-    # saved is skipped rather than failing the JSON parse.
-    with open(path, encoding="utf-8-sig") as f:
-        try:
-            cfg = json.load(f)
-        except json.JSONDecodeError as e:
-            raise ValueError(f"Invalid JSON at line {e.lineno}, column {e.colno}: {e.msg}") from e
-
     # A newer termapy's config is refused before anything migrates or is
     # written: stamping it down to this version would drop what this one
     # does not know (review 2026-11-26, F12).
-    old_version = cfg.get("config_version", 0)
-    if isinstance(old_version, int) and old_version > CURRENT_CONFIG_VERSION:
-        raise ValueError(newer_config_text(old_version))
-    cfg = migrate_config(cfg)
+    cfg, old_version, changed = _as_loaded(read_config_file(path))
     migrated = old_version != CURRENT_CONFIG_VERSION
-    changed = migrated
-
-    for key, val in DEFAULT_CFG.items():
-        if key not in cfg:
-            # deepcopy so a mutable default (e.g. the custom_buttons list)
-            # backfilled into a user config isn't an alias of the module-
-            # global DEFAULT_CFG -- otherwise an in-session edit to the
-            # user's buttons would mutate the process-wide default.
-            cfg[key] = copy.deepcopy(val)
-            changed = True
-        elif isinstance(val, dict) and isinstance(cfg[key], dict):
-            # One-level recursive backfill for nested-dict defaults
-            # (e.g. cfg["serial"], cfg["ndjson_field_routing"]).
-            # Lets users partial-set nested keys without losing their
-            # siblings to "key missing" surprises at access sites.
-            for sub_key, sub_val in val.items():
-                if sub_key not in cfg[key]:
-                    cfg[key][sub_key] = copy.deepcopy(sub_val)
-                    changed = True
     cfg.pop("_migrated_from", None)  # clean up stale marker from older saves
     # Before anything is written: refuses the bundled template, sets up
     # the folder the migration's run files go in.
@@ -1856,8 +1916,7 @@ def config_summary(path: Path) -> dict[str, Any]:
     ``DEFAULT_CFG`` grew.
     """
     try:
-        with open(path, encoding="utf-8-sig") as f:  # as load_config reads it
-            cfg = migrate_config(json.load(f))
+        cfg = migrate_config(read_config_file(path))  # as load_config reads it
     except Exception:  # see the docstring: a broken cfg still gets its row
         # Once per file: a listing reads every config each time it refreshes.
         diag_log.exception("config summary unreadable: %s", path, once=("summary", str(path)))

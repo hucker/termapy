@@ -26,6 +26,7 @@ from termapy.config import (
     check_cfg_value,
     create_config,
     prepare_cfg_folder,
+    read_config_file,
     write_config_file,
 )
 from termapy.defaults import (
@@ -123,13 +124,14 @@ class ConfigEditor(ModalScreen[tuple | None]):
         self._ctx = ctx if ctx is not None else PluginContext()
         self._save_as_mode = False
         self._highlight_key = highlight_key
-        # Read raw JSON from disk so $(env.NAME) templates are visible
+        # The file as written, so $(env.NAME) templates are visible and a
+        # Save keeps them (config.read_config_file: a BOM is no reason to
+        # fall back to the expanded config and bake its values in).
         try:
             if is_new:
                 raise FileNotFoundError(config_path)
-            with open(config_path) as f:
-                self._disk_cfg = json.load(f)
-        except (OSError, json.JSONDecodeError):
+            self._disk_cfg = read_config_file(config_path)
+        except (OSError, ValueError):
             self._disk_cfg = cfg
 
     def compose(self) -> ComposeResult:

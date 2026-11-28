@@ -1783,15 +1783,48 @@ def system_ports(*, policy: PortPolicy | None = None) -> list[Any]:
     return [port for port in comports() if policy.allows_device(port.device, port.serial_number)]
 
 
-#: The reserved virtual ports and their descriptions, the one list of them.
-#: None enumerates; each opens directly (``config.open_serial`` builds its
-#: simulator) and answers to its own serial number, ``reserved_serial``.
-_RESERVED_PORTS: dict[str, str] = {
-    "DEMO": "Termapy simulated device",
-    "DEMO_FAIL": "Termapy simulated device (connect always fails)",
-    "DEMO_JSON": "Termapy simulated NDJSON device (modern path)",
-    "DEMO_VT100": "Termapy simulated VT100 device (cursor-addressed)",
+class ReservedPort(NamedTuple):
+    """A reserved virtual port: what it says it is, and the simulator it opens."""
+
+    description: str
+    # ``module:Class``, imported when the port opens so the simulators load
+    # only for a session on one; ``""`` for a port whose open always fails.
+    simulator: str
+
+
+#: The reserved virtual ports, the one list of them.  None enumerates; each
+#: opens directly (``open_simulator``, which ``config.open_serial`` asks
+#: first) and answers to its own serial number, ``reserved_serial``.
+_RESERVED_PORTS: dict[str, ReservedPort] = {
+    "DEMO": ReservedPort("Termapy simulated device", "termapy.demo:FakeSerial"),
+    "DEMO_FAIL": ReservedPort("Termapy simulated device (connect always fails)", ""),
+    "DEMO_JSON": ReservedPort(
+        "Termapy simulated NDJSON device (modern path)", "termapy.demo_ndjson:FakeSerialNDJSON"
+    ),
+    "DEMO_VT100": ReservedPort(
+        "Termapy simulated VT100 device (cursor-addressed)", "termapy.demo_vt100:FakeSerialVT100"
+    ),
 }
+
+
+def open_simulator(name: str, *, baudrate: int) -> Any | None:
+    """The simulator a reserved port opens, or None for a name that is not one.
+
+    Read from ``_RESERVED_PORTS``, so a reserved port is one row (review
+    2026-11-26, D3: ``config.open_serial`` repeated the table as an if-chain).
+
+    Raises:
+        OSError: The port is one whose open always fails (``DEMO_FAIL``).
+    """
+    reserved = _RESERVED_PORTS.get(name.upper())
+    if reserved is None:
+        return None
+    if not reserved.simulator:
+        raise OSError(f"{name.upper()}: simulated open failure")
+    import importlib
+
+    module, _, cls = reserved.simulator.partition(":")
+    return getattr(importlib.import_module(module), cls)(baudrate=baudrate)
 
 
 def reserved_serial(name: str) -> str:
@@ -1816,9 +1849,10 @@ def synthetic_facts_for_reserved(name: str) -> ChipFacts | None:
     Returns None for any name that isn't a recognized reserved port,
     so callers can fall through to "no match" handling.
     """
-    description = _RESERVED_PORTS.get(name)
-    if description is None:
+    reserved = _RESERVED_PORTS.get(name)
+    if reserved is None:
         return None
+    description = reserved.description
     return ChipFacts(
         device=name,
         description=description,

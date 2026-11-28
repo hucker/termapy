@@ -1008,6 +1008,7 @@ from termapy.port_control import (  # noqa: E402
     gather_chip_facts,
     listed_name,
     listing_devices,
+    open_simulator,
     parse_location_paths,
     port_display,
     port_identity,
@@ -1555,6 +1556,35 @@ class TestPortPresent:
             facts = synthetic_facts_for_reserved(name)
             assert facts is not None, f"{name} has facts"
             assert facts.serial == serial, "the number /port.info shows is the one that resolves"
+
+    @pytest.mark.rule("simulators-one-surface")
+    def test_every_simulator_answers_what_miniterm_reads(self):
+        """Each reserved port opens a simulator with every port attribute the vendored miniterm reads (--vt100)."""
+        # Arrange -- the attributes, read from miniterm's own source; it also
+        # formats {p.name} into its banners, which no self.serial. names
+        import re
+        from pathlib import Path
+
+        import termapy
+
+        miniterm = Path(termapy.__file__).parent / "vendor" / "serial" / "tools" / "miniterm.py"
+        source = miniterm.read_text(encoding="utf-8")
+        wanted = {*re.findall(r"self\.serial\.([a-z_]+)", source), "name"}
+
+        # Act
+        missing = {
+            name: sorted(attr for attr in wanted if not hasattr(port, attr))
+            for name in _RESERVED_PORTS
+            if name != "DEMO_FAIL"
+            for port in [open_simulator(name, baudrate=115200)]
+        }
+
+        # Assert
+        assert missing == {name: [] for name in missing}, (
+            "a simulator lacking one raised under --vt100 (DEMO_JSON had no .name)"
+        )
+        with pytest.raises(OSError, match="DEMO_FAIL: simulated open failure"):
+            open_simulator("demo_fail", baudrate=115200)
 
     @pytest.mark.rule("port-display")
     def test_display_shows_the_device_and_its_serial_number(self):

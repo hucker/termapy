@@ -12,10 +12,11 @@ from __future__ import annotations
 
 import json
 import struct
-import threading
 import time
 from collections.abc import Callable
 from typing import TYPE_CHECKING
+
+from termapy.demo_port import SimulatedPort
 
 if TYPE_CHECKING:
     from crcglot import Crc
@@ -23,7 +24,7 @@ if TYPE_CHECKING:
     from termapy.demo_zmodem import DemoZmodemPeer
 
 
-class FakeSerial:
+class FakeSerial(SimulatedPort):
     """Simulated serial port that responds to AT commands and Modbus RTU.
 
     Duck-types ``serial.Serial`` so the app can use it transparently
@@ -37,23 +38,7 @@ class FakeSerial:
     """
 
     def __init__(self, baudrate: int = 115200, port: str = "DEMO") -> None:
-        self._port: str = port
-        self._baudrate: int = baudrate
-        self._is_open: bool = True
-        self._bytesize: int = 8
-        self._parity: str = "N"
-        self._stopbits: float = 1
-        self._dtr: bool = True
-        self._rts: bool = True
-        self._rtscts: bool = False
-        self._xonxoff: bool = False
-
-        self._timeout: float | None = None
-
-        self._lock = threading.Lock()
-        self._input_buf = bytearray()
-        self._output_buf = bytearray()
-        self._break_condition = False
+        super().__init__(baudrate=baudrate, port=port)
 
         # Device state
         self._led_state: bool = False
@@ -109,233 +94,33 @@ class FakeSerial:
         # demo_zmodem), created on the first AT+ZMODEM command.
         self._zmodem_peer: DemoZmodemPeer | None = None
 
-    # -- serial.Serial properties ------------------------------------------
-
-    @property
-    def is_open(self) -> bool:
-        """Whether the port is open."""
-        return self._is_open
-
-    @property
-    def port(self) -> str:
-        """Port name."""
-        return self._port
-
-    @port.setter
-    def port(self, value: str) -> None:
-        self._port = value
-
-    @property
-    def name(self) -> str:
-        """Device name, mirroring ``serial.Serial.name`` (== ``port``).
-
-        pyserial always exposes ``.name``; code that duck-types a serial
-        port (e.g. the vendored miniterm used by ``--vt100``) reads it.
-        """
-        return self._port
-
-    @property
-    def baudrate(self) -> int:
-        """Baud rate."""
-        return self._baudrate
-
-    @baudrate.setter
-    def baudrate(self, value: int) -> None:
-        self._baudrate = value
-
-    @property
-    def bytesize(self) -> int:
-        """Data bits."""
-        return self._bytesize
-
-    @bytesize.setter
-    def bytesize(self, value: int) -> None:
-        self._bytesize = value
-
-    @property
-    def parity(self) -> str:
-        """Parity."""
-        return self._parity
-
-    @parity.setter
-    def parity(self, value: str) -> None:
-        self._parity = value
-
-    @property
-    def stopbits(self) -> float:
-        """Stop bits."""
-        return self._stopbits
-
-    @stopbits.setter
-    def stopbits(self, value: float) -> None:
-        self._stopbits = value
-
-    @property
-    def dtr(self) -> bool:
-        """Data Terminal Ready."""
-        return self._dtr
-
-    @dtr.setter
-    def dtr(self, value: bool) -> None:
-        self._dtr = value
-
-    @property
-    def rts(self) -> bool:
-        """Request To Send."""
-        return self._rts
-
-    @rts.setter
-    def rts(self, value: bool) -> None:
-        self._rts = value
-
-    @property
-    def rtscts(self) -> bool:
-        """RTS/CTS hardware flow control."""
-        return self._rtscts
-
-    @rtscts.setter
-    def rtscts(self, value: bool) -> None:
-        self._rtscts = value
-
-    @property
-    def xonxoff(self) -> bool:
-        """XON/XOFF software flow control."""
-        return self._xonxoff
-
-    @xonxoff.setter
-    def xonxoff(self, value: bool) -> None:
-        self._xonxoff = value
-
-    @property
-    def timeout(self) -> float | None:
-        """Read timeout in seconds (mirrors ``serial.Serial.timeout``)."""
-        return self._timeout
-
-    @timeout.setter
-    def timeout(self, value: float | None) -> None:
-        self._timeout = value
-
-    @property
-    def cts(self) -> bool:
-        """Clear To Send (simulated, always True)."""
-        return True
-
-    @property
-    def dsr(self) -> bool:
-        """Data Set Ready (simulated, always True)."""
-        return True
-
-    @property
-    def ri(self) -> bool:
-        """Ring Indicator (simulated, always False)."""
-        return False
-
-    @property
-    def cd(self) -> bool:
-        """Carrier Detect (simulated, always True)."""
-        return True
-
-    @property
-    def in_waiting(self) -> int:
-        """Number of bytes available to read."""
-        with self._lock:
-            return len(self._output_buf)
-
-    # -- serial.Serial methods ---------------------------------------------
-
     # Keys a terminal sends on their own: every control character
     # (/term.ctrl, the TUI's Ctrl+C, Ctrl+D, Ctrl+Z and Escape) and DEL, but not
     # CR or LF, which a bare Enter sends alone and the device must see.
     _TERMINAL_KEYS = frozenset((*range(0x20), 0x7F)) - {0x0D, 0x0A}
 
-    def write(self, data: bytes) -> int:
-        """Write data to the simulated device.
+    def _drops(self, data: bytes) -> bool:
+        """A control key written alone into an empty buffer: a keystroke, which the device drops.
 
-        Accumulates bytes and processes when a line ending is detected
-        (ASCII) or a complete Modbus frame arrives (binary).  A control
-        key written alone into an empty buffer is a keystroke, not the
-        first byte of a Modbus frame (a frame arrives whole), so the device
-        drops it, as a console would; kept, four of them read as a bad
-        frame and drew a binary error reply.  Not during XMODEM or YMODEM,
-        where a lone 04 is the sender's end of transmission.
-
-        Args:
-            data: Bytes to write.
-
-        Returns:
-            Number of bytes written.
+        A Modbus frame arrives whole, so a lone control key is not its first
+        byte; kept, four of them read as a bad frame and drew a binary error
+        reply.  Not during XMODEM, YMODEM or ZMODEM, where a lone 04 is the
+        sender's end of transmission.
         """
-        with self._lock:
-            zmodem = self._zmodem_peer is not None and self._zmodem_peer.active
-            transfer = self._xmodem_state is not None or self._ymodem_state is not None or zmodem
-            if (
-                len(data) == 1
-                and data[0] in self._TERMINAL_KEYS
-                and not self._input_buf
-                and not transfer
-            ):
-                return 1
-            self._input_buf.extend(data)
-            self._process_input()
-        return len(data)
-
-    def read(self, size: int = 1) -> bytes:
-        """Read up to *size* bytes from the output buffer.
-
-        Blocks up to ``self.timeout`` seconds waiting for data, matching
-        the behavior of ``serial.Serial.read()``.
-
-        Args:
-            size: Maximum number of bytes to read.
-
-        Returns:
-            Available bytes (may be fewer than *size*).
-        """
-        deadline = time.time() + (self._timeout or 0)
-        while True:
-            with self._lock:
-                if self._output_buf:
-                    chunk = bytes(self._output_buf[:size])
-                    del self._output_buf[:size]
-                    return chunk
-            if time.time() >= deadline:
-                return b""
-            time.sleep(0.001)
-
-    def reset_input_buffer(self) -> None:
-        """Discard simulated bytes not yet read (pyserial API parity).
-
-        ``SerialPort.drain`` calls this so a drain really does clear
-        everything pending; without it the demo device would keep handing
-        back pre-drain output and behave unlike a real port.
-        """
-        with self._lock:
-            self._output_buf.clear()
+        zmodem = self._zmodem_peer is not None and self._zmodem_peer.active
+        transfer = self._xmodem_state is not None or self._ymodem_state is not None or zmodem
+        return (
+            len(data) == 1
+            and data[0] in self._TERMINAL_KEYS
+            and not self._input_buf
+            and not transfer
+        )
 
     def close(self) -> None:
-        """Close the simulated port."""
+        """Close the simulated port, ending a ZMODEM transfer's engine first."""
         if self._zmodem_peer is not None:
             self._zmodem_peer.close()
-        self._is_open = False
-
-    def send_break(self, duration: float = 0.25) -> None:
-        """Send break - no-op for simulated device."""
-
-    def reset_output_buffer(self) -> None:
-        """Discard bytes not yet sent (pyserial API parity): none wait, a write is answered at once.
-
-        An RFC 2217 client purges both buffers as it opens, so ``--serve
-        DEMO`` reaches this through pyserial's ``PortManager``.
-        """
-
-    @property
-    def break_condition(self) -> bool:
-        """The break line (pyserial API parity), held but never sent to the simulated device."""
-        return self._break_condition
-
-    @break_condition.setter
-    def break_condition(self, value: bool) -> None:
-        self._break_condition = bool(value)
+        super().close()
 
     # -- XMODEM protocol constants --------------------------------------------
 

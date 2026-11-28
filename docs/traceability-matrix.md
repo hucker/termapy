@@ -15,7 +15,7 @@ rule's guard is marked **guard**, its probe **probe**; a whole module or a
 class that carries the marker is listed once with its test count. The first
 table is the ids no test pins. The process is [traceability.md](traceability.md).
 
-Ids: 264: 249 registry rows (guarantees 211, assumptions 38), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 260. Pinned by none: 4.
+Ids: 265: 250 registry rows (guarantees 212, assumptions 38), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 261. Pinned by none: 4.
 
 ## Pinned by no test
 
@@ -879,7 +879,7 @@ Ids: 264: 249 registry rows (guarantees 211, assumptions 38), 15 spec sections i
 
 - `test_app_pilot_targets.py`: `TestConfigPicked.test_load_by_serial_number_connects_without_asking_for_a_port`
 - `test_dialogs_config_editor.py`: `TestValueValidation.test_a_serial_number_port_that_resolves_is_green`
-- `test_port_control.py`: `TestPortPresent` (10 functions)
+- `test_port_control.py`: `TestPortPresent` (11 functions)
 
 ### `port-short-name` (guarantee, requirement)
 
@@ -1110,6 +1110,10 @@ Ids: 264: 249 registry rows (guarantees 211, assumptions 38), 15 spec sections i
 
 - `test_config_rename.py`: `TestRenameConfig.test_non_standard_layout_renames_only_the_file`
 - `test_folders.py`: `TestSidecarPath` (2 functions)
+
+### `simulators-one-surface` (guarantee, contract)
+
+- `test_port_control.py`: `TestPortPresent.test_every_simulator_answers_what_miniterm_reads` **guard**
 
 ### `socket-port-settings-refused` (guarantee, contract)
 

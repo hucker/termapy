@@ -377,6 +377,17 @@ class DumpRow:
         """Printable ASCII with ``.`` for everything else."""
         return "".join(chr(byte) if 0x20 <= byte < 0x7F else "." for byte in self.data)
 
+    def columns(self, width: int = 16) -> str:
+        """The hex column as ``hexdump -C`` lays it out: a gap after the first half, padded to ``width`` bytes.
+
+        ``01 03 00 0A 48 45 4C 4C  4F 00 ...``: the padding lines a short last
+        row's ASCII column up with the rows above it (decision 2026-11-28).
+        """
+        half = width // 2
+        left = " ".join(f"{byte:02X}" for byte in self.data[:half])
+        right = " ".join(f"{byte:02X}" for byte in self.data[half:])
+        return (f"{left}  {right}" if right else left).ljust(width * 3)
+
 
 def dump_rows(
     addr: int,
@@ -404,13 +415,15 @@ def dump_rows(
 
 
 def format_row(row: DumpRow, *, address_bits: int = DEFAULT_ADDRESS_BITS, width: int = 16) -> str:
-    """``00001000  1B 00 ...  |..@.|  gTemp`` -- one display line.
+    """``0x00001000  1B 00 ...  ...  |..@.|  gTemp`` -- one line of termapy's one hex dump layout.
 
-    The hex column is padded to ``width`` bytes so the ASCII column lines
-    up on the short last row.
+    ``hexdump -C``'s: the address, the hex column (``DumpRow.columns``,
+    its gap after the eighth byte), the ASCII column between bars, and the
+    symbol label last.  ``/mem.dump`` and the ``/proto`` dumps
+    (``protocol.format_hex_dump``) both print it (review 2026-11-26, D13;
+    decision 2026-11-28).
     """
-    hex_width = width * 3 - 1
-    line = f"{hex_addr(row.addr, address_bits)}  {row.hex:<{hex_width}}  |{row.ascii}|"
+    line = f"{hex_addr(row.addr, address_bits)}  {row.columns(width)}  |{row.ascii}|"
     return f"{line}  {row.label}" if row.label else line
 
 

@@ -928,7 +928,7 @@ class TestDumpRows:
         line = format_row(DumpRow(0x1000, b"\x1b\x00", "gTemp"), address_bits=32)
 
         # Assert
-        assert line == "0x00001000  1B 00" + " " * 42 + "  |..|  gTemp", (
+        assert line == "0x00001000  1B 00" + " " * 43 + "  |..|  gTemp", (
             "hex column padded to 16 bytes so the ASCII column aligns; label last"
         )
 

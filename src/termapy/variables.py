@@ -84,11 +84,8 @@ _ESCAPE_SENTINEL = "\x00"
 # $(TIME)/$(DATETIME:...) expands in the same pass and works transparently on
 # both REPL and device lines.  {seqN}/{starttime}/{elapsed} are NOT here --
 # they remain per-run stamps in the scripting layer.  Back-compat shim;
-# retire in a future major once the v24 migration has aged out.
-_RETIRED_PLACEHOLDERS = {
-    "{clock}": "$(TIME)",
-    "{datetime}": "$(DATETIME:%Y%m%d_%H%M%S)",
-}
+# retire in a future major once the v24 migration has aged out.  The table is
+# the migration's (migration.RETIRED_PLACEHOLDERS), which outlives the shim.
 
 
 # ── User variables ────────────────────────────────────────────────────────────
@@ -496,7 +493,9 @@ def expand_vars(ctx: PluginContext, text: str) -> str:
     # Back-compat: rewrite retired {clock}/{datetime} to their $() form first,
     # so the emitted references expand below in this same pass.
     if "{clock}" in text or "{datetime}" in text:
-        for old, new in _RETIRED_PLACEHOLDERS.items():
+        from termapy.migration import RETIRED_PLACEHOLDERS
+
+        for old, new in RETIRED_PLACEHOLDERS.items():
             text = text.replace(old, new)
     # Swap \$ -> sentinel so the regex doesn't see it as a var reference
     text = text.replace("\\$", _ESCAPE_SENTINEL)

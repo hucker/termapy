@@ -115,6 +115,19 @@ class TestFiles:
         assert all(row["val"] == "7" and "timestamp" in row for row in rows)
         assert bare == [{"counter": 1, "val": "8"}], "no timestamp key under --notime"
 
+    @pytest.mark.rule("file-name-default-ext")
+    def test_a_name_with_a_dot_keeps_it_and_gains_the_extension(self, cli, tmp_path):
+        """file=bench.2026 writes bench.2026.csv: a missing extension is appended, never put in place of the name's own dot."""
+        # Act
+        result = cli.repl.dispatch_full(
+            "/cap.poll count=1 delay=0 --notime file=bench.2026 cmd=/print 1"
+        )
+
+        # Assert
+        assert result.value == str(_cap_dir(tmp_path) / "bench.2026.csv"), (
+            "the name as typed, its type appended (it was bench.csv)"
+        )
+
     def test_an_existing_file_is_auto_numbered_unless_overwrite(self, cli, tmp_path):
         """A second poll to the same name lands in name_001; --overwrite reuses the name."""
         # Act

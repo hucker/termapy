@@ -146,9 +146,12 @@ def _find_port_holder(port_name: str) -> str | None:
     """
     if sys.platform == "win32":
         return None
-    # lsof wants an absolute device path.  Users typically type the
-    # bare name (ttyUSB0, cu.usbserial-XXXX); normalize to /dev/...
-    path = port_name if port_name.startswith("/") else f"/dev/{port_name}"
+    # lsof wants an absolute device path; a short name (ttyUSB0, or on macOS
+    # usbserial-A50285BI, whose node is /dev/cu.usbserial-A50285BI) is read
+    # back the one way connecting reads it.
+    from termapy.port_control import port_path
+
+    path = port_path(port_name)
     try:
         result = subprocess.run(
             ["lsof", "-F", "pc", path],

@@ -424,7 +424,9 @@ error rather than a command that never runs.
 | `--stop TARGET`   | Ask the termapys a TARGET picks to exit; bare, list them (same section). Same as `-e /app.stop`. |
 
 Any REPL command also accepts `--json` to render its result as a JSON
-envelope -- `termapy -e /port.list --json` pipes cleanly to `jq`.
+envelope -- `termapy -e /port.list --json` pipes cleanly to `jq`: stdout
+carries the envelope alone, and every other line (a note, a warning, a
+connect message, a device's reply after a send) goes to stderr.
 The flag means JSON wherever it stands: `termapy --json -e /port.list`
 is the same command, the flag handed to it.
 See [Scripting](scripting.md#json-output-termrequest-on-or---json-per-call).
@@ -499,7 +501,8 @@ $ echo $?
 
 But a device-side error text (e.g. the simulator's
 `"ERROR: Unknown command 'AT+NOPE'"`) still exits 0 -- termapy sent
-the command and got a reply.  Reading device errors from exit codes
+the command and got a reply -- with `--json` too, where the envelope
+says `success: false` with the reply as its `error`.  Reading device errors from exit codes
 requires a device profile that parses the response, or you can
 ``grep -q`` the stdout yourself.
 
@@ -539,7 +542,7 @@ if your one-shot needs init steps, write a `.run` file and use
 `--run`.
 
 **Pair with `request_mode=true`** in cfg to emit a JSON envelope
-(`{cmd, success, error, elapsed_s, result}`) instead of plain text.
+(`{cmd, success, error, value, data, output_lines, elapsed_s}`) instead of plain text.
 Piped or captured, each envelope is one line, so a consumer can read
 stdout line by line. At a terminal termapy lays it out for a person, as
 `json_fmt.indent` and `json_fmt.highlight` say (`/term.json_fmt`).

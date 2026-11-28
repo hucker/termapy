@@ -82,6 +82,7 @@ from termapy.plugins.capabilities import (
     state_message,
 )
 from termapy.plugins.command import has_required_arg, interpolate_help
+from termapy.plugins.output_levels import RESULT_MIN_RANK
 from termapy.plugins.params import parse_params
 from termapy.plugins.views import ERROR_COLOR, error_pieces
 from termapy.port_allow import NETWORK_SCHEMES, url_scheme
@@ -465,6 +466,13 @@ class ReplEngine:
 
         # What the last config load put in the session (fire_lifecycle).
         self.load_report = LoadReport()
+        # Where an envelope goes when the host keeps stdout for envelopes alone
+        # (a --json one-shot): the JSON text, one document; None prints it as
+        # any result is printed.
+        self.envelope_writer: Callable[[str], None] | None = None
+        # Whether the last device request's bytes went out: a one-shot's exit
+        # code follows that, whatever the device answered (review E11).
+        self.request_sent = False
 
         # Load built-in plugins from termapy/builtins/
         self._load_builtins()
@@ -881,7 +889,14 @@ class ReplEngine:
         if call_level is not None:
             self.ctx._call_level = call_level
         try:
-            self._write_json(envelope, result=True)
+            if self.envelope_writer is None:
+                self._write_json(envelope, result=True)
+            elif self.ctx.io._shows(RESULT_MIN_RANK):
+                # The host keeps stdout for envelopes alone, one line each,
+                # at the result channel's level (review 2026-11-26, E11).
+                import json as _json
+
+                self.envelope_writer(_json.dumps(envelope, default=str))
         finally:
             self.ctx._call_level = saved_emit_level
 
@@ -1026,10 +1041,12 @@ class ReplEngine:
         t0 = _time.perf_counter()
         error = ""
         text = ""
+        self.request_sent = False
         try:
             with self.ctx.serial.io():
                 self.ctx.serial.drain()
                 self.ctx.serial.send(wire)
+                self.request_sent = True
                 deadline = _time.monotonic() + timeout_ms / 1000
                 response = self.ctx.serial.read_raw(timeout_ms=timeout_ms)
                 # A stray line can end the first frame before the reply: read on for it.

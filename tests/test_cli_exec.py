@@ -522,3 +522,69 @@ class TestCtrlCBeforeTheCommand:
         # Assert
         assert (result.returncode, result.stderr) == (130, "termapy: interrupted\n"), result.stderr
         assert "never" not in result.stdout, "the command never ran"
+
+
+def _envelopes(stdout: str) -> list[dict]:
+    """Every line of ``stdout`` read as JSON: a line that is not fails the test."""
+    return [json.loads(line) for line in stdout.splitlines() if line.strip()]
+
+
+@pytest.mark.rule("json-oneshot-stdout-is-envelopes")
+class TestJsonOneShotStdout:
+    """Under --json a one-shot's stdout is its envelope and nothing else; every other line goes to stderr."""
+
+    def test_a_port_that_will_not_open_is_an_envelope(self, tmp_path):
+        """A device line on an absent port answers with an envelope carrying the open error, exit 1."""
+        # Act
+        result = _run_on_absent_port("--json", "-e", "AT", cfg_dir=str(tmp_path))
+
+        # Assert
+        [envelope] = _envelopes(result.stdout)
+        assert result.returncode == 1, result.stderr
+        assert (envelope["success"], envelope["error"].startswith("Cannot open COM99")) == (
+            False,
+            True,
+        )
+
+    def test_a_reply_after_a_send_is_not_on_stdout(self, tmp_path):
+        """/term.send's envelope is stdout's one line; the device's reply that follows goes to stderr."""
+        # Act
+        result = _run("--json", "-e", "/term.send AT", cfg_dir=str(tmp_path))
+
+        # Assert
+        [envelope] = _envelopes(result.stdout)
+        assert (result.returncode, envelope["success"]) == (0, True), result.stderr
+
+    def test_a_device_error_exits_0_and_says_so_in_the_envelope(self, tmp_path):
+        """A device's error reply exits 0 as without --json: termapy dispatched it; the envelope says success false."""
+        # Act
+        result = _run("--json", "-e", "AT+NOPE", cfg_dir=str(tmp_path))
+
+        # Assert
+        [envelope] = _envelopes(result.stdout)
+        assert result.returncode == 0, "the exit code follows the dispatch, not the reply"
+        assert (envelope["success"], "AT+NOPE" in envelope["error"]) == (False, True), envelope
+
+    def test_a_prototype_note_goes_to_stderr(self, tmp_path):
+        """A prototype family's once-a-session note goes to stderr, so stdout stays one envelope."""
+        # Act
+        result = _run("--json", "-e", "/firmware", cfg_dir=str(tmp_path))
+
+        # Assert
+        assert len(_envelopes(result.stdout)) == 1, result.stdout
+        assert "is a prototype" in result.stderr, result.stderr
+
+    def test_an_answered_question_goes_to_stderr(self, tmp_path):
+        """The --yes answer to a delete's question goes to stderr beside the notes, not before the envelope."""
+        # Arrange
+        other = tmp_path / "other" / "other.cfg"
+        other.parent.mkdir()
+        other.write_text(json.dumps({"title": "other"}), encoding="utf-8")
+
+        # Act
+        result = _run("--yes", "--json", "-e", "/cfg.delete other", cfg_dir=str(tmp_path))
+
+        # Assert
+        [envelope] = _envelopes(result.stdout)
+        assert envelope["success"] is True, envelope
+        assert "[y/N] y (--yes)" in result.stderr, result.stderr

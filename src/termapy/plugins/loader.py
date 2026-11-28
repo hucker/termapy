@@ -306,9 +306,11 @@ def _flatten_command(
     _check_child(full_name, children, "bare_sub", node.bare_sub)
     _check_child(full_name, children, "help_list", node.help_list)
     listing = sub_commands.get(node.help_list) if node.help_list else None
-    if listing is not None and (listing.args or listing.params):
-        # /help runs it bare, as a list is run.
-        raise ValueError(f"{full_name}: help_list {node.help_list!r} takes arguments")
+    if listing is not None and (
+        "<" in listing.args or any(spec.required for spec in listing.params)
+    ):
+        # /help runs it bare, as a list is run: an optional filter is fine.
+        raise ValueError(f"{full_name}: help_list {node.help_list!r} requires an argument")
     handler = node.handler
     if not handler and children:
         # Synthetic handler for interior nodes: lists subcommands, or

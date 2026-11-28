@@ -551,6 +551,19 @@ demo> /proto.viz.list
 demo> /firmware.list
   Note: /firmware is a prototype; it may change or be removed.
   firmware/ - empty
+demo> /run.list status
+  run/ - 1 script
+  NAME EDIT SIZE UPDATED TITLE
+  -- -- -- -- --
+  status_check.run  edit  <SIZE>  just now  Status Check
+demo> /proto.list *inline*
+  proto/ - 2 scripts
+  NAME EDIT SIZE UPDATED TITLE
+  -- -- -- -- --
+  bitfield_inline.pro  edit  <SIZE>  just now  Demo Bitfield Inline Format
+  modbus_inline.pro    edit  <SIZE>  just now  Demo Modbus Inline Format
+demo> /plugin.list absent*
+  plugin/ - empty
 demo> /print === section: port read ===
   === section: port read ===
 demo> /port.baud_rate
@@ -2264,8 +2277,14 @@ NAME
 STATUS
   stable - tested and part of the standard release
 
+SYNOPSIS
+  /ss.list {<pattern>}
+
 DESCRIPTION (developer)
-    List the screenshots in the config's ss/ folder, newest first, with size and age.
+    List the screenshots in the config's ss/ folder, newest first, with size and age; a pattern picks the names.
+
+PARAMETERS
+  <pattern>  filter by name: test contains, test* a glob
 
 REQUIRED CAPABILITIES
   config_loaded - a loaded config

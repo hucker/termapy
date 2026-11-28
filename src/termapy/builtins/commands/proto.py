@@ -13,11 +13,12 @@ from termapy import diag_log
 from termapy.builtins.commands._crc_verbs import build_crc_verb_command
 from termapy.defaults import cfg_value
 from termapy.folder_ops import (
+    LIST_PATTERN,
     build_folder_subcommands,
     edit_command,
     file_table,
     folder_links,
-    list_entries,
+    listed_files,
     write_destination,
 )
 from termapy.folders import (
@@ -878,7 +879,7 @@ def _handler_list(ctx: PluginContext, args: str) -> CmdResult:
     for both.  A script without a name, or one that does not parse, still
     appears with an empty title.
     """
-    files = list_entries(ctx.fs.proto_dir, FOLDER_PATTERNS[PROTO])
+    files = listed_files(ctx, ctx.fs.proto_dir, FOLDER_PATTERNS[PROTO])
     title = Column("TITLE", lambda record: record["title"])
     return file_table(
         "proto/",
@@ -2478,8 +2479,8 @@ _FOLDER_SUBS = build_folder_subcommands("proto")
 # Override .list with the title-aware version, as /run.list adds the
 # docstring's title; the other folder subs keep the generic behavior.
 _FOLDER_SUBS["list"] = Command(
-    args="",
     help="List .pro scripts, newest first, with size, age, and the name each declares.",
+    params=[LIST_PATTERN],
     handler=_handler_list,
     shows=True,
     needs=CapabilitySet.CONFIG_LOADED,

@@ -146,3 +146,43 @@ class TestFolderSubcommandNeeds:
         assert undeclared == [], (
             f"these would reach _folder_path with no config loaded: {undeclared}"
         )
+
+
+@pytest.mark.rule("name-one-matcher")
+class TestListPattern:
+    """A folder's .list reads its one argument as a name pattern, the generic list and a family's own alike."""
+
+    @pytest.mark.parametrize(
+        ("command", "folder", "ext"),
+        [("ss.list", "ss", ".svg"), ("run.list", "run", ".run"), ("proto.list", "proto", ".pro")],
+    )
+    def test_a_pattern_picks_the_names(self, cli, tmp_path, command, folder, ext):
+        """Plain text contains, a wildcard is an anchored glob, and none matching is an empty success."""
+        # Arrange
+        where = tmp_path / "rig" / folder
+        where.mkdir()
+        for name in ("alpha", "beta"):
+            (where / f"{name}{ext}").write_text("# Title\n", encoding="utf-8")
+
+        # Act
+        contains, glob, nothing = (
+            cli.repl.dispatch(f"{command} {pattern}") for pattern in ("lph", "b*", "absent*")
+        )
+
+        # Assert
+        actual = (
+            [record["name"] for record in contains.data],
+            [record["name"] for record in glob.data],
+            (nothing.success, nothing.value),
+        )
+        expected = ([f"alpha{ext}"], [f"beta{ext}"], (True, 0))
+        assert actual == expected, "the pattern filters the listing; nothing matching is no failure"
+
+    def test_a_second_argument_is_refused(self, cli):
+        """A word the list cannot read fails loud: /run.list > f.txt --json once succeeded and wrote nothing."""
+        # Act
+        result = cli.repl.dispatch("run.list > f.txt")
+
+        # Assert
+        assert result.success is False, "an argument the list ignored hid the misplaced redirect"
+        assert "unexpected argument" in (result.error or ""), result.error

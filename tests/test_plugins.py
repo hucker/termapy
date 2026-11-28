@@ -1286,12 +1286,22 @@ class TestHelpList:
         with pytest.raises(ValueError, match="help_list 'bogus' names no subcommand"):
             _flatten_command(self._node("bogus"), "", "built-in")
 
-    def test_a_list_that_takes_arguments_fails_at_load(self):
-        """/help runs its help_list bare, so a list declaring arguments is refused at load."""
+    def test_a_list_that_requires_an_argument_fails_at_load(self):
+        """/help runs its help_list bare, so a list requiring an argument is refused at load."""
         from termapy.plugins.loader import _flatten_command
 
-        with pytest.raises(ValueError, match="help_list 'list' takes arguments"):
+        with pytest.raises(ValueError, match="help_list 'list' requires an argument"):
             _flatten_command(self._node("list", list_args="<name>"), "", "built-in")
+
+    def test_a_list_with_an_optional_filter_loads(self):
+        """A help_list whose only argument is optional runs bare, so it loads."""
+        from termapy.plugins.loader import _flatten_command
+
+        infos = _flatten_command(self._node("list", list_args="{pattern}"), "", "built-in")
+
+        assert "tool.list" in {info.name for info in infos}, (
+            "the optional filter is no reason to refuse"
+        )
 
     def test_a_valid_help_list_reaches_plugin_info(self):
         """A help_list naming a bare child loads and is carried on the PluginInfo for /help."""

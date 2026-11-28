@@ -85,6 +85,7 @@ src/termapy/
 │   ├── config_editor.py    #   ConfigEditor -- edit a config's JSON, validated before it is saved
 │   ├── config_picker.py    #   ConfigPicker -- pick a config to load or edit, or create a new one
 │   ├── confirm_dialog.py   #   ConfirmDialog -- the generic Yes/Cancel prompt (/confirm, delete confirmations)
+│   ├── file_editor.py      #   Modal dialog base: FileEditor -- the shape the .run and .pro editors share
 │   ├── filename_dialog.py  #   FilenameDialog -- one-line filename prompt
 │   ├── port_picker.py      #   PortPicker -- pick a serial port from a list that follows USB plug and unplug, or type a network port
 │   ├── proto_editor.py     #   ProtoEditor -- the .pro protocol-script editor, with TOML highlighting

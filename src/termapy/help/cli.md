@@ -449,7 +449,12 @@ A one-shot opens the config's port only when its command uses it: a
 device line, or a command whose declaration says so (`/term.send`,
 `/term.raw`, `/expect`).  So `termapy my_device -e /port.list` lists the
 ports with the board unplugged, and `termapy my_device -e AT+VER` fails
-with the port error.  A `--run` script always connects first.
+with the port error.  A command that needs the port only for some of its
+arguments (`/proto.crc.find`, `/proto.send`, `/cap.poll`, `$(X) <- ...`)
+is tried with the port, and runs anyway when it will not open: `bin=` and
+`--dry-run` answer with the board unplugged, and one that needed the port
+says so with the reason it would not open.  A `--run` script always
+connects first.
 
 ### Worked example
 

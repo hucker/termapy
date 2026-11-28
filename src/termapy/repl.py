@@ -1730,13 +1730,45 @@ class ReplEngine:
         Returns:
             True when the line sends bytes or its command declares the port.
         """
-        stripped = line.strip()
-        if not stripped.startswith(self.prefix):
-            return True
-        plugin = self.plugin_for(stripped[len(self.prefix) :])
-        return plugin is not None and (
-            plugin.needs.serial_connected or plugin.uses_port or plugin.runs_lines
+        device, plugin = self._as_dispatched(line)
+        return device or (
+            plugin is not None
+            and (plugin.needs.serial_connected or plugin.uses_port or plugin.runs_lines)
         )
+
+    def answers_without_port(self, line: str) -> bool:
+        """Whether ``line``'s command checks the port itself, so it may run with the port closed.
+
+        A command declaring ``uses_port`` needs the port for some arguments
+        only (``/proto.crc.find cmd=`` sends, ``bin=`` does not) and answers
+        ``Not connected.`` itself when it does (registry
+        ``uses-port-declared``).  A one-shot tries the port before it and, when
+        the port will not open, runs it anyway (review 2026-11-26, E13).
+        """
+        device, plugin = self._as_dispatched(line)
+        return (
+            not device
+            and plugin is not None
+            and plugin.uses_port
+            and not plugin.needs.serial_connected
+        )
+
+    def _as_dispatched(self, line: str) -> tuple[bool, PluginInfo | None]:
+        """What running ``line`` reaches: whether it goes to the device, and the command it names.
+
+        A directive's line is judged as the command it becomes, so
+        ``$(X) <- /app.ver`` is ``/var.capture X cmd=/app.ver``, never a
+        device line; a directive that refuses the line reaches nothing.
+        """
+        stripped = line.strip()
+        directed = self.run_directives(stripped)
+        if directed.action == "error":
+            return False, None
+        if directed.action == "rewrite":
+            return False, self.plugin_for(directed.payload.strip())  # no prefix
+        if not stripped.startswith(self.prefix):
+            return True, None
+        return False, self.plugin_for(stripped[len(self.prefix) :])
 
     def split_suffixes(self, name: str) -> tuple[str, str | None, bool]:
         """A typed command name, the level it asks for, and whether it asks for JSON.

@@ -108,6 +108,41 @@ class TestOneShotConnectsOnNeed:
             f"the one-shot opened the port first; stdout={result.stdout!r}"
         )
 
+    @pytest.mark.rule("uses-port-declared")
+    @pytest.mark.parametrize(
+        "words",
+        [
+            ["/proto.crc.find", "bin=01", "03", "00", "00", "00", "0A", "C5", "CD"],
+            ["/proto.send", "--dry-run", "01", "02", "03"],
+            ["$(X)", "<-", "/app.ver"],
+        ],
+    )
+    def test_arguments_that_use_no_port_open_none(self, tmp_path, words):
+        """bin=, --dry-run and a capture of a command run with the board absent: the declaration names the argument that decides."""
+        # Act
+        result = _run_on_absent_port("-e", *words, cfg_dir=str(tmp_path))
+
+        # Assert
+        assert result.returncode == 0, f"stdout={result.stdout!r} stderr={result.stderr!r}"
+        assert "Cannot open" not in result.stdout + result.stderr, "no connect was attempted"
+
+    @pytest.mark.rule("uses-port-declared")
+    @pytest.mark.parametrize(
+        "words",
+        [
+            ["/proto.send", "01", "02", "03"],
+            ["$(X)", "<-", "AT"],
+        ],
+    )
+    def test_arguments_that_use_the_port_still_open_it(self, tmp_path, words):
+        """A send without --dry-run and a capture of a device line still connect first, and fail on the absent port."""
+        # Act
+        result = _run_on_absent_port("-e", *words, cfg_dir=str(tmp_path))
+
+        # Assert
+        assert result.returncode == 1, f"stdout={result.stdout!r} stderr={result.stderr!r}"
+        assert "Cannot open COM99" in result.stdout + result.stderr, "the port was asked for"
+
 
 class TestCliExec:
     """``--exec``/``-e`` runs one command, prints to stdout, exits."""

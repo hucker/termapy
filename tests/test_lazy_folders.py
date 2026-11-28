@@ -17,6 +17,7 @@ import time
 from pathlib import Path
 
 import pytest
+from pilot_wait import until
 from textual.app import App
 from textual.widgets import Input
 
@@ -374,11 +375,48 @@ class TestTuiWritersCreateTheirFolder:
                 # Act
                 app.action_screenshot()
                 app.action_text_screenshot()
+                ss_dir = config_path.parent / "ss"
+                await until(pilot, lambda: len(list(ss_dir.glob("*.*"))) == 2)
 
                 # Assert
-                ss_dir = config_path.parent / "ss"
                 assert len(list(ss_dir.glob("*.svg"))) == 1, "ss/ appeared with the SVG"
                 assert len(list(ss_dir.glob("*.txt"))) == 1, "and the text screenshot"
+
+        _run(scenario)
+
+    @pytest.mark.rule("affordance-dispatches")
+    def test_a_screenshot_key_is_refused_by_the_commands_gate(self, tmp_path):
+        """Ctrl+S runs /ss.svg, so with screen_capture withdrawn its gate refuses and nothing is written."""
+
+        async def scenario():
+            from dataclasses import replace
+
+            from termapy.app import SerialTerminal
+
+            # Arrange
+            cfg, config_path = _write_cfg(tmp_path)
+            app = SerialTerminal(cfg, str(config_path))
+            app.repl.global_root = tmp_path
+            ss_dir = config_path.parent / "ss"
+            async with app.run_test() as pilot:
+                await pilot.pause()
+                capabilities = app.repl.ctx.capabilities
+                app.repl.ctx.capabilities = replace(capabilities, screen_capture=False)
+
+                # Act
+                await pilot.press("ctrl+s")
+                await pilot.pause()
+                await pilot.pause()
+                refused = ss_dir.exists()
+                app.repl.ctx.capabilities = capabilities
+                await pilot.press("ctrl+s")
+                await until(pilot, lambda: any(ss_dir.glob("*.svg")))
+
+                # Assert
+                assert refused is False, "the gate answered before anything was written"
+                assert len(list(ss_dir.glob("*.svg"))) == 1, (
+                    "with the capability back, the key saves"
+                )
 
         _run(scenario)
 

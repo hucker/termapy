@@ -81,7 +81,6 @@ from termapy.dialogs import (
     SessionChanges,
     UpdateAvailableDialog,
 )
-from termapy.folder_ops import stamped_path
 from termapy.folders import FOLDER_EXTS, FOLDER_PATTERNS, ensure_folder
 from termapy.help_tooltip import build_help_tooltip
 from termapy.history_nav import HistoryNavigator, merge_history, read_history
@@ -2864,17 +2863,10 @@ class SerialTerminal(TerminalHost, App):
         self._dispatch_quiet(self._repl_line("term.info"))
 
     def _palette_ss_svg(self) -> None:
-        # call_after_refresh defers one tick so the CommandPalette
-        # has finished dismissing before save_screenshot walks the
-        # widget tree -- without this, the palette modal can end up
-        # in the snapshot.
-        self.call_after_refresh(self.repl.dispatch, "ss.svg")
+        self.action_screenshot()
 
     def _palette_ss_txt(self) -> None:
-        # Same one-tick defer as ss.svg above; the text snapshot
-        # path also reads the current screen, so the palette must
-        # be gone first.
-        self.call_after_refresh(self.repl.dispatch, "ss.txt")
+        self.action_text_screenshot()
 
     def _palette_help(self) -> None:
         self._dispatch_quiet(self._repl_line("help.open"))
@@ -3884,23 +3876,17 @@ class SerialTerminal(TerminalHost, App):
             pass
 
     def action_screenshot(self, filename: str | None = None, path: str | None = None) -> None:
-        svg_path = str(
-            stamped_path(ensure_folder(self.repl.ss_dir), "screenshot", ".svg").resolve()
-        )
-        self.save_screenshot(svg_path)
-        self.last_screenshot = svg_path
-        self.notify(f"Screenshot saved: {svg_path}", timeout=1.5, markup=False)
-        self._sync_ss_button()
+        """Ctrl+S, Alt+S and the palette: dispatch ``/ss.svg``, so its gate and its answer are the command's.
+
+        Deferred one refresh so a palette that ran it has finished closing
+        before the screen is drawn, and dispatched without an echo, so the
+        shot holds the screen as it was (review 2026-11-26, D11).
+        """
+        self.call_after_refresh(self.repl.dispatch, "ss.svg")
 
     def action_text_screenshot(self) -> None:
-        txt_path = str(
-            stamped_path(ensure_folder(self.repl.ss_dir), "screenshot", ".txt").resolve()
-        )
-        text = self._get_screen_text()
-        Path(txt_path).write_text(text, encoding="utf-8")
-        self.last_screenshot = txt_path
-        self.notify(f"Text screenshot saved: {txt_path}", timeout=1.5, markup=False)
-        self._sync_ss_button()
+        """Ctrl+T, Alt+T and the palette: dispatch ``/ss.txt``, as Ctrl+S dispatches ``/ss.svg``."""
+        self.call_after_refresh(self.repl.dispatch, "ss.txt")
 
     def action_open_screenshot(self) -> None:
         if not self._require_config():

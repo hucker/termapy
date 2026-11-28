@@ -8,14 +8,12 @@ via ``/cfg.load myproj``, so that's the path we test here.
 
 from __future__ import annotations
 
-import json
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
-
-from termapy.defaults import DEFAULT_CFG
+from cfg_on_disk import write_config
 
 pytestmark = pytest.mark.slow  # subprocess + tempfile config-switching tests
 
@@ -36,25 +34,12 @@ _SERIAL_KEYS = frozenset(
 def _write_cfg(cfg_dir: Path, name: str, cfg_overrides: dict) -> Path:
     """Write termapy_cfg/<name>/<name>.cfg with given overrides.
 
-    Routes serial-domain overrides (port, baud_rate, etc.) into the
-    ``cfg["serial"]`` sub-dict where they live post-v22.  Otherwise a
-    flat ``{"port": "DEMO"}`` override would sit at top level, ignored
-    by the loader (which reads ``cfg["serial"]["port"]``), leaving
-    the port empty and connect failing with "Cannot open ?".
+    A serial-domain override (port, baud_rate, ...) goes into the serial
+    section, where the loader reads it; flat at the top it would be ignored.
     """
-    proj = cfg_dir / name
-    proj.mkdir(parents=True, exist_ok=True)
-    serial_overrides = {k: cfg_overrides[k] for k in cfg_overrides if k in _SERIAL_KEYS}
-    top_overrides = {k: v for k, v in cfg_overrides.items() if k not in _SERIAL_KEYS}
-    default_serial = DEFAULT_CFG["serial"]
-    assert isinstance(default_serial, dict), "DEFAULT_CFG['serial'] is a dict"
-    cfg = {
-        **DEFAULT_CFG,
-        "serial": {**default_serial, **serial_overrides},
-        **top_overrides,
-    }
-    path = proj / f"{name}.cfg"
-    path.write_text(json.dumps(cfg, indent=4))
+    serial = {key: value for key, value in cfg_overrides.items() if key in _SERIAL_KEYS}
+    top = {key: value for key, value in cfg_overrides.items() if key not in _SERIAL_KEYS}
+    _, path = write_config(cfg_dir, name, port=str(serial.pop("port", "")), serial=serial, **top)
     return path
 
 

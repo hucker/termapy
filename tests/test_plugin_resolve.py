@@ -13,6 +13,7 @@ import json
 from pathlib import Path
 
 import pytest
+from cfg_on_disk import write_config
 
 from termapy import diag_log
 from termapy.plugins import (
@@ -79,27 +80,12 @@ def _full_plugin(name: str) -> str:
 
 
 def _write_cfg(root: Path, name: str) -> Path:
-    """``<root>/<name>/<name>.cfg`` with a minimal serial block."""
-    cfg = {
-        "serial": {
-            "port": "",
-            "baud_rate": 115200,
-            "custom_baud": False,
-            "byte_size": 8,
-            "parity": "N",
-            "stop_bits": 1,
-            "flow_control": "none",
-        },
-        "echo": False,
-        "eol": "\r",
-        # These tests read the printed load table; TestQuietStart covers
-        # the quiet default, where it goes to the log instead.
-        "quiet_start": False,
-    }
-    path = root / name / f"{name}.cfg"
-    path.parent.mkdir(parents=True)
-    path.write_text(json.dumps(cfg), encoding="utf-8")
-    return path
+    """``<root>/<name>/<name>.cfg`` naming no port, its load table printed.
+
+    These tests read the printed load table; TestQuietStart covers the
+    quiet default, where it goes to the log instead.
+    """
+    return write_config(root, name, port="", quiet_start=False)[1]
 
 
 def _write_plugin(folder: Path, filename: str, content: str) -> None:

@@ -13,6 +13,7 @@ import json
 from pathlib import Path
 
 import pytest
+from cfg_on_disk import write_config
 from pilot_wait import until
 from textual.app import App
 from textual.widgets import Button, Input, Label, Static, TextArea
@@ -36,14 +37,8 @@ def _run(scenario) -> None:
 
 
 def _write_cfg(tmp_path: Path, **overrides) -> tuple[dict, Path]:
-    """A DEMO config on disk; ``overrides`` go into the file verbatim."""
-    serial = DEFAULT_CFG["serial"]
-    assert isinstance(serial, dict), "DEFAULT_CFG['serial'] is a dict"
-    cfg = {**DEFAULT_CFG, "serial": {**serial, "port": "DEMO"}, "title": "Probe", **overrides}
-    path = tmp_path / "probe" / "probe.cfg"
-    path.parent.mkdir()
-    path.write_text(json.dumps(cfg, indent=4), encoding="utf-8")
-    return cfg, path
+    """A DEMO config on disk titled Probe; ``overrides`` go into the file verbatim."""
+    return write_config(tmp_path, "probe", **{"title": "Probe", **overrides})
 
 
 async def _open(

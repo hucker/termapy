@@ -38,6 +38,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from termapy.folders import write_atomic
 from termapy.matching import closest, did_you_mean
 
 # Schema location, exported so callers (validators, REPL plugins,
@@ -83,7 +84,7 @@ def load_profile(path: str | Path) -> dict:
 
 def save_profile(profile: dict, path: str | Path, *, indent: int = 2) -> None:
     """Write a profile to disk as JSON.  Always JSON, regardless of extension."""
-    Path(path).write_text(json.dumps(profile, indent=indent), encoding="utf-8")
+    write_atomic(path, json.dumps(profile, indent=indent))
 
 
 # ── Validation ──────────────────────────────────────────────────────────────

@@ -758,6 +758,7 @@ _SEQ_RE = re.compile(r"\$\(n(0+)\)")
 from termapy.folders import (  # noqa: E402 -- with the seq-filename code below
     SEQ_FILE as _SEQ_FILE,
     ensure_folder,
+    write_atomic,
 )
 
 _MAX_SEQ_WIDTH = 3
@@ -807,7 +808,7 @@ def resolve_seq_filename(filename: str, directory: Path) -> str:
     counters[pattern_key] = next_num
     try:
         ensure_folder(directory)
-        seq_path.write_text(json.dumps(counters, indent=2) + "\n", encoding="utf-8")
+        write_atomic(seq_path, json.dumps(counters, indent=2) + "\n")
     except OSError:
         pass
 

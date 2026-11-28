@@ -51,7 +51,7 @@ from termapy.devices import (
 )
 from termapy.devices.converters import FORMATS, find_converter
 from termapy.folder_ops import build_folder_subcommands
-from termapy.folders import ensure_folder
+from termapy.folders import ensure_folder, write_atomic
 from termapy.help_dynamic import compose, state_line
 from termapy.matching import closest, did_you_mean, matches
 from termapy.plugins import BoundaryException, CapabilitySet, CmdResult, Command, UsageError
@@ -226,7 +226,7 @@ def _write_reference(
         doc["instances"] = list(instances)
     try:
         ensure_folder(folder)
-        dest.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
+        write_atomic(dest, json.dumps(doc, indent=2) + "\n")
     except OSError as e:
         return CmdResult.fail(msg=f"Write error: {e}")
     return dest

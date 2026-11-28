@@ -24,7 +24,7 @@ from types import MappingProxyType
 from typing import Any
 
 from termapy.defaults import cmd_prefix
-from termapy.folders import PLUGIN, ensure_folder
+from termapy.folders import PLUGIN, ensure_folder, write_atomic
 from termapy.plugins.capabilities import CapabilitySet
 from termapy.plugins.handles.fs import FilesystemHandle
 from termapy.plugins.handles.internal import InternalHandle
@@ -94,7 +94,7 @@ class PluginConfig:
         """
         data = self._ensure_loaded()
         ensure_folder(self._path.parent)
-        self._path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+        write_atomic(self._path, json.dumps(data, indent=2) + "\n")
 
     def get(self, key: str, default: Any = None) -> Any:
         """Get a value, returning *default* if the key is absent."""

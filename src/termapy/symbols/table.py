@@ -699,10 +699,7 @@ class SymbolTable:
         """
         file = Path(path)
         folders.ensure_folder(file.parent)
-        file.write_text(
-            json.dumps(self.to_dict(), indent=2) + "\n",
-            encoding="utf-8",
-        )
+        folders.write_atomic(file, json.dumps(self.to_dict(), indent=2) + "\n")
 
 
 def sidecar_path(config_path: str) -> Path | None:

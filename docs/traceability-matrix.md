@@ -15,7 +15,7 @@ rule's guard is marked **guard**, its probe **probe**; a whole module or a
 class that carries the marker is listed once with its test count. The first
 table is the ids no test pins. The process is [traceability.md](traceability.md).
 
-Ids: 260: 245 registry rows (guarantees 208, assumptions 37), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 256. Pinned by none: 4.
+Ids: 261: 246 registry rows (guarantees 209, assumptions 37), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 257. Pinned by none: 4.
 
 ## Pinned by no test
 
@@ -593,6 +593,11 @@ Ids: 260: 245 registry rows (guarantees 208, assumptions 37), 15 spec sections i
 ### `io-semantic-channels` (guarantee, structure)
 
 - `test_architecture.py`: `test_plugins_do_not_use_engine_io_primitives` **guard**
+
+### `json-files-written-whole` (guarantee, structure)
+
+- `test_architecture.py`: `test_config_files_are_written_by_one_writer` **guard**, `test_json_write_guard_fires_on_a_probe` **guard**
+- `test_folders.py`: `TestWriteAtomic` (2 functions)
 
 ### `json-flag-reaches-the-command` (guarantee, contract)
 

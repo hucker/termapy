@@ -26,7 +26,9 @@ Available flags:
 Signatures are intentionally uniform: ``_run_*(args) -> None`` where
 ``args`` is the ``argparse.Namespace``.  Each calls ``sys.exit(...)``
 directly rather than returning a status code so callers never have to
-remember to propagate the exit.
+remember to propagate the exit.  A run that cannot start, here or in
+``entry`` and ``cli``, ends through ``fail_startup``: a ``StartupFailure``
+that ``entry.main`` answers with a ``-e ... --json`` run's envelope.
 
 The port-facing handlers additionally accept a keyword-only ``source``
 that is forwarded to port discovery unchanged -- see
@@ -1109,6 +1111,77 @@ def confirm_on_stdin(message: str) -> bool:
         return False
 
 
+# ─────────────────────────────────────────────────────────────────────────────
+# A run that ends before its command runs
+# ─────────────────────────────────────────────────────────────────────────────
+
+
+class StartupFailure(SystemExit):
+    """A run that ended before its command could run: the exit, and why.
+
+    A ``SystemExit``, so it ends the process like ``sys.exit(code)``;
+    ``entry.main`` reads ``reason`` to answer a ``-e ... --json`` run with
+    its envelope (``answer_startup_failure``).
+    """
+
+    def __init__(self, code: int | str | None, reason: str) -> None:
+        super().__init__(code)
+        self.reason = reason
+
+
+def fail_startup(reason: str, *, code: int = 1, hint: str = "") -> NoReturn:
+    """End a run that cannot start: ``termapy: <reason>`` on stderr, ``hint`` after it, exit ``code``.
+
+    Raises:
+        StartupFailure: Always.
+    """
+    print(f"termapy: {reason}", file=sys.stderr)
+    if hint:
+        print(hint, file=sys.stderr)
+    raise StartupFailure(code, reason)
+
+
+def oneshot_json(args: argparse.Namespace) -> bool:
+    """Whether the ``-e`` one-shot answers in JSON: ``--json`` before ``-e``, or its command asks itself.
+
+    The command asks with a ``--json`` word or a ``.json`` name, as typed
+    at the prompt (registry ``json-flag-reaches-the-command``); read here
+    from the text, before any config or command loads, so a run that fails
+    to start and a run that starts read the same answer.  A ``--json``
+    inside a ``cmd=`` line counts too: the one-shot still prints one
+    envelope, the outermost command's.
+    """
+    command = getattr(args, "exec_cmd", None)
+    if command is None:
+        return False
+    words = command.split()
+    return bool(
+        getattr(args, "json", False)
+        or "--json" in words
+        or (words and words[0].lower().endswith(".json"))
+    )
+
+
+def answer_startup_failure(args: argparse.Namespace, reason: str) -> None:
+    """A JSON one-shot that never ran its command still answers with its one envelope, on stdout.
+
+    Its ``error`` is why the run could not start (an unknown config or
+    port, a config that will not load, a usage error), beside the line
+    stderr already has; the exit code is the failure's.  ``--silent``
+    prints nothing, as it does for an envelope (registry
+    ``json-oneshot-always-answers``).
+    """
+    if not oneshot_json(args) or getattr(args, "output_level", None) == "silent":
+        return
+    from termapy.plugins import CmdResult
+
+    envelope = CmdResult.fail(msg=reason).envelope(args.exec_cmd.strip(), [])
+    try:
+        print(json.dumps(envelope, default=str), flush=True)
+    except OSError:
+        pass  # the reader closed stdout; the exit code still says why
+
+
 def run_new(
     tokens: list[str],
     *,
@@ -1155,13 +1228,11 @@ def run_new(
             verb = "Created"
         except ConfigExistsError as e:
             if not confirm(e.question):
-                print(f"termapy: not changed: {e.path}", file=sys.stderr)
-                sys.exit(1)
+                fail_startup(f"not changed: {e.path}")
             create_config(path, cfg, overwrite=True)
             verb = "Overwrote"
     except (ValueError, RuntimeError, OSError) as e:
-        print(f"termapy: {e}", file=sys.stderr)
-        sys.exit(1)
+        fail_startup(str(e))
     print(f"termapy: {verb} {path}", file=sys.stderr)
     return path
 
@@ -1203,17 +1274,13 @@ def run_quick(
     port = port_control.listed_name(target, present)
     if not port_control.port_present(port, source=source) and not quick_config_path(port).is_file():
         suggestions = closest(target, config_names() + present)
-        print(
-            f"termapy: Unknown config or port: {target}{did_you_mean(suggestions)}", file=sys.stderr
-        )
-        sys.exit(1)
+        fail_startup(f"Unknown config or port: {target}{did_you_mean(suggestions)}")
     try:
         path, verb = quick_config(port, " ".join(settings))
     except ValueError as e:
         usage_error(str(e))
     except (RuntimeError, OSError) as e:
-        print(f"termapy: {e}", file=sys.stderr)
-        sys.exit(1)
+        fail_startup(str(e))
     print(f"termapy: {verb} {path}", file=sys.stderr)
     return path
 
@@ -1256,8 +1323,7 @@ def run_board(name: str, *, usage_error: Callable[[str], NoReturn]) -> Path:
         print(f"termapy: Using {e.path}: {e}", file=sys.stderr)
         return e.path
     except (LookupError, ValueError, RuntimeError, OSError) as e:
-        print(f"termapy: {e}", file=sys.stderr)
-        sys.exit(1)
+        fail_startup(str(e))
     print(
         f"termapy: Created {created.path}: {board.title} on {created.device}, "
         f"serial number {created.port}",

@@ -493,6 +493,29 @@ class CmdResult:
             return ""
         return f"{self.err_prefix} {self.error}"
 
+    def envelope(self, cmd: str, output_lines: list[str]) -> dict[str, Any]:
+        """This result as a terminal's JSON envelope, the one shape every ``--json`` answer prints.
+
+        ``cmd, success, error, value, data, output_lines, elapsed_s``: what
+        a command answers and what a device exchange in request mode
+        answers, and what a ``-e ... --json`` run that ended before its
+        command ran answers too (``cli_flags.answer_startup_failure``).
+
+        Args:
+            cmd: The command as issued (prefix included for a termapy
+                command, bare for a device line).
+            output_lines: Prose captured during the dispatch.
+        """
+        return {
+            "cmd": cmd,
+            "success": self.success,
+            "error": self.error or "",
+            "value": self.value,
+            "data": self.data,
+            "output_lines": output_lines,
+            "elapsed_s": round(self.elapsed_s, 4),
+        }
+
 
 @dataclass
 class Command:

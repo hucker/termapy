@@ -588,3 +588,104 @@ class TestJsonOneShotStdout:
         [envelope] = _envelopes(result.stdout)
         assert envelope["success"] is True, envelope
         assert "[y/N] y (--yes)" in result.stderr, result.stderr
+
+
+def _termapy(*argv: str, cfg_dir: str) -> subprocess.CompletedProcess:
+    """Spawn ``termapy`` with ``argv`` beside ``--no-color --cfg-dir`` and nothing else: no --demo, no --cli."""
+    command = ["termapy", "--no-color", "--cfg-dir", cfg_dir, *argv]
+    return subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            f"import sys; sys.argv = {command!r}; from termapy.entry import main; main()",
+        ],
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+
+
+@pytest.mark.rule("json-oneshot-always-answers")
+class TestJsonOneShotAlwaysAnswers:
+    """A one-shot asked for JSON prints one envelope whatever happens, a run that cannot start included."""
+
+    @pytest.mark.parametrize(
+        ("argv", "code", "error"),
+        [
+            (["nosuch", "--json", "-e", "/app.ver"], 1, "Unknown config or port: nosuch"),
+            (["nosuch.cfg", "--json", "-e", "/app.ver"], 1, "config not found: "),
+            (["broken", "--json", "-e", "/app.ver"], 1, "failed to load config: "),
+            (["--json", "--version", "-e", "/app.ver"], 2, "--version prints and exits"),
+            (["--json", "--bogus", "-e", "/app.ver"], 2, "unrecognized arguments: --bogus"),
+            (["--json", "-e", " "], 2, "-e needs a command"),
+        ],
+        ids=[
+            "unknown config or port",
+            "config not found",
+            "config will not load",
+            "usage error",
+            "unknown flag",
+            "-e refused",
+        ],
+    )
+    def test_a_run_that_cannot_start_answers_with_its_envelope(self, tmp_path, argv, code, error):
+        """The envelope carries why the run could not start; stderr keeps its line and the exit code is unchanged."""
+        # Arrange
+        broken = tmp_path / "broken" / "broken.cfg"
+        broken.parent.mkdir()
+        broken.write_text("{ not json", encoding="utf-8")
+
+        # Act
+        result = _termapy(*argv, cfg_dir=str(tmp_path))
+
+        # Assert
+        [envelope] = _envelopes(result.stdout)
+        assert result.returncode == code, result.stderr
+        assert (envelope["success"], envelope["error"].startswith(error)) == (False, True), envelope
+        assert "termapy: " in result.stderr, "stderr keeps the line a person reads"
+
+    def test_silent_answers_a_run_that_cannot_start_with_nothing(self, tmp_path):
+        """--silent prints no envelope for a run that cannot start, as it prints none for a command."""
+        # Act
+        result = _termapy("--silent", "nosuch", "--json", "-e", "/app.ver", cfg_dir=str(tmp_path))
+
+        # Assert
+        assert (result.returncode, result.stdout) == (1, ""), result.stderr
+
+    @pytest.mark.parametrize(
+        "argv",
+        [["--json", "-e", "/nosuch"], ["-e", "/nosuch", "--json"]],
+        ids=["flag first", "flag last"],
+    )
+    def test_an_unknown_command_answers_with_an_envelope(self, tmp_path, argv):
+        """An unknown command's error is an envelope however --json is written, and the run exits 1."""
+        # Act
+        result = _run(*argv, cfg_dir=str(tmp_path))
+
+        # Assert
+        [envelope] = _envelopes(result.stdout)
+        assert result.returncode == 1, result.stderr
+        assert envelope["error"] == "Unknown command: nosuch", envelope
+
+    @pytest.mark.parametrize(
+        "argv",
+        [["-e", "/firmware.list", "--json"], ["-e", "/firmware.list.json"]],
+        ids=["flag after the command", "suffix"],
+    )
+    def test_a_command_asking_for_json_keeps_stdout_for_the_envelope(self, tmp_path, argv):
+        """A command that asks for JSON itself makes a JSON one-shot as --json before -e does: the prototype note goes to stderr."""
+        # Act
+        result = _run(*argv, cfg_dir=str(tmp_path))
+
+        # Assert
+        assert len(_envelopes(result.stdout)) == 1, result.stdout
+        assert "is a prototype" in result.stderr, result.stderr
+
+    def test_a_one_shot_with_no_config_answers_in_json(self, tmp_path):
+        """With no config anywhere, -e still honors --json: the command's envelope alone on stdout."""
+        # Act
+        result = _termapy("--json", "-e", "/print hi", cfg_dir=str(tmp_path))
+
+        # Assert
+        [envelope] = _envelopes(result.stdout)
+        assert (result.returncode, envelope["value"]) == (0, "hi"), result.stderr

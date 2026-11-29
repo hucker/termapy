@@ -23,18 +23,18 @@
       
       
       <link rel="icon" href="./assets/images/favicon.png">
-      <meta name="generator" content="zensical-0.1.3">
+      <meta name="generator" content="zensical-0.1.4">
     
     
       
-        <title>Configuration - Termapy Help v0.82.1</title>
+        <title>Configuration - Termapy Help v0.83.0</title>
       
     
     
       
         
       
-      <link rel="stylesheet" href="./assets/stylesheets/modern/main.e2cf241e.min.css">
+      <link rel="stylesheet" href="./assets/stylesheets/modern/main.5cb9f1ba.min.css">
       
         
           
@@ -91,7 +91,7 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="./index.html" title="Termapy Help v0.82.1" class="md-header__button md-logo" aria-label="Termapy Help v0.82.1" data-md-component="logo">
+    <a href="./index.html" title="Termapy Help v0.83.0" class="md-header__button md-logo" aria-label="Termapy Help v0.83.0" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
@@ -106,7 +106,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            Termapy Help v0.82.1
+            Termapy Help v0.83.0
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -125,7 +125,7 @@
     
     
     
-    <input class="md-option" data-md-color-media="none" data-md-color-scheme="slate" data-md-color-primary="blue" data-md-color-accent="cyan"  aria-hidden="true"  type="radio" name="__palette" id="__palette_0">
+    <input class="md-option" data-md-color-media="None" data-md-color-scheme="slate" data-md-color-primary="blue" data-md-color-accent="cyan"  aria-hidden="true"  type="radio" name="__palette" id="__palette_0">
     
   
 </form>
@@ -178,13 +178,13 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="./index.html" title="Termapy Help v0.82.1" class="md-nav__button md-logo" aria-label="Termapy Help v0.82.1" data-md-component="logo">
+    <a href="./index.html" title="Termapy Help v0.83.0" class="md-nav__button md-logo" aria-label="Termapy Help v0.83.0" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
 
     </a>
-    Termapy Help v0.82.1
+    Termapy Help v0.83.0
   </label>
   
   <ul class="md-nav__list" data-md-scrollfix>
@@ -1347,12 +1347,17 @@ the full JSON editor for fine-grained control.</p>
 <p>A config's name is its folder's and its file's, and a config travels in
 git, so termapy refuses a name any OS it supports cannot hold, on every
 OS: Windows' device names in any case and with any extension (<code>CON</code>,
-<code>NUL</code>, <code>AUX</code>, <code>PRN</code>, <code>COM0</code> to <code>COM9</code>, <code>LPT0</code> to <code>LPT9</code>), the characters
-<code>&lt; &gt; : " | ? *</code>, and a name ending in a dot.  This holds for a rename
-too, and for a file renamed in a data folder.  A device name is no
-config on any OS: termapy neither lists nor opens one, so <code>termapy COM7</code>
-is always the port.  A config made before with one of the characters
-still opens.</p>
+<code>NUL</code>, <code>AUX</code>, <code>PRN</code>, <code>CONIN$</code>, <code>CONOUT$</code>, <code>COM0</code> to <code>COM9</code> and <code>LPT0</code> to
+<code>LPT9</code>, and <code>COM¹</code> to <code>COM³</code> and <code>LPT¹</code> to <code>LPT³</code> with superscript
+digits), the characters <code>&lt; &gt; : " | ? *</code>, and a name ending in a dot.
+This holds for a rename too, for a file renamed in a data folder, and for
+every file termapy makes from a name you type: a capture or a <code>&gt;</code>
+redirect, <code>/cap.poll</code>, <code>/profile.save</code>, the session log, <code>/run.record</code>
+and the script and protocol editors' Save.  On Windows such a file would
+be the device: <code>&gt; nul</code> would answer with a path and keep nothing.  A
+device name is no config on any OS: termapy neither lists nor opens one,
+so <code>termapy COM7</code> is always the port.  A config made before with one of
+the characters still opens.</p>
 <p><img alt="New config quick-setup dialog" src="img/doc_30_new_cfg.png" /></p>
 <h2 id="json-config-file">JSON config file<a class="headerlink" href="#json-config-file" title="Permanent link">&para;</a></h2>
 <p>Each configuration is stored as a JSON file at <code>&lt;config_dir&gt;/&lt;name&gt;/&lt;name&gt;.cfg</code>.
@@ -1376,7 +1381,8 @@ and how it is spelled there, and the commands that use it, each with how;
 a command's own <code>/help</code> page lists the keys it depends on in a CONFIG
 section; and the editor's help line names the commands that use the key
 under the cursor. A change by <code>/cfg &lt;key&gt; &lt;value&gt;</code> or a <code>/term.*</code> setter
-lasts the session; the editor's Save writes the file.</p>
+lasts the session; <code>/cfg.save</code> writes it to the file, in every frontend, as
+the editor's Save does in the TUI.</p>
 <p><strong>Unsaved session settings.</strong> A setting button whose value the session changed
 from the file ends in <code>*</code> (<code>Echo on*</code>). Exiting, loading a config and the editor's
 Save (a load) each end the session's changes, so in the TUI, when the session holds
@@ -1385,18 +1391,26 @@ the New Config wizard) and opening the editor first list them, the file's value
 beside the session's, and ask: <strong>Save and Exit</strong> (or Load, or Edit) writes just
 those keys into the file, a <code>$(env.NAME)</code> template in any other key staying as
 written; <strong>Exit Without Saving</strong> goes on and drops them; <strong>Cancel</strong> keeps the
-session. A script is never asked, nor the CLI or MCP, so a script that changes a
-setting and loads a config runs unattended. What you asked for at launch
+session. The CLI asks the same at its prompt, as a yes or no, for <code>/exit</code>,
+<code>/quit</code>, Ctrl+D, Ctrl+C, <code>/app.tui</code> and a config load: <code>-y</code> or <code>--no</code> answers
+it, else someone at its terminal does; with neither, and at the end of piped
+input, it leaves without asking. A script is never asked, nor MCP, so a
+script that changes a setting and loads a config runs unattended. What you asked for at launch
 (<code>--no-color</code>, <code>--quiet</code>) is never counted as a change.</p>
 <p><strong>One check.</strong> A value is judged the same way wherever it comes from: a load
 warns about a bad one, the editor shows it red and its Save refuses, and <code>/cfg</code>
 refuses it (<code>Invalid max_lines: 0 (must be a positive integer)</code>).
 <code>config_version</code> is termapy's to write, so <code>/cfg</code> refuses that too. A non-standard
 baud rate is flagged everywhere and allowed, since some hardware needs one.</p>
+<p><strong>Notes and versions.</strong> A key that starts with <code>_</code> is yours, a note such as
+<code>"_comment": "bench rig, slow baud"</code>: termapy never warns about it, and every
+save keeps it. A config a newer termapy wrote is refused at load with the command
+that upgrades this one, and its file is left as written, so an older termapy
+never drops what it does not know.</p>
 <p>Here is an example config for a device called <code>iot_device</code>:</p>
 <!-- validate-config-keys -->
 <div class="language-json highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="p">{</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">    </span><span class="nt">"config_version"</span><span class="p">:</span><span class="w"> </span><span class="mi">42</span><span class="p">,</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">    </span><span class="nt">"config_version"</span><span class="p">:</span><span class="w"> </span><span class="mi">43</span><span class="p">,</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">    </span><span class="nt">"title"</span><span class="p">:</span><span class="w"> </span><span class="s2">"IoT Device"</span><span class="p">,</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">    </span><span class="nt">"border_color"</span><span class="p">:</span><span class="w"> </span><span class="s2">"blue"</span><span class="p">,</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">    </span><span class="nt">"serial"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
@@ -1735,7 +1749,7 @@ reported as a type warning.</p>
 <tr>
 <td><code>log_file</code></td>
 <td><code>""</code></td>
-<td>The TUI's session log path (defaults to <code>&lt;name&gt;.log</code> in config subfolder); MCP logs to <code>&lt;name&gt;.mcp.log</code> beside it, the CLI keeps none</td>
+<td>The TUI's session log path (defaults to <code>&lt;name&gt;.log</code> in config subfolder; a relative path is under the config's folder); MCP logs to <code>&lt;name&gt;.mcp.log</code> beside it, the CLI keeps none</td>
 </tr>
 <tr>
 <td><code>file_xfer_root</code></td>
@@ -1866,14 +1880,15 @@ first with size, last-updated age, port, baud, and title.</p>
 <li><strong>Load:</strong> switch to the highlighted config. If the configured port is not available, a port picker is shown.</li>
 <li><strong>Edit:</strong> open the highlighted config in the JSON editor</li>
 <li><strong>New:</strong> create a new config from defaults. If one serial port is detected it is used automatically; if multiple ports are found a picker is shown before opening the editor. A name that already exists asks before its <code>.cfg</code> is replaced; the rest of its folder is kept. <code>/cfg.new &lt;name&gt; &lt;port&gt;</code> does the same from the command line.</li>
-<li><strong>Rename:</strong> rename the highlighted config. The <code>termapy_cfg/&lt;name&gt;/</code> folder and the <code>&lt;name&gt;.cfg</code> inside it move together (with the command history); renaming the active config reloads it. <code>/cfg.rename &lt;name&gt; &lt;new&gt;</code> renames any other config.</li>
-<li><strong>Delete:</strong> delete the highlighted config and its whole folder -- run scripts, profile, logs and captures -- after asking. It is <code>/cfg.delete &lt;name&gt;</code>, so it refuses the active config (load another first), and a config another program holds open is refused with nothing removed.</li>
+<li><strong>Rename:</strong> rename the highlighted config, the picker staying open. The <code>termapy_cfg/&lt;name&gt;/</code> folder and the <code>&lt;name&gt;.cfg</code> inside it move together (with the command history). Renaming the active config asks about unsaved settings first, as Load does, then loads it under the new name. It is <code>/cfg.rename &lt;name&gt; &lt;new&gt;</code>.</li>
+<li><strong>Delete:</strong> delete the highlighted config and its whole folder -- run scripts, profile, logs and captures -- after asking, the picker staying open. Deleting the active config leaves the session with no config loaded, as termapy starts when it finds none, so you can Load another from the same picker. It is <code>/cfg.delete &lt;name&gt;</code>; a config another program holds open is refused with nothing removed.</li>
 <li><strong>Cancel:</strong> close the picker</li>
 </ul>
 <p>The JSON editor provides:</p>
 <ul>
 <li><strong>Save:</strong> write changes to the current config file</li>
-<li><strong>Save As:</strong> save as a new config (creates a new subfolder)</li>
+<li><strong>Save As:</strong> save as a new config: type its name, and it is written to
+  <code>termapy_cfg/&lt;name&gt;/&lt;name&gt;.cfg</code>, as <code>/cfg.new</code> writes one; a path is refused</li>
 <li><strong>Cancel:</strong> discard changes</li>
 </ul>
 <p><img alt="Config JSON editor" src="img/doc_23_config_editor.svg" /></p>
@@ -1977,7 +1992,7 @@ first with size, last-updated age, port, baud, and title.</p>
       <script id="__config" type="application/json">{"annotate":null,"base":".","features":["navigation.footer"],"redirect":null,"search":"./assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
     
     
-      <script src="./assets/javascripts/bundle.9e76c64c.min.js"></script>
+      <script src="./assets/javascripts/bundle.ef37db6d.min.js"></script>
       
       
     

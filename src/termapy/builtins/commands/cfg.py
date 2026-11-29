@@ -35,6 +35,7 @@ from termapy.config import (
     delete_config_question,
     global_plugins_dir,
     is_config_file,
+    listed_title,
     new_config_from_args,
     rename_config,
     session_log_file,
@@ -277,7 +278,7 @@ def _handler_list(ctx: PluginContext, args: str) -> CmdResult:
         *FILE_COLUMNS[1:],
         Column("PORT", lambda record: record["device"]),
         Column("BAUD", lambda record: str(record["baud_rate"] or ""), right=True),
-        Column("TITLE", lambda record: record["title"]),
+        Column("TITLE", lambda record: listed_title(record["name"], record["title"])),
     )
     return CmdResult.table(f"{root.name}/", "config", columns, records)
 
@@ -917,13 +918,14 @@ COMMAND = Command(
             state=True,
         ),
         "new": Command(
-            args="<name> <port> {baud} {mode}",
+            args="<name> <port> {baud} {mode} {cr|lf|crlf} {echo|noecho} {custom=<bool>}",
             help="Create a config for a port; {prefix}cfg.load <name> switches to it.",
             long_help=(
                 "Create config <name> (title <name>) for <port>, where "
                 "{prefix}cfg.list looks, set to connect when it loads.  The "
-                "settings after the port are {prefix}port.connect's: baud, "
-                "frame (8N1 or N81), cr|lf|crlf, echo|noecho; unset ones are "
+                "settings after the port are {prefix}port.connect's, in any "
+                "order: baud, frame (8N1 or N81), cr|lf|crlf, echo|noecho, and "
+                "custom=true for a rate off the standard list; unset ones are "
                 "115200 8N1.  It creates and does not load: {prefix}cfg.load "
                 "<name> switches to it.\n"
                 "\n"

@@ -1,7 +1,7 @@
 """Built-in plugin: /plugin folder operations.
 
 Exposes the uniform folder subcommand family -- list, explore,
-show, dump -- for the ``plugin/`` directory, so ``/plugin.list``
+show, dump, rename, delete -- for the ``plugin/`` directory, so ``/plugin.list``
 is the canonical way to see installed plugin files.  The root
 ``/plugin`` command itself has no handler (invoking bare ``/plugin``
 lists its subcommands like any other parent command).
@@ -23,7 +23,7 @@ from termapy.plugins import Command
 COMMAND = Command(
     group="advanced",
     name="plugin",
-    help="Plugin-folder tools: list, explore, show, dump, edit.",
+    help="Plugin-folder tools: list, explore, show, dump, edit, rename, delete.",
     intro=(
         "Plugins are Python files that add your own commands to termapy. These "
         "commands manage the ones in this config's plugin/ folder."

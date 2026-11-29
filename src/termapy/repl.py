@@ -379,12 +379,14 @@ class ReplEngine:
         self.pasting = False
         # Plugin handlers currently on the stack.  >0 inside a nested
         # engine dispatch (bare_sub / space-form redirect, a handler's
-        # ctx.internal.dispatch): the JSON envelope belongs to the
-        # OUTERMOST command only, so nested dispatches suppress theirs.
+        # ctx.internal.dispatch, a /run script's lines).
         self._handler_depth: int = 0
-        # The depth whose envelope prints: 0, the outermost, except while
-        # dispatch_to runs a line as if typed, when it is that line's.
-        self._envelope_depth: int = 0
+        # Handlers on the stack collecting a JSON envelope.  An envelope
+        # belongs to the outermost command that asked for one, so a dispatch
+        # inside an open one suppresses its own; inside a command that asked
+        # for none (a /run script's line) its --json answers (review
+        # 2026-11-26, F22).  dispatch_to zeroes it: its line answers as typed.
+        self._open_envelopes: int = 0
         self._script_stack: list[str] = []  # stack of script names
         # The last id a JSON-mode request carried (registry json-mode-ids).
         self._request_id = 0
@@ -782,8 +784,8 @@ class ReplEngine:
             printed.append(markup_to_plain(str(text)))
 
         ctx = self.ctx
-        saved = (self._envelope_depth, self.screen_json, ctx.wants_data, ctx._call_level)
-        self._envelope_depth = self._handler_depth
+        saved = (self._open_envelopes, self.screen_json, ctx.wants_data, ctx._call_level)
+        self._open_envelopes = 0
         self.screen_json = False
         ctx.wants_data = False
         ctx._call_level = level
@@ -791,7 +793,7 @@ class ReplEngine:
             with self._io_redirected(_plain, _marked):
                 result = self.dispatch(line.removeprefix(self.prefix), report=False)
         finally:
-            self._envelope_depth, self.screen_json, ctx.wants_data, ctx._call_level = saved
+            self._open_envelopes, self.screen_json, ctx.wants_data, ctx._call_level = saved
         if printed:
             for row in textwrap.dedent("\n".join(printed)).split("\n"):
                 write(row)
@@ -2476,14 +2478,14 @@ class ReplEngine:
             from termapy.variables import launch_var
 
             wants_json = launch_var("FRONT_END") != "mcp"
-        # The envelope belongs to the OUTERMOST command the user issued.
-        # A nested dispatch (bare_sub / space-form redirect, a handler's
-        # ctx.internal.dispatch) must not emit its own: that wrapped the
-        # whole /mem.info envelope -- escaped -- inside /mem's
-        # output_lines under request mode.  Suppressed, the inner
-        # command's prose is captured by the outer JSON collector and
-        # its CmdResult propagates: one envelope, the right contents.
-        if wants_json and self._handler_depth > self._envelope_depth:
+        # The envelope belongs to the OUTERMOST command that asked for one.
+        # A dispatch inside an open envelope (bare_sub / space-form
+        # redirect, a handler's ctx.internal.dispatch) must not emit its
+        # own: that wrapped the whole /mem.info envelope -- escaped -- inside
+        # /mem's output_lines under request mode.  Suppressed, the inner
+        # command's prose is captured by the outer JSON collector and its
+        # CmdResult propagates: one envelope, the right contents.
+        if wants_json and self._open_envelopes:
             wants_json = False
         # Prose captured during a JSON-mode dispatch; ships in the
         # envelope's ``output_lines``.  Stays empty for converted
@@ -2620,6 +2622,7 @@ class ReplEngine:
                 self.ctx.wants_data = True
             handler = self._bare_handler(plugin, args) or plugin.handler
             self._handler_depth += 1
+            self._open_envelopes += wants_json
             try:
                 t0 = time.perf_counter()
                 if self.ctx.output_level == "silent":
@@ -2680,6 +2683,7 @@ class ReplEngine:
                 )
             finally:
                 self._handler_depth -= 1
+                self._open_envelopes -= wants_json
                 self.ctx.active_flags = set()
                 self.ctx.bound_params = saved_bound_params
                 self.ctx._call_level = saved_call_level

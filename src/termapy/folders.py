@@ -404,7 +404,9 @@ def file_suggestion(folder: Path, typed: str, suffix: str = "") -> str:
     path.  A file is matched by its full name, its stem and its name
     without ``suffix``, so ``welcom`` offers ``welcome`` and ``welcom.run``
     offers ``welcome.run``; each file is offered once, in the form nearest
-    what was typed, and dotfiles never.
+    what was typed, and dotfiles never.  A form its reader would not find
+    it by (a stem, where nothing adds ``suffix`` back) offers the whole
+    name, so in a mixed folder ``log1`` offers ``log1.txt``.
 
     Call it only for a folder the command could read anyway: under MCP
     the names it offers must stay inside the sandbox the path guard keeps.
@@ -421,22 +423,40 @@ def file_suggestion(folder: Path, typed: str, suffix: str = "") -> str:
         return ""
     lead = typed[: len(typed) - len(name)]
     suffix = "" if suffix == "*" else suffix
-    forms: dict[str, str] = {}
     try:
-        files = [file for file in folder.iterdir() if file.is_file()]
+        files = [file.name for file in folder.iterdir() if file.is_file()]
     except OSError:
         return ""
+    # Each form a file answers to, and the files that answer to it: two
+    # files can share a stem (log1.txt, log1.bin).
+    forms: dict[str, set[str]] = {}
     for file in files:
-        if file.name.startswith(".") or not file.name.casefold().endswith(suffix.casefold()):
+        if file.startswith(".") or not file.casefold().endswith(suffix.casefold()):
             continue
-        bare = file.name[: len(file.name) - len(suffix)] if suffix else file.stem
-        for form in (file.name, file.stem, bare):
-            forms.setdefault(form, file.name)
+        bare = file[: len(file) - len(suffix)] if suffix else Path(file).stem
+        for form in (file, Path(file).stem, bare):
+            forms.setdefault(form, set()).add(file)
+
+    def shown(form: str, file: str) -> str:
+        """The form offered: as matched when a reader finds the file by it, else the whole name.
+
+        A reader adds ``suffix`` back to a bare name; a mixed folder adds
+        nothing, so ``log1`` for ``log1.txt`` offers the whole name.
+        """
+        return form if form == file or (suffix and f"{form}{suffix}" == file) else file
+
+    # The typed name itself first when it is some file's stem (``log1`` for
+    # ``log1.txt``): the nearest of all, and closest never returns it
+    # (review 2026-11-26, F22).
+    ranked = ([name] if name in forms else []) + closest(name, forms, limit=len(forms))
     offered: list[str] = []
-    for form in closest(name, forms, limit=len(forms)):
-        if all(forms[form] != forms[taken] for taken in offered):
-            offered.append(form)
-    return did_you_mean(f"{lead}{form}" for form in offered[:3])
+    named: set[str] = {name}
+    for form in ranked:
+        for file in sorted(forms[form] - named):
+            named.add(file)
+            if shown(form, file) != name:
+                offered.append(shown(form, file))
+    return did_you_mean(f"{lead}{text}" for text in offered[:3])
 
 
 def default_file_name(name: str | Path, ext: str) -> Path:

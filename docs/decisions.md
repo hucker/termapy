@@ -2338,9 +2338,14 @@ and a name made on Linux must check out on Windows. The list is the union
 of Microsoft's naming page and Python's `ntpath.isreserved`, which termapy
 cannot call while it supports Python 3.11. **Behavior changed:** `/cfg.new`,
 `--new`, the wizard, Save As, `/cfg.rename` and the data-file renames refuse
-those names; a config made before still opens. **Where:**
-`config.validate_file_stem`, `config.RESERVED_NAMES`,
-`config.RESERVED_CHARS`.
+those names; a config made before with a reserved character still opens.
+**Behavior removed:** a config made before with a device's name (`aux`,
+`con`, `nul`) is no config on any OS, Linux and macOS included, so it is no
+longer listed or loaded (registry `device-name-never-a-config`); rename its
+folder and file to load it. This entry said such a config still opened
+until the 2026-11-26 review (F22) found it untrue. **Where:**
+`folders.validate_file_stem`, `folders.RESERVED_NAMES`,
+`folders.RESERVED_CHARS` (moved from `config` by F21).
 
 ## 2026-11-22 — A new config is made one way, and --demo keeps the demo
 

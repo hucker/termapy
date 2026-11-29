@@ -121,7 +121,7 @@ sends to the device) waits in the input line for Enter.
 | `/cfg.info {--display}`   | Write the project report (tree, config, buttons, log and history tails) and show the config's folder tree, each file a link; `--json` gives the files by folder; also written at exit; `--display` opens it |
 | `/cfg.load <name>`        | Switch to a different config by name                                        |
 | `/cfg.loaded`             | Show the load report: one row per plugin file, symbol table and device file the config load read, failures included (MCP: the auto-loaded profile too) |
-| `/cfg.new <name> <port> {baud} {mode}` | Create a config for a port (settings as `/port.connect`); asks before replacing one; TUI bare: the New Config wizard. `/cfg.load <name>` switches to it |
+| `/cfg.new <name> <port> {baud} {mode} {cr\|lf\|crlf} {echo\|noecho} {custom=<bool>}` | Create a config for a port (settings as `/port.connect`); asks before replacing one; TUI bare: the New Config wizard. `/cfg.load <name>` switches to it |
 | `/cfg.rename <name> <new>` | Rename a config, folder and file together; never the active one           |
 | `/cfg.show`               | Open the current config file in the system viewer                           |
 | `/cls`                    | Clear the terminal                                                          |
@@ -190,7 +190,7 @@ sends to the device) waits in the input line for Enter.
 | `/port.break {ms}`        | Send break signal (default 250ms)                                           |
 | `/port.byte_size {5\|6\|7\|8\|cycle}` | Show or set data bits (hardware only)                             |
 | `/port.cd`                | Show CD state (read-only)                                                   |
-| `/port.connect {name} {baud} {mode} {custom=<bool>} {timeout=<dur>} {msg=<text>}` | Connect with optional baud and mode (e.g. /port.connect COM3 9600 N81); a non-standard rate needs `custom=true`; `timeout=` keeps trying until the port opens (a board plugged in or rebooting), `msg=` says what for; naming another port while one is open switches to it |
+| `/port.connect {name} {baud} {mode} {cr\|lf\|crlf} {echo\|noecho} {custom=<bool>} {timeout=<dur>} {msg=<text>}` | Connect with optional baud and mode (e.g. /port.connect COM3 9600 N81); a non-standard rate needs `custom=true`; `timeout=` keeps trying until the port opens (a board plugged in or rebooting), `msg=` says what for; naming another port while one is open switches to it |
 | `/port.cts`               | Show CTS state (read-only)                                                  |
 | `/port.disconnect`        | Disconnect from the serial port                                             |
 | `/port.dsr`               | Show DSR state (read-only)                                                  |

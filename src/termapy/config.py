@@ -818,7 +818,9 @@ def rename_config(config_path: str, new_name: str) -> str:
     renames only the file.  Every stem-named sidecar (``folders.SIDECARS``:
     history, log, report, profile, symbol table) follows the file.  Nothing
     is overwritten: an existing target folder or file is
-    an error, as is a name that fails ``validate_file_stem``.
+    an error, as is a name that fails ``validate_file_stem``.  A case-only
+    rename (``bench`` to ``Bench``) finds its own folder and file there on
+    Windows and macOS, which is not a clash (review 2026-11-26, F22).
 
     Args:
         config_path: The existing ``.cfg`` file.
@@ -848,12 +850,12 @@ def rename_config(config_path: str, new_name: str) -> str:
     standard_layout = folder.name == old.stem
     if standard_layout:
         new_folder = folder.parent / new_name
-        if new_folder.exists():
+        if new_folder.exists() and not new_folder.samefile(folder):
             raise ValueError(f"Config already exists: {new_name}")
     else:
         new_folder = folder
     new_path = new_folder / f"{new_name}.cfg"
-    if new_path.exists():
+    if new_path.exists() and not new_path.samefile(old):
         raise ValueError(f"Config already exists: {new_name}")
     # The file and its sidecars are renamed inside the old folder first,
     # then the folder.  A folder move can fail after they moved (Windows
@@ -1898,8 +1900,8 @@ def config_summary(path: Path) -> dict[str, Any]:
 
     Shared by ``/cfg.list`` and the Cfg picker, so both show the same facts.
     All empty (``baud_rate`` None) when the file won't load -- a broken cfg
-    still deserves a row, so it can be edited or deleted.  A title that only
-    repeats the config's name (how new configs are written) reads as none.
+    still deserves a row, so it can be edited or deleted.  ``title`` is as
+    the file has it; ``listed_title`` is what a listing shows of it.
 
     Read-only: the file is parsed and migrated in memory, never written.
     ``load_config`` is for loading a config, not listing one -- it writes
@@ -1914,14 +1916,21 @@ def config_summary(path: Path) -> dict[str, Any]:
         diag_log.exception("config summary unreadable: %s", path, once=("summary", str(path)))
         return {"port": "", "baud_rate": None, "title": ""}
     serial_cfg = cfg.get("serial", {})
-    title = str(cfg.get("title") or "")
-    if title.strip().lower() == path.stem.lower():
-        title = ""
     return {
         "port": str(serial_cfg.get("port") or ""),
         "baud_rate": serial_cfg.get("baud_rate") or None,
-        "title": title,
+        "title": str(cfg.get("title") or ""),
     }
+
+
+def listed_title(name: str, title: str) -> str:
+    """The title a config listing shows: none when it only repeats the config's name.
+
+    New configs are written with their name as their title, so a TITLE
+    column would echo the NAME column.  The JSON keeps the title as the
+    file has it (review 2026-11-26, F22).
+    """
+    return "" if title.strip().lower() == name.lower() else title
 
 
 def file_manager_name(platform: str = sys.platform) -> str:

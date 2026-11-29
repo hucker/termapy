@@ -640,7 +640,10 @@ COMMAND = Command(
             shows=True,
         ),
         "connect": Command(
-            args="{name} {baud} {mode} {custom=<bool>} {timeout=<dur>} {msg=<text>}",
+            args=(
+                "{name} {baud} {mode} {cr|lf|crlf} {echo|noecho} {custom=<bool>} "
+                "{timeout=<dur>} {msg=<text>}"
+            ),
             help="Connect to the serial port (e.g. {prefix}port.connect COM3 9600 N81).",
             long_help=(
                 "Connect to the serial port, optionally setting baud rate, "

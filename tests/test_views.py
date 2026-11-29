@@ -13,7 +13,7 @@ import os
 
 import pytest
 
-from termapy.config import config_summary
+from termapy.config import config_summary, listed_title
 from termapy.folder_ops import FILE_COLUMNS
 from termapy.plugins import CmdResult, Column, PluginInfo, RecordView, TableView
 from termapy.plugins.handles.io import IOHandle
@@ -320,10 +320,19 @@ def test_config_summary_reads_port_baud_and_title(tmp_path):
     )
 
 
-def test_config_summary_drops_a_title_that_repeats_the_name(tmp_path):
-    """New configs are written titled with their own name; that reads as no title."""
-    path = _cfg(tmp_path, "lab", {"title": "lab"})
-    assert config_summary(path)["title"] == "", "a title equal to the name is no title"
+def test_a_title_that_repeats_the_name_is_kept_and_listed_as_none(tmp_path):
+    """A config titled with its own name keeps that title in the facts; a listing shows none."""
+    # Arrange
+    path = _cfg(tmp_path, "lab", {"title": "Lab"})
+
+    # Act
+    actual_title = config_summary(path)["title"]
+    actual_listed = listed_title("lab", actual_title)
+
+    # Assert
+    assert actual_title == "Lab", "the facts hold the title as the file has it"
+    assert actual_listed == "", "a TITLE column never echoes the NAME column"
+    assert listed_title("lab", "Bench board") == "Bench board", "a real title is listed"
 
 
 def test_config_summary_of_a_broken_file_is_empty(tmp_path):

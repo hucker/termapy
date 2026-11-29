@@ -12,11 +12,11 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-import json
 import sys
 from pathlib import Path
 
 import pytest
+from cfg_on_disk import write_config
 from pilot_wait import dispatch_on_worker, has_link, steady, until
 from textual.widgets import Button, Input, OptionList, RichLog, Static
 
@@ -33,15 +33,9 @@ def _run(scenario) -> None:
 
 
 def _write_cfg(tmp_path, name: str = "proj", **overrides) -> tuple[dict, str]:
-    """A DEMO-port config on disk, shaped the way the CLI builds one."""
-    serial = DEFAULT_CFG["serial"]
-    assert isinstance(serial, dict), "DEFAULT_CFG['serial'] is a dict"
-    proj = tmp_path / name
-    proj.mkdir(exist_ok=True)
-    cfg = {**DEFAULT_CFG, "serial": {**serial, "port": "DEMO"}, "title": name, **overrides}
-    path = proj / f"{name}.cfg"
-    path.write_text(json.dumps(cfg, indent=4), encoding="utf-8")
-    cfg = dict(cfg)
+    """A DEMO-port config on disk, made as termapy makes one."""
+    overrides.setdefault("title", name)
+    cfg, path = write_config(tmp_path, name, **overrides)
     cfg["_config_path"] = str(path)
     return cfg, str(path)
 

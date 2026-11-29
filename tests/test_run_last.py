@@ -14,22 +14,16 @@ import subprocess
 import sys
 
 import pytest
+from cfg_on_disk import write_config
 
 from termapy.cli import CLITerminal
-from termapy.defaults import DEFAULT_CFG
 from termapy.plugins import CmdResult, PluginInfo
 from termapy.plugins.capabilities import state_message
 
 
 def _write_cfg(folder, name: str) -> str:
     """A DEMO-port config on disk; returns its path."""
-    default_serial = DEFAULT_CFG["serial"]
-    assert isinstance(default_serial, dict), "DEFAULT_CFG['serial'] is a dict"
-    cfg = {**DEFAULT_CFG, "serial": {**default_serial, "port": "DEMO"}, "eol": "\r"}
-    path = folder / name / f"{name}.cfg"
-    path.parent.mkdir(parents=True)
-    path.write_text(json.dumps(cfg), encoding="utf-8")
-    return str(path)
+    return str(write_config(folder, name, eol="\r")[1])
 
 
 @pytest.fixture

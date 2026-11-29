@@ -11,11 +11,9 @@ same contract for typed lines in the CLI.
 from __future__ import annotations
 
 import asyncio
-import json
 
 import pytest
-
-from termapy.defaults import DEFAULT_CFG
+from cfg_on_disk import write_config
 
 pytestmark = pytest.mark.rule("prefix-never-hardcoded")
 
@@ -26,16 +24,11 @@ def _run(scenario) -> None:
 
 def _write_cfg(tmp_path, **overrides) -> tuple[dict, str]:
     """A DEMO-port config on disk with a bang prefix and one placeholder button."""
-    proj = tmp_path / "bang"
-    proj.mkdir(parents=True, exist_ok=True)
-    serial = DEFAULT_CFG["serial"]
-    assert isinstance(serial, dict), "DEFAULT_CFG['serial'] is a dict"
-    cfg = {
-        **DEFAULT_CFG,
-        "serial": {**serial, "port": "DEMO"},
-        "auto_connect": False,
-        "cmd_prefix": "!",
-        "custom_buttons": [
+    overrides.setdefault("auto_connect", False)
+    overrides.setdefault("cmd_prefix", "!")
+    overrides.setdefault(
+        "custom_buttons",
+        [
             {
                 "enabled": True,
                 "name": "Lines",
@@ -43,11 +36,8 @@ def _write_cfg(tmp_path, **overrides) -> tuple[dict, str]:
                 "tooltip": "toggle line numbers",
             },
         ],
-        **overrides,
-    }
-    path = proj / "bang.cfg"
-    path.write_text(json.dumps(cfg, indent=4), encoding="utf-8")
-    cfg = dict(cfg)
+    )
+    cfg, path = write_config(tmp_path, "bang", **overrides)
     cfg["_config_path"] = str(path)
     return cfg, str(path)
 

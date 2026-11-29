@@ -11,12 +11,12 @@ takes only what the rule says it may.
 from __future__ import annotations
 
 import asyncio
-import json
 import threading
 import time
 from pathlib import Path
 
 import pytest
+from cfg_on_disk import write_config
 from pilot_wait import until
 from textual.app import App
 from textual.widgets import Input
@@ -24,7 +24,6 @@ from textual.widgets import Input
 from termapy.builtins.commands.cfg import _all_sections
 from termapy.cli import CLITerminal
 from termapy.config import global_plugins_dir
-from termapy.defaults import DEFAULT_CFG
 from termapy.dialogs import ProtoEditor, ScriptEditor
 from termapy.folders import FOLDER_NAMES, ensure_folder, prune_empty_folders
 from termapy.plugins import CapabilitySet
@@ -33,20 +32,12 @@ XC32_MAP = Path(__file__).parent / "fixtures" / "maps" / "xc32_sample.map"
 
 
 def _write_cfg(tmp_path: Path, name: str = "rig") -> tuple[dict, Path]:
-    """A DEMO-port config on disk with NOTHING beside it: no data folder at all."""
-    default_serial = DEFAULT_CFG["serial"]
-    assert isinstance(default_serial, dict), "DEFAULT_CFG['serial'] is a dict"
-    cfg = {
-        **DEFAULT_CFG,
-        "serial": {**default_serial, "port": "DEMO", "baud_rate": 115200},
-        "eol": "\r",
-        # The TUI tests boot the app; chasing a port would add the demo
-        # device's timing to what is a filesystem test.
-        "auto_connect": False,
-    }
-    config_path = tmp_path / name / f"{name}.cfg"
-    config_path.parent.mkdir()
-    config_path.write_text(json.dumps(cfg, indent=4), encoding="utf-8")
+    """A DEMO-port config on disk with NOTHING beside it: no data folder at all.
+
+    It does not connect at load: the TUI tests boot the app, and chasing a
+    port would add the demo device's timing to what is a filesystem test.
+    """
+    cfg, config_path = write_config(tmp_path, name, eol="\r", auto_connect=False)
     cfg["_config_path"] = str(config_path)
     return cfg, config_path
 

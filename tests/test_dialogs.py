@@ -16,6 +16,7 @@ import time
 from pathlib import Path
 
 import pytest
+from cfg_on_disk import write_config
 from textual.app import App
 from textual.widgets import Button, Input, OptionList, Static
 
@@ -815,14 +816,8 @@ class TestConfigPickerDetails:
 
     @staticmethod
     def _write_cfg(tmp_path, name: str, port: str, title: str):
-        folder = tmp_path / name
-        folder.mkdir()
-        path = folder / f"{name}.cfg"
-        serial = DEFAULT_CFG["serial"]
-        assert isinstance(serial, dict), "DEFAULT_CFG['serial'] is a dict"
-        cfg = {**DEFAULT_CFG, "serial": {**serial, "port": port}, "title": title}
-        path.write_text(json.dumps(cfg), encoding="utf-8")
-        return path
+        """A config on ``port`` titled ``title``; its path."""
+        return write_config(tmp_path, name, port=port, title=title)[1]
 
     def test_titles_align_after_the_widest_port(self, tmp_path):
         """Columns pad to the widest port; blank or self-named titles leave no trailing pad."""

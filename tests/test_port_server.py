@@ -27,6 +27,7 @@ from termapy.config import open_serial
 from termapy.demo import FakeSerial
 from termapy.port_allow import PortAllowlist, PortPolicy
 from termapy.port_server import (
+    KEEPALIVE_GIVE_UP_S,
     KEEPALIVE_IDLE_S,
     KEEPALIVE_INTERVAL_S,
     KEEPALIVE_PROBES,
@@ -409,7 +410,7 @@ class TestBridge:
 
     @pytest.mark.rule("serve-pumps-joined")
     def test_a_client_connection_keeps_alive_at_the_set_timings(self, served):
-        """Each accepted connection has TCP keepalive on, probing after KEEPALIVE_IDLE_S of silence, as far as the OS reports it."""
+        """Each accepted connection has TCP keepalive on, probing after KEEPALIVE_IDLE_S of silence, and on Linux a give-up bound to match, as far as the OS reports it."""
         # Arrange
         bridge, _ = served("loop://")
         server = bridge.servers[0]
@@ -427,6 +428,7 @@ class TestBridge:
             ),
             ("interval", getattr(socket, "TCP_KEEPINTVL", None)),
             ("probes", getattr(socket, "TCP_KEEPCNT", None)),
+            ("give_up_ms", getattr(socket, "TCP_USER_TIMEOUT", None)),
         ):
             if option:
                 actual[name] = conn.getsockopt(socket.IPPROTO_TCP, option)
@@ -438,6 +440,7 @@ class TestBridge:
             "idle": KEEPALIVE_IDLE_S,
             "interval": KEEPALIVE_INTERVAL_S,
             "probes": KEEPALIVE_PROBES,
+            "give_up_ms": KEEPALIVE_GIVE_UP_S * 1000,
         }
         assert actual == {key: expected[key] for key in actual}, "the timings this OS reports"
 

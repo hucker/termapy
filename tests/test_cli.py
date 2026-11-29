@@ -1548,14 +1548,16 @@ class TestVersionFlag:
     flag wired to a real version string, not "unknown" or a crash.
     """
 
+    @pytest.mark.parametrize("flag", ["--version", "-v", "-V"])
     def test_version_exits_zero_and_prints_termapy_version(
         self,
         capsys,
         monkeypatch,
+        flag,
     ):
-        """--version exits 0 and prints termapy plus a non-empty version token."""
+        """--version, -v and -V each exit 0 and print termapy plus a non-empty version token."""
         # Arrange
-        monkeypatch.setattr("sys.argv", ["termapy", "--version"])
+        monkeypatch.setattr("sys.argv", ["termapy", flag])
         from termapy.entry import main
 
         # Act
@@ -1572,6 +1574,21 @@ class TestVersionFlag:
         # empty version field is the regression we're guarding.
         version_token = out.strip().split(None, 1)[1]
         assert version_token, "version token is non-empty"
+
+    def test_the_verbose_level_is_long_only(self):
+        """--verbose sets the verbose output level; -v is the version, never the level."""
+        # Arrange
+        from termapy.entry import _build_parser
+
+        parser = _build_parser()
+
+        # Act
+        verbose = parser.parse_args(["--verbose"])
+        short = parser.parse_args(["-v"])
+
+        # Assert
+        actual = (verbose.output_level, short.output_level, short.version)
+        assert actual == ("verbose", None, True), "-v asks for the version, --verbose for the level"
 
 
 class TestHelpFlag:

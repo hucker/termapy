@@ -2891,3 +2891,15 @@ two spaces. Each tool keeps its address spelled as termapy spells one, `0x`-pref
 writer, `memory.format_row`, behind both (registry `hex-dump-one-layout`). **Behavior changed:**
 a `/mem.dump` row of more than eight bytes has the gap, and a `/proto` dump reads
 `0x0000  01 03 ...  |....|` where it read `0000 | 01 03 ... | ....`.
+
+## 2026-11-29 — -v is the version
+
+`termapy -v` started the TUI at the verbose output level, where the person typing it wanted the
+version, as `--version` and `-V` print it. Chuck: it should do the same thing as `--version`. So
+`-v`, `-V` and `--version` are one flag, and the verbose output level is `--verbose` alone; `-q`
+stays `--quiet`'s short form. This replaces the 2026-11-20 entry's "`-V` for version (`-v` is
+verbose everywhere)" and its `-q -v` pair. Inside a session the output levels were already long
+only (`--verbose`, or the `.verbose` suffix), so the command line now matches. **Behavior removed:** `-v` as
+the verbose output level on the command line; `--verbose` is the way to ask for it, and `-v`
+beside `-e` or `--run` is now the usage error a print-and-exit flag gets. **Where:**
+`entry._build_parser`, `help/cli.md` "Every flag, by job".

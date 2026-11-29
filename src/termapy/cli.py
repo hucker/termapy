@@ -12,6 +12,7 @@ Usage:
 
 from __future__ import annotations
 
+import contextlib
 import errno
 import os
 import sys
@@ -176,7 +177,12 @@ class CLITerminal(TerminalHost):
         # ``-e "/port.list --json" | jq`` (and grep over long device
         # lines) work.  Tables are pre-fitted to term_width upstream, so
         # their rendering is unchanged.
+        # A --json one-shot keeps stdout for its envelopes alone, so a pipe to
+        # jq reads JSON and nothing else; every other line (a note, a load
+        # warning, a connect message, a received line, an answered question)
+        # goes to stderr (review 2026-11-26, E11 and F16).
         self.console: Console = _PipeConsole(
+            file=sys.stderr if exec_json else None,
             no_color=no_color,
             highlight=False,
             width=term_width,
@@ -197,6 +203,8 @@ class CLITerminal(TerminalHost):
         # The CLI keeps no session log: session_log_path is None, so it never opens.
         self.session_log = SessionLog()
         self.repl = ReplEngine(cfg, config_path, write=self.status)
+        if exec_json:
+            self.repl.envelope_writer = self._write_envelope
         # A person reads a terminal; a program reads a pipe line by line.
         self.repl.screen_json = sys.stdout.isatty()
 
@@ -361,13 +369,35 @@ class CLITerminal(TerminalHost):
         try:
             self.console.print(text, markup=markup)
         except (BrokenPipeError, OSError) as e:
-            if not isinstance(e, BrokenPipeError) and e.errno not in (errno.EPIPE, errno.EINVAL):
-                raise
-            self._stdout_gone = True
-            sink = open(os.devnull, "w", encoding="utf-8")  # noqa: SIM115 -- lives until exit
+            self._reader_gone(e)
+
+    def _write_envelope(self, text: str) -> None:
+        """One JSON envelope, alone on stdout, in a ``--json`` one-shot (``ReplEngine.envelope_writer``)."""
+        if self._stdout_gone:
+            return
+        try:
+            sys.stdout.write(text + "\n")
+            sys.stdout.flush()
+        except (BrokenPipeError, OSError) as e:
+            self._reader_gone(e)
+
+    def _reader_gone(self, error: OSError) -> None:
+        """The process reading stdout closed it: point stdout at the null device and leave, once.
+
+        Raises:
+            OSError: ``error`` is not a closed pipe.
+        """
+        if not isinstance(error, BrokenPipeError) and error.errno not in (
+            errno.EPIPE,
+            errno.EINVAL,
+        ):
+            raise error
+        self._stdout_gone = True
+        sink = open(os.devnull, "w", encoding="utf-8")  # noqa: SIM115 -- lives until exit
+        if self.console.file is sys.stdout:
             self.console.file = sink
-            sys.stdout = sink
-            self._request_exit()
+        sys.stdout = sink
+        self._request_exit()
 
     def _request_exit(self, switch_to: str | None = None) -> None:
         """End the session once the current command returns (``ctx.ui.exit_app``).
@@ -512,7 +542,11 @@ class CLITerminal(TerminalHost):
         Never from a piped stdin, which holds the next command
         (``termapy --cli < cmds.txt``), not an answer.
         """
-        return terminal_confirm(self.can_ask, yes=self._assume_yes, no=self._assume_no)(message)
+        answer = terminal_confirm(self.can_ask, yes=self._assume_yes, no=self._assume_no)
+        if not self._exec_json:
+            return answer(message)
+        with contextlib.redirect_stdout(sys.stderr):  # stdout is the envelope's
+            return answer(message)
 
     # -- Prompt session (history + tab completion via prompt_toolkit) ----------
 
@@ -636,7 +670,12 @@ class CLITerminal(TerminalHost):
             if not self._connect(report=False):
                 self._open_failure = self._open_error()
             return True
-        return self._connect()
+        if self._connect():
+            return True
+        if self.exec_cmd and self._exec_json:
+            # The answer is an envelope even when the port would not open.
+            self.repl._emit_json_envelope(self.exec_cmd, CmdResult.fail(msg=self._open_error()), [])
+        return False
 
     def _run_script_mode(self, run_script: str) -> None:
         """Execute a .run script and exit."""
@@ -740,6 +779,8 @@ class CLITerminal(TerminalHost):
                     _time.sleep(0.01)
         except KeyboardInterrupt:
             self._raw("\nInterrupted")
+            if self._exec_json:
+                self.repl._emit_json_envelope(command, CmdResult.fail(msg="Interrupted"), [])
             self._exec_exit_code = 130  # SIGINT convention
             self.engine.disconnect()
             return
@@ -751,7 +792,16 @@ class CLITerminal(TerminalHost):
         ):
             # The command needed the port the one-shot could not open: say why.
             self.status(self._open_failure, "red")
-        self._exec_exit_code = 0 if result.success else 1
+        # The exit code follows termapy's dispatch, not the device's answer: a
+        # device line sent under --json exits 0 whatever the device replied, as
+        # it does without --json; the envelope says what it replied (review
+        # 2026-11-26, E11).
+        sent = (
+            self._exec_json
+            and not command.lstrip().startswith(self.prefix)
+            and self.repl.request_sent
+        )
+        self._exec_exit_code = 0 if result.success or sent else 1
         self.engine.disconnect()
 
     # Tuning knobs for _run_exec_mode.  Class constants so they're

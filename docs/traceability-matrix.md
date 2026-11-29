@@ -15,7 +15,7 @@ rule's guard is marked **guard**, its probe **probe**; a whole module or a
 class that carries the marker is listed once with its test count. The first
 table is the ids no test pins. The process is [traceability.md](traceability.md).
 
-Ids: 256: 241 registry rows (guarantees 204, assumptions 37), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 252. Pinned by none: 4.
+Ids: 257: 242 registry rows (guarantees 205, assumptions 37), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 253. Pinned by none: 4.
 
 ## Pinned by no test
 
@@ -603,6 +603,10 @@ Ids: 256: 241 registry rows (guarantees 204, assumptions 37), 15 spec sections i
 
 - `test_demo_ndjson.py`: `TestJsonModeIdsAgainstDemoJson` (2 functions)
 - `test_request_response.py`: `TestJsonModeIds` (5 functions)
+
+### `json-oneshot-stdout-is-envelopes` (guarantee, contract)
+
+- `test_cli_exec.py`: `TestJsonOneShotStdout` (5 functions)
 
 ### `labels-title-case` (assumption, requirement)
 

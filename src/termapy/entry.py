@@ -96,7 +96,9 @@ def _web_address(text: str) -> tuple[str, int]:
         host = text
     if not host:
         raise argparse.ArgumentTypeError(f"Invalid address: {text}")
-    if host in ("0.0.0.0", "::"):
+    from termapy.env_flags import is_unspecified_address
+
+    if is_unspecified_address(host):
         raise argparse.ArgumentTypeError(
             f"{text} listens everywhere but gives the browser no address to come "
             "back to; give this machine's own address, e.g. 192.168.1.50"
@@ -126,7 +128,9 @@ def _listen_host(text: str) -> str:
             f"{text} names a TCP port; --listen takes an address, and a port's "
             "TCP number follows it in --serve (COM3=2300)"
         )
-    if host in ("0.0.0.0", "::"):
+    from termapy.env_flags import is_unspecified_address
+
+    if is_unspecified_address(host):
         raise argparse.ArgumentTypeError(
             f"{text} listens everywhere but gives a client no address to name; "
             "give this machine's own address, e.g. 192.168.1.50"

@@ -1054,3 +1054,14 @@ class TestServeLifecycle:
 
         # Assert
         assert calls == ["threading.Event()"], "only the stop event is made outside the guarded try"
+
+
+@pytest.mark.rule("serve-listen-named")
+def test_a_host_that_resolves_to_every_address_will_not_listen():
+    """What a name resolves to is checked as well as how it is spelled: the wildcard never listens, so a client always has an address to name."""
+    # Act
+    with pytest.raises(ServeError) as refused:
+        Bridge.open([ServeEntry("DEMO", 0)], "0000::", report=lambda line: None)
+
+    # Assert
+    assert "every address, which gives a client none to name" in str(refused.value)

@@ -33,6 +33,8 @@ pytestmark = pytest.mark.rule("web-is-an-environment")
 
 # An address a browser on another computer reaches: not a loopback.
 NETWORK_HOST = "192.168.1.50"
+# Spellings of this machine, the case and the 127.x range included (review N10).
+_LOOPBACK = ("localhost", "LOCALHOST", "127.0.0.1", "127.0.0.2", "::1")
 
 
 def test_web_is_the_tui_without_its_terminal_and_desktop(monkeypatch):
@@ -55,7 +57,7 @@ def test_web_is_the_tui_without_its_terminal_and_desktop(monkeypatch):
     assert same == tui, "nothing else differs"
 
 
-@pytest.mark.parametrize("host", sorted(env_flags.LOOPBACK_HOSTS))
+@pytest.mark.parametrize("host", _LOOPBACK)
 def test_served_on_this_machine_the_desktop_is_the_viewers(monkeypatch, host):
     """--web on a loopback address: the browser is here, so WEB has gui_apps exactly as the TUI does."""
     # Arrange -- what --web sets for the TUI it spawns
@@ -84,7 +86,7 @@ def test_served_to_the_network_the_desktop_is_not_the_viewers(monkeypatch):
 
 
 @pytest.mark.rule("web-network-confined")
-@pytest.mark.parametrize("host", sorted(env_flags.LOOPBACK_HOSTS))
+@pytest.mark.parametrize("host", _LOOPBACK)
 def test_served_on_this_machine_keeps_host_wide_file_access(monkeypatch, host):
     """--web on a loopback address: the viewer is the operator at this desktop, so a path may leave the config folder as at a terminal."""
     # Arrange -- what --web sets for the TUI it spawns
@@ -179,3 +181,44 @@ def test_the_web_banner_names_what_a_browser_tab_lacks():
         "the desktop only when this machine has one the tab cannot see"
     )
     assert hints_lacking("TUI", "TUI") == [], "a row lacks nothing against itself"
+
+
+@pytest.mark.rule("web-network-confined")
+@pytest.mark.parametrize(
+    ("host", "expected"),
+    [
+        ("localhost", True),
+        ("LocalHost", True),
+        ("127.0.0.1", True),
+        ("127.0.0.2", True),
+        ("::1", True),
+        ("[::1]", True),
+        ("::ffff:127.0.0.1", True),
+        (NETWORK_HOST, False),
+        ("192.0.2.1", False),
+        ("0.0.0.0", False),
+    ],
+)
+def test_loopback_is_read_one_way(host, expected):
+    """Loopback is this machine in any spelling, the case and all of 127/8 included; a network address is not."""
+    assert env_flags.is_loopback_host(host) is expected
+
+
+@pytest.mark.rule("serve-listen-named")
+@pytest.mark.parametrize(
+    ("host", "expected"),
+    [
+        ("0.0.0.0", True),
+        ("::", True),
+        ("::0", True),
+        ("0000::", True),
+        ("::ffff:0.0.0.0", True),
+        ("[::]", True),
+        ("127.0.0.1", False),
+        (NETWORK_HOST, False),
+        ("localhost", False),
+    ],
+)
+def test_the_wildcard_is_read_in_every_spelling(host, expected):
+    """Every way to write the wildcard address is one, an IPv4-mapped one too; an address or a name is not."""
+    assert env_flags.is_unspecified_address(host) is expected

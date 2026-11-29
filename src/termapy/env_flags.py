@@ -72,11 +72,16 @@ means off.
 
 from __future__ import annotations
 
+import functools
 import os
 from collections.abc import Mapping
+from typing import TYPE_CHECKING
 
 from termapy.port_allow import VARIABLE as ALLOWED_PORTS_VARIABLE, PortAllowlist, PortPolicy
 from termapy.scripting import parse_bool
+
+if TYPE_CHECKING:
+    import ipaddress
 
 # Errors found while reading the environment at import, one message per
 # variable.  A reader never raises here: ``plugins.capabilities`` builds
@@ -195,7 +200,62 @@ ALLOWED_PORTS: PortAllowlist | None = _read_port_allowlist(ALLOWED_PORTS_VARIABL
 # desktop the TUI runs on is the viewer's and the GUI detection applies;
 # anywhere else only an explicit TERMAPY_GUI says the viewer sits here.
 WEB_HOST_VARIABLE = "TERMAPY_WEB_HOST"
-LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
+
+
+def _address(text: str) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
+    """``text`` as an IP address, brackets and a zone dropped, an IPv4-mapped one as IPv4; None for a name."""
+    import ipaddress  # here, not at the top: a print-and-exit flag never asks
+
+    try:
+        address = ipaddress.ip_address(text.strip("[]").partition("%")[0])
+    except ValueError:
+        return None
+    mapped = getattr(address, "ipv4_mapped", None)
+    return mapped or address
+
+
+@functools.lru_cache(maxsize=32)
+def _resolves_to_loopback(name: str) -> bool:
+    """Whether every address ``name`` resolves to is loopback; False when it does not resolve."""
+    import socket
+
+    try:
+        infos = socket.getaddrinfo(name, None)
+    except OSError:
+        return False
+    addresses = [_address(str(info[4][0])) for info in infos]
+    return bool(addresses) and all(
+        address is not None and address.is_loopback for address in addresses
+    )
+
+
+def is_loopback_host(host: str) -> bool:
+    """Whether ``host`` names only this machine: ``localhost`` in any case, any ``127.x.x.x`` or ``::1``, or a name whose every address is one.
+
+    The one reader of "loopback" (review 2026-11-26, N10): the ``--serve``
+    and ``--web`` banners' network warning, ``--web``'s file confinement and
+    its GUI detection (``web_served_locally``).  A name that does not resolve
+    is not loopback, the safe side: a ``--web`` session on it is confined.
+    A name is resolved once per process.
+    """
+    folded = host.casefold()
+    if folded == "localhost":
+        return True
+    address = _address(folded)
+    if address is not None:
+        return address.is_loopback
+    return _resolves_to_loopback(folded)
+
+
+def is_unspecified_address(host: str) -> bool:
+    """Whether ``host`` is the wildcard address in any spelling: ``0.0.0.0``, ``::``, ``::0``, ``0000::``, ``::ffff:0.0.0.0``.
+
+    A listener on one listens everywhere and gives a client no address to
+    name, so ``--listen`` and ``--web`` refuse it (review 2026-11-26, N9).
+    A name is not one; ``port_server`` checks what a name resolves to.
+    """
+    address = _address(host)
+    return address is not None and address.is_unspecified
 
 
 def web_served_locally() -> bool | None:
@@ -205,7 +265,7 @@ def web_served_locally() -> bool | None:
     process before printing its banner and spawning the TUI.
     """
     host = os.environ.get(WEB_HOST_VARIABLE)
-    return None if host is None else host in LOOPBACK_HOSTS
+    return None if host is None else is_loopback_host(host)
 
 
 # Runtime marker (NOT a frozen policy constant): set once by the MCP
@@ -265,7 +325,8 @@ __all__ = [
     "GUI_OVERRIDE",
     "ALLOWED_PORTS",
     "WEB_HOST_VARIABLE",
-    "LOOPBACK_HOSTS",
+    "is_loopback_host",
+    "is_unspecified_address",
     "web_served_locally",
     "port_policy",
     "STARTUP_ERRORS",

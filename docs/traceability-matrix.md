@@ -1007,7 +1007,8 @@ Ids: 255: 240 registry rows (guarantees 203, assumptions 37), 15 spec sections i
 ### `serve-listen-named` (guarantee, contract)
 
 - `test_cli.py`: `TestServeFlags` (7 functions)
-- `test_port_server.py`: `TestBridge.test_localhost_listens_on_every_address_it_names`, `test_the_listen_choices_start_with_localhost_and_leave_out_the_unreachable`
+- `test_environments.py`: `test_the_wildcard_is_read_in_every_spelling`
+- `test_port_server.py`: `TestBridge.test_localhost_listens_on_every_address_it_names`, `test_a_host_that_resolves_to_every_address_will_not_listen` **guard**, `test_the_listen_choices_start_with_localhost_and_leave_out_the_unreachable`
 
 ### `serve-opens-like-a-session` (guarantee, contract)
 
@@ -1276,13 +1277,13 @@ Ids: 255: 240 registry rows (guarantees 203, assumptions 37), 15 spec sections i
 
 - `test_app_pilot.py`: `TestAppBoots.test_a_tui_on_a_terminal_publishes_the_tui_row` **guard**
 - `test_cli.py`: `test_the_cli_publishes_its_row` **guard**
-- `test_environments.py`: the module (10 functions)
+- `test_environments.py`: the module (12 functions)
 - `test_mcp_boundary.py`: `TestNoShell.test_the_host_publishes_the_mcp_row` **guard**
 
 ### `web-network-confined` (guarantee, contract)
 
 - `test_cli.py`: `TestEditConfined.test_a_name_that_leaves_the_folder_is_refused`, `TestEditConfined.test_an_absolute_name_is_refused`
-- `test_environments.py`: `test_a_confinement_refusal_names_every_opt_in` **guard**, `test_served_on_this_machine_keeps_host_wide_file_access` **guard**, `test_served_to_the_network_keeps_files_in_the_config_folder` **guard**, `test_the_web_opt_in_lifts_the_confinement` **guard**
+- `test_environments.py`: `test_a_confinement_refusal_names_every_opt_in` **guard**, `test_loopback_is_read_one_way`, `test_served_on_this_machine_keeps_host_wide_file_access` **guard**, `test_served_to_the_network_keeps_files_in_the_config_folder` **guard**, `test_the_web_opt_in_lifts_the_confinement` **guard**
 
 ### `widget-text-literal` (guarantee, data)
 

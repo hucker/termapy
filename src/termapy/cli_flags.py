@@ -837,7 +837,7 @@ def run_serve(args: argparse.Namespace, *, usage_error: Callable[[str], NoReturn
 
     from termapy import breadcrumbs, diag_log, port_server
     from termapy.defaults import DEFAULT_CMD_PREFIX
-    from termapy.env_flags import LOOPBACK_HOSTS
+    from termapy.env_flags import is_loopback_host
     from termapy.port_control import same_port
 
     if not args.serve:
@@ -907,7 +907,7 @@ def run_serve(args: argparse.Namespace, *, usage_error: Callable[[str], NoReturn
             print(
                 f"  {_served_name(server.name, server.device, same_port):<{width}}  ->  {server.url}"
             )
-        if host in LOOPBACK_HOSTS:
+        if is_loopback_host(host):
             print("  This machine only: --listen <this machine's address> opens it to the network.")
         else:
             print(f"  Open to the network at {host}. There is no login:")
@@ -953,7 +953,7 @@ def _serve_detached(entries: list, host: str) -> NoReturn:
         host: The address it listens on.
     """
     from termapy import breadcrumbs, diag_log, port_server
-    from termapy.env_flags import LOOPBACK_HOSTS
+    from termapy.env_flags import is_loopback_host
     from termapy.folders import ensure_folder
     from termapy.port_control import same_port
     from termapy.scripting import filename_timestamp
@@ -1000,7 +1000,7 @@ def _serve_detached(entries: list, host: str) -> NoReturn:
             print(f"termapy --serve is running in the background, PID {crumb.pid}:")
             for name, url in rows:
                 print(f"  {name:<{width}}  ->  {url}")
-            if host not in LOOPBACK_HOSTS:
+            if not is_loopback_host(host):
                 print(f"  Open to the network at {host}. There is no login.")
             print(f"  Its output: {output}")
             print("  Stop it with: termapy --stop serve")

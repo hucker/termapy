@@ -36,8 +36,8 @@ _ENTRY_HEAD = re.compile(r"^- \*\*(\d{4}-\d{2}-\d{2})(?:, branch `([^`]+)`)?:\*\
 _MARK = re.compile(r"\b([A-Z]\d{1,2})\s+(PARTLY\s+FIXED|FIXED|AS-IS)\b")
 _UNESCAPED_PIPE = re.compile(r"(?<!\\)\|")
 
-# How much of a finding's text a ledger row shows.
-_SUMMARY_CHARS = 110
+# How much of a finding's text a ledger row shows: three or four lines in a preview.
+_SUMMARY_CHARS = 220
 
 
 @dataclass

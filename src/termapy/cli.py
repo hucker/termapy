@@ -34,6 +34,7 @@ from termapy.defaults import cfg_value, cmd_prefix
 from termapy.folders import FOLDER_EXTS, RUN
 from termapy.markup import escape_markup, received_json_markup
 from termapy.plugins import CapabilitySet, CmdResult
+from termapy.plugins.capabilities import STATE_MESSAGES
 from termapy.repl import ReplEngine
 from termapy.scripting import (
     render_progress_bar,
@@ -118,6 +119,8 @@ class CLITerminal(TerminalHost):
         self._wait_label_shown = False
         self._exec_exit_code = 0
         self._run_exit_code = 0
+        # Why the port would not open for a one-shot that ran anyway, or "".
+        self._open_failure = ""
         # Set by /exit and /app.tui (_request_exit); the prompt loop ends on it.
         self._exit_requested = False
         # -y / --yes and --no: every question this session asks is answered
@@ -619,6 +622,22 @@ class CLITerminal(TerminalHost):
         """
         return not self.exec_cmd or self.repl.needs_port(self.exec_cmd)
 
+    def _open_for_the_run(self) -> bool:
+        """Open the port before the run; False ends it.
+
+        A one-shot whose command checks the port itself (``uses_port``) is
+        tried quietly, and when the port will not open the command runs
+        anyway and answers for itself: ``/proto.crc.find bin=`` needs no
+        port, ``cmd=`` says it is not connected and the reason is shown after
+        (``_open_failure``) (review 2026-11-26, E13).  Every other run that
+        opens the port stops on a failed open, as before.
+        """
+        if self.exec_cmd and self.repl.answers_without_port(self.exec_cmd):
+            if not self._connect(report=False):
+                self._open_failure = self._open_error()
+            return True
+        return self._connect()
+
     def _run_script_mode(self, run_script: str) -> None:
         """Execute a .run script and exit."""
         script_path = Path(run_script)
@@ -724,6 +743,14 @@ class CLITerminal(TerminalHost):
             self._exec_exit_code = 130  # SIGINT convention
             self.engine.disconnect()
             return
+        if (
+            self._open_failure
+            and not result.success
+            and result.error == STATE_MESSAGES["serial_connected"]
+            and not self._exec_json
+        ):
+            # The command needed the port the one-shot could not open: say why.
+            self.status(self._open_failure, "red")
         self._exec_exit_code = 0 if result.success else 1
         self.engine.disconnect()
 
@@ -835,7 +862,7 @@ class CLITerminal(TerminalHost):
         if self.zero_config:
             if not self.is_oneshot:
                 self._show_zero_config_welcome()
-        elif self._connects_first() and not self._connect():
+        elif self._connects_first() and not self._open_for_the_run():
             sys.exit(1)
 
         # Show hint before on_connect_cmd so it appears first.  All

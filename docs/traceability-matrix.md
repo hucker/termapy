@@ -1233,7 +1233,7 @@ Ids: 256: 241 registry rows (guarantees 204, assumptions 37), 15 spec sections i
 ### `uses-port-declared` (guarantee, contract)
 
 - `test_architecture.py`: `test_a_handlers_port_refusal_belongs_to_a_uses_port_command` **guard**, `test_uses_port_guard_fires_on_a_probe` **probe**
-- `test_cli_exec.py`: `TestOneShotConnectsOnNeed.test_a_one_shot_connects_for_a_command_that_may_use_the_port` **guard**
+- `test_cli_exec.py`: `TestOneShotConnectsOnNeed.test_a_one_shot_connects_for_a_command_that_may_use_the_port` **guard**, `TestOneShotConnectsOnNeed.test_arguments_that_use_no_port_open_none`, `TestOneShotConnectsOnNeed.test_arguments_that_use_the_port_still_open_it`
 - `test_engine.py`: `TestDispatchCapabilities.test_needs_port_reads_the_declaration` **guard**
 
 ### `value-is-scalar` (guarantee, structure)

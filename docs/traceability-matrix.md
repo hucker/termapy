@@ -15,7 +15,7 @@ rule's guard is marked **guard**, its probe **probe**; a whole module or a
 class that carries the marker is listed once with its test count. The first
 table is the ids no test pins. The process is [traceability.md](traceability.md).
 
-Ids: 270: 255 registry rows (guarantees 217, assumptions 38), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 266. Pinned by none: 4.
+Ids: 270: 255 registry rows (guarantees 218, assumptions 37), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 266. Pinned by none: 4.
 
 ## Pinned by no test
 
@@ -242,10 +242,10 @@ Ids: 270: 255 registry rows (guarantees 217, assumptions 38), 15 spec sections i
 - `test_pickers.py`: `test_quick_setup_existing_name_asks_before_overwriting`, `test_quick_setup_overwrite_no_changes_nothing`, `test_quick_setup_overwrite_yes_replaces_cfg_and_keeps_scripts`
 - `test_quick_open.py`: `TestQuickConfig.test_later_settings_are_laid_over_and_kept`
 
-### `config-deleted-once` (assumption, contract)
+### `config-deleted-once` (guarantee, contract)
 
-- `test_app_pilot_targets.py`: `TestConfigPicked.test_delete_asks_first_and_deletes_the_folder_on_yes`, `TestConfigPicked.test_deleting_the_active_config_is_refused`
-- `test_cli.py`: `TestCfgDeleteAndRename.test_cfg_delete_no_keeps_the_config`, `TestCfgDeleteAndRename.test_cfg_delete_refuses_the_active_config`, `TestCfgDeleteAndRename.test_cfg_delete_under_no_keeps_the_config_and_says_so`, `TestCfgDeleteAndRename.test_cfg_delete_yes_removes_the_whole_folder`
+- `test_app_pilot_targets.py`: `TestConfigPickerActsInPlace` (4 functions)
+- `test_cli.py`: `TestCfgDeleteAndRename.test_cfg_delete_no_keeps_the_config`, `TestCfgDeleteAndRename.test_cfg_delete_of_the_active_config_leaves_no_config_loaded`, `TestCfgDeleteAndRename.test_cfg_delete_under_no_keeps_the_config_and_says_so`, `TestCfgDeleteAndRename.test_cfg_delete_yes_removes_the_whole_folder`, `TestCfgDeleteAndRename.test_cfg_rename_of_the_active_config_loads_it_under_the_new_name`
 - `test_config_rename.py`: `TestDeleteConfig` (7 functions)
 
 ### `config-file-read-once` (guarantee, contract)

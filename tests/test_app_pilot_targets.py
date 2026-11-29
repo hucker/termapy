@@ -555,83 +555,167 @@ class TestConfigPicked:
 
         _run(scenario)
 
-    def test_rename_prompts_for_a_name(self, app_factory):
-        """A rename result asks for the new name first, in the filename dialog."""
+
+def _picker_on(app, name: str):
+    """The Cfg picker the Cfg button opens, with the config ``name`` highlighted."""
+
+    picker = app._config_picker(app.config_path)
+    app.push_screen(picker)
+    return picker, name
+
+
+async def _highlight(pilot, picker, cfg_path: str) -> None:
+    """Put the picker's cursor on ``cfg_path``'s row, once its list is mounted."""
+    await until(pilot, lambda: bool(picker.query("#picker-list")))
+    options = picker.query_one("#picker-list", OptionList)
+    ids = [options.get_option_at_index(i).id for i in range(options.option_count)]
+    options.highlighted = ids.index(cfg_path)
+    await pilot.pause()
+
+
+def _listed(picker) -> list[str]:
+    """The config names the picker lists, in order."""
+    options = picker.query_one("#picker-list", OptionList)
+    ids = [options.get_option_at_index(i).id for i in range(options.option_count)]
+    return [Path(option_id).stem for option_id in ids if option_id]
+
+
+@pytest.mark.rule("config-deleted-once")
+class TestConfigPickerActsInPlace:
+    """The Cfg picker's Rename and Delete are /cfg.rename and /cfg.delete with
+    the picker still open, as the Run and Proto pickers do theirs; the active
+    config included."""
+
+    @pytest.fixture(autouse=True)
+    def _cfg_root(self, tmp_path, monkeypatch):
+        """Config names resolve in the folder the test writes its configs to."""
+        monkeypatch.setenv("TERMAPY_CFG_DIR", str(tmp_path))
+
+    def test_rename_keeps_the_picker_open_on_the_new_name(self, app_factory, tmp_path):
+        """Rename asks for the name over the picker, then the picker lists and highlights the renamed config."""
 
         async def scenario():
-            app, _, path = app_factory()
-            async with app.run_test() as pilot:
+            from termapy.dialogs import ConfigPicker
+
+            app, _, _ = app_factory()
+            _, other = _write_cfg(tmp_path, name="other")
+            async with app.run_test(size=(120, 40)) as pilot:
                 await pilot.pause()
-                app._on_config_picked(("rename", path))
-                await pilot.pause()
-                assert isinstance(app.screen, FilenameDialog)
+                picker, _ = _picker_on(app, "other")
+                await _highlight(pilot, picker, other)
+
+                # Act
+                await pilot.click("#picker-rename")
+                asked = await until(pilot, lambda: isinstance(app.screen, FilenameDialog))
+                app.screen.query_one("#filename-input", Input).value = "bench"
+                await pilot.click("#filename-ok")
+                renamed = str(tmp_path / "bench" / "bench.cfg")
+                listed = await until(pilot, lambda: "bench" in _listed(picker))
+
+                # Assert
+                assert asked, "the new name is asked for"
+                assert listed, "the picker lists the renamed config"
+                assert isinstance(app.screen, ConfigPicker), "and is still open"
+                options = picker.query_one("#picker-list", OptionList)
+                assert options.get_option_at_index(options.highlighted).id == renamed, (
+                    "with the cursor on it"
+                )
+                assert not Path(other).parent.exists(), "the old folder moved"
 
         _run(scenario)
 
-    @pytest.mark.rule("config-deleted-once")
-    def test_delete_asks_first_and_deletes_the_folder_on_yes(self, app_factory, tmp_path):
-        """The picker's Delete is /cfg.delete; No keeps the config, Yes removes its folder."""
+    def test_renaming_the_active_config_loads_it_under_the_new_name(self, app_factory, tmp_path):
+        """The session's own config renames from the picker, and the session follows it."""
 
         async def scenario():
+            from termapy.dialogs import ConfigPicker
+
+            app, _, path = app_factory()
+            async with app.run_test(size=(120, 40)) as pilot:
+                await pilot.pause()
+                picker, _ = _picker_on(app, "proj")
+                await _highlight(pilot, picker, path)
+
+                # Act
+                await pilot.click("#picker-rename")
+                await until(pilot, lambda: isinstance(app.screen, FilenameDialog))
+                app.screen.query_one("#filename-input", Input).value = "bench"
+                await pilot.click("#filename-ok")
+                renamed = str(tmp_path / "bench" / "bench.cfg")
+                moved = await until(
+                    pilot, lambda: app.config_path == renamed and "bench" in _listed(picker)
+                )
+
+                # Assert
+                assert moved, "the session is on the renamed config, and the picker lists it"
+                assert not Path(path).parent.exists(), "nothing of the session stayed in proj/"
+                assert isinstance(app.screen, ConfigPicker), "the picker is still open"
+
+        _run(scenario)
+
+    def test_delete_asks_and_keeps_the_picker_open(self, app_factory, tmp_path):
+        """Delete is /cfg.delete: No keeps the config, Yes removes its folder, and the picker stays open."""
+
+        async def scenario():
+            from termapy.dialogs import ConfigPicker
+
             app, _, _ = app_factory()
             _, other = _write_cfg(tmp_path, name="other")
             (Path(other).parent / "run").mkdir()
             (Path(other).parent / "run" / "x.run").write_text("/print hi\n", encoding="utf-8")
-
-            async with app.run_test() as pilot:
+            async with app.run_test(size=(120, 40)) as pilot:
                 await pilot.pause()
+                picker, _ = _picker_on(app, "other")
+                await _highlight(pilot, picker, other)
 
                 # Act / Assert -- No first
-                app._on_config_picked(("delete", other))
-                asked = await until(pilot, lambda: _confirm_ready(app))
-                assert asked, "the delete question is asked"
+                await pilot.click("#picker-delete")
+                assert await until(pilot, lambda: _confirm_ready(app)), "the delete question"
                 await pilot.click("#confirm-no")
-                # Wait for the first round to finish -- its dialog gone and
-                # its refusal reported -- or the second round's wait below
-                # can see this dialog still closing and click into it.
                 declined = await until(
                     pilot,
                     lambda: (
-                        not isinstance(app.screen, ConfirmDialog)
+                        isinstance(app.screen, ConfigPicker)
                         and "Config not deleted: other" in app._get_screen_text()
                     ),
                 )
-                assert declined, "No is reported and the dialog closes"
+                assert declined, "No is reported and the picker is back"
                 assert Path(other).exists(), "No keeps the config"
 
                 # Act / Assert -- then Yes
-                app._on_config_picked(("delete", other))
+                await _highlight(pilot, picker, other)
+                await pilot.click("#picker-delete")
                 await until(pilot, lambda: _confirm_ready(app))
                 await pilot.click("#confirm-yes")
-                gone = await until(pilot, lambda: not Path(other).parent.exists())
-                assert gone, "Yes deletes the whole folder, run script and all"
-                reported = await until(
-                    pilot, lambda: "Deleted config other (2 files)." in app._get_screen_text()
-                )
-                assert reported, "the deletion is reported"
+                gone = await until(pilot, lambda: "other" not in _listed(picker))
+                assert gone, "the picker no longer lists it"
+                assert not Path(other).parent.exists(), "Yes deletes the whole folder"
+                assert isinstance(app.screen, ConfigPicker), "and the picker is still open"
 
         _run(scenario)
 
-    @pytest.mark.rule("config-deleted-once")
-    def test_deleting_the_active_config_is_refused(self, app_factory):
-        """The active config's folder holds the session's log, so Delete refuses it."""
+    def test_deleting_the_active_config_leaves_no_config_loaded(self, app_factory):
+        """The session's own config goes after the yes, and the session is where a start finding none is."""
 
         async def scenario():
+            from termapy.dialogs import ConfigPicker
+
             app, _, path = app_factory()
-            async with app.run_test() as pilot:
+            async with app.run_test(size=(120, 40)) as pilot:
                 await pilot.pause()
+                picker, _ = _picker_on(app, "proj")
+                await _highlight(pilot, picker, path)
 
                 # Act
-                app._on_config_picked(("delete", path))
-                refused = await until(
-                    pilot,
-                    lambda: "Cannot delete the active config: proj" in app._get_screen_text(),
-                )
+                await pilot.click("#picker-delete")
+                await until(pilot, lambda: _confirm_ready(app))
+                await pilot.click("#confirm-yes")
+                unloaded = await until(pilot, lambda: not Path(path).parent.exists())
 
                 # Assert
-                assert refused, "the refusal is reported"
-                assert Path(path).exists(), "the active config is untouched"
-                assert app.config_path == path, "the session keeps its config"
+                assert unloaded, "the folder is gone"
+                assert app.config_path == "", "no config is loaded"
+                assert isinstance(app.screen, ConfigPicker), "the picker stays open to load another"
 
         _run(scenario)
 

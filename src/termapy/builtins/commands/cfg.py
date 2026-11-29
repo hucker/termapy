@@ -74,6 +74,7 @@ from termapy.plugins import (
     UsageError,
     requires_text,
 )
+from termapy.plugins.capabilities import state_message
 from termapy.plugins.params import ParamSpec
 from termapy.plugins.waiting import print_lines
 from termapy.scripting import coerce_to_type
@@ -379,23 +380,23 @@ def _handler_new(ctx: PluginContext, args: str) -> CmdResult:
     )
 
 
-def _other_config(ctx: PluginContext, arg: str, verb: str) -> Path | CmdResult:
-    """The ``.cfg`` that ``arg`` names, or the failure: not found, or the active one.
+def _named_config(ctx: PluginContext, arg: str) -> Path | CmdResult:
+    """The ``.cfg`` that ``arg`` names, or the failure when none does.
 
     Resolved as ``/cfg.load`` resolves (a name, a relative path, or -- outside
-    the MCP sandbox -- an absolute one).  The active config is refused: its
-    folder holds the session's open log and history, so it cannot be moved
-    or removed under the running session.
+    the MCP sandbox -- an absolute one).
     """
     ctx.fs.guard_external_path(arg, "Config")
     found = resolve_config(arg)
     if found is None or Path(found).suffix != ".cfg":
         hint = did_you_mean(closest(arg, config_names()))
         return CmdResult.fail(msg=f"Config not found: {arg}{hint}")
-    path = Path(found)
-    if ctx.config_path and Path(ctx.config_path).resolve() == path.resolve():
-        return CmdResult.fail(msg=f"Cannot {verb} the active config: {path.stem}")
-    return path
+    return Path(found)
+
+
+def _is_active(ctx: PluginContext, path: Path) -> bool:
+    """Whether ``path`` is the config this session has loaded."""
+    return bool(ctx.config_path) and Path(ctx.config_path).resolve() == path.resolve()
 
 
 def _handler_delete(ctx: PluginContext, args: str) -> CmdResult:
@@ -404,22 +405,31 @@ def _handler_delete(ctx: PluginContext, args: str) -> CmdResult:
     The one delete in every frontend: the config picker's Delete button
     dispatches this command.  The TUI and CLI ask the shared question; it
     needs ``interactive``, so an MCP client never reaches it (registry
-    ``config-deleted-once``).
+    ``config-deleted-once``).  The active config goes too: the session
+    first returns to the start with no config loaded
+    (``ctx.internal.unload_config``), which leaves nothing of it open in
+    the folder, and comes back to the config if the delete then fails.
     """
     arg = args.strip()
     if not arg:
         raise UsageError()
-    path = _other_config(ctx, arg, "delete")
+    path = _named_config(ctx, arg)
     if isinstance(path, CmdResult):
         return path
     if ctx.capabilities.confirm_dialog and not ctx.ui.confirm(delete_config_question(path)):
         return CmdResult.fail(msg=f"Config not deleted: {path.stem}")
+    # Its unsaved settings go with it, so the leave question is not asked.
+    active = _is_active(ctx, path) and ctx.internal.unload_config("")
     try:
         count = delete_config(path)
     except (OSError, RuntimeError) as e:
+        if active:
+            ctx.internal.load_config(str(path))
         return CmdResult.fail(msg=f"Delete failed: {e}")
     noun = "file" if count == 1 else "files"
     ctx.io.result(f"Deleted config {path.stem} ({count} {noun}).", "green")
+    if active:
+        ctx.io.result(state_message("config_loaded", ctx.prefix))
     # A launcher pointing at a deleted config is a dead link.
     retired = retire_launcher(path)
     if retired is not None:
@@ -428,23 +438,39 @@ def _handler_delete(ctx: PluginContext, args: str) -> CmdResult:
 
 
 def _handler_rename(ctx: PluginContext, args: str) -> CmdResult:
-    """Rename a config, folder and file together (``config.rename_config``)."""
+    """Rename a config, folder and file together (``config.rename_config``).
+
+    The active config too: the session leaves it first, asking about
+    unsaved settings as a load does (``ctx.internal.unload_config``), so its
+    folder holds nothing open while it moves, then loads it under the new
+    name, or under the old one again if the rename fails.  The one rename
+    in every frontend: the config picker's Rename button dispatches it.
+    """
     parts = args.strip().rsplit(maxsplit=1)
     if len(parts) != 2:
         raise UsageError()
     arg, new_name = parts
-    path = _other_config(ctx, arg, "rename")
+    path = _named_config(ctx, arg)
     if isinstance(path, CmdResult):
         return path
+    active = _is_active(ctx, path)
+    if active and not ctx.internal.unload_config("Rename"):
+        return CmdResult.fail(msg="Canceled.")
     try:
         new_path = rename_config(str(path), new_name)
     except (ValueError, OSError) as e:
+        if active:
+            ctx.internal.load_config(str(path))
         return CmdResult.fail(msg=f"Rename failed: {e}")
     ctx.io.result(f"Renamed config: {path.stem} -> {Path(new_path).stem}", "green")
     # The launcher embeds the old path, so it is a dead link now.
     retired = retire_launcher(path)
     if retired is not None:
         ctx.io.result(*retired)
+    if active:
+        loaded = ctx.internal.load_config(str(new_path))
+        if not loaded.success:
+            return loaded
     return CmdResult.ok(value=new_path)
 
 
@@ -944,9 +970,10 @@ COMMAND = Command(
             long_help=(
                 "Delete config <name> and everything in its folder: the .cfg, "
                 "run scripts, profile, logs and captures.  Asks first.  The "
-                "active config cannot be deleted -- load another first.  A "
-                "config that another program holds open is refused with "
-                "nothing removed.  Its desktop launcher, if any, goes too."
+                "active config can go too: the session is left with no config "
+                "loaded, as termapy starts when it finds none.  A config that "
+                "another program holds open is refused with nothing removed.  "
+                "Its desktop launcher, if any, goes too."
             ),
             handler=_handler_delete,
             needs=CapabilitySet.INTERACTIVE,
@@ -972,10 +999,10 @@ COMMAND = Command(
             long_help=(
                 "Rename config <name> to <new>: its folder, its .cfg and every "
                 "stem-named file (history, log, profile, symbols) move "
-                "together.  Nothing is overwritten.  The active config cannot "
-                "be renamed here (the TUI's Rename button can, and reloads "
-                "it); its desktop launcher, if any, is removed -- "
-                "{prefix}cfg.icon makes a new one."
+                "together.  Nothing is overwritten.  Renaming the active "
+                "config asks about unsaved settings first, as a load does, "
+                "then loads it under the new name.  Its desktop launcher, if "
+                "any, is removed -- {prefix}cfg.icon makes a new one."
             ),
             handler=_handler_rename,
             needs=CapabilitySet.INTERACTIVE,

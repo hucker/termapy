@@ -112,7 +112,7 @@ sends to the device) waits in the input line for Enter.
 | `/cap.wire {wait_gap=<dur>} cmd=<command>` | Run a command and show TX/RX bytes inline as hex + repr (debug line endings) |
 | `/cfg {key {value}}`      | TUI bare: open the Cfg picker. CLI bare: list configs. With args: get/set.  |
 | `/cfg.save`               | Write the settings this session changed into the config file                |
-| `/cfg.delete <name>`      | Delete a config and its whole folder after asking; never the active one, and never under MCP |
+| `/cfg.delete <name>`      | Delete a config and its whole folder after asking; the active one leaves no config loaded; never under MCP |
 | `/cfg.dump`               | Print the config in memory as JSON                                          |
 | `/cfg.edit`               | Edit the current config file (same as `/edit.cfg`)                          |
 | `/cfg.file <name>`        | Print a file from the config folder (subfolders allowed); `--display` opens it |
@@ -122,7 +122,7 @@ sends to the device) waits in the input line for Enter.
 | `/cfg.load <name>`        | Switch to a different config by name                                        |
 | `/cfg.loaded`             | Show the load report: one row per plugin file, symbol table and device file the config load read, failures included (MCP: the auto-loaded profile too) |
 | `/cfg.new <name> <port> {baud} {mode} {cr\|lf\|crlf} {echo\|noecho} {custom=<bool>}` | Create a config for a port (settings as `/port.connect`); asks before replacing one; TUI bare: the New Config wizard. `/cfg.load <name>` switches to it |
-| `/cfg.rename <name> <new>` | Rename a config, folder and file together; never the active one           |
+| `/cfg.rename <name> <new>` | Rename a config, folder and file together; the active one loads under its new name |
 | `/cfg.show`               | Open the current config file in the system viewer                           |
 | `/cls`                    | Clear the terminal                                                          |
 | `/confirm {message}`      | Ask Yes/Cancel (TUI dialog, CLI y/n); Cancel stops a script                 |

@@ -51,7 +51,6 @@ from termapy.config import (
     cfg_history_path,
     load_config,
     on_connect_commands,
-    rename_config,
     session_log_file,
 )
 
@@ -1746,6 +1745,10 @@ class SerialTerminal(TerminalHost, App):
         self._on_main(self._show_config_info, config_path)
         return CmdResult.ok(value=config_path)
 
+    def _unload(self) -> None:
+        """``unload_config``'s apply step in the TUI: the screen's own switch, to the no-config start."""
+        self._on_main(self._switch_config, default_cfg(), "")
+
     def _switch_config(
         self,
         cfg: dict,
@@ -1942,60 +1945,6 @@ class SerialTerminal(TerminalHost, App):
                 self._status(f"Failed to load config: {e}", "red")
                 return
             self._open_config_editor(result[1], cfg)
-        elif action == "rename":
-            self._rename_config(result[1])
-        elif action == "delete":
-            # The button is the command: /cfg.delete asks, deletes the
-            # folder, retires the launcher, and refuses the active config.
-            self._dispatch_on_thread(f"{cmd_prefix(self.cfg)}cfg.delete {result[1]}")
-
-    def _rename_config(self, path: str) -> None:
-        """Prompt for a new name, then rename the config's folder and file together.
-
-        A config is ``termapy_cfg/<name>/<name>.cfg``; ``config.rename_config``
-        moves both.  If the renamed config is the ACTIVE one, every derived
-        path (run/, proto/, cap/, the history sidecar, the log) just moved,
-        so it is reloaded through the same path Load uses -- a forced
-        reload keeps the session consistent rather than pointing at a
-        folder that no longer exists.
-        """
-        old = Path(path)
-
-        def _on_name(new_name: str | None) -> None:
-            if not new_name or new_name == old.stem:
-                return
-            was_active = path == self.config_path
-            try:
-                new_path = rename_config(path, new_name)
-            except (ValueError, OSError) as e:
-                self._status(f"Rename failed: {e}", "red")
-                return
-            self._status(f"Renamed config: {old.stem} -> {new_name}", "green")
-            # A launcher embeds the OLD cfg path, so it is a dead link now,
-            # the same as after a delete; retire it and say how to get a
-            # fresh one (creating it needs the renamed cfg to be active).
-            from termapy.builtins.commands._cfg_icon import retire_launcher
-
-            retired = retire_launcher(Path(path))
-            if retired is not None:
-                message, color = retired
-                self._status(
-                    f"{message} -- run {cmd_prefix(self.cfg)}cfg.icon to recreate it for '{new_name}'",
-                    color,
-                )
-            if not was_active:
-                return
-            try:
-                cfg = load_config(new_path)
-            except CONFIG_LOAD_ERRORS as e:
-                self._status(f"Failed to reload renamed config: {e}", "red")
-                return
-            self._check_port_and_switch(cfg, new_path)
-
-        self.push_screen(
-            FilenameDialog(title=f"Rename config '{old.stem}' to:", value=old.stem),
-            callback=_on_name,
-        )
 
     def _on_config_result(self, result: tuple | None) -> None:
         """Delegate to ``pickers.on_config_result``."""
@@ -2248,12 +2197,13 @@ class SerialTerminal(TerminalHost, App):
     ) -> ConfigPicker:
         """The picker over ``current_path`` with this frontend's facts filled in.
 
-        One place for the five push sites.  ``read_only`` comes from the cfg
-        unless the caller says otherwise (after deleting the active config
-        the old cfg's flag has nothing left to protect); the GUI flag is the
-        session's capability (SSH- and browser-aware) and the opener the
-        gated one, so the dialog stays pure in its inputs and testable.
+        One place for the push sites.  ``read_only`` comes from the cfg
+        unless the caller says otherwise; the GUI flag is the session's
+        capability (SSH- and browser-aware) and the opener the gated one, so
+        the dialog stays pure in its inputs and testable.
         """
+        from termapy.pickers import config_action
+
         if read_only is None:
             read_only = cfg_value(self.cfg, "config_read_only")
         return ConfigPicker(
@@ -2262,6 +2212,8 @@ class SerialTerminal(TerminalHost, App):
             gui_apps=self.repl.ctx.capabilities.gui_apps,
             opener=self.repl.ctx.fs.open_file,
             open_device=self.engine.open_device if self.engine.is_connected else "",
+            # Rename and Delete are /cfg.rename and /cfg.delete, in place.
+            file_action=partial(config_action, self),
         )
 
     def _btn_cfg(self) -> None:

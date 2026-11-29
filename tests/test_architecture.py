@@ -57,7 +57,6 @@ ALLOWED_CORE_IMPORTS: frozenset[tuple[str, str]] = frozenset(
         # (1) Published plugin functions.
         ("termapy.builtins.commands.find", "dismiss"),
         # (2) Helper modules under commands/ that are not plugins.
-        ("termapy.builtins.commands._cfg_icon", "retire_launcher"),
         ("termapy.builtins.commands", "_run_record"),
     }
 )

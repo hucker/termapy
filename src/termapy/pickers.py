@@ -216,6 +216,46 @@ def file_action(
         )
 
 
+def config_action(
+    app: SerialTerminal, verb: str, path_str: str, done: Callable[[str | None], None]
+) -> None:
+    """Rename or delete a config with ``/cfg.rename`` or ``/cfg.delete``, the Cfg picker staying open.
+
+    ``file_action`` for configs, whose name is the folder's and the file's
+    stem: the new name is asked here and checked before it reaches the
+    dispatcher, which splits arguments on whitespace; the command does the
+    rest, the active config included.
+
+    Args:
+        app: The SerialTerminal instance.
+        verb: ``"rename"`` or ``"delete"``.
+        path_str: The highlighted config's ``.cfg``.
+        done: The picker's refresh, given the config to highlight.
+    """
+    old = Path(path_str)
+    prefix = cmd_prefix(app.cfg)
+    if verb == "delete":
+        app._dispatch_on_thread(f"{prefix}cfg.delete {old.stem}", then=lambda: done(None))
+        return
+
+    def _on_name(new_name: str | None) -> None:
+        if not new_name or new_name == old.stem:
+            return
+        reason = validate_file_stem(new_name)
+        if reason:
+            app._status(reason, "red")
+            return
+        renamed = str(old.parent.parent / new_name / f"{new_name}{old.suffix}")
+        app._dispatch_on_thread(
+            f"{prefix}cfg.rename {old.stem} {new_name}", then=lambda: done(renamed)
+        )
+
+    app.push_screen(
+        FilenameDialog(title=f"Rename config '{old.stem}' to:", value=old.stem),
+        callback=_on_name,
+    )
+
+
 def on_script_picked(app: SerialTerminal, result: tuple | None) -> None:
     """Apply the script-picker result.
 

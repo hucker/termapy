@@ -168,6 +168,12 @@ class InternalHandle:
     # Stays here (not on ctx.serial): it's a config-switch orchestration
     # that happens to touch the port, not a serial primitive.
     load_config: Callable = lambda name: None
+    # unload_config(ask) -> bool: back to the start with no config loaded,
+    # nothing of the session held in a config's folder (port, capture,
+    # session log, history), so /cfg.rename and /cfg.delete can move or
+    # remove the active config.  ``ask`` is the leave question's verb
+    # (Rename), "" for none; False when the user cancelled there.
+    unload_config: Callable[[str], bool] = lambda ask: False
 
     # json_layout() -> (indent, highlight): how JSON shows in this frontend
     # (ReplEngine.json_layout), for a command printing a device's reply:

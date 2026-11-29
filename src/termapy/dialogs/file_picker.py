@@ -247,6 +247,9 @@ class FilePicker(ModalScreen[tuple | None]):
 
     def _refresh(self, select: str | None) -> None:
         """Re-list the folder after a rename or delete, keeping the place in the list."""
+        # The command ran on a worker; the picker may have closed meanwhile.
+        if not self.is_mounted:
+            return
         options = self.query_one(f"#{self._part_id('list')}", FileOptionList)
         files = self._files()
         options.refill(files, select)

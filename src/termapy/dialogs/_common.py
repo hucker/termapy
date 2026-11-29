@@ -234,13 +234,27 @@ class FileOptionList(OptionList):
         #: highlights, offset by any index it computed over ``files``.
         self.first_file = 1 if files else 0
 
-    def refill(self, files: list[Path], select: str | None = None) -> None:
+    def refill(
+        self,
+        files: list[Path],
+        select: str | None = None,
+        *,
+        detail: Callable[[Path], str] | None = None,
+        detail_header: str | None = None,
+    ) -> None:
         """Show ``files`` instead, keeping the place: ``select`` if it is listed, else the row the cursor was on.
 
         A picker that renamed or deleted a file calls this and stays open.
         After a delete the row under the cursor is the next file, so deleting
         several is one press each; after a rename ``select`` is the new name.
+        ``detail`` and ``detail_header`` replace the detail column's when a
+        picker computes it for the whole list (the config picker's PORT,
+        BAUD and TITLE); otherwise the column keeps its own.
         """
+        if detail is not None:
+            self._detail = detail
+        if detail_header is not None:
+            self._detail_header = detail_header
         index = self.highlighted
         self._load(files)
         self.clear_options()

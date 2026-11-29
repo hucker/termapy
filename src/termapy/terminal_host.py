@@ -661,6 +661,7 @@ class TerminalHost:
             stop_capture=lambda: self._stop_capture(announce=False),
             capture_active=lambda: self.capture.active,
             load_config=lambda name: self._load_config(name),
+            unload_config=self.unload_config,
             xfer_cancel=getattr(self, "_xfer_cancel", None),
             script_stop_event=self.repl._script_stop,
             set_terminal_title=self.set_terminal_title,
@@ -1217,7 +1218,38 @@ class TerminalHost:
             cfg = load_config(config_path)
         except (OSError, ValueError) as e:
             return CmdResult.fail(msg=f"Cannot load config: {e}")
+        return self._apply_config(cfg, config_path)
 
+    def unload_config(self, ask: str = "") -> bool:
+        """Back to the start with no config loaded: default settings, nothing held in a config's folder.
+
+        Where ``termapy`` starts when it finds no config, and where deleting
+        the active config leaves the session; renaming it passes through
+        here so its folder holds nothing open while it moves (on Windows an
+        open file pins its folder).  The port closes, a capture stops, the
+        session log and history are left, and ``on_config_load`` fires for
+        the empty config as a load does.
+
+        Args:
+            ask: The leave question's verb (``Rename``), asked first when
+                unsaved settings would go; ``""`` asks nothing.
+
+        Returns:
+            False when the user cancelled at the question, else True.
+        """
+        if ask and not self._may_leave(ask):
+            return False
+        self._unload()
+        return True
+
+    def _unload(self) -> None:
+        """Apply the no-config start; the TUI overrides it to rebuild its screen."""
+        from termapy.defaults import default_cfg
+
+        self._apply_config(default_cfg(), "")
+
+    def _apply_config(self, cfg: dict, config_path: str) -> CmdResult:
+        """Make ``cfg`` the session's, from ``config_path`` (``""``: no config), ending where a fresh start would."""
         if self.capture.active:
             self._stop_capture()
         if self.engine.is_connected:
@@ -1456,7 +1488,8 @@ class TerminalHost:
         switch between them keeps the open file.
         """
         if self.session_log.fh is not None and self.session_log_path() != previous:
-            self._log_line(STATUS_MARKER, f"Switched to config: {Path(self.config_path).stem}")
+            where = Path(self.config_path).stem if self.config_path else "(none)"
+            self._log_line(STATUS_MARKER, f"Switched to config: {where}")
             self._end_session_log()
         self._open_log()
 

@@ -111,7 +111,7 @@ $(BE) <- /port.baud_rate --json
 /cfg.loaded
 /help /cfg.loaded
 
-# ── REPL: config new / rename / delete (never the active config) ────────────
+# ── REPL: config new / rename / delete ──────────────────────────────────────
 /print === section: config new ===
 /cfg.new gold_new loop:// 9600 E71
 /cfg.new gold_bad 115200 8N1
@@ -119,7 +119,7 @@ $(BE) <- /port.baud_rate --json
 /cfg.new
 /cfg.rename gold_new NUL.old
 /cfg.rename gold_new gold_renamed
-/cfg.rename demo gold_other
+/cfg.rename gold_renamed demo
 /cfg.delete demo
 /cfg.delete nosuch
 
@@ -643,3 +643,8 @@ $(GOLD_FILE) <- /print kept in the file > gold_var.txt
 /port.chip COM99
 /print === section: the chip table is the same on every machine ===
 /port.chip.list FT232R
+
+# -- The active config renames, and the session follows it ---------------------
+/print === section: renaming the active config ===
+/cfg.rename demo gold_active
+/cfg.rename gold_active demo

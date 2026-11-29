@@ -2903,3 +2903,26 @@ only (`--verbose`, or the `.verbose` suffix), so the command line now matches. *
 the verbose output level on the command line; `--verbose` is the way to ask for it, and `-v`
 beside `-e` or `--run` is now the usage error a print-and-exit flag gets. **Where:**
 `entry._build_parser`, `help/cli.md` "Every flag, by job".
+
+## 2026-11-29 — The active config can be renamed and deleted
+
+`/cfg.rename` and `/cfg.delete` refused the active config, because its folder holds what the
+session has open (the session log, the history, a capture, the port's `spy://` log) and Windows
+cannot move or delete a folder that holds an open file. The TUI's Rename button worked around it
+with a rename of its own (`app._rename_config`: the rename, the launcher, a reload) that the
+command did not have, and the Cfg picker closed on Rename and Delete where the Run and Proto
+pickers act in place. Chuck: unify them; rename and delete keep the dialog open, rename works,
+and delete works with confirmation and goes to a default state. The session leaves the config
+first, `TerminalHost.unload_config`, to the start termapy already has when it finds no config
+(default settings, no config loaded; the TUI's screen rebuilt by its own switch), so nothing of
+it is open in the folder. A delete leaves the session there, and in the TUI the picker is still
+open to load another; a rename loads the config under its new name; a failure loads it as it
+was. A rename asks about unsaved settings first, as a load does; a delete does not, since the
+settings go with the file. One path in every frontend: the buttons dispatch the commands, and the
+TUI's own rename is gone (registry `config-deleted-once`). **Behavior changed:** `/cfg.rename` and
+`/cfg.delete` act on the active config in the CLI as in the TUI, where they said `Cannot rename
+the active config` and `Cannot delete the active config`; the Cfg picker stays open on Rename and
+Delete, and its title-row path is the highlighted config's folder rather than the config root.
+**Where:** `TerminalHost.unload_config`, `builtins/commands/cfg.py`, `pickers.config_action`,
+`dialogs/config_picker.py`.
+

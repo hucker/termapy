@@ -31,9 +31,11 @@ from termapy.dialogs._common import (
     _FILE_PICKER_WIDTH,
     _MODAL_BTN_CSS,
     _NO_DISPLAY_TIP,
+    FileAction,
     FileOptionList,
     PathLink,
     _highlighted_file,
+    _option_path,
     _path_link_tooltip,
     _title_row_width,
     box_css,
@@ -102,6 +104,12 @@ def _config_details(
 _TITLE = "Select Config"
 
 
+def _config_folder(option_id: str | None, root: Path) -> Path:
+    """The folder of the config a highlighted option names: what the title row shows and opens, ``root`` for none."""
+    path = _option_path(option_id, root)
+    return path.parent if path.suffix == ".cfg" else path
+
+
 class ConfigPicker(ModalScreen[tuple | None]):
     """Modal dialog to select a config file: load, edit, or create new."""
 
@@ -163,6 +171,7 @@ class ConfigPicker(ModalScreen[tuple | None]):
         opener: Callable[[str], None] | None = None,
         open_device: str = "",
         port_source: PortSource | None = None,
+        file_action: FileAction | None = None,
     ) -> None:
         """Build the picker.
 
@@ -184,10 +193,18 @@ class ConfigPicker(ModalScreen[tuple | None]):
                 host's gated ``ctx.fs.open_file``; ``None`` leaves both inert.
                 Injected so a test can prove a press reaches it without a
                 file manager appearing.
+            file_action: Renames or deletes a config while the picker stays
+                open (``pickers.config_action``: ``/cfg.rename``,
+                ``/cfg.delete``), as the Run and Proto pickers do their files;
+                ``None`` disables Rename and Delete.
         """
         super().__init__()
         self.current_path = current_path
         self.read_only = read_only
+        self._file_action = file_action
+        self._can_change = not read_only and file_action is not None
+        # The config Rename or Delete was last pressed on, until its refresh.
+        self._acting: str | None = None
         self.gui_apps = gui_apps
         self._opener = opener
         self._open_device = open_device
@@ -196,29 +213,40 @@ class ConfigPicker(ModalScreen[tuple | None]):
         # because a verb like Explore reads as Windows to everyone else.
         self._manager = file_manager_name()
 
-    def compose(self) -> ComposeResult:
-        d = cfg_dir()
-        json_files = [  # newest first
-            path for path in list_entries(d, CONFIG_GLOB) if is_config_file(path)
-        ]
-        active = next((path for path in json_files if str(path) == self.current_path), None)
-        details, detail_header = _config_details(
-            json_files,
+    def _configs(self) -> list[Path]:
+        """The configs, newest first."""
+        return [path for path in list_entries(cfg_dir(), CONFIG_GLOB) if is_config_file(path)]
+
+    def _details(self, files: list[Path]) -> tuple[dict[Path, str], str]:
+        """Each config's PORT, BAUD and TITLE text and their header, the active one's port the open device."""
+        active = next((path for path in files if str(path) == self.current_path), None)
+        return _config_details(
+            files,
             active=active,
             open_device=self._open_device,
             port_source=self._port_source,
         )
+
+    def compose(self) -> ComposeResult:
+        d = cfg_dir()
+        json_files = self._configs()
+        details, detail_header = self._details(json_files)
+        current_idx = next(
+            (i for i, path in enumerate(json_files) if str(path) == self.current_path),
+            0,
+        )
+        # Every folder the title row can show; it follows the highlight,
+        # absolute, while the listing keeps the path shape cfg_dir() gave
+        # it, so what gets stored as a config path is unchanged.
+        folders = [_config_folder(str(path), d) for path in json_files] or [d.resolve()]
         with Vertical(id="picker-dialog") as dialog:
             with Horizontal(id="picker-header"):
                 yield Static(_TITLE, id="picker-title")
-                # Display and open the ABSOLUTE folder; the listing above
-                # keeps the path shape cfg_dir() gave it, so what gets
-                # stored as a config path is unchanged.
                 # Live only where a file manager reaches the user, the
                 # Explore button's rule.
                 yield PathLink(
-                    d.resolve(),
-                    len(str(d.resolve())),
+                    folders[current_idx] if json_files else folders[0],
+                    max(len(str(folder)) for folder in folders),
                     link_id="picker-cfgdir",
                     opener=self._opener if self.gui_apps else None,
                 )
@@ -231,12 +259,8 @@ class ConfigPicker(ModalScreen[tuple | None]):
                 label=lambda path, padded: f"{path.stem:<{len(padded)}}",
                 id="picker-list",
             )
-            current_idx = next(
-                (i for i, path in enumerate(json_files) if str(path) == self.current_path),
-                0,
-            )
             ol.highlighted = ol.first_file + current_idx
-            dialog.styles.width = max(ol.dialog_width(), _title_row_width(_TITLE, [d.resolve()]))
+            dialog.styles.width = max(ol.dialog_width(), _title_row_width(_TITLE, folders))
             yield ol
             has_configs = bool(json_files)
             with Horizontal(id="picker-buttons"):
@@ -268,7 +292,7 @@ class ConfigPicker(ModalScreen[tuple | None]):
                 rename_btn = Button(
                     "Rename",
                     id="picker-rename",
-                    disabled=not has_configs or self.read_only,
+                    disabled=not has_configs or not self._can_change,
                 )
                 rename_btn.styles.background = "darkcyan"
                 yield rename_btn
@@ -276,24 +300,67 @@ class ConfigPicker(ModalScreen[tuple | None]):
                     "Delete",
                     id="picker-delete",
                     variant="warning",
-                    disabled=not has_configs or self.read_only,
+                    disabled=not has_configs or not self._can_change,
                 )
                 yield Button("Cancel", id="picker-cancel", variant="error")
 
     def _selected_path(self) -> str | None:
         return _highlighted_file(self.query_one("#picker-list", OptionList))
 
+    def on_option_list_option_highlighted(self, event: OptionList.OptionHighlighted) -> None:
+        """Point the title-row path at the highlighted config's folder."""
+        if event.option_list.id == "picker-list":
+            self.query_one("#picker-cfgdir", PathLink).set_path(
+                _config_folder(event.option.id, cfg_dir())
+            )
+
     @on(Button.Pressed, "#picker-delete")
     def delete_config(self) -> None:
-        path = self._selected_path()
-        if path:
-            self.dismiss(("delete", path))
+        """Delete the highlighted config in place: ``/cfg.delete`` asks, and the list refreshes."""
+        self._act("delete")
 
     @on(Button.Pressed, "#picker-rename")
     def rename_config_btn(self) -> None:
+        """Rename the highlighted config in place: ``/cfg.rename``, then the list refreshes on the new name."""
+        self._act("rename")
+
+    def _act(self, verb: str) -> None:
+        """Hand the highlighted config to ``file_action``; it calls back to refresh the list."""
         path = self._selected_path()
-        if path:
-            self.dismiss(("rename", path))
+        if path and self._file_action is not None:
+            self._acting = path
+            self._file_action(verb, path, self._refresh)
+
+    def _refresh(self, select: str | None) -> None:
+        """Re-list the configs after a rename or delete, keeping the place in the list.
+
+        Renaming or deleting the active config leaves it: the session is on
+        the new name, or on none, and no row's PORT is the device it had
+        open, so each resolves as written.
+        """
+        # The command ran on a worker; the picker may have closed meanwhile.
+        if not self.is_mounted:
+            return
+        acted, self._acting = self._acting, None
+        if acted is not None and acted == self.current_path and not Path(acted).exists():
+            self.current_path = select if select and Path(select).exists() else ""
+            self._open_device = ""
+        options = self.query_one("#picker-list", FileOptionList)
+        files = self._configs()
+        details, header = self._details(files)
+        options.refill(files, select, detail=details.__getitem__, detail_header=header)
+        live = {
+            "load": True,
+            "edit": not self.read_only,
+            "explore": self.gui_apps,
+            "rename": self._can_change,
+            "delete": self._can_change,
+        }
+        for part, enabled in live.items():
+            self.query_one(f"#picker-{part}", Button).disabled = not files or not enabled
+        self.query_one("#picker-cfgdir", PathLink).set_path(
+            _config_folder(_highlighted_file(options), cfg_dir())
+        )
 
     @on(Button.Pressed, "#picker-new")
     def new_config(self) -> None:

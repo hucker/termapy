@@ -508,10 +508,10 @@ demo> /cfg.rename gold_new NUL.old
   Error: Rename failed: Name is reserved, a device name on Windows: NUL.old
 demo> /cfg.rename gold_new gold_renamed
   Renamed config: gold_new -> gold_renamed
-demo> /cfg.rename demo gold_other
-  Error: Cannot rename the active config: demo
+demo> /cfg.rename gold_renamed demo
+  Error: Rename failed: Config already exists: demo
 demo> /cfg.delete demo
-  Error: Cannot delete the active config: demo
+  Error: Config not deleted: demo
 demo> /cfg.delete nosuch
   Error: Config not found: nosuch
 demo> /print === section: config folders ===
@@ -2555,4 +2555,11 @@ Connected: DEMO
   -- -- -- --
   0403:6001  FTDI FT232R / FT245R                  full   3,000,000
   0403:6006  FTDI FT232R / FT245R (alternate PID)  full   3,000,000
+  === section: renaming the active config ===
+  Renamed config: demo -> gold_active
+Connected: DEMO
+  Loaded config: gold_active
+  Renamed config: gold_active -> demo
+Connected: DEMO
+  Loaded config: demo
 Disconnected: DEMO

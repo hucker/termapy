@@ -23,7 +23,13 @@ from textual.widgets import Button, Input, OptionList, Static
 from termapy.config import file_manager_name
 from termapy.defaults import DEFAULT_CFG
 from termapy.dialogs import ConfirmDialog, FilenameDialog, ScriptPicker
-from termapy.dialogs._common import _NO_DISPLAY_TIP, PathLink, _fit_path, _title_row_width
+from termapy.dialogs._common import (
+    _NO_DISPLAY_TIP,
+    FileOptionList,
+    PathLink,
+    _fit_path,
+    _title_row_width,
+)
 from termapy.dialogs.config_picker import ConfigPicker, _config_details
 
 
@@ -764,6 +770,35 @@ class TestConfigPickerExplore:
                 # Assert
                 assert opened == [str(folder)], "the selected config's own folder, not the root"
                 assert app.screen is picker, "Explore does not dismiss the picker"
+
+        _run(scenario)
+
+    def test_the_title_row_follows_the_highlight(self, tmp_path, monkeypatch):
+        """The path above the list is the highlighted config's folder, as the Run and Proto pickers show theirs."""
+        # Arrange
+        first = self._seed(tmp_path, monkeypatch, "rig")
+        second = self._seed(tmp_path, monkeypatch, "bench")
+
+        async def scenario():
+            app = _Host()
+            async with app.run_test(size=(120, 30)) as pilot:
+                picker = ConfigPicker()
+                app.push_screen(picker)
+                await pilot.pause()
+                options = picker.query_one("#picker-list", FileOptionList)
+                link = picker.query_one("#picker-cfgdir", PathLink)
+                shown = []
+
+                # Act
+                for index in range(options.first_file, options.option_count):
+                    options.highlighted = index
+                    await pilot.pause()
+                    shown.append(link.path)
+
+                # Assert
+                assert sorted(shown) == sorted([first.resolve(), second.resolve()]), (
+                    "each config's own folder, in turn"
+                )
 
         _run(scenario)
 

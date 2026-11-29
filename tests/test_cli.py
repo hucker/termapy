@@ -3191,15 +3191,17 @@ class TestCfgDeleteAndRename:
         assert cfg_path.is_file(), "the config is kept"
 
     @pytest.mark.rule("config-deleted-once")
-    def test_cfg_delete_refuses_the_active_config(self, tmp_path):
-        """The session's own config is refused without asking."""
+    def test_cfg_delete_of_the_active_config_leaves_no_config_loaded(self, tmp_path):
+        """The session's own config goes too, after the yes: the session is left with none, as a start that finds none."""
         # Act
         result = self._run(tmp_path, "/cfg.delete demo", "--yes")
 
         # Assert
-        assert result.returncode == 1
-        assert "Cannot delete the active config: demo" in result.stdout
-        assert (tmp_path / "demo" / "demo.cfg").is_file(), "demo is untouched"
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert "Delete config 'demo' and its folder" in result.stdout, "the shared question"
+        assert "Deleted config demo" in result.stdout, "the deletion is reported"
+        assert STATE_MESSAGES["config_loaded"] in result.stdout, "and that no config is loaded"
+        assert not (tmp_path / "demo").exists(), "nothing of the session recreated the folder"
 
     def test_cfg_rename_moves_folder_and_file(self, tmp_path):
         """/cfg.rename takes other/other.cfg to renamed/renamed.cfg, run script included."""
@@ -3229,14 +3231,18 @@ class TestCfgDeleteAndRename:
         assert "Rename failed: Config already exists: demo" in result.stdout
         assert cfg_path.is_file(), "other is untouched"
 
-    def test_cfg_rename_refuses_the_active_config(self, tmp_path):
-        """The session's own config cannot be renamed by command."""
+    @pytest.mark.rule("config-deleted-once")
+    def test_cfg_rename_of_the_active_config_loads_it_under_the_new_name(self, tmp_path):
+        """The session's own config moves, folder and all, and the session loads it under the new name."""
         # Act
-        result = self._run(tmp_path, "/cfg.rename demo other")
+        result = self._run(tmp_path, "/cfg.rename demo bench")
 
         # Assert
-        assert result.returncode == 1
-        assert "Cannot rename the active config: demo" in result.stdout
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert "Renamed config: demo -> bench" in result.stdout
+        assert "Loaded config: bench" in result.stdout, "the session follows it"
+        assert (tmp_path / "bench" / "bench.cfg").is_file(), "the config moved"
+        assert not (tmp_path / "demo").exists(), "nothing of the session stayed behind in demo/"
 
 
 @pytest.mark.rule("table-fits-the-frontend")

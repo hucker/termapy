@@ -481,8 +481,17 @@ class Breadcrumb:
             path.parent.mkdir(parents=True, exist_ok=True)
             partial = path.with_suffix(".tmp")
             partial.write_text(json.dumps(record, indent=2), encoding="utf-8")
-            os.replace(partial, path)
-        except OSError:
+            _replace(partial, path)
+        except OSError as e:
+            from termapy import diag_log
+
+            # Once per cause: a reader that keeps the file open would say it each change.
+            diag_log.warning(
+                "breadcrumb not rewritten: %s: %s",
+                type(e).__name__,
+                e,
+                once=("crumb", type(e).__name__),
+            )
             return
         if not self._removal_registered:
             self._removal_registered = True
@@ -732,6 +741,33 @@ def _remove(path: Path) -> None:
         path.unlink(missing_ok=True)
     except OSError:
         pass
+
+
+# The waits between tries of a breadcrumb's replace: a reader has it open a
+# moment, and Windows refuses to replace an open file.  About 75 ms in all.
+_REPLACE_WAITS_S = (0.005, 0.01, 0.02, 0.04)
+
+
+def _replace(partial: Path, path: Path) -> None:
+    """``os.replace``, tried again while Windows refuses because a reader has ``path`` open.
+
+    ``--alive``, ``/port.list``, the busy-port lookup and a ``--detach``
+    parent polling at 10 Hz each read the breadcrumb, and a replace while one
+    holds it is ``PermissionError`` on Windows, which lost the rewrite in
+    silence, so ``--alive`` showed the old client or device until the next
+    change (review 2026-11-26, N11).  The last try raises for the caller to
+    log; a delay is paid only while a reader holds the file.
+
+    Raises:
+        OSError: The replace failed on the last try too.
+    """
+    for wait in _REPLACE_WAITS_S:
+        try:
+            os.replace(partial, path)
+            return
+        except PermissionError:
+            time.sleep(wait)
+    os.replace(partial, path)
 
 
 def request_stop(crumb: Crumb, *, by: int | None = None) -> bool:

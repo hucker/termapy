@@ -1629,3 +1629,40 @@ class TestServerAddress:
     def test_a_listen_url_brackets_an_ipv6_address(self, host, expected):
         """listen_url is the one spelling of a server's address; an IPv6 host goes in brackets."""
         assert breadcrumbs.listen_url("rfc2217", host, 2217) == expected
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="only Windows refuses to replace an open file")
+class TestARewriteWhileAReaderHoldsTheFile:
+    """A breadcrumb rewrite outlasts a reader that has the file open for a moment, and gives up quietly on one that keeps it."""
+
+    @pytest.mark.timing
+    def test_a_reader_holding_it_briefly_does_not_lose_the_rewrite(self, state_dir):
+        """The replace is tried again while the reader holds the file, so --alive shows the new state."""
+        # Arrange
+        crumb = breadcrumbs.Breadcrumb()
+        crumb.write("cli", port="COM1")
+        reader = open(crumb.path, "rb")  # noqa: SIM115 -- held open across the rewrite on purpose
+        threading.Timer(0.02, reader.close).start()
+
+        # Act
+        crumb.write("cli", port="COM2")
+
+        # Assert
+        assert json.loads(crumb.path.read_text(encoding="utf-8"))["port"] == "COM2", (
+            "rewritten, not lost"
+        )
+
+    def test_a_reader_that_keeps_it_leaves_the_old_one_and_no_error(self, state_dir):
+        """With the file held through every try, the write gives up without raising and the old breadcrumb stands."""
+        # Arrange
+        crumb = breadcrumbs.Breadcrumb()
+        crumb.write("cli", port="COM1")
+
+        # Act
+        with open(crumb.path, "rb"):
+            crumb.write("cli", port="COM2")
+
+        # Assert
+        assert json.loads(crumb.path.read_text(encoding="utf-8"))["port"] == "COM1", (
+            "the last good one"
+        )

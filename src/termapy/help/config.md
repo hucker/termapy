@@ -78,8 +78,11 @@ the New Config wizard) and opening the editor first list them, the file's value
 beside the session's, and ask: **Save and Exit** (or Load, or Edit) writes just
 those keys into the file, a `$(env.NAME)` template in any other key staying as
 written; **Exit Without Saving** goes on and drops them; **Cancel** keeps the
-session. A script is never asked, nor the CLI or MCP, so a script that changes a
-setting and loads a config runs unattended. What you asked for at launch
+session. The CLI asks the same at its prompt, as a yes or no, for `/exit`,
+`/quit`, Ctrl+D, Ctrl+C, `/app.tui` and a config load: `-y` or `--no` answers
+it, else someone at its terminal does; with neither, and at the end of piped
+input, it leaves without asking. A script is never asked, nor MCP, so a
+script that changes a setting and loads a config runs unattended. What you asked for at launch
 (`--no-color`, `--quiet`) is never counted as a change.
 
 **One check.** A value is judged the same way wherever it comes from: a load

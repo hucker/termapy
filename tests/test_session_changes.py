@@ -217,9 +217,8 @@ def test_cfg_save_twice_in_a_row_writes_once(cli, capsys):
 
 @pytest.mark.rule("leave-asks-unsaved")
 def test_a_cli_load_asks_before_dropping_unsaved_settings(cli, capsys):
-    """At a terminal, /cfg.load with a setting unsaved asks first; under --yes the answer is yes and the load goes on."""
-    # Arrange -- someone at the terminal, answering yes as -y does
-    cli.can_ask = True
+    """/cfg.load with a setting unsaved asks first; under --yes the answer is yes and the load goes on."""
+    # Arrange -- the session started with -y
     cli._assume_yes = True
     cli.repl.dispatch_full("/term.timestamps on")
     capsys.readouterr()
@@ -236,19 +235,116 @@ def test_a_cli_load_asks_before_dropping_unsaved_settings(cli, capsys):
 
 @pytest.mark.rule("leave-asks-unsaved")
 def test_a_cli_exit_asks_only_where_someone_can_answer(cli, capsys):
-    """/exit with a setting unsaved leaves without a word on a pipe, and asks at a terminal."""
+    """/exit with a setting unsaved leaves without a word with no one to answer, and asks when -y can."""
     # Arrange
     cli.repl.dispatch_full("/term.timestamps on")
     capsys.readouterr()
 
-    # Act -- a pipe first (the rig's stdin), then a terminal answering yes
+    # Act -- a pipe first (the rig's stdin), then the same session under -y
     cli.repl.dispatch_full("/exit")
     piped = (capsys.readouterr().out, cli._exit_requested)
     cli._exit_requested = False
-    cli.can_ask, cli._assume_yes = True, True
+    cli._assume_yes = True
     cli.repl.dispatch_full("/exit")
     asked = (capsys.readouterr().out, cli._exit_requested)
 
     # Assert
     assert "without saving" not in piped[0] and piped[1], "no one to ask: it leaves"
     assert "Exit without saving timestamps?" in asked[0] and asked[1], "asked, then left on yes"
+
+
+def _piped_session(cfg_root: Path, flags: list[str], lines: list[str]):
+    """A CLI session on the demo device, ``flags`` on its command line, ``lines`` typed through a pipe."""
+    import subprocess
+    import sys
+
+    argv = ["termapy", "--cli", "--demo", "--no-color", "--cfg-dir", str(cfg_root), *flags]
+    return subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            f"import sys; sys.argv = {argv!r}; from termapy.entry import main; main()",
+        ],
+        input="".join(f"{line}\n" for line in lines),
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+
+
+_UNSAVED = "Exit without saving timestamps? (/cfg.save keeps them) [y/N]"
+
+
+@pytest.mark.rule("leave-asks-unsaved")
+def test_quit_asks_and_yes_leaves(tmp_path):
+    """/quit with a setting unsaved asks as /exit does; -y answers yes and the session ends."""
+    # Act
+    result = _piped_session(tmp_path, ["--yes"], ["/term.timestamps on", "/quit", "/print never"])
+
+    # Assert
+    assert "Exit without saving" in result.stdout, result.stdout
+    assert "keeps them) [y/N] y (--yes)" in result.stdout, "answered by -y"
+    assert "never" not in result.stdout, "the session left at /quit"
+
+
+@pytest.mark.rule("leave-asks-unsaved")
+def test_quit_asks_and_no_keeps_the_session(tmp_path):
+    """--no answers /quit's question no: the session goes on, and the end of the input then leaves without asking again."""
+    # Act
+    result = _piped_session(
+        tmp_path, ["--no"], ["/term.timestamps on", "/quit", "/print still-here"]
+    )
+
+    # Assert
+    assert result.stdout.count("Exit without saving") == 1, result.stdout
+    assert "keeps them) [y/N] n (--no)" in result.stdout, "answered by --no"
+    assert "still-here" in result.stdout, "the no kept the session"
+    assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.rule("leave-asks-unsaved")
+def test_with_no_one_to_answer_quit_leaves_without_asking(tmp_path):
+    """Piped with neither -y nor --no, no one can keep the session: /quit leaves without a question."""
+    # Act
+    result = _piped_session(tmp_path, [], ["/term.timestamps on", "/quit", "/print never"])
+
+    # Assert
+    assert "without saving" not in result.stdout, result.stdout
+    assert "never" not in result.stdout, "the session left at /quit"
+
+
+@pytest.mark.rule("leave-asks-unsaved")
+@pytest.mark.parametrize(
+    ("at_a_terminal", "key", "asked"),
+    [
+        (False, KeyboardInterrupt, True),
+        (True, EOFError, True),
+        (False, EOFError, False),
+    ],
+    ids=["ctrl-c", "ctrl-d at a terminal", "end of piped input"],
+)
+def test_ctrl_c_and_ctrl_d_ask_where_a_key_was_pressed(cli, capsys, at_a_terminal, key, asked):
+    """Ctrl+C and Ctrl+D at a terminal ask as /exit does, answered here by -y; the end of piped input leaves without asking."""
+    # Arrange -- the keys cannot travel down a pipe, so input() presses them once
+    from unittest.mock import patch
+
+    cli.can_ask, cli._assume_yes = at_a_terminal, True
+    cli.repl.dispatch_full("/term.timestamps on")
+    capsys.readouterr()
+    presses: list[str] = []
+
+    def prompt(text: str) -> str:
+        presses.append(text)
+        if len(presses) > 1:  # it should have left at the first; end the loop as a stop does
+            cli._exit_requested = True
+            raise EOFError
+        raise key()
+
+    # Act
+    with patch("builtins.input", side_effect=prompt):
+        cli._run_interactive()
+
+    # Assert
+    out = capsys.readouterr().out
+    assert (f"{_UNSAVED} y (--yes)" in out) is asked, out
+    assert len(presses) == 1, "it left at the first key"

@@ -3531,18 +3531,23 @@ class SerialTerminal(TerminalHost, App):
         delay_s = cfg_value(self.cfg, "multiline_paste_delay_ms") / 1000.0
         prefix = cmd_prefix(self.cfg)
         sent = 0
-        for line in lines:
-            self._wait_for_on_connect()
-            if stop.is_set():
-                break
-            command = line.strip() if line.lstrip().startswith(prefix) else line
-            try:
-                self._dispatch_single(command)
-            except RuntimeError:
-                break
-            sent += 1
-            if sent < len(lines) and delay_s > 0:
-                stop.wait(delay_s)
+        # A /repeat or /run.last in the paste leaves the stop to it (in_sequence).
+        self.repl.pasting = True
+        try:
+            for line in lines:
+                self._wait_for_on_connect()
+                if stop.is_set():
+                    break
+                command = line.strip() if line.lstrip().startswith(prefix) else line
+                try:
+                    self._dispatch_single(command)
+                except RuntimeError:
+                    break
+                sent += 1
+                if sent < len(lines) and delay_s > 0:
+                    stop.wait(delay_s)
+        finally:
+            self.repl.pasting = False
         if sent < len(lines):
             self._status(f"Paste stopped after {sent} of {len(lines)} lines.", "yellow")
         try:

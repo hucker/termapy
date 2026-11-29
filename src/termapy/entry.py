@@ -409,7 +409,8 @@ def _build_parser() -> argparse.ArgumentParser:
         default=None,
         metavar="TARGET [timeout=DUR]",
         help=(
-            "Stop the termapys a TARGET picks -- all, a PID, a port (COM3) or a "
+            "Stop the termapys a TARGET picks -- all, others, a session kind "
+            "(the MODE --alive shows: serve, mcp, ...), a PID, a port (COM3) or a "
             "config name -- after a yes, waiting timeout= (default 3s) "
             "for them to leave.  Bare, list them as --alive does." + _same_as("--stop")
         ),

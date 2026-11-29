@@ -25,6 +25,7 @@ from termapy.plugins import (
 )
 from termapy.plugins.params import ParamSpec
 from termapy.scripting import (
+    BOOL_TOKENS_HELP,
     SETTING_QUERY,
     SETTING_TOGGLE,
     next_in_cycle,
@@ -628,10 +629,11 @@ COMMAND = Command(
     help="Terminal display / session toggles (echo, line_no, timestamps, ...).",
     intro=(
         "Runtime display and session toggles: what is echoed and shown, line endings,"
-        " encoding and how answers are formatted."
+        " encoding and how answers are formatted; sending to the device as typed"
+        " (send, raw, ctrl); and the terminal's title."
     ),
     long_help=(
-        "Toggles accept ``on|off|true|false|1|0|yes|no``; {prefix}term.output\n"
+        f"Toggles accept {BOOL_TOKENS_HELP} or toggle; {{prefix}}term.output\n"
         "takes a level name (silent/quiet/normal/verbose).  Empty args\n"
         "reports the current state.\n"
         "\n"

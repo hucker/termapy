@@ -2307,48 +2307,18 @@ def _handler_help(ctx: PluginContext, args: str) -> CmdResult:
     return ctx.internal.dispatch("help proto")
 
 
-def _build_one_crc_lang_command(code: str, info: LanguageInfo) -> Command:
-    """Build one ``/proto.crc.<lang>`` Command from a crcglot LanguageInfo.
+def _crc_lang_long_help(code: str, info: LanguageInfo) -> str:
+    """``/proto.crc.<lang>``'s help text, from crcglot's facts about the language.
 
-    Flags are derived from the language's ``variants`` set:
-      * ``--table`` registered when table-driven output is available.
-      * ``--slice8`` registered when *either* slice-by-8 is native OR a
-        table variant exists to fall back to (so the flag is accepted
-        and _crc_codegen's data-driven fallback handles the rest).
-      * Bitwise-only languages (verilog, vhdl) get no variant flags.
-
-    Help text, file extension, and display name all come from the
-    LanguageInfo -- no per-language hardcoding here, so a new crcglot
-    language surfaces as a working REPL command on the next bump.
+    Built when the page is read, not when the plugin loads: its doc-comment
+    styles come from ``crcglot.comments``, whose import every start paid for
+    while each language's text was built at load (18-26 ms; review
+    2026-11-26, E20).
     """
     variants = info.variants
     has_table = "table" in variants
     has_slice8 = "slice8" in variants
-    exts = info.extensions
-    ext_desc = " + ".join(f"STEM{e}" for e in exts)
-
-    flags: dict[str, str] = {}
-    # --fast / --small are crcglot 0.23's user-facing vocabulary:
-    # always available because they map straight onto the auto / bitwise
-    # variants every language supports, regardless of whether table or
-    # slice8 are emitted.  --fast is the explicit form of the default.
-    flags["--fast"] = (
-        "Emit the fastest variant this language+width supports (default; same as no flag)."
-    )
-    flags["--small"] = "Emit the smallest implementation (bit-by-bit)."
-    if has_table:
-        flags["--table"] = "Pin to 256-entry lookup table (4-8x faster than bitwise)."
-    if has_slice8:
-        flags["--slice8"] = (
-            "Pin to slice-by-8 (8 tables, 5-10x faster than --table for "
-            "CRC-32/64 on large buffers). Width 32 or 64 only."
-        )
-    elif has_table:
-        # Table exists but no native slice-by-8: accept --slice8 and
-        # fall back to --table (the fallback note is emitted at dispatch).
-        flags["--slice8"] = (
-            f"Accepted but falls back to --table (no native slice-by-8 for {info.display_name})."
-        )
+    ext_desc = " + ".join(f"STEM{e}" for e in info.extensions)
 
     from crcglot.comments.registry import styles_for_language
 
@@ -2406,6 +2376,55 @@ def _build_one_crc_lang_command(code: str, info: LanguageInfo) -> Command:
         f"allowed in bundle mode).\n"
         f"\n" + styles_line + naming_line + "Example:\n" + "\n".join(example_lines)
     )
+    return long_help
+
+
+def _build_one_crc_lang_command(code: str, info: LanguageInfo) -> Command:
+    """Build one ``/proto.crc.<lang>`` Command from a crcglot LanguageInfo.
+
+    Flags are derived from the language's ``variants`` set:
+      * ``--table`` registered when table-driven output is available.
+      * ``--slice8`` registered when *either* slice-by-8 is native OR a
+        table variant exists to fall back to (so the flag is accepted
+        and _crc_codegen's data-driven fallback handles the rest).
+      * Bitwise-only languages (verilog, vhdl) get no variant flags.
+
+    Help text, file extension, and display name all come from the
+    LanguageInfo -- no per-language hardcoding here, so a new crcglot
+    language surfaces as a working REPL command on the next bump.
+    """
+    variants = info.variants
+    has_table = "table" in variants
+    has_slice8 = "slice8" in variants
+    exts = info.extensions
+    ext_desc = " + ".join(f"STEM{e}" for e in exts)
+
+    flags: dict[str, str] = {}
+    # --fast / --small are crcglot 0.23's user-facing vocabulary:
+    # always available because they map straight onto the auto / bitwise
+    # variants every language supports, regardless of whether table or
+    # slice8 are emitted.  --fast is the explicit form of the default.
+    flags["--fast"] = (
+        "Emit the fastest variant this language+width supports (default; same as no flag)."
+    )
+    flags["--small"] = "Emit the smallest implementation (bit-by-bit)."
+    if has_table:
+        flags["--table"] = "Pin to 256-entry lookup table (4-8x faster than bitwise)."
+    if has_slice8:
+        flags["--slice8"] = (
+            "Pin to slice-by-8 (8 tables, 5-10x faster than --table for "
+            "CRC-32/64 on large buffers). Width 32 or 64 only."
+        )
+    elif has_table:
+        # Table exists but no native slice-by-8: accept --slice8 and
+        # fall back to --table (the fallback note is emitted at dispatch).
+        flags["--slice8"] = (
+            f"Accepted but falls back to --table (no native slice-by-8 for {info.display_name})."
+        )
+
+    def _long_help(ctx: PluginContext) -> str:
+        """The page's description, built when it is read (``_crc_lang_long_help``)."""
+        return _crc_lang_long_help(code, info)
 
     def _handler(ctx: PluginContext, args: str) -> CmdResult:
         return _crc_codegen(ctx, args, code)
@@ -2420,7 +2439,7 @@ def _build_one_crc_lang_command(code: str, info: LanguageInfo) -> Command:
         args=("<name> {name ...} {file=stem} {symbol=name} {style=name} {naming=name}"),
         flags=flags,
         help=f"Generate {info.display_name} source code for a CRC algorithm.",
-        long_help=long_help,
+        long_help=_long_help,
         # _code=code freezes the loop variable into the closure so each
         # handler dispatches to its own language (Python late-binding gotcha).
         handler=_handler,

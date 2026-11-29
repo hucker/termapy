@@ -3349,6 +3349,24 @@ class TestCfgHandlerValues:
 
 
 class TestRepeat:
+    @pytest.mark.rule("plugin-never-clears-stop")
+    def test_inside_a_paste_repeat_leaves_the_stop_to_the_paste(self, cli):
+        """An Escape during a paste stops a pasted /repeat at once and stays set, so the paste ends too."""
+        # Arrange -- a paste is sending lines, and Escape has asked for a stop
+        stop = cli.repl._script_stop
+        cli.repl.pasting = True
+        stop.set()
+        try:
+            # Act
+            result = cli.repl.dispatch_full("/repeat count=3 cmd=/print x")
+
+            # Assert
+            assert result.value == 0, "it cleared the stop and ran all three"
+            assert stop.is_set(), "the paste still sees the stop and ends"
+        finally:
+            cli.repl.pasting = False
+            stop.clear()
+
     def test_missing_count(self, repl_env):
         """count= is required; omitting it names the missing parameter."""
         # Arrange

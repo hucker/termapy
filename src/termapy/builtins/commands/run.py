@@ -298,7 +298,9 @@ def _replay(ctx: PluginContext, lines: list[str]) -> CmdResult:
     if _replaying:
         return CmdResult.fail(msg="A replay is already running.")
     stop = ctx.internal.script_stop_event
-    if stop is not None:
+    # A paste holding this line owns the stop (in_sequence): leave it be.
+    outermost = not ctx.internal.in_sequence()
+    if stop is not None and outermost:
         stop.clear()
     flags = ctx.ns("flags")
     saved = ctx.ns(_REPLAY_NS)
@@ -319,7 +321,7 @@ def _replay(ctx: PluginContext, lines: list[str]) -> CmdResult:
         if "echo_repl" in saved:
             flags["echo_repl"] = saved.pop("echo_repl")
     if ran < len(lines):
-        if stop is not None:
+        if stop is not None and outermost:
             stop.clear()
         ctx.io.result(f"Replay stopped after {ran} of {len(lines)} commands.")
     return CmdResult.ok(value=ran)

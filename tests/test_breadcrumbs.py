@@ -384,8 +384,43 @@ class TestReadRunning:
         remaining = sorted(path.name for path in (state_dir / "running").glob("*.json"))
         assert (pruned, remaining) == (1, [f"{os.getpid()}.json"]), "only the live one stays"
 
+    def test_prune_stale_removes_a_partial_its_dead_writer_left(self, state_dir):
+        """A running/*.tmp whose writing process is gone is removed; one a live process is writing stays."""
+        # Arrange -- a writer that has exited, and this process
+        child = subprocess.Popen([sys.executable, "-c", "pass"])
+        child.wait(timeout=30)
+        folder = state_dir / "running"
+        folder.mkdir(parents=True, exist_ok=True)
+        dead = folder / f"{child.pid}.json.{child.pid}.tmp"
+        live = folder / f"{os.getpid()}.json.{os.getpid()}.tmp"
+        for partial in (dead, live):
+            partial.write_text("{", encoding="utf-8")
+
+        # Act
+        breadcrumbs.prune_stale()
+
+        # Assert
+        assert (dead.exists(), live.exists()) == (False, True), (
+            "a partial left by a killed write was never pruned"
+        )
+
 
 class TestSelect:
+    @pytest.mark.rule("stop-verifies-identity")
+    def test_a_pid_above_a_session_through_its_launchers_picks_it(self):
+        """--stop <pid> picks the session a launcher PID started (Windows' termapy.exe), not the shell above it."""
+        # Arrange -- pwsh 100 started termapy.exe 200, which started python 300
+        crumb = _crumb(pid=300)
+        table = {300: (200, "python.exe"), 200: (100, "termapy.exe"), 100: (1, "pwsh.exe")}
+
+        # Act
+        by_launcher = breadcrumbs.select([crumb], "200", table=table)
+        by_shell = breadcrumbs.select([crumb], "100", table=table)
+
+        # Assert
+        assert by_launcher == [crumb], "the caller's PID was the launcher's, and matched nothing"
+        assert by_shell == [], "the shell above is not this session's"
+
     """--stop's target: all, a PID, a port, or a config name."""
 
     @pytest.mark.parametrize(("target", "expected"), [("other", "others"), ("al", "all")])

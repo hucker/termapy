@@ -115,6 +115,9 @@ class InternalHandle:
 
     apply_cfg: Callable = lambda key, val: None  # set cfg in-memory, no dialog
     in_script: Callable = lambda: False
+    # in_sequence() -> bool: a script or a paste runs, so a command that
+    # would clear the shared stop as the outermost operation must not.
+    in_sequence: Callable = lambda: False
     # effective_capabilities() -> CapabilitySet: the engine's "what can a
     # command do RIGHT NOW" answer -- ctx.capabilities plus the dynamic
     # fields (config_loaded while a config is loaded, serial_connected

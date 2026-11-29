@@ -3389,8 +3389,14 @@ class TestServeDetach:
             assert started.returncode == 0, started.stderr
             assert "running in the background, PID" in started.stdout
             assert f"rfc2217://127.0.0.1:{tcp_port}" in started.stdout, "where a client connects"
-            output = next((tmp_path / "diag").glob("*-serve.log"))
+            output = next((tmp_path / "diag").glob("*-serve*.log"))
             assert str(output) in started.stdout, "the output file is named"
+            if _sys.platform != "win32":
+                # Renamed for the server's PID, so the diag log prune keeps it
+                # while the server runs; Windows keeps an open file's name.
+                from termapy import diag_log
+
+                assert diag_log._pid_of(output) is not None, output.name
             assert len(outcome.left) == 1 and not outcome.refused, "it left when asked"
             assert "termapy --serve (prototype)" in output.read_text(encoding="utf-8"), (
                 "its banner went to the file"

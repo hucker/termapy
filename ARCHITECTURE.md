@@ -190,7 +190,7 @@ src/termapy/
 ├── pickers.py              #              Modal-picker callbacks for the TUI
 ├── port_allow.py           #              Which ports this process may open and list: `TERMAPY_ALLOWED_PORTS`, read once
 ├── port_control.py         # (2851 lines) Pure functions for serial port control - no Textual, no pyserial imports
-├── port_format.py          #              One-line-per-port formatting for serial-port tables
+├── port_format.py          #              The serial-port table: one row per port, the same in every list of ports
 ├── port_server.py          #              Share serial ports on the network over RFC 2217: the core of `termapy --serve`
 ├── proto_debug.py          # (1432 lines) Interactive protocol debug screen
 ├── repl.py                 # (3217 lines) REPL engine for termapy - plugin-based command dispatch and scripting

@@ -143,39 +143,30 @@ class TestTheColor:
         names = [piece for line in lines for piece in line if piece.text == "-> COM3"]
         assert [piece.style for piece in names] == [expected]
 
-    def test_ports_colors_each_rows_name(self):
-        """termapy --ports at a terminal colors each row's port name; the text is the plain table's."""
+    @pytest.mark.rule("port-table-one-engine")
+    def test_every_port_list_is_port_lists_table_below_its_title(self):
+        """--ports, the welcome and the pickers show /port.list's lines without its title, each name in its holder's color."""
         # Arrange
-        from termapy.cli_flags import port_rows_styled
-        from termapy.port_format import format_table
+        from termapy.plugins.views import TableView
+        from termapy.port_format import PORT_TABLE_COLUMNS, facts_to_json_record, port_table_lines
 
         facts = [
             ChipFacts(device="COM3", session="termapy mcp, PID 17140"),
             ChipFacts(device="COM4"),
         ]
-        lines = format_table(facts, 200)
+        records = tuple(facts_to_json_record(fact) for fact in facts)
+        expected = TableView("Ports", "port", PORT_TABLE_COLUMNS, records).lines(200)[1:]
 
         # Act
-        styled = port_rows_styled(lines, facts)
+        lines = port_table_lines(facts, 200)
 
         # Assert
-        assert ["".join(piece.text for piece in line) for line in styled] == lines, "same text"
-        first_pieces = [line[0] for line in styled[2:]]
-        assert [(piece.text, piece.style) for piece in first_pieces] == [
-            ("COM3", "yellow"),
-            (lines[3], ""),
-        ], "COM3 held by another session, COM4 plain"
-
-    def test_the_picker_colors_only_session_held_ports(self):
-        """The picker's color map holds each session-held port's color and leaves the rest out."""
-        from termapy.dialogs._common import _port_colors
-
-        facts = [
-            ChipFacts(device="COM3", session=THIS_SESSION),
-            ChipFacts(device="COM4"),
-            ChipFacts(device="COM5", session="termapy cli, PID 9"),
-        ]
-        assert _port_colors(facts) == {"COM3": "green", "COM5": "yellow"}
+        actual = [("".join(piece.text for piece in pieces), color) for pieces, color in lines]
+        assert actual == expected, "/port.list's header, rule and rows, line for line"
+        names = [(pieces[0].text, pieces[0].style) for pieces, _ in lines[2:]]
+        assert names == [("COM3", "yellow"), ("COM4", "")], (
+            "COM3 held by another session, COM4 plain"
+        )
 
 
 @pytest.fixture

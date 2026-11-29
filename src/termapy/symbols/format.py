@@ -1,6 +1,6 @@
 """Prose renderers and their structured ``data=`` twins, side by side.
 
-The ``port_format.row_from_facts`` / ``facts_to_json_record`` pattern: every
+The ``port_format.facts_to_json_record`` pattern: every
 record a ``/sym.*`` handler returns as ``CmdResult.data`` is produced HERE,
 never inline in the handler.  Records have a FIXED shape -- every key
 present, ``null`` / ``""`` / ``0`` for unknowns, numeric ``addr`` beside

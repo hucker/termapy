@@ -1966,6 +1966,28 @@ class TestPortsFlag:
         assert flag == command, "one record set, the in_use probe skipped in both"
         assert [record["in_use"] for record in flag] == [None], "no port was opened to probe it"
 
+    @pytest.mark.rule("port-table-one-engine")
+    def test_ports_prints_the_port_list_table_below_its_title(self, capsys):
+        """--ports prints /port.list's header, rule and rows for the same fleet, with no title line."""
+        # Arrange
+        import argparse
+
+        from termapy import cli_flags, port_control
+        from termapy.plugins.views import TableView
+        from termapy.port_control import _build_demo_fleet
+        from termapy.port_format import PORT_TABLE_COLUMNS
+
+        records = tuple(port_control.list_port_records("", source=_build_demo_fleet))
+        view = TableView("Ports", "port", PORT_TABLE_COLUMNS, records)
+        expected = [text for text, _ in view.lines(cli_flags._PIPED_ROW_WIDTH)[1:]]
+
+        # Act
+        with pytest.raises(SystemExit):
+            cli_flags.run_ports(argparse.Namespace(ports="*", json=False), source=_build_demo_fleet)
+
+        # Assert
+        assert capsys.readouterr().out.splitlines() == expected, "the table /port.list prints"
+
     def test_ports_help_mentions_flag(self, capsys, monkeypatch):
         """--help documents the --ports flag."""
         # Arrange

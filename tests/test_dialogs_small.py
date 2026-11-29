@@ -593,6 +593,30 @@ class _HeldPortsHost(App):
 
 
 class TestPortOptionList:
+    @pytest.mark.rule("port-table-one-engine")
+    def test_a_held_ports_name_is_drawn_in_its_holders_color(self):
+        """A held port's name in the picker takes its holder's color, as in /port.list; a free port's row stays plain."""
+
+        async def scenario():
+            app = _HeldPortsHost()
+            async with app.run_test(size=(100, 20)) as pilot:
+                await pilot.pause()
+                port_list = app.query_one("#ports", PortOptionList)
+
+                # Act -- the header and separator are rows 0 and 1, COM4 2, COM7 3
+                free, held = (port_list.get_option_at_index(i).prompt for i in (2, 3))
+
+                # Assert
+                assert isinstance(free, Text) and isinstance(held, Text), "styled rows"
+                actual = (
+                    [str(span.style) for span in free.spans if span.style],
+                    [(held.plain[span.start : span.end], str(span.style)) for span in held.spans],
+                )
+                expected = ([], [("COM7", "yellow")])
+                assert actual == expected, "only the held port's name is colored"
+
+        _run(scenario)
+
     def test_a_held_ports_row_says_who_holds_it(self):
         """Hovering a held port's row shows its session above the list's tip; a free row shows the tip alone."""
 

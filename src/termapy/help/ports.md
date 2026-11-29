@@ -640,8 +640,9 @@ makes it handy both interactively (to sanity-check the app) and in CI.
 
 - **In the port picker** it always appears as a selectable **Pyserial
   Loopback** row (below any real ports) -- pick it like any device. It has
-  no VID/serial/chip, so those columns show `?`, because a loopback isn't a
-  USB device.
+  no chip, VID:PID or serial number, because a loopback isn't a USB device:
+  CHIP and VID:PID show `?`, and its SERIAL # cell is blank, as every
+  optional column's is for a port that has no value.
 - **In CI** set `"port": "loop://"` in a config and drive it headlessly: a
   test that writes a line and expects the same bytes back needs no device.
 

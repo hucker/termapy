@@ -15,7 +15,7 @@ rule's guard is marked **guard**, its probe **probe**; a whole module or a
 class that carries the marker is listed once with its test count. The first
 table is the ids no test pins. The process is [traceability.md](traceability.md).
 
-Ids: 269: 254 registry rows (guarantees 216, assumptions 38), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 265. Pinned by none: 4.
+Ids: 270: 255 registry rows (guarantees 217, assumptions 38), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 266. Pinned by none: 4.
 
 ## Pinned by no test
 
@@ -907,6 +907,12 @@ Ids: 269: 254 registry rows (guarantees 216, assumptions 38), 15 spec sections i
 - `test_cli_improvements.py`: `TestShortPortNames` (3 functions)
 - `test_config_create.py`: `TestNewConfig.test_new_from_args_stores_the_port_as_the_system_lists_it` **guard**
 - `test_port_control.py`: `TestShortNames` (11 functions)
+
+### `port-table-one-engine` (guarantee, structure)
+
+- `test_cli.py`: `TestPortsFlag.test_ports_prints_the_port_list_table_below_its_title` **guard**
+- `test_dialogs_small.py`: `TestPortOptionList.test_a_held_ports_name_is_drawn_in_its_holders_color` **guard**
+- `test_port_state.py`: `TestTheColor.test_every_port_list_is_port_lists_table_below_its_title` **guard**
 
 ### `ports-enumerated-once` (guarantee, structure)
 

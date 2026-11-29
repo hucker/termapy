@@ -135,27 +135,6 @@ def _table_row_width() -> int:
         return 80
 
 
-def port_rows_styled(lines: list[str], facts_list: list[ChipFacts]) -> list[list[Piece]]:
-    """``format_table``'s lines as pieces, each row's port name in its state color.
-
-    The table is the header, the rule, then one row per port in
-    ``facts_list``'s order, each starting with the port's name; that
-    name takes ``port_control.port_state_style``.  The text is unchanged.
-    """
-    from termapy.plugins.views import Piece
-    from termapy.port_control import port_short_name, port_state_style
-
-    styled: list[list[Piece]] = [[Piece(line)] for line in lines[:2]]
-    for line, fact in zip(lines[2:], facts_list, strict=True):
-        name = port_short_name(fact.device or "")
-        color = port_state_style(fact.session)
-        if color and name and line.startswith(name):
-            styled.append([Piece(name, style=color), Piece(line[len(name) :])])
-        else:
-            styled.append([Piece(line)])
-    return styled
-
-
 def run_ports(args: argparse.Namespace, *, source: PortSource | None = None) -> None:
     """List serial ports one line per port and exit.
 
@@ -164,18 +143,19 @@ def run_ports(args: argparse.Namespace, *, source: PortSource | None = None) -> 
     port, and the same filter, a pattern matched against every field
     (``port_control.ports_matching``: ``--ports FTDI``, ``--ports
     Microchip``, a serial number); bare (``"*"``, the argparse ``const``)
-    lists every port.  Output is the picker table (PORT / MFG /
-    DESCRIPTION / CHIP / SPEED / VID:PID / SN / DRIVER), or with ``--json``
-    the records ``/port.list --json`` carries as its ``data``.  Row width
-    adapts to the real terminal when run interactively so low-priority
-    columns drop before the row wraps; piped, a wide budget keeps every
-    column.
+    lists every port.  Output is ``/port.list``'s table below its title
+    (``port_format.port_table_lines``: PORT / MFG / DESCRIPTION / CHIP /
+    SPEED / VID:PID / SN / DRIVER ...), each port's name in its holder's
+    color at a terminal, or with ``--json`` the records ``/port.list
+    --json`` carries as its ``data``.  Row width adapts to the real
+    terminal when run interactively so low-priority columns drop before
+    the row wraps; piped, a wide budget keeps every column.
 
     Exits 0, as the command succeeds: a filter matching nothing is an empty
     answer, never a failure (registry ``name-one-matcher``).
     """
     from termapy import port_control
-    from termapy.port_format import facts_to_json_record, format_table
+    from termapy.port_format import facts_to_json_record, port_table_lines
 
     pattern = "" if args.ports in (None, "*") else args.ports
     facts_list = port_control.list_port_facts(pattern, source=source)
@@ -188,12 +168,19 @@ def run_ports(args: argparse.Namespace, *, source: PortSource | None = None) -> 
         print(json.dumps([facts_to_json_record(fact) for fact in facts_list], indent=2))
         sys.exit(0)
 
-    lines = format_table(facts_list, _table_row_width())
-    if facts_list and sys.stdout.isatty() and not getattr(args, "no_color", False):
-        print_styled(port_rows_styled(lines, facts_list))
+    if not facts_list:
+        print("(no ports found)")
+        sys.exit(0)
+    lines = port_table_lines(facts_list, _table_row_width())
+    if sys.stdout.isatty() and not getattr(args, "no_color", False):
+        # A piece with no style of its own takes its line's (the dim header).
+        print_styled(
+            [piece._replace(style=piece.style or color) for piece in pieces]
+            for pieces, color in lines
+        )
     else:
-        for line in lines:
-            print(line)
+        for pieces, _color in lines:
+            print("".join(piece.text for piece in pieces))
     sys.exit(0)
 
 

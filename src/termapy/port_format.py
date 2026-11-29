@@ -21,7 +21,7 @@ Public API:
 - ``format_table(rows, row_width)`` -- convenience wrapper that returns
   a full list of lines (header + separator + rows).
 - ``find_chips(pattern)`` -- the known USB-serial chips a name pattern
-  picks, for ``/port.chip.list`` and ``--chips``.
+  picks, for ``/port.chip.list``.
 """
 
 from __future__ import annotations
@@ -235,7 +235,7 @@ def split_vid_pid(vid_pid: str | None) -> tuple[int | None, int | None]:
 def find_chips(pattern: str = "") -> list[tuple[int, int, ChipInfo]]:
     """The known USB-serial chips any column of which matches ``pattern``, by VID:PID.
 
-    The one filter of ``/port.chip.list`` and ``--chips`` (registry
+    The one filter of ``/port.chip.list`` (registry
     ``name-one-matcher``), over every column the table shows: ``ftdi``
     finds the FTDI models, ``0403`` the chips with that vendor ID,
     ``high`` the high-speed chips, and an empty pattern every chip.

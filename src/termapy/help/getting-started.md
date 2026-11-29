@@ -160,7 +160,10 @@ to keep the output clean.
 ### Switching modes
 
 Use `/app.tui`, `/app.cli` and `/app.vt100` to switch modes during a session.
-The serial connection and config carry over; only the interface changes.
+The other interface starts on the same config, loaded fresh from its file as
+`/cfg.load` loads one: it asks first if a setting is unsaved, variables and
+device state start empty, and the port closes, to open again if the config
+connects at start, so a board that resets on DTR resets.
 
 You can also set the default mode in your config:
 

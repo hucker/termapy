@@ -430,10 +430,11 @@ COMMAND = Command(
         "tui": Command(
             help="Switch to the TUI; already there, it says so.",
             long_help=(
-                "The frontends are peers on one config: the serial connection and the "
-                "config carry over, only the interface changes.  In the TUI it says it "
-                "is already there and succeeds, so a script written for the CLI runs "
-                "unchanged."
+                "The frontends are peers on one config: the TUI starts on it, loaded "
+                "fresh from its file as {prefix}cfg.load loads one, after asking about a "
+                "setting not saved, with the port opened again if the config connects at "
+                "start.  In the TUI it says it is already there and succeeds, so a script "
+                "written for the CLI runs unchanged."
             ),
             handler=_handler_tui,
             needs=CapabilitySet.INTERACTIVE,

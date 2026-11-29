@@ -66,7 +66,7 @@ no screen emulator, and none is planned (decision 2026-11-07 in
 ## Consoles you did not write
 
 A U-Boot prompt, a Linux login or a vendor's menu is a character-at-a-time
-console that nobody is going to rewrite. `--vt100` (or `/vt100` from the TUI)
+console that nobody is going to rewrite. `--vt100` (or `/app.vt100` from the TUI)
 hands the port to your terminal, which is already an emulator, so those
 consoles work ([VT100 mode](../src/termapy/help/vt100.md)). It is a
 passthrough, so none of the above applies inside it, and today it keeps no

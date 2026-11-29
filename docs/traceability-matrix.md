@@ -15,7 +15,7 @@ rule's guard is marked **guard**, its probe **probe**; a whole module or a
 class that carries the marker is listed once with its test count. The first
 table is the ids no test pins. The process is [traceability.md](traceability.md).
 
-Ids: 255: 240 registry rows (guarantees 203, assumptions 37), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 251. Pinned by none: 4.
+Ids: 256: 241 registry rows (guarantees 204, assumptions 37), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 252. Pinned by none: 4.
 
 ## Pinned by no test
 
@@ -395,6 +395,10 @@ Ids: 255: 240 registry rows (guarantees 203, assumptions 37), 15 spec sections i
 ### `error-message-style` (assumption, contract)
 
 - no tagged test
+
+### `exec-is-the-rest-of-the-line` (guarantee, contract)
+
+- `test_cli_exec.py`: `TestCliExec.test_a_flag_after_exec_belongs_to_the_command` **guard**, `TestCliExec.test_quoted_and_unquoted_run_the_same_command` **guard**, `TestCliExec.test_the_rest_of_the_line_is_the_command` **guard**
 
 ### `expect-consumes-to-match` (guarantee, contract)
 

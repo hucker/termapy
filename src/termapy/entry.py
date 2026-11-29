@@ -417,7 +417,7 @@ def _build_parser() -> argparse.ArgumentParser:
         dest="output_level",
         action="store_const",
         const="silent",
-        help="Output level: nothing visible (use exit code).",
+        help="Output level: errors only (use the exit code).",
     )
     output_level.add_argument(
         "-q",

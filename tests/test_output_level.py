@@ -456,6 +456,34 @@ class TestJsonSuffixDispatch:
         assert result.success is False
         assert "nosuch.json" in (result.error or ""), "the error names what was typed"
 
+    @pytest.mark.rule("json-oneshot-always-answers")
+    @pytest.mark.parametrize(
+        ("line", "expected"),
+        [
+            ("/probe x", "/probe.json x"),
+            ("/probe.json x", "/probe.json x"),
+            ("/nosuch x", "/nosuch x --json"),
+            ("/nosuch --json", "/nosuch --json"),
+            ("AT", "AT --json"),
+            ("AT --json", "AT --json"),
+        ],
+        ids=["command", "command asking", "unknown", "unknown asking", "device", "device asking"],
+    )
+    def test_with_json_asks_once_in_the_form_the_line_answers_to(
+        self, eng_with_test_command, line, expected
+    ):
+        """A command takes the suffix; an unknown name and a device line take the flag, and a line that asks already is kept."""
+        # Arrange
+        eng, _ = eng_with_test_command
+
+        # Act
+        actual = eng.with_json(line)
+
+        # Assert
+        assert actual == expected, (
+            "an unknown name answers as typed and a device line keeps one --json"
+        )
+
 
 # ── Builtin handlers respect output levels end-to-end ─────────────────────────
 

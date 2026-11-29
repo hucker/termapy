@@ -22,7 +22,12 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from termapy.capture import CaptureEngine, format_capture_result
-from termapy.cli_flags import can_ask_at_terminal, terminal_confirm
+from termapy.cli_flags import (
+    can_ask_at_terminal,
+    fail_startup,
+    oneshot_json,
+    terminal_confirm,
+)
 from termapy.config import (
     CONFIG_LOAD_ERRORS,
     cfg_dir,
@@ -1055,23 +1060,14 @@ def _run_cli_mode(args: argparse.Namespace) -> str | None:
         # Infer config from the .run file's location
         config_path = infer_config_from_run_file(run_script)
         if not config_path:
-            print(
-                f"termapy: cannot infer config from {Path(run_script).resolve()}",
-                file=sys.stderr,
-            )
-            sys.exit(1)
+            fail_startup(f"cannot infer config from {Path(run_script).resolve()}")
     elif args.config:
         config_path = resolve_config(args.config)
         if config_path is None:
-            print(
-                f"termapy: config not found: {Path(args.config).resolve()}",
-                file=sys.stderr,
+            fail_startup(
+                f"config not found: {Path(args.config).resolve()}",
+                hint="  Use --demo to create a demo config, or specify a .cfg file.",
             )
-            print(
-                "  Use --demo to create a demo config, or specify a .cfg file.",
-                file=sys.stderr,
-            )
-            sys.exit(1)
     else:
         path, _ = find_config()
         if not path:
@@ -1090,6 +1086,7 @@ def _run_cli_mode(args: argparse.Namespace) -> str | None:
                 no_color=args.no_color,
                 run_script=run_script,
                 exec_cmd=exec_cmd,
+                exec_json=oneshot_json(args),
                 term_width=getattr(args, "term_width", None),
                 zero_config=True,
                 output_level=getattr(args, "output_level", None),
@@ -1107,8 +1104,7 @@ def _run_cli_mode(args: argparse.Namespace) -> str | None:
     try:
         cfg = load_config(config_path)
     except CONFIG_LOAD_ERRORS as e:
-        print(f"termapy: failed to load config: {e}", file=sys.stderr)
-        sys.exit(1)
+        fail_startup(f"failed to load config: {e}")
 
     cli = CLITerminal(
         cfg,
@@ -1116,7 +1112,7 @@ def _run_cli_mode(args: argparse.Namespace) -> str | None:
         no_color=args.no_color,
         run_script=run_script,
         exec_cmd=exec_cmd,
-        exec_json=bool(getattr(args, "json", False)),
+        exec_json=oneshot_json(args),
         term_width=getattr(args, "term_width", None),
         output_level=getattr(args, "output_level", None),
         assume_yes=getattr(args, "yes", False),

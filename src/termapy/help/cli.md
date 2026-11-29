@@ -428,7 +428,12 @@ envelope -- `termapy -e /port.list --json` pipes cleanly to `jq`: stdout
 carries the envelope alone, and every other line (a note, a warning, a
 connect message, a device's reply after a send) goes to stderr.
 The flag means JSON wherever it stands: `termapy --json -e /port.list`
-is the same command, the flag handed to it.
+is the same command, the flag handed to it. Whatever happens, the run
+prints exactly one envelope: an unknown command, a port that will not
+open and a run that cannot start (an unknown config or port, a config
+that will not load, a usage error) answer with one carrying the error,
+the stderr line and the exit code as without `--json`. Only `--silent`
+prints nothing.
 See [Scripting](scripting.md#json-output-termrequest-on-or---json-per-call).
 
 `termapy --help` has the full list.

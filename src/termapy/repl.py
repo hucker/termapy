@@ -856,8 +856,8 @@ class ReplEngine:
     ) -> None:
         """Render the one JSON envelope shape to the terminal.
 
-        The single dialect: ``cmd, success, error, value, data,
-        output_lines, elapsed_s`` -- used by dispatch's finisher for
+        The single dialect, ``CmdResult.envelope``: ``cmd, success, error,
+        value, data, output_lines, elapsed_s`` -- used by dispatch's finisher for
         termapy commands AND by request mode for bare device exchanges,
         so the session speaks one language regardless of which side of
         the device boundary answered.  (The MCP response adds the two
@@ -876,15 +876,7 @@ class ReplEngine:
             call_level: Optional per-call output level to re-apply
                 around the emission.
         """
-        envelope = {
-            "cmd": cmd_text,
-            "success": result.success,
-            "error": result.error or "",
-            "value": result.value,
-            "data": result.data,
-            "output_lines": output_lines,
-            "elapsed_s": round(result.elapsed_s, 4),
-        }
+        envelope = result.envelope(cmd_text, output_lines)
         saved_emit_level = self.ctx._call_level
         if call_level is not None:
             self.ctx._call_level = call_level
@@ -1710,18 +1702,25 @@ class ReplEngine:
         the arguments stay as typed.  Pasting ``--json`` onto the line put it
         inside a ``cmd=`` value and, on ``/term.raw``, on the wire.  A device
         line has no name to suffix, so it takes the flag the device-line
-        path strips (registry ``json-flag-reaches-the-command``).
+        path strips (registry ``json-flag-reaches-the-command``), and so does
+        a name that is no command: it is answered as typed, so a suffix
+        would be part of the unknown name and the answer prose.  A line
+        that asks already is returned as it is, so a device line never
+        carries a second ``--json`` to the wire.
 
         Args:
             line: The line as typed, prefix and all.
         """
         stripped = line.strip()
+        _, flagged = _strip_json_flag(stripped)
         if not stripped.startswith(self.prefix):
-            return f"{stripped} --json"
+            return stripped if flagged else f"{stripped} --json"
         head, _, rest = stripped.partition(" ")
-        _, _, already = self.split_suffixes(head[len(self.prefix) :].lower())
+        name, _, already = self.split_suffixes(head[len(self.prefix) :].lower())
         if already:
             return stripped
+        if name not in self._plugins:
+            return stripped if flagged else f"{stripped} --json"
         return f"{head}.json {rest}".rstrip()
 
     def needs_port(self, line: str) -> bool:

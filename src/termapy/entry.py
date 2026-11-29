@@ -50,13 +50,16 @@ class _ExecCommand(argparse.Action):
         option_string: str | None = None,
     ) -> None:
         words = [str(word) for word in (values or [])]
+        command = " ".join(words)
+        # Recorded before it is judged, so a refusal under --json still
+        # answers with the command's envelope (cli_flags.answer_startup_failure).
+        setattr(namespace, self.dest, command)
         if not words:
             parser.error(f"{option_string} needs a command: the words after it, quotes optional")
         if any(word in self.option_strings for word in words):
             parser.error(
                 f"{option_string} takes one command; put several in a .run file and use --run"
             )
-        command = " ".join(words)
         if not command.strip():
             # An empty or blank command is falsy where --exec implies --cli,
             # so it once started the TUI and hung an unattended agent.
@@ -66,7 +69,6 @@ class _ExecCommand(argparse.Action):
                 f"{option_string} takes one command, without line breaks; "
                 f"put several in a .run file and use --run"
             )
-        setattr(namespace, self.dest, command)
 
 
 # Where --web serves when its address says nothing else: this machine only.
@@ -176,7 +178,14 @@ class _Parser(argparse.ArgumentParser):
             from termapy.matching import did_you_mean
 
             message += did_you_mean(meant)
-        super().error(message)
+        from termapy.cli_flags import StartupFailure
+
+        try:
+            super().error(message)
+        except SystemExit as stop:
+            # The same exit, carrying why, so a -e ... --json run answers
+            # with its envelope too (cli_flags.answer_startup_failure).
+            raise StartupFailure(stop.code, message) from None
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -622,20 +631,38 @@ def main() -> None:
     it is one line on stderr and exit 130, the shell's code for an
     interrupt, on every OS (review 2026-11-26, E14).  Cleanup still runs:
     the ``finally`` blocks it passes through.
+
+    A run that cannot start (an unknown config or port, a config that will
+    not load, a usage error) ends with ``termapy: <why>`` on stderr, and a
+    ``-e ... --json`` run answers with its envelope too, read off what the
+    command line said so far (registry ``json-oneshot-always-answers``).
     """
+    from termapy.cli_flags import StartupFailure, answer_startup_failure
+
+    args = argparse.Namespace()
     try:
-        _main()
+        _main(args)
     except KeyboardInterrupt:
         print("termapy: interrupted", file=sys.stderr)
         sys.exit(130)
+    except StartupFailure as failure:
+        answer_startup_failure(args, failure.reason)
+        raise
 
 
-def _main() -> None:
-    """Argparse + dispatch.  Print-and-exit flags run Textual-free."""
+def _main(args: argparse.Namespace) -> None:
+    """Argparse + dispatch.  Print-and-exit flags run Textual-free.
+
+    Args:
+        args: The namespace the command line is read into, as it is read,
+            so a usage error has what came before it.
+    """
+    from termapy.cli_flags import fail_startup
+
     parser = _build_parser()
     # Intermixed: a flag may sit between the positionals too
     # (`termapy COM3 9600 --quiet 8N1`), which plain parse_args refuses.
-    args = parser.parse_intermixed_args()
+    parser.parse_intermixed_args(namespace=args)
 
     # The environment booleans are read once, at import (env_flags); a
     # value outside the vocabulary is refused here, by name, before any
@@ -644,8 +671,7 @@ def _main() -> None:
 
     error = startup_error()
     if error:
-        print(f"termapy: {error}", file=sys.stderr)
-        sys.exit(1)
+        fail_startup(error)
 
     # A flag that prints and exits ends the run before a command could run,
     # so -e or --run beside one would be dropped without a word (review
@@ -781,11 +807,7 @@ def _main() -> None:
                     args.config = inferred
                     args.run = None
                 else:
-                    print(
-                        f"termapy: cannot infer config from {Path(args.run).resolve()}",
-                        file=sys.stderr,
-                    )
-                    sys.exit(1)
+                    fail_startup(f"cannot infer config from {Path(args.run).resolve()}")
         elif ext == FOLDER_EXTS[PROTO] and not args.proto:
             from termapy.config_resolve import infer_config_from_run_file
 
@@ -794,11 +816,7 @@ def _main() -> None:
                 args.proto = args.config
                 args.config = inferred
             else:
-                print(
-                    f"termapy: cannot infer config from {Path(args.config).resolve()}",
-                    file=sys.stderr,
-                )
-                sys.exit(1)
+                fail_startup(f"cannot infer config from {Path(args.config).resolve()}")
 
     # --check is TUI-free: dispatch to cli_flags.
     if args.check:
@@ -832,11 +850,7 @@ def _main() -> None:
         return
 
     if args.run and args.exec_cmd:
-        print(
-            "termapy: --run and --exec are mutually exclusive",
-            file=sys.stderr,
-        )
-        sys.exit(2)
+        fail_startup("--run and --exec are mutually exclusive", code=2)
 
     if args.run or args.exec_cmd:
         args.cli = True  # --run / --exec imply --cli

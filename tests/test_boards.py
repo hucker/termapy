@@ -357,16 +357,12 @@ class TestArduino:
         fqbn = re.search(r"--fqbn (\S+)", board.install)
         assert fqbn is not None, f"{board.name}: the install line names the board"
         core = ":".join(fqbn.group(1).split(":")[:2])
-        installed = subprocess.run(
-            [cli, "core", "list"], capture_output=True, text=True, check=False, timeout=60
-        )
-        if core not in installed.stdout:
-            pytest.skip(f"the {core} core is not installed")
         # A folder not named firmware, so the build proves the sketch is named for its folder.
         folder = tmp_path / "bench_sketch"
         copy_firmware(board, folder)
 
         # Act
+        # The timeout guards a hung arduino-cli; a cold ESP32 build takes minutes.
         result = subprocess.run(
             [cli, "compile", "--fqbn", fqbn.group(1), "--warnings", "all", str(folder)],
             capture_output=True,
@@ -374,13 +370,18 @@ class TestArduino:
             check=False,
             timeout=900,
         )
+        output = result.stdout + result.stderr
+        # The build says when the core is missing, so nothing asks first: every
+        # arduino-cli call loads all its indexes (about 64 MB), `core list` too.
+        if "platform not installed" in output:
+            pytest.skip(f"the {core} core is not installed")
 
         # Assert
-        assert result.returncode == 0, result.stdout + result.stderr
+        assert result.returncode == 0, output
         # Only ours: the core's own sources are the core's business.
         warnings = [
             line
-            for line in (result.stdout + result.stderr).splitlines()
+            for line in output.splitlines()
             if "warning:" in line and ("termapy_" in line or "firmware.ino" in line)
         ]
         assert warnings == [], "the shipped C and the sketch build clean"

@@ -556,6 +556,14 @@ class TestConfigPicked:
         _run(scenario)
 
 
+def _filename_ready(app) -> bool:
+    """A FilenameDialog is up with its OK button laid out, so a click lands (as ``_confirm_ready``)."""
+    if not isinstance(app.screen, FilenameDialog):
+        return False
+    buttons = app.screen.query("#filename-ok")
+    return len(buttons) == 1 and buttons.first().region.width > 0
+
+
 def _picker_on(app, name: str):
     """The Cfg picker the Cfg button opens, with the config ``name`` highlighted."""
 
@@ -606,11 +614,11 @@ class TestConfigPickerActsInPlace:
 
                 # Act
                 await pilot.click("#picker-rename")
-                asked = await until(pilot, lambda: isinstance(app.screen, FilenameDialog))
+                asked = await until(pilot, lambda: _filename_ready(app))
                 app.screen.query_one("#filename-input", Input).value = "bench"
                 await pilot.click("#filename-ok")
                 renamed = str(tmp_path / "bench" / "bench.cfg")
-                listed = await until(pilot, lambda: "bench" in _listed(picker))
+                listed = await until(pilot, lambda: "bench" in _listed(picker), seconds=15)
 
                 # Assert
                 assert asked, "the new name is asked for"
@@ -638,12 +646,15 @@ class TestConfigPickerActsInPlace:
 
                 # Act
                 await pilot.click("#picker-rename")
-                await until(pilot, lambda: isinstance(app.screen, FilenameDialog))
+                await until(pilot, lambda: _filename_ready(app))
                 app.screen.query_one("#filename-input", Input).value = "bench"
                 await pilot.click("#filename-ok")
                 renamed = str(tmp_path / "bench" / "bench.cfg")
+                # Two config switches and a reconnect: give a loaded machine time.
                 moved = await until(
-                    pilot, lambda: app.config_path == renamed and "bench" in _listed(picker)
+                    pilot,
+                    lambda: app.config_path == renamed and "bench" in _listed(picker),
+                    seconds=15,
                 )
 
                 # Assert
@@ -710,7 +721,8 @@ class TestConfigPickerActsInPlace:
                 await pilot.click("#picker-delete")
                 await until(pilot, lambda: _confirm_ready(app))
                 await pilot.click("#confirm-yes")
-                unloaded = await until(pilot, lambda: not Path(path).parent.exists())
+                # A config switch and a delete: give a loaded machine time.
+                unloaded = await until(pilot, lambda: not Path(path).parent.exists(), seconds=15)
 
                 # Assert
                 assert unloaded, "the folder is gone"

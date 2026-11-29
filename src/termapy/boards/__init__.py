@@ -49,6 +49,7 @@ from termapy.config import (
     config_summary,
     create_config,
     new_config,
+    read_config_file,
     write_config_file,
 )
 from termapy.defaults import cfg_value
@@ -531,19 +532,6 @@ def profile_revision(path: Path) -> str:
     return revision if isinstance(revision, str) else ""
 
 
-def _config_as_written(config_path: Path) -> dict:
-    """The config file's JSON as it is on disk, with no defaults or migration laid over it.
-
-    Raises:
-        OSError: The config could not be read.
-        ValueError: It is not a JSON object.
-    """
-    cfg = json.loads(config_path.read_text(encoding="utf-8"))
-    if not isinstance(cfg, dict):
-        raise ValueError(f"not a JSON object: {config_path}")
-    return cfg
-
-
 # The settings in a board's config.json that its device code depends on, so
 # /board.update brings them to a config made before they were added; the rest
 # (title, buttons, on-connect commands) are the user's to change.
@@ -562,7 +550,7 @@ def missing_settings(board: Board, config_path: Path) -> dict[str, Any]:
         OSError: The config could not be read.
         ValueError: It is not a JSON object.
     """
-    cfg = _config_as_written(config_path)
+    cfg = read_config_file(config_path)
     settings: dict[str, Any] = {}
     if not cfg_value(cfg, "profile_path"):
         settings["profile_path"] = profile_name(config_path.stem)
@@ -582,7 +570,7 @@ def apply_settings(config_path: Path, settings: Mapping[str, Any]) -> None:
         OSError: The config could not be read or written.
         ValueError: It is not a JSON object.
     """
-    cfg = _config_as_written(config_path)
+    cfg = read_config_file(config_path)
     cfg.update(settings)
     write_config_file(config_path, cfg)
 

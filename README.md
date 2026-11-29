@@ -514,7 +514,9 @@ This prints a JSON result to stdout and exits:
 {"status": "warn", "warnings": ["baud_rate: 115201 is not a standard rate (110, 300, ...)"]}
 ```
 
-The `--check` flag is read-only. It never modifies the config file.
+The `--check` flag reads the config as a load would see it, so a config it
+passes loads the same, and it never modifies the file. A config a newer
+termapy wrote is an `error`, as it is at load.
 
 ### Config examples
 

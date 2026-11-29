@@ -6645,7 +6645,7 @@ COMMAND = Command(name="x", help="h", handler=reads, cfg={"baud_rate": "set", "e
 
 CFG_GET_ALLOWED: dict[tuple[str, str], str] = {
     ("config.py", "validate_config"): "reads the file as written: a missing key is a finding",
-    ("config.py", "load_config"): "reads the file as written: a missing config_version is 0",
+    ("config.py", "_as_loaded"): "reads the file as written: a missing config_version is 0",
     ("config.py", "config_summary"): "summarizes a file as written, before any backfill",
 }
 

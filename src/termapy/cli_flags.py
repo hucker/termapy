@@ -607,11 +607,11 @@ def _emit_diff(
 def run_check(args: argparse.Namespace) -> None:
     """Validate config and print JSON result to stdout (no TUI).
 
-    Read-only -- does not migrate or write to disk.
+    Read as a load reads it and upgraded in memory (``config.check_config``),
+    so it answers for the config a load would see; nothing is written.
     """
-    from termapy.config import expand_env_cfg, validate_config
+    from termapy.config import check_config
     from termapy.config_resolve import find_config, resolve_config
-    from termapy.defaults import DEFAULT_CFG
 
     # Resolve config: a name, a folder or a path, as every launch reads one
     # (review 2026-11-26, E18: --check opened the name as a path).
@@ -635,31 +635,16 @@ def run_check(args: argparse.Namespace) -> None:
             sys.exit(1)
         config_path = found
 
-    try:
-        with open(config_path) as f:
-            cfg = json.load(f)
-    except (json.JSONDecodeError, OSError) as e:
-        result = {"status": "error", "message": str(e)}
-        print(json.dumps(result, indent=2))
-        sys.exit(1)
-
-    # Backfill defaults in memory only (no disk write, no migration)
-    for key, val in DEFAULT_CFG.items():
-        if key not in cfg:
-            cfg[key] = val
-
     # A templated boolean is read with the vocabulary here as at load, so
     # --check neither warns "got str" on one nor passes a value a load
     # would refuse.
-    expand_warnings: list[str] = []
     try:
-        expand_env_cfg(cfg, expand_warnings)
-    except ValueError as e:
+        warnings = check_config(config_path)
+    except (OSError, ValueError) as e:
         result = {"status": "error", "message": str(e)}
         print(json.dumps(result, indent=2))
         sys.exit(1)
 
-    warnings = expand_warnings + validate_config(cfg)
     if warnings:
         result = {"status": "warn", "warnings": warnings}
     else:

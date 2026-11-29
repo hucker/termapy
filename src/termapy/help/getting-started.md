@@ -111,8 +111,9 @@ config loads and you can run the script manually.
 
 **--check.** Validate a config file and print JSON results to stdout
 without launching the UI. Checks baud rate, parity, data bits, stop bits,
-flow control, encoding, and flags unknown keys. Read-only; never modifies
-the file.
+flow control, encoding, and flags unknown keys. It reads the config as a
+load would see it, so a config `--check` passes loads the same, but it never
+modifies the file.
 
 **No arguments.** Termapy looks for config files:
 

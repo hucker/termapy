@@ -626,6 +626,28 @@ def _main() -> None:
         print(f"termapy: {error}", file=sys.stderr)
         sys.exit(1)
 
+    # A flag that prints and exits ends the run before a command could run,
+    # so -e or --run beside one would be dropped without a word (review
+    # 2026-11-26, E18).
+    exits_first = [
+        flag
+        for flag, given in (
+            ("--version", args.version),
+            ("--info", args.info is not None),
+            ("--ports", args.ports is not None),
+            ("--watch", args.watch),
+            ("--usb", args.usb),
+            ("--alive", args.alive),
+            ("--stop", args.stop is not None),
+            ("--validate-profile", args.validate_profile is not None),
+            ("--check", args.check),
+        )
+        if given
+    ]
+    command = "-e" if args.exec_cmd is not None else "--run" if args.run else None
+    if exits_first and command:
+        parser.error(f"{exits_first[0]} prints and exits, so {command} would never run")
+
     # CLI-only flags: dispatch before anything touches Textual.  Each
     # of these calls sys.exit() internally, so control never returns.
     if args.version:

@@ -57,28 +57,42 @@ def get_devices(ctx: PluginContext) -> list[Device]:
     return list(ctx.ns(SYMBOLS_NS).get("devices") or [])
 
 
+def get_device_errors(ctx: PluginContext) -> list[str]:
+    """Why each device file that did not load did not, ``"<file>: <problem>"``, from the last load."""
+    return list(ctx.ns(SYMBOLS_NS).get("device_errors") or [])
+
+
 def install_build(ctx: PluginContext, table: SymbolTable | None) -> SymbolTable | None:
     """Replace the build table (None = unload it) and rebuild the merged view.
 
     Returns:
         The merged table now installed, or None when nothing remains.
     """
-    return _install(ctx, table, get_devices(ctx))
+    return _install(ctx, table, get_devices(ctx), get_device_errors(ctx))
 
 
-def install_devices(ctx: PluginContext, devices: list[Device]) -> SymbolTable | None:
-    """Replace the device set and rebuild the merged view.
+def install_devices(
+    ctx: PluginContext, devices: list[Device], errors: list[str] | None = None
+) -> SymbolTable | None:
+    """Replace the device set, and the load errors beside it, and rebuild the merged view.
+
+    Args:
+        ctx: The context whose namespace holds the symbols.
+        devices: The devices that loaded.
+        errors: Why each file that did not load did not, ``"<file>: <problem>"``,
+            which ``/dev.list`` shows beside the devices (review 2026-11-26, F18).
 
     Returns:
         The merged table now installed, or None when nothing remains.
     """
-    return _install(ctx, get_build_table(ctx), devices)
+    return _install(ctx, get_build_table(ctx), devices, errors or [])
 
 
 def _install(
     ctx: PluginContext,
     build: SymbolTable | None,
     devices: list[Device],
+    errors: list[str],
 ) -> SymbolTable | None:
     """The single writer.  Merges, installs, reports shadowed registers and skipped aliases."""
     merged, shadowed, notes = _merge(build, devices)
@@ -86,6 +100,7 @@ def _install(
     ns.clear()
     ns["build"] = build
     ns["devices"] = list(devices)
+    ns["device_errors"] = list(errors)
     if merged is not None:
         ns["table"] = merged
     for name in shadowed:
@@ -170,7 +185,7 @@ def autoload(
     ctx.ns(SYMBOLS_NS).clear()
     build, records = _load_sidecar(ctx, config_path)
     devices, errors = _resolve_and_report(ctx, config_path, global_root)
-    _install(ctx, build, devices)
+    _install(ctx, build, devices, errors)
     return [
         *records,
         *(_device_record(device) for device in devices),
@@ -195,7 +210,7 @@ def reload_devices(
         them and say why instead of guessing.
     """
     devices, errors = _resolve_and_report(ctx, config_path, global_root)
-    install_devices(ctx, devices)
+    install_devices(ctx, devices, errors)
     return errors
 
 

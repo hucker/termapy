@@ -615,6 +615,28 @@ class TestDevices:
         result = engine.dispatch("sym REG_A")
         assert result.value == "0x50000000", "a register resolves like any symbol"
 
+    @pytest.mark.rule("dev-list-shows-failures")
+    def test_a_device_file_that_fails_is_a_dev_list_row_saying_why(self, sym_env):
+        """/dev.list names a dev/ file that did not load beside the parts that did, its PROBLEM the reason."""
+        # Arrange
+        engine, config_path, _ = sym_env
+        _install_device(config_path.parent / "dev", "part", _PART)
+        (config_path.parent / "dev" / "broken.device.json").write_text(
+            "{ not json", encoding="utf-8"
+        )
+        engine.fire_lifecycle("on_app_start")
+
+        # Act
+        result = engine.dispatch("dev.list")
+
+        # Assert
+        actual = [
+            (record["device"], record["loaded"], bool(record["error"])) for record in result.data
+        ]
+        expected = [("part", True, False), ("broken.device.json", False, True)]
+        assert actual == expected, "it answered 0 rows while /dev.dump printed the file"
+        assert result.value == 2, "the count is every row, the failure included"
+
     def test_each_device_file_is_a_report_row(self, sym_env):
         """A device file's row names the part, its layer, its file and its registers."""
         # Arrange

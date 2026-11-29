@@ -256,7 +256,7 @@ sends to the device) waits in the input line for Enter.
 | `/dev.import <file> {format=<value>}` | Convert a vendor register description (CMSIS-SVD) into this config's `lib/` and reference it from `dev/` (`to=global` shares it) |
 | `/dev.lib {pattern}`      | List the parts the libraries hold (available, not loaded), with their layer; `.explore`, `.show`, `.dump`, `.rename`, `.delete` work on this config's `lib/` |
 | `/dev.delete <part>`      | Remove a part from this config: its `dev/` file goes, after a yes, and the devices reload |
-| `/dev.list`               | List the devices this config has loaded, with layer and placement           |
+| `/dev.list`               | List the devices this config has loaded, with layer and placement, and each `dev/` file that did not load, with why |
 | `/dev.regs <device> {pattern}` | List a loaded device's registers from its file (never the chip), hazards flagged |
 | `/dev.use <part> {at=<value>}` | Add a library part to this config; `at=NAME@ADDR ...` places a relocatable one |
 | `/term`                   | Terminal display / session toggles (echo, line_no, timestamps, ...)         |
@@ -319,7 +319,7 @@ termapy's folder table:
 
 | Subcommand            | Action                                                  | Folders                        |
 | --------------------- | ------------------------------------------------------- | ------------------------------ |
-| `.list {pattern}`     | List files, newest first, with size and age; a [pattern](#name-patterns) picks the names | all (`/dev.list` lists the loaded devices and `/dev.lib` the library's parts: what the files mean) |
+| `.list {pattern}`     | List files, newest first, with size and age; a [pattern](#name-patterns) picks the names | all (`/dev.list` lists the loaded devices and the files that failed, and `/dev.lib` the library's parts: what the files mean) |
 | `.explore`            | Open the folder in the system file explorer             | all                            |
 | `.show {name}`        | Open the newest (or named) file in the system viewer    | all                            |
 | `.dump {name}`        | Print the newest (or named) file to the terminal        | all but ss                     |

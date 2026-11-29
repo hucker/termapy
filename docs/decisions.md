@@ -2875,3 +2875,14 @@ byte itself, and an escape outside the table stays as written (registry `quoted-
 **Behavior changed:** inside a quoted payload (`/proto.send`, `/proto.crc.calc`, `/traffic.snoop`,
 `.pro` files, an expect pattern) `\a \b \v \f \"` and `\xNN` are now the bytes they name, where
 they were sent as typed, and `\\n` is a backslash and an `n`.
+
+## 2026-11-28 — One hex dump layout, hexdump -C's
+
+`/mem.dump` and the `/proto` dumps laid bytes out two ways: memory's address, hex and `|ascii|`
+with no gap, and protocol's `0000 | ... | ascii` with a gap but bars of its own. Chuck picked the
+layout most people already read, `hexdump -C`'s: a gap after the eighth byte and `|ascii|` after
+two spaces. Each tool keeps its address spelled as termapy spells one, `0x`-prefixed to its width
+(`0x00001000` for a 32-bit part, `0x0000` for a payload's offset), so it can be typed back. One
+writer, `memory.format_row`, behind both (registry `hex-dump-one-layout`). **Behavior changed:**
+a `/mem.dump` row of more than eight bytes has the gap, and a `/proto` dump reads
+`0x0000  01 03 ...  |....|` where it read `0000 | 01 03 ... | ....`.

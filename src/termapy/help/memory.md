@@ -10,7 +10,7 @@ termapy's job.
 
 ```text
 /mem.dump gTemp 16
-1B 00 40 06 7D 44 05 00 00 00 0C 00 00 00 00 00  |..@.}D..........|  gTemp
+1B 00 40 06 7D 44 05 00  00 00 0C 00 00 00 00 00  |..@.}D..........|  gTemp
 /mem.write gFlags 7
 Set gFlags = 7
 ```

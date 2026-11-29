@@ -395,33 +395,21 @@ def format_spaced(data: bytes, binary: bool = False) -> str:
 
 
 def format_hex_dump(data: bytes, width: int = 16) -> list[str]:
-    """Format bytes as a multi-line hex dump with offset and ASCII sidebar.
+    """Bytes as a multi-line hex dump, the layout ``/mem.dump`` prints (``memory.format_row``).
 
     Args:
         data: Bytes to format.
         width: Number of bytes per line (default 16).
 
     Returns:
-        List of formatted lines like:
-        ``'0000 | 01 03 00 0A 48 45 4C 4C  4F 00 00 00 00 00 00 00 | ....HELL O.......'``
+        One line per row, its offset from the first byte as the address:
+        ``'0x0000  01 03 00 0A 48 45 4C 4C  4F 00 00 00 00 00 00 00  |....HELLO.......|'``
     """
-    lines = []
-    for offset in range(0, len(data), width):
-        chunk = data[offset : offset + width]
-        # Hex part with gap in middle
-        hex_parts = []
-        for i, b in enumerate(chunk):
-            if i == width // 2:
-                hex_parts.append(" ")
-            hex_parts.append(f"{b:02X}")
-        hex_str = " ".join(hex_parts)
-        # Pad to fixed width
-        full_hex_len = width * 3 + 1  # extra space in middle
-        hex_str = hex_str.ljust(full_hex_len)
-        # ASCII part
-        ascii_str = "".join(chr(b) if 32 <= b < 127 else "." for b in chunk)
-        lines.append(f"{offset:04X} | {hex_str}| {ascii_str}")
-    return lines
+    from termapy.memory import dump_rows, format_row
+
+    return [
+        format_row(row, address_bits=16, width=width) for row in dump_rows(0, data, width=width)
+    ]
 
 
 # ---------------------------------------------------------------------------

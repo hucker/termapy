@@ -15,7 +15,7 @@ rule's guard is marked **guard**, its probe **probe**; a whole module or a
 class that carries the marker is listed once with its test count. The first
 table is the ids no test pins. The process is [traceability.md](traceability.md).
 
-Ids: 263: 248 registry rows (guarantees 210, assumptions 38), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 259. Pinned by none: 4.
+Ids: 264: 249 registry rows (guarantees 211, assumptions 38), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 260. Pinned by none: 4.
 
 ## Pinned by no test
 
@@ -554,6 +554,10 @@ Ids: 263: 248 registry rows (guarantees 210, assumptions 38), 15 spec sections i
 ### `hex-capture-refuses-non-hex` (guarantee, requirement)
 
 - `test_capture.py`: `TestHexCapture.test_a_non_hex_line_aborts_the_capture` **guard**
+
+### `hex-dump-one-layout` (guarantee, contract)
+
+- `test_protocol.py`: `TestFormatHexDump.test_a_protocol_dump_is_the_memory_dump_layout` **guard**
 
 ### `hex-one-reader` (guarantee, data)
 

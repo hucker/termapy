@@ -219,7 +219,7 @@ class TestSend:
         out = capsys.readouterr().out
         assert len(bytes.fromhex(result.value)) > 16, "three readings exceed one dump row"
         assert "RX " in out and " bytes:" in out, "the header"
-        assert "0010 |" in out, "a second dump row"
+        assert "0x0010  " in out, "a second dump row"
 
     def test_a_crc_suffixed_frame_is_accepted_by_the_device(self, cli):
         """A frame sent with a CRC algorithm name gets a valid trailer: the Modbus device answers the request instead of raising an exception frame."""

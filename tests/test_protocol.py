@@ -289,10 +289,10 @@ class TestFormatHex:
 
 class TestFormatHexDump:
     def test_short_data(self):
-        """Under one row of data yields a single line led by the 0000 offset."""
+        """Under one row of data yields a single line led by the 0x0000 offset."""
         lines = format_hex_dump(b"\x01\x02\x03")
         assert len(lines) == 1, "short data should produce one line"
-        assert lines[0].startswith("0000 |"), "first line should start with offset 0000"
+        assert lines[0].startswith("0x0000  "), "first line should start with offset 0x0000"
         assert "01 02 03" in lines[0], "hex bytes should appear in output"
 
     def test_includes_ascii(self):
@@ -305,12 +305,28 @@ class TestFormatHexDump:
         data = bytes(range(32))
         lines = format_hex_dump(data, width=16)
         assert len(lines) == 2, "32 bytes at width 16 should produce 2 lines"
-        assert lines[0].startswith("0000"), "first line offset should be 0000"
-        assert lines[1].startswith("0010"), "second line offset should be 0010"
+        assert lines[0].startswith("0x0000"), "first line offset should be 0x0000"
+        assert lines[1].startswith("0x0010"), "second line offset should be 0x0010"
 
     def test_empty(self):
         """No data yields no lines, not a blank offset row."""
         assert format_hex_dump(b"") == [], "empty input should produce empty list"
+
+    @pytest.mark.rule("hex-dump-one-layout")
+    def test_a_protocol_dump_is_the_memory_dump_layout(self):
+        """A /proto dump row is memory.format_row's, hexdump -C's: a gap after the eighth byte, two spaces, |ascii|."""
+        # Arrange
+        from termapy.memory import DumpRow, format_row
+
+        data = bytes.fromhex("01 03 00 0A 48 45 4C 4C 4F 00 00 00 00 00 00 00")
+
+        # Act
+        actual = format_hex_dump(data)
+
+        # Assert
+        expected = "0x0000  01 03 00 0A 48 45 4C 4C  4F 00 00 00 00 00 00 00  |....HELLO.......|"
+        assert actual == [expected], "the layout of the dump the user picked (decision 2026-11-28)"
+        assert actual[0] == format_row(DumpRow(0, data), address_bits=16), "one layout, one writer"
 
 
 # ── parse_pattern + match_response ─────────────────────────────────────────

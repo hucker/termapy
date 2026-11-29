@@ -856,17 +856,17 @@ demo> /mem.info
   atomic modify: yes  (device)
   device       : answered MEM.INFO
 demo> /mem.dump gTemp 16
-  1B 00 00 50 7D 44 3A 21 05 00 00 00 0C 00 00 00  |...P}D:!........|  gTemp
+  1B 00 00 50 7D 44 3A 21  05 00 00 00 0C 00 00 00  |...P}D:!........|  gTemp
 demo> /mem.dump gTemp 0x10
-  1B 00 00 50 7D 44 3A 21 05 00 00 00 0C 00 00 00  |...P}D:!........|  gTemp
+  1B 00 00 50 7D 44 3A 21  05 00 00 00 0C 00 00 00  |...P}D:!........|  gTemp
 demo> /mem.dump 0x2000 4
-  20 27 2E 35                                      | '.5|  main
+  20 27 2E 35                                       | '.5|  main
 demo> /mem.dump main+0x10 8
-  50 57 5E A5 AC B3 BA 81                          |PW^.....|  main+0x10
+  50 57 5E A5 AC B3 BA 81                           |PW^.....|  main+0x10
 demo> /mem.write gFlags 7
   Set gFlags = 7
 demo> /mem.dump gFlags 4
-  07 00 00 00                                      |....|  gFlags
+  07 00 00 00                                       |....|  gFlags
 demo> /mem.dump U1MODE.ON 4
   Error: Unsupported address suffix here: .ON (use /mem.read or /mem.write)
 demo> /mem.dump nosuch
@@ -878,7 +878,7 @@ demo> /mem.write 0x1000 ZZ
 demo> /mem.dump 0x1000 0
   Error: Invalid length: 0
 demo> /mem dump gTemp 2
-  1B 00                                            |..|  gTemp
+  1B 00                                             |..|  gTemp
 demo> /mem bogus
   Error: Unknown subcommand: bogus (subcommands: dump, read, write, or, and, xor, clear, not, str, info)
 demo> /mem
@@ -903,17 +903,17 @@ demo> /mem.info
   ack          : ^ok\b
   settle_ms    : 100
 demo> /mem.dump gTemp 16
-  1B 00 00 50 7D 44 3A 21 07 00 00 00 0C 00 00 00  |...P}D:!........|  gTemp
+  1B 00 00 50 7D 44 3A 21  07 00 00 00 0C 00 00 00  |...P}D:!........|  gTemp
 demo> /mem.write gTemp 300
   Set gTemp = 300
 demo> /mem.dump gTemp 4
-  2C 01 00 50                                      |,..P|  gTemp
+  2C 01 00 50                                       |,..P|  gTemp
 demo> /mem.dump 0x9000 4
   Error: Device error: err: address range 00009000..00009003 not mapped (would HardFault)
 demo> /profile.unload
   Unloaded profile (1 commands).
 demo> /mem.dump gTemp 2
-  2C 01                                            |,.|  gTemp
+  2C 01                                             |,.|  gTemp
 demo> /mem.read gTemp
   gTemp = 300
 demo> /mem.read gPressure
@@ -951,7 +951,7 @@ demo> /mem.read 0x1000
 demo> /mem.dump gTemp 16 u16
   012C 5000 447D 213A 0014 0000 000C 0000  |,..P}D:!........|  gTemp
 demo> /mem.dump gTemp 4 addr=off ascii=off
-  2C 01 00 50                                      |,..P|  gTemp
+  2C 01 00 50                                       |,..P|  gTemp
 demo> /mem.read sCount
   sCount = 3
 demo> /mem.write sCount 513
@@ -2305,7 +2305,7 @@ demo> /print === section: coverage: memory and variables ===
 demo> /mem.and gFlags 0xFFFFFF00
   AND 0xFFFFFF00 at 0x00001008  gFlags
 demo> /mem.dump gFlags 4
-  00 00 00 00                                      |....|  gFlags
+  00 00 00 00                                       |....|  gFlags
 demo> /var.capture NAME cmd=AT+NAME?
   $(NAME) = +NAME:Bassomatic v77
 demo> /var NAME

@@ -104,7 +104,9 @@ class TestDump:
 
         # Assert
         line = capsys.readouterr().out.splitlines()[0].lstrip()
-        assert line == "1B 00 00 50 7D 44 3A 21 05 00 00 00 0C 00 00 00", "bytes, nothing else"
+        assert line == "1B 00 00 50 7D 44 3A 21  05 00 00 00 0C 00 00 00", (
+            "bytes, nothing else, in the one dump layout's columns"
+        )
 
     def test_default_length_is_64(self, cli):
         """A bare address with no length reads 64 bytes, the explore-sized default."""

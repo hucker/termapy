@@ -663,7 +663,8 @@ def _handler_dump(ctx: PluginContext, args: str) -> CmdResult:
             parts.append(f"{body:<{pad}}" if show_ascii or labelled else body)
         else:
             labelled = show_labels and row.label
-            parts.append(f"{row.hex:<47}" if show_ascii or labelled else row.hex)
+            columns = row.columns()  # memory.format_row's hex column
+            parts.append(columns if show_ascii or labelled else columns.rstrip())
         if show_ascii:
             parts.append(f"|{row.ascii}|")
         if show_labels and row.label and (show_addr or show_ascii):

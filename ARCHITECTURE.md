@@ -165,6 +165,7 @@ src/termapy/
 ├── defaults.py             # (964 lines)  The config schema, one table, and the file templates
 ├── demo.py                 # (2277 lines) Simulated serial device for demo mode
 ├── demo_ndjson.py          #              Simulated NDJSON serial device for `DEMO_JSON` port name
+├── demo_port.py            #              Simulated serial port: the pyserial surface every reserved port's simulator shares
 ├── demo_vt100.py           #              Simulated VT100/ANSI serial device for the `DEMO_VT100` port name
 ├── demo_zmodem.py          #              The demo device's ZMODEM peer: the real engine, stepped synchronously
 ├── diag_log.py             #              Diagnostic log: termapy's record of itself, one file per process, for when something goes wrong

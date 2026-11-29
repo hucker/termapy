@@ -2148,25 +2148,13 @@ def open_serial(
         PortNotAllowedError: The port policy refuses the port.
         ValueError: A ``spy://`` port's ``file=`` is refused.
     """
-    from termapy.port_control import resolve_port_for_open
+    from termapy.port_control import open_simulator, resolve_port_for_open
 
     serial_cfg = cfg["serial"]
     resolved = resolve_port_for_open(serial_cfg["port"], policy=policy)
-    name = resolved.upper()
-    if name == "DEMO":
-        from termapy.demo import FakeSerial
-
-        return FakeSerial(baudrate=serial_cfg["baud_rate"])
-    if name == "DEMO_JSON":
-        from termapy.demo_ndjson import FakeSerialNDJSON
-
-        return FakeSerialNDJSON(baudrate=serial_cfg["baud_rate"])
-    if name == "DEMO_VT100":
-        from termapy.demo_vt100 import FakeSerialVT100
-
-        return FakeSerialVT100(baudrate=serial_cfg["baud_rate"])
-    if name == "DEMO_FAIL":
-        raise OSError("DEMO_FAIL: simulated open failure")
+    simulated = open_simulator(resolved, baudrate=serial_cfg["baud_rate"])
+    if simulated is not None:
+        return simulated
 
     fc = serial_cfg["flow_control"]
     # serial_for_url handles both plain ports ("COM3", "/dev/ttyUSB0")

@@ -44,9 +44,10 @@ keys.
 from __future__ import annotations
 
 import json
-import threading
 import time
 from typing import Any
+
+from termapy.demo_port import SimulatedPort
 
 _BANNER: dict[str, Any] = {
     "event": "ready",
@@ -78,30 +79,15 @@ def _envelope(body: dict, req_id: Any, tagged: bool) -> dict:
     return out
 
 
-class FakeSerialNDJSON:
+class FakeSerialNDJSON(SimulatedPort):
     """Simulated NDJSON serial device.  Duck-types ``serial.Serial``.
 
-    Selected by setting ``cfg["serial"]["port"] = "DEMO_JSON"``.  Same shape as
-    ``demo.FakeSerial`` so the engine can use it transparently.
+    Selected by setting ``cfg["serial"]["port"] = "DEMO_JSON"``.  Its pyserial
+    surface is ``demo_port.SimulatedPort``'s, as ``demo.FakeSerial``'s is.
     """
 
     def __init__(self, baudrate: int = 115200, port: str = "DEMO_JSON") -> None:
-        self._port: str = port
-        self._baudrate: int = baudrate
-        self._is_open: bool = True
-        self._bytesize: int = 8
-        self._parity: str = "N"
-        self._stopbits: float = 1
-        self._dtr: bool = True
-        self._rts: bool = True
-        self._rtscts: bool = False
-        self._xonxoff: bool = False
-        self._timeout: float | None = None
-
-        self._lock = threading.Lock()
-        self._input_buf = bytearray()
-        self._output_buf = bytearray()
-        self._break_condition = False
+        super().__init__(baudrate=baudrate, port=port)
 
         # Banner is queued on first read; tracked so reset can re-arm it.
         self._banner_pending: bool = True
@@ -115,184 +101,9 @@ class FakeSerialNDJSON:
         }
         self._start_time: float = time.time()
 
-    # -- serial.Serial properties ------------------------------------------
-
-    @property
-    def is_open(self) -> bool:
-        return self._is_open
-
-    @property
-    def port(self) -> str:
-        return self._port
-
-    @port.setter
-    def port(self, value: str) -> None:
-        self._port = value
-
-    @property
-    def baudrate(self) -> int:
-        return self._baudrate
-
-    @baudrate.setter
-    def baudrate(self, value: int) -> None:
-        self._baudrate = value
-
-    @property
-    def bytesize(self) -> int:
-        return self._bytesize
-
-    @bytesize.setter
-    def bytesize(self, value: int) -> None:
-        self._bytesize = value
-
-    @property
-    def parity(self) -> str:
-        return self._parity
-
-    @parity.setter
-    def parity(self, value: str) -> None:
-        self._parity = value
-
-    @property
-    def stopbits(self) -> float:
-        return self._stopbits
-
-    @stopbits.setter
-    def stopbits(self, value: float) -> None:
-        self._stopbits = value
-
-    @property
-    def timeout(self) -> float | None:
-        return self._timeout
-
-    @timeout.setter
-    def timeout(self, value: float | None) -> None:
-        self._timeout = value
-
-    @property
-    def dtr(self) -> bool:
-        return self._dtr
-
-    @dtr.setter
-    def dtr(self, value: bool) -> None:
-        self._dtr = value
-
-    @property
-    def rts(self) -> bool:
-        return self._rts
-
-    @rts.setter
-    def rts(self, value: bool) -> None:
-        self._rts = value
-
-    @property
-    def rtscts(self) -> bool:
-        return self._rtscts
-
-    @rtscts.setter
-    def rtscts(self, value: bool) -> None:
-        self._rtscts = value
-
-    @property
-    def xonxoff(self) -> bool:
-        return self._xonxoff
-
-    @xonxoff.setter
-    def xonxoff(self, value: bool) -> None:
-        self._xonxoff = value
-
-    @property
-    def cts(self) -> bool:
-        return True
-
-    @property
-    def dsr(self) -> bool:
-        return True
-
-    @property
-    def ri(self) -> bool:
-        return False
-
-    @property
-    def cd(self) -> bool:
-        return True
-
-    @property
-    def in_waiting(self) -> int:
-        with self._lock:
-            self._maybe_queue_banner()
-            return len(self._output_buf)
-
-    # -- serial.Serial methods ---------------------------------------------
-
-    def write(self, data: bytes) -> int:
-        """Buffer input; on each ``\\n``, parse JSON and dispatch."""
-        with self._lock:
-            self._input_buf.extend(data)
-            self._process_input()
-        return len(data)
-
-    def read(self, size: int = 1) -> bytes:
-        """Read up to ``size`` bytes, blocking up to ``self.timeout`` seconds."""
-        deadline = time.time() + (self._timeout or 0)
-        while True:
-            with self._lock:
-                self._maybe_queue_banner()
-                if self._output_buf:
-                    chunk = bytes(self._output_buf[:size])
-                    del self._output_buf[:size]
-                    return chunk
-            if time.time() >= deadline:
-                return b""
-            time.sleep(0.001)
-
-    def readline(self, size: int = -1) -> bytes:
-        """Read one ``\\n``-terminated line, blocking up to ``self.timeout``.
-
-        Matches ``serial.Serial.readline``: returns bytes including the
-        trailing newline, or whatever was buffered if the timeout fires
-        first.  Duck-typing pyserial means consumers expecting this
-        method (e.g. legacy text-protocol parsers) keep working.
-        """
-        deadline = time.time() + (self._timeout or 0)
-        out = bytearray()
-        while True:
-            with self._lock:
-                self._maybe_queue_banner()
-                while self._output_buf:
-                    b = self._output_buf[0]
-                    out.append(b)
-                    del self._output_buf[:1]
-                    if b == 0x0A:  # '\n'
-                        return bytes(out)
-                    if size != -1 and len(out) >= size:
-                        return bytes(out)
-            if time.time() >= deadline:
-                return bytes(out)
-            time.sleep(0.001)
-
-    def close(self) -> None:
-        self._is_open = False
-
-    def send_break(self, duration: float = 0.25) -> None:
-        """No-op for simulated device."""
-
-    def reset_input_buffer(self) -> None:
-        """Discard replies not yet read (pyserial API parity), as ``FakeSerial`` does."""
-        with self._lock:
-            self._output_buf.clear()
-
-    def reset_output_buffer(self) -> None:
-        """Discard bytes not yet sent (pyserial API parity): none wait, a write is answered at once."""
-
-    @property
-    def break_condition(self) -> bool:
-        """The break line (pyserial API parity), held but never sent to the simulated device."""
-        return self._break_condition
-
-    @break_condition.setter
-    def break_condition(self, value: bool) -> None:
-        self._break_condition = bool(value)
+    def _before_read(self) -> None:
+        """Queue the banner before the first read, as the device prints it on power-up."""
+        self._maybe_queue_banner()
 
     # -- Public test helpers (inject async traffic on demand) ─────────────
 

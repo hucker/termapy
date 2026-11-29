@@ -15,7 +15,7 @@ rule's guard is marked **guard**, its probe **probe**; a whole module or a
 class that carries the marker is listed once with its test count. The first
 table is the ids no test pins. The process is [traceability.md](traceability.md).
 
-Ids: 259: 244 registry rows (guarantees 207, assumptions 37), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 255. Pinned by none: 4.
+Ids: 260: 245 registry rows (guarantees 208, assumptions 37), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 256. Pinned by none: 4.
 
 ## Pinned by no test
 
@@ -913,6 +913,10 @@ Ids: 259: 244 registry rows (guarantees 207, assumptions 37), 15 spec sections i
 - `test_app_pilot.py`: `TestQuickSessionPortPick` (2 functions)
 - `test_quick_open.py`: `TestQuickConfigPath` (1 functions), `TestQuickConfigsStayOut` (1 functions), `TestCommandLine.test_a_quick_open_inside_a_project_joins_it` **guard**, `TestQuickConfig.test_a_reopen_puts_the_port_back` **guard**, `TestQuickConfig.test_a_templated_port_is_left_as_written`
 - `test_session_changes.py`: `test_a_quick_sessions_port_is_never_a_change`
+
+### `quoted-text-round-trips` (guarantee, contract)
+
+- `test_protocol.py`: `TestParseData.test_an_escape_reads_as_the_byte_it_names`, `TestParseData.test_every_byte_written_as_text_reads_back_the_same` **guard**
 
 ### `raw-primitive-one-home` (guarantee, structure)
 

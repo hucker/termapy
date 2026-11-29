@@ -31,7 +31,7 @@ send = "01 06 00 01 00 03 98 0B"
 expect = "01 06 00 01 00 03 98 0B"
 timeout = "500ms"           # per-test override
 
-# Text protocols work too: quote the text, \r \n escapes are honored
+# Text protocols work too: quote the text; \r \n \t \0 \" \\ and \xNN escapes are honored
 [[test]]
 name = "AT query"
 send = '"AT+VERSION?\r"'

@@ -57,6 +57,7 @@ from termapy.protocol import (
     parse_data_segments,
     parse_hex,
     parse_toml_script,
+    quoted_text,
     result_path,
     script_name,
     strip_ansi,
@@ -79,39 +80,6 @@ if TYPE_CHECKING:
 
 
 # ---- Shared helpers --------------------------------------------------------
-
-
-_TEXT_ESCAPES = {
-    0x00: r"\0",
-    0x07: r"\a",
-    0x08: r"\b",
-    0x09: r"\t",
-    0x0A: r"\n",
-    0x0B: r"\v",
-    0x0C: r"\f",
-    0x0D: r"\r",
-    0x22: r"\"",
-    0x5C: "\\\\",
-}
-
-
-def _format_as_quoted_text(data: bytes) -> str:
-    """Render bytes as a quoted escape-string.
-
-    Printable ASCII passes through literally; common control bytes
-    use familiar escape sequences (``\\n``, ``\\r``, ``\\t``, ...);
-    everything else becomes ``\\xNN``.  Used as the ``--ascii``
-    rendering for byte-dump commands.
-    """
-    pieces: list[str] = []
-    for byte in data:
-        if byte in _TEXT_ESCAPES:
-            pieces.append(_TEXT_ESCAPES[byte])
-        elif 0x20 <= byte < 0x7F:
-            pieces.append(chr(byte))
-        else:
-            pieces.append(f"\\x{byte:02X}")
-    return '"' + "".join(pieces) + '"'
 
 
 def _is_one_quoted_string(text: str) -> bool:
@@ -149,7 +117,7 @@ def _display_bytes(
     """
     color = "cyan" if direction.startswith("TX") else "yellow"
     if as_text:
-        ctx.io.output(f"  {direction}: {_format_as_quoted_text(data)}", color)
+        ctx.io.output(f"  {direction}: {quoted_text(data)}", color)
         return
     if len(data) <= 16:
         hex_str = format_hex(data)
@@ -642,7 +610,7 @@ def _handler_send(ctx: PluginContext, args: str) -> CmdResult:
             parts: list[str] = []
             for s in segments:
                 if isinstance(s, bytes):
-                    parts.append(_format_as_quoted_text(s) if ascii_view else format_hex(s))
+                    parts.append(quoted_text(s) if ascii_view else format_hex(s))
                 else:
                     parts.append(f"[~{format_duration(s)}]")
             ctx.io.output(f"  TX (dry-run): {' '.join(parts)}")

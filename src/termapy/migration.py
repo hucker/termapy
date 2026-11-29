@@ -845,11 +845,15 @@ def _rename_commands(cfg: dict, renames: dict[str, str]) -> None:
     A command is matched as the file spells it, after its own prefix
     (``cmd_prefix``, as written) or the ``{prefix}`` placeholder, as a
     whole name: ``/cli`` is renamed, ``/cli.completion`` only when the
-    table names it, ``/demo.vt100`` never.
+    table names it, ``/demo.vt100`` never.  It may start a line, follow a
+    space or a keyword's ``=`` (``cmd=/raw AT``), and carry a level or a
+    child after a dot (``/raw.quiet``); the longest name is tried first,
+    so a child the table names on its own is renamed as the table says
+    (review 2026-11-26, E15).
     """
     prefix = re.escape(cfg.get("cmd_prefix", "/"))
     names = "|".join(re.escape(name) for name in sorted(renames, key=len, reverse=True))
-    pattern = re.compile(rf"(^|\s)(\{{prefix\}}|{prefix})({names})(?=\s|$)")
+    pattern = re.compile(rf"(^|\s|=)(\{{prefix\}}|{prefix})({names})(?=[\s.]|$)")
 
     def fix(line: str) -> str:
         return pattern.sub(lambda m: f"{m.group(1)}{m.group(2)}{renames[m.group(3)]}", line)

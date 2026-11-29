@@ -156,7 +156,6 @@ class TestThePage:
             ("xfer", "Move files between"),
             ("port.chip", "Identify the USB-serial chip"),
             ("term.eol", "What ends a line"),
-            ("edit.run", "Open a .run file from run/"),
         ],
     )
     def test_the_description_opens_with_the_intro(self, cli, capsys, name, words):

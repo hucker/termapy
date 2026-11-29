@@ -2881,9 +2881,6 @@ def test_rule_markers_name_known_ids():
 KNOWN_UNTESTED_COMMANDS: frozenset[str] = frozenset(
     {
         "app.state.edit",
-        "edit.plugin.list",
-        "edit.proto.list",
-        "edit.run.list",
         "help.target",
         "xfer.ymodem.send",
     }
@@ -3040,8 +3037,6 @@ NOT_IN_GOLD: dict[str, str] = {
     "edit": _OPENS_APP,
     "edit.info": _OPENS_APP,
     "edit.log": _OPENS_APP,
-    "edit.plugin": _OPENS_APP,
-    "edit.plugin.explore": _OPENS_APP,
     "env.reload": "reads the machine's environment variables",
     "exit": "ends the session, and with it the gold run",
     "expect": "races the device's reply; tests/test_expect.py drives it",

@@ -33,8 +33,7 @@ folder operations per plugin.
 
 The edit leaves live here too: ``edit_command(folder)`` builds
 ``/edit.<folder>`` and its noun-first twin ``/<folder>.edit`` as one
-declaration, ``edit_folder_command`` adds that leaf's ``.list`` and
-``.explore``, and ``edit_cfg_command`` is ``/edit.cfg`` / ``/cfg.edit``.
+declaration, and ``edit_cfg_command`` is ``/edit.cfg`` / ``/cfg.edit``.
 ``dump_text_slice`` is the body of ``/log.dump`` and ``/log.diag.dump``.
 A helper two plugins import is core, never another plugin's export
 (registry ``plugins-import-published-only``), so the run, proto, plugin,
@@ -548,19 +547,15 @@ def _make_list_handler(
     return handler
 
 
-def _make_explore_handler(
-    folder: str, *, cwd_fallback: bool = False
-) -> Callable[[PluginContext, str], CmdResult]:
+def _make_explore_handler(folder: str) -> Callable[[PluginContext, str], CmdResult]:
     """Handler: open the folder in the system file explorer.
 
     Creates the folder first so the user has somewhere to drop a file:
-    opening it is the one read that counts as a write.  ``cwd_fallback``
-    is ``/edit.<folder>.explore``'s: it declares no config, and opens the
-    cwd when none is loaded.
+    opening it is the one read that counts as a write.
     """
 
     def handler(ctx: PluginContext, args: str) -> CmdResult:
-        data_dir = _edit_folder_dir(folder, ctx) if cwd_fallback else _folder_path(ctx, folder)
+        data_dir = _folder_path(ctx, folder)
         ctx.fs.open_file(ensure_folder(data_dir))
         return CmdResult.ok(value=data_dir)
 
@@ -981,7 +976,7 @@ def _make_edit_handler(folder: str, ext: str) -> Callable[[PluginContext, str], 
 
 
 def _make_forward_list_handler(folder: str) -> Callable[[PluginContext, str], CmdResult]:
-    """``/edit.<folder>.list`` is the folder family's ``.list``: one listing per folder.
+    """A bare ``/edit.<folder>`` lists with the folder family's ``.list``: one listing per folder.
 
     Forwarded through the engine to ``<family>.list`` (``proto.viz.list``
     for ``viz/``), so the listing (format, order, data records,
@@ -1027,11 +1022,9 @@ def edit_command(folder: str) -> Command:
     # A folder with a picker opens it on a bare call in the TUI (SYNOPSIS
     # says so); the listing is what a host without pickers falls back to.
     picker = folder if folder in PICKERS else ""
-    bare = (
-        f"Without a picker (CLI, MCP), bare lists {folder}/."
-        if picker
-        else f"Bare lists {folder}/."
-    )
+    # MCP has no editor, so the command is refused there, bare or not; the
+    # CLI is the one host without a picker that runs it (review 2026-11-26, F20).
+    bare = f"In the CLI, bare lists {folder}/." if picker else f"Bare lists {folder}/."
     own_editor = spec.ext in TERMAPY_EDITS
     where = (
         "termapy's editor in the TUI, the system editor in the CLI"
@@ -1068,32 +1061,4 @@ def edit_cfg_command() -> Command:
         handler=_handler_edit_cfg,
         shows=True,
         needs=CapabilitySet(file_editor=True, config_loaded=True),
-    )
-
-
-def edit_folder_command(folder: str) -> Command:
-    """``/edit.<folder>``: the shared edit leaf plus ``.list`` and ``.explore``."""
-    spec = spec_for(folder)
-    if spec is None:
-        raise ValueError(f"Unknown folder: {folder!r}")
-    long_help = _folder_long_help(folder)  # the subs: the count line alone
-    kind = _file_kind(spec.ext)
-    return replace(
-        edit_command(folder),
-        intro=f"Open a {kind} from {folder}/ in an editor, list them, or open the folder.",
-        sub_commands={
-            "list": Command(
-                help=f"List the {kind}s.",
-                long_help=long_help,
-                handler=_make_forward_list_handler(folder),
-                shows=True,
-            ),
-            "explore": Command(
-                help="Open folder in file explorer.",
-                long_help=long_help,
-                handler=_make_explore_handler(folder, cwd_fallback=True),
-                shows=True,
-                needs=CapabilitySet.GUI_APPS,
-            ),
-        },
     )

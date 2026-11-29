@@ -502,7 +502,7 @@ MEM.R 0x1000 2 --json
 +PROD-ID
 /print === section: coverage: folders ===
 /run.help at_demo
-/edit.run.list
+/edit.run
 /run.dump status_check
 /proto
 /proto.info

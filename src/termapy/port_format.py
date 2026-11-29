@@ -1,25 +1,23 @@
-"""One-line-per-port formatting for serial-port tables.
+"""The serial-port table: one row per port, the same in every list of ports.
 
-Shared by the TUI port picker (see ``dialogs.PortPicker``) and the CLI
-``--ports``/``--watch`` flags.  Textual-free on purpose: importing this
-module must not pull in any GUI stack.
+``/port.list``, the CLI ``--ports`` flag, the zero-config welcome, the TUI
+port picker and Quick Setup all show this one table, a ``TableView`` over
+``facts_to_json_record`` records (review 2026-11-26, D1), so a cell, the
+columns a narrow row drops and a port's color read the same in each.
+Textual-free on purpose: importing this module must not pull in any GUI
+stack.
 
 Public API:
 
 - ``PORT_COLUMNS`` / ``COLUMN_HEADERS`` / ``DROP_ORDER`` /
   ``OPTIONAL_COLUMNS`` -- data schema, one list of column facts.
-- ``PORT_TABLE_COLUMNS`` -- the same columns as a ``TableView`` over
-  ``facts_to_json_record`` records, for ``/port.list``: dispatch fits it
-  to the frontend's width by the same drop order.
-- ``row_from_facts(facts)`` -- build a ``(port_id, row_dict)`` pair from
-  a ``ChipFacts`` instance.
-- ``active_columns(rows)`` -- drop purely-blank optional columns.
-- ``compute_widths(rows, row_width, columns)`` -- fit to a width budget
-  by dropping columns, then shrinking flex columns, as a last resort.
-- ``format_header(widths, columns)`` -- return (header, separator).
-- ``format_row(row, widths, columns)`` -- format one data row.
-- ``format_table(rows, row_width)`` -- convenience wrapper that returns
-  a full list of lines (header + separator + rows).
+- ``PORT_TABLE_COLUMNS`` -- those columns as ``TableView`` columns over
+  ``facts_to_json_record`` records: ``/port.list``'s table, which
+  dispatch fits to the frontend's width by the drop order.
+- ``port_table_lines(facts_list, width)`` -- the same table below its
+  title, for the lists that are not a command's answer.
+- ``facts_to_json_record(facts)`` -- one port's record, the table's row
+  and the JSON a program reads.
 - ``find_chips(pattern)`` -- the known USB-serial chips a name pattern
   picks, for ``/port.chip.list``.
 """
@@ -29,7 +27,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from termapy.matching import matches
-from termapy.plugins.views import Column, Piece
+from termapy.plugins.views import Column, Piece, TableView
 from termapy.port_control import CHIP_FIELD_LABELS, port_short_name, port_state_style
 from termapy.usb import USB_SERIAL_CHIPS, ChipInfo, mfg as _mfg_alias
 from termapy.usb_tree import ascii_fold
@@ -40,11 +38,10 @@ if TYPE_CHECKING:
     from termapy.port_control import ChipFacts
 
 
-# Shown in a cell whose underlying fact is missing/unknown.  Single source
-# of truth: both the display value and active_columns' "column is entirely
-# blank" test use it, so they can never drift.  "?" (not "-") so a blank
-# cell reads as "unknown" rather than being mistaken for a value like a
-# root-of-tree location.
+# Shown in a required column's cell whose fact is missing.  "?" (not "-")
+# so it reads as "unknown" rather than being mistaken for a value like a
+# root-of-tree location.  An optional column's missing fact is blank
+# instead, so the table can hide a column no port fills (OPTIONAL_COLUMNS).
 _EMPTY = "?"
 
 
@@ -53,10 +50,9 @@ _EMPTY = "?"
 # ─────────────────────────────────────────────────────────────────────────────
 
 
-# Column order, left to right.  Optional columns (``sn``, ``driver``,
-# ``vendor``, ``product``, ``location``) are conditionally hidden via
-# ``active_columns`` when every row is blank, so platforms that don't
-# populate them (e.g. macOS for ``driver``, non-USB ports for
+# Column order, left to right.  Optional columns (OPTIONAL_COLUMNS) are
+# hidden when every row is blank (``Column.hide_empty``), so platforms
+# that don't populate them (e.g. macOS for ``driver``, non-USB ports for
 # ``vendor``) just don't show them.
 PORT_COLUMNS: tuple[str, ...] = (
     "port",
@@ -100,9 +96,6 @@ COLUMN_HEADERS: dict[str, str] = {
     # LOCATION holds nothing but the physical path on every row.
     "interface_number": "IF",
 }
-
-# Column separator between adjacent fields.
-_COL_SEP = "  "
 
 # Columns dropped first when the row won't fit the usable width, in
 # priority order (most-expendable first).  port / description / mfg
@@ -159,57 +152,6 @@ def display_description(description: str | None, device: str | None) -> str:
     return text or "Serial port"
 
 
-def row_from_facts(facts: ChipFacts) -> tuple[str, dict]:
-    """Build a ``(port_id, row)`` pair from a ``ChipFacts`` instance.
-
-    The port_id is the device name (used as an OptionList id in the
-    picker, ignored in CLI output).  The row dict has one entry per
-    ``PORT_COLUMNS`` key, all values stringified and non-empty (``?``
-    for missing data); its port is the short name (``port_short_name``).
-    """
-    port = facts.device or _EMPTY
-    description = display_description(facts.description, facts.device)
-
-    # Folded to ASCII for the console, as the USB tree folds its names
-    # ("MPLAB(R) PICkit 5" drops the sign); the JSON record keeps it as given.
-    product = ascii_fold(facts.product or "") or _EMPTY
-    chip = facts.model if facts.model and facts.model != "unknown" else _EMPTY
-
-    speed = _EMPTY
-    if facts.usb_speed:
-        if "Full-Speed" in facts.usb_speed:
-            speed = "Full-Speed"
-        elif "High-Speed" in facts.usb_speed:
-            speed = "High-Speed"
-
-    vid_pid = facts.vid_pid if facts.vid_pid and ":" in facts.vid_pid else _EMPTY
-    manufacturer = _mfg_alias(facts.manufacturer) or _EMPTY
-    sn = facts.serial or _EMPTY
-    driver = facts.driver or _EMPTY
-    # Vendor flows through the same alias table so narrow columns stay
-    # consistent ("Silicon Labs" -> "SiLabs", "Microchip" -> "Microchip").
-    vendor = _mfg_alias(facts.vendor) or _EMPTY
-    location = facts.location or _EMPTY
-    # Blank, not "?": a non-composite device has no interface to name,
-    # which is different from one whose interface we failed to read.
-    interface_number = facts.interface_number or ""
-
-    return port, {
-        "port": port_short_name(port),
-        "manufacturer": manufacturer,
-        "vendor": vendor,
-        "description": description,
-        "product": product,
-        "chip": chip,
-        "speed": speed,
-        "vid_pid": vid_pid,
-        "sn": sn,
-        "driver": driver,
-        "location": location,
-        "interface_number": interface_number,
-    }
-
-
 def split_vid_pid(vid_pid: str | None) -> tuple[int | None, int | None]:
     """Read a ``VID:PID`` string into its two integers, the one reader of USB ids.
 
@@ -256,10 +198,10 @@ def _checked_in_use(in_use: str | None) -> bool | None:
 def facts_to_json_record(facts: ChipFacts) -> dict:
     """Build a stable JSON record from a ChipFacts.
 
-    The structured twin of :func:`row_from_facts` -- same facts, but a
-    machine-consumable shape rather than column-fitted display strings.
-    Shared by ``--ports --json`` and ``/port.list``'s ``data`` so the
-    shell and the MCP agent see the identical record.
+    Every port table's row (``PORT_TABLE_COLUMNS`` reads its cells from
+    it) and the JSON a program reads: ``--ports --json`` and
+    ``/port.list``'s ``data``, so the shell and the MCP agent see the
+    identical record.
 
     Field names are snake_case (matching pyserial convention) and the
     schema is fixed: every record has every field, with ``null`` for
@@ -339,31 +281,7 @@ def _normalize_speed(usb_speed: str | None) -> str | None:
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Column selection + width computation
-# ─────────────────────────────────────────────────────────────────────────────
-
-
-def active_columns(rows: list[tuple[str, dict]]) -> tuple[str, ...]:
-    """Drop purely-blank optional columns from the display list.
-
-    ``sn``, ``driver``, ``vendor``, ``product``, ``location`` and
-    ``interface_number`` are optional: if
-    every port reports ``?`` for one of them (common on built-in
-    COM1/stock adapters, on macOS where ``driver`` isn't gathered
-    yet, or for non-USB ports where ``vendor`` doesn't apply), we
-    hide that column entirely so the row stays readable.  Other
-    columns like chip/speed/vid_pid can also be ``?`` for non-USB
-    ports but are informative enough to always show.
-    """
-    cols = list(PORT_COLUMNS)
-    for col in OPTIONAL_COLUMNS:
-        if rows and all(not row[col] or row[col] == _EMPTY for _, row in rows):
-            cols.remove(col)
-    return tuple(cols)
-
-
-# ─────────────────────────────────────────────────────────────────────────────
-# The same columns as a TableView, for /port.list
+# The port table
 # ─────────────────────────────────────────────────────────────────────────────
 
 
@@ -373,9 +291,13 @@ def _unknown(value: object) -> str:
 
 
 # The cell of each PORT_COLUMNS column over a ``facts_to_json_record``
-# record.  A required column shows ``?`` for a missing fact, as
-# ``row_from_facts`` does; an OPTIONAL_COLUMNS column shows ``""`` so the
-# table can hide it when every port leaves it blank (``Column.hide_empty``).
+# record.  A required column shows ``?`` for a missing fact; an
+# OPTIONAL_COLUMNS column shows ``""`` so the table can hide it when every
+# port leaves it blank (``Column.hide_empty``).  The product is folded to
+# ASCII for the console, as the USB tree folds its names ("MPLAB(R)
+# PICkit 5" drops the sign); the record keeps it as given.  The vendor
+# takes the manufacturer's alias table so the two read alike ("Silicon
+# Labs" -> "SiLabs").
 _RECORD_CELLS: dict[str, Callable[[dict], str]] = {
     "port": lambda record: _unknown(record["device"] and port_short_name(record["device"])),
     "manufacturer": lambda record: _unknown(record["manufacturer"]),
@@ -447,157 +369,36 @@ def _port_column(name: str) -> Column:
 
 
 # The port table as ``/port.list`` answers it (registry list-one-format),
-# built from the one schema above so the picker, ``--ports`` and the list
-# agree on columns, headers and which column goes first on a narrow screen.
+# built from the one schema above; every other list of ports shows the
+# same table through ``port_table_lines``.
 PORT_TABLE_COLUMNS: tuple[Column, ...] = tuple(_port_column(name) for name in PORT_COLUMNS)
 
 
-def compute_widths(
-    rows: list[tuple[str, dict]],
-    row_width: int,
-    columns: tuple[str, ...] = PORT_COLUMNS,
-) -> tuple[dict, tuple[str, ...]]:
-    """Compute the width of each column and the set that survives.
+def port_table_lines(
+    facts_list: list[ChipFacts], width: int | None
+) -> list[tuple[list[Piece], str]]:
+    """The port table below its title: the header, the rule, then one line per port.
 
-    Fit strategy, in order:
+    ``/port.list``'s table (``PORT_TABLE_COLUMNS`` over each port's
+    ``facts_to_json_record``) for the lists that are not a command's answer:
+    ``--ports``, the zero-config welcome, the port picker and Quick Setup.
+    It is fitted as dispatch fits a list (registry
+    ``table-fits-the-frontend``): an optional column no port fills goes,
+    then the most expendable column (``DROP_ORDER``) while a row is wider
+    than ``width``; PORT, MFG and DESCRIPTION always stay, so a row can
+    still be wider than ``width``.
 
-    1. Start at natural (data-driven) widths.
-    2. If still over budget, **drop entire columns** in the
-       ``DROP_ORDER`` priority.  Dropping is preferred to compressing
-       because a sparse but complete row reads better than a
-       truncated dense one.
-    3. If still over budget with every droppable column gone, fall
-       back to shrinking the description and chip columns (chip only
-       if it survived step 2).
-    4. If still over after both floors are hit, accept the overrun
-       rather than truncating port / description / mfg.
+    Args:
+        facts_list: The ports, in the order shown.
+        width: How many columns a row may take; None keeps every column.
 
-    Returns ``(widths, surviving_columns)``.  Callers thread the
-    surviving-column tuple through the header / row formatters so
-    dropped columns disappear from both the header and the data rows.
+    Returns:
+        ``(pieces, color)`` lines as ``TableView.segment_lines`` gives them:
+        the port name piece carries its holder's style and its link, the
+        header and the rule are ``dim``.  No ports is no lines.
     """
-
-    def _natural_widths(cols: tuple[str, ...]) -> dict:
-        return {
-            col: max(
-                len(COLUMN_HEADERS[col]),
-                max((len(row[col]) for _, row in rows), default=0),
-            )
-            for col in cols
-        }
-
-    def _total(cols: tuple[str, ...], widths: dict) -> int:
-        sep_total = len(_COL_SEP) * (len(cols) - 1)
-        return sum(widths[c] for c in cols) + sep_total
-
-    survivors = list(columns)
-    widths = _natural_widths(columns)
-
-    # Step 2: drop columns one at a time until we fit.
-    for victim in DROP_ORDER:
-        if _total(tuple(survivors), widths) <= row_width:
-            break
-        if victim in survivors:
-            survivors.remove(victim)
-
-    surviving = tuple(survivors)
-    widths = {c: widths[c] for c in surviving}
-
-    total = _total(surviving, widths)
-    if total <= row_width:
-        return widths, surviving
-
-    # Step 3: shrink description (always present), then chip if still there.
-    min_desc = 10
-    min_chip = 10
-    over = total - row_width
-
-    shrink = min(over, widths["description"] - min_desc)
-    if shrink > 0:
-        widths["description"] -= shrink
-        over -= shrink
-
-    if over > 0 and "chip" in widths:
-        shrink = min(over, widths["chip"] - min_chip)
-        if shrink > 0:
-            widths["chip"] -= shrink
-            over -= shrink
-
-    return widths, surviving
-
-
-# ─────────────────────────────────────────────────────────────────────────────
-# Rendering
-# ─────────────────────────────────────────────────────────────────────────────
-
-
-def format_header(
-    widths: dict,
-    columns: tuple[str, ...] = PORT_COLUMNS,
-) -> tuple[str, str]:
-    """Return ``(header_line, separator_line)`` for the port table header."""
-    header = _COL_SEP.join(COLUMN_HEADERS[column].ljust(widths[column]) for column in columns)
-    separator = _COL_SEP.join("-" * widths[column] for column in columns)
-    return header, separator
-
-
-def format_row(
-    row: dict,
-    widths: dict,
-    columns: tuple[str, ...] = PORT_COLUMNS,
-) -> str:
-    """Format one port row as a single line aligned to the given widths.
-
-    Fields longer than their column width are truncated with a
-    three-dot ellipsis (``...``) at the end.  ASCII dots are used
-    instead of the Unicode ellipsis character so the table renders
-    correctly on terminals with limited Unicode support.
-
-    The ``sn`` column truncates from the **left** instead of the right
-    (``...DEADBEEF`` rather than ``02002670R...``) because the random
-    portion of a USB serial number is usually at the tail.  Vendor
-    prefixes at the head of the string are the least useful part to
-    preserve when we have to cut.  The full value is always available
-    via ``/port.chip.serial``.
-    """
-
-    def _fit_head(value: str, width: int) -> str:
-        if len(value) <= width:
-            return value.ljust(width)
-        if width <= 3:
-            return "..."[:width].ljust(width)
-        return (value[: width - 3] + "...").ljust(width)
-
-    def _fit_tail(value: str, width: int) -> str:
-        if len(value) <= width:
-            return value.ljust(width)
-        if width <= 3:
-            return "..."[:width].ljust(width)
-        return ("..." + value[-(width - 3) :]).ljust(width)
-
-    def _fit(col: str, value: str, width: int) -> str:
-        return _fit_tail(value, width) if col == "sn" else _fit_head(value, width)
-
-    return _COL_SEP.join(_fit(column, row[column], widths[column]) for column in columns)
-
-
-def format_table(
-    facts_list: list[ChipFacts],
-    row_width: int,
-) -> list[str]:
-    """Convenience wrapper: build rows, pick columns, emit full table.
-
-    Returns a list of lines suitable for printing one per line.
-    When ``facts_list`` is empty the single line ``"(no ports found)"``
-    is returned so callers never have to branch on empty input.
-    """
-    if not facts_list:
-        return ["(no ports found)"]
-    rows = [row_from_facts(fact) for fact in facts_list]
-    columns = active_columns(rows)
-    widths, columns = compute_widths(rows, row_width, columns)
-    header, separator = format_header(widths, columns)
-    lines = [header, separator]
-    for _port_id, row_data in rows:
-        lines.append(format_row(row_data, widths, columns))
-    return lines
+    records = tuple(facts_to_json_record(facts) for facts in facts_list)
+    if not records:
+        return []
+    # The title line is /port.list's; these lists show the table alone.
+    return TableView("", "port", PORT_TABLE_COLUMNS, records).segment_lines(width)[1:]

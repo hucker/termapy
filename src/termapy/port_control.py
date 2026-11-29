@@ -446,13 +446,13 @@ def problem(result: Result) -> str | None:
 
 
 def list_ports(*, source: PortSource | None = None) -> Result:
-    """List available serial ports as a picker-style table.
+    """List available serial ports as ``/port.list``'s table, below its title.
 
-    Output matches the TUI port picker and the ``--ports`` CLI flag:
-    one line per port with PORT / MFG / DESCRIPTION / CHIP / SPEED /
-    VID:PID / SN columns.  Width adapts to the current terminal so
-    low-priority columns (speed, chip, vid_pid) drop before the row
-    wraps.
+    The one port table (``port_format.port_table_lines``), as the TUI port
+    picker and the ``--ports`` CLI flag show it: one line per port with
+    PORT / MFG / DESCRIPTION / CHIP / SPEED / VID:PID / SN columns.  Width
+    adapts to the current terminal so low-priority columns (speed, chip,
+    vid_pid) drop before the row wraps.
 
     Args:
         source: Substitute port list to render instead of enumerating.
@@ -463,13 +463,14 @@ def list_ports(*, source: PortSource | None = None) -> Result:
     """
     import shutil
 
-    from termapy.port_format import format_table
+    from termapy.port_format import port_table_lines
 
     facts_list = list_port_facts(source=source)
     if not facts_list:
         return _result([_msg("No serial ports found", "yellow")])
     row_width = shutil.get_terminal_size((80, 24)).columns
-    return _result([_msg(line) for line in format_table(facts_list, row_width)])
+    lines = port_table_lines(facts_list, row_width)
+    return _result([_msg("".join(piece.text for piece in pieces)) for pieces, _color in lines])
 
 
 def ports_matching(pattern: str, facts_list: list[ChipFacts]) -> list[ChipFacts]:

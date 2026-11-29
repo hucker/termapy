@@ -120,6 +120,27 @@ def _make_facts(**kw) -> ChipFacts:
     return ChipFacts(**base)
 
 
+def _table(*facts: ChipFacts) -> list[str]:
+    """The port table's lines as text, header first: what --ports, the picker and /port.list show."""
+    from termapy.port_format import port_table_lines
+
+    return [
+        "".join(piece.text for piece in pieces) for pieces, _ in port_table_lines(list(facts), None)
+    ]
+
+
+def _titles(*facts: ChipFacts) -> list[str]:
+    """The column titles the port table shows for these ports (``SERIAL #`` is one title)."""
+    return [title.strip() for title in _table(*facts)[0].split("  ") if title.strip()]
+
+
+def _cell(name: str, facts: ChipFacts) -> str:
+    """One PORT_COLUMNS cell for one port, as the port table reads it from the port's record."""
+    from termapy.port_format import _RECORD_CELLS, facts_to_json_record
+
+    return _RECORD_CELLS[name](facts_to_json_record(facts))
+
+
 class TestChipRows:
     """The chip rows /port.chip and /port.info share, and how --info prints them."""
 
@@ -327,36 +348,19 @@ class TestPortsFilter:
 class TestDriverColumn:
     def test_driver_visible_when_any_row_has_one(self):
         """One row with a driver is enough to keep the driver column for the whole table."""
-        # Arrange -- one row with a driver, one without.  active_columns
-        # keeps the column because some row has data.
-        from termapy.port_format import active_columns, row_from_facts
-
-        rows = [
-            row_from_facts(_make_facts(driver="ftdi_sio")),
-            row_from_facts(_make_facts(device="COM5", driver=None)),
-        ]
-
         # Act
-        actual = active_columns(rows)
+        actual = _titles(_make_facts(driver="ftdi_sio"), _make_facts(device="COM5", driver=None))
 
         # Assert
-        assert "driver" in actual, "driver column kept when any row has data"
+        assert "DRIVER" in actual, "driver column kept when any row has data"
 
     def test_driver_dropped_when_every_row_blank(self):
         """With no driver on any row (typical on macOS) the column is dropped, not shown blank."""
-        # Arrange -- all rows missing driver (typical macOS case).
-        from termapy.port_format import active_columns, row_from_facts
-
-        rows = [
-            row_from_facts(_make_facts(driver=None)),
-            row_from_facts(_make_facts(device="COM5", driver=None)),
-        ]
-
         # Act
-        actual = active_columns(rows)
+        actual = _titles(_make_facts(driver=None), _make_facts(device="COM5", driver=None))
 
         # Assert
-        assert "driver" not in actual, "driver column dropped when all blank"
+        assert "DRIVER" not in actual, "driver column dropped when all blank"
 
     def test_driver_appears_in_json(self):
         """The gathered driver name reaches the --ports JSON record unchanged."""
@@ -730,14 +734,7 @@ class TestProductColumn:
 
     def test_the_cell_is_folded_to_ascii(self):
         """A trademark sign in the device's name is dropped from the cell, as the USB tree drops it."""
-        # Arrange
-        from termapy.port_format import row_from_facts
-
-        # Act
-        _, row = row_from_facts(_make_facts(product="MPLAB\u00ae PICkit 5"))
-
-        # Assert
-        assert row["product"] == "MPLAB PICkit 5"
+        assert _cell("product", _make_facts(product="MPLAB\u00ae PICkit 5")) == "MPLAB PICkit 5"
 
     def test_the_json_record_keeps_the_name_as_reported(self):
         """The --json record carries the product string unfolded, sign included."""
@@ -752,36 +749,25 @@ class TestProductColumn:
 
     def test_the_column_vanishes_when_no_device_reports_one(self):
         """When no port has a product string, as for built-in COM ports, the column is omitted."""
-        # Arrange
-        from termapy.port_format import active_columns, row_from_facts
-
-        rows = [
-            row_from_facts(_make_facts(device="COM1", product=None)),
-            row_from_facts(_make_facts(device="COM2", product=None)),
-        ]
-
         # Act
-        actual = active_columns(rows)
+        actual = _titles(
+            _make_facts(device="COM1", product=None), _make_facts(device="COM2", product=None)
+        )
 
         # Assert
-        assert "product" not in actual, "nothing to show means no column"
+        assert "PRODUCT" not in actual, "nothing to show means no column"
 
     def test_the_column_appears_when_any_device_reports_one(self):
-        """One port with a product string keeps the column, with ? for the ports that have none."""
+        """One port with a product string keeps the column, blank for the ports that have none."""
         # Arrange
-        from termapy.port_format import active_columns, row_from_facts
-
-        rows = [
-            row_from_facts(_make_facts(device="COM1", product=None)),
-            row_from_facts(_make_facts(device="COM7", product="FT232R USB UART")),
-        ]
+        without = _make_facts(device="COM1", product=None)
 
         # Act
-        columns = active_columns(rows)
+        columns = _titles(without, _make_facts(device="COM7", product="FT232R USB UART"))
 
         # Assert
-        assert "product" in columns, "kept when any row has a product"
-        assert rows[0][1]["product"] == "?", "a port without one shows the unknown marker"
+        assert "PRODUCT" in columns, "kept when any row has a product"
+        assert _cell("product", without) == "", "a port without one is blank, as in /port.list"
 
 
 @pytest.mark.rule("table-fits-the-frontend")
@@ -794,53 +780,35 @@ class TestInterfaceColumn:
 
     def test_the_column_appears_when_a_device_has_functions_to_tell_apart(self):
         """One composite device with an interface number keeps the column for every row."""
-        # Arrange -- a composite device (a debugger with a CDC port
-        # alongside it) next to a plain adapter.
-        from termapy.port_format import active_columns, row_from_facts
-
-        rows = [
-            row_from_facts(_make_facts(device="COM3", interface_number="1")),
-            row_from_facts(_make_facts(device="COM4", interface_number=None)),
-        ]
-
-        # Act
-        actual = active_columns(rows)
+        # Act -- a composite device (a debugger with a CDC port alongside
+        # it) next to a plain adapter.
+        actual = _titles(
+            _make_facts(device="COM3", interface_number="1"),
+            _make_facts(device="COM4", interface_number=None),
+        )
 
         # Assert
-        assert "interface_number" in actual, (
-            "the column is kept when any row has an interface to name"
-        )
+        assert "IF" in actual, "the column is kept when any row has an interface to name"
 
     def test_the_column_vanishes_when_no_device_has_one(self):
         """When every port is single-function the interface column is omitted entirely."""
-        # Arrange -- the ordinary case: every port is a single-function
+        # Act -- the ordinary case: every port is a single-function
         # adapter, so there is nothing to disambiguate anywhere.
-        from termapy.port_format import active_columns, row_from_facts
-
-        rows = [
-            row_from_facts(_make_facts(device="COM4", interface_number=None)),
-            row_from_facts(_make_facts(device="COM7", interface_number=None)),
-        ]
-
-        # Act
-        actual = active_columns(rows)
+        actual = _titles(
+            _make_facts(device="COM4", interface_number=None),
+            _make_facts(device="COM7", interface_number=None),
+        )
 
         # Assert
-        assert "interface_number" not in actual, (
-            "no interfaces anywhere means the column is not shown at all"
-        )
+        assert "IF" not in actual, "no interfaces anywhere means the column is not shown at all"
 
     def test_an_absent_interface_renders_blank_not_unknown(self):
         """No interface renders blank, not ?, which would claim one exists but was unreadable."""
-        # Arrange
-        from termapy.port_format import row_from_facts
-
         # Act
-        _, row = row_from_facts(_make_facts(interface_number=None))
+        actual = _cell("interface_number", _make_facts(interface_number=None))
 
         # Assert -- "?" would claim the interface exists and could not be
         # read.  A single-function device simply has none.
-        actual = row["interface_number"]
         assert actual == "", f"absent is blank, not the unknown marker; got {actual!r}"
 
 
@@ -850,20 +818,19 @@ class TestShortPortNames:
     """Lists and the title bar show a port's short name; the record and the picker's id keep its path."""
 
     def test_the_port_table_shows_the_short_name_and_keeps_the_path(self):
-        """The picker row and the /port.list cell read ttyUSB0, the id and the JSON record /dev/ttyUSB0."""
-        from termapy.port_format import _RECORD_CELLS, facts_to_json_record, row_from_facts
+        """The port table's cell reads ttyUSB0; the JSON record keeps /dev/ttyUSB0, which the picker's id is."""
+        from termapy.port_format import facts_to_json_record
 
         # Arrange
         device = port_control.port_path("ttyUSB0")
         facts = _make_facts(device=device)
 
         # Act
-        port_id, row = row_from_facts(facts)
         record = facts_to_json_record(facts)
 
         # Assert
-        assert (port_id, row["port"]) == (device, "ttyUSB0"), "the id opens it, the row shows it"
-        assert _RECORD_CELLS["port"](record) == "ttyUSB0", "/port.list shows the short name"
+        assert _cell("port", facts) == "ttyUSB0", "every port list shows the short name"
+        assert _table(facts)[2].startswith("ttyUSB0 "), "the row starts with it"
         assert record["device"] == device, "the JSON keeps the path a program can open"
 
     def test_watch_shows_the_short_name(self):

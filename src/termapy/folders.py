@@ -226,6 +226,27 @@ SIDECARS: tuple[tuple[str, str | None], ...] = (
     (SYMBOLS_SUFFIX, SYM),
 )
 
+
+def sidecar_path(config_path: str | Path, suffix: str) -> Path:
+    """Where a config's ``<stem><suffix>`` sidecar lives: its ``SIDECARS`` folder, else beside the ``.cfg``.
+
+    The one place a sidecar's path is built (review 2026-11-26, D10), so a
+    sidecar is where ``rename_config`` and ``prepare_cfg_folder`` look for
+    it.  A path, whether or not the file exists.
+
+    Raises:
+        ValueError: ``suffix`` is not a sidecar: one missing from the table
+            is one a rename would leave behind.
+    """
+    homes = dict(SIDECARS)
+    if suffix not in homes:
+        raise ValueError(f"Unknown sidecar: {suffix}")
+    config = Path(config_path)
+    folder = homes[suffix]
+    home = config.parent / folder if folder else config.parent
+    return home / f"{config.stem}{suffix}"
+
+
 # The command that prints any file in a config's folder to the log window,
 # its path relative to the folder after it: the click on a file whose folder,
 # or the root, declares none (a .json in sym/, a .history at the root).

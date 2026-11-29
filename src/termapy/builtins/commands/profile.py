@@ -8,7 +8,8 @@ Subcommands:
   device and install it as the active profile.
 - ``/profile.load`` (no args) -- reload the current source (file or cmd).
 - ``/profile.save`` -- write the active profile to a file (defaults to
-  ``<cfg_dir>/<cfg_name>.profile.json`` so the next connect auto-loads it).
+  ``<cfg_dir>/<cfg_name>.profile.json``, which MCP loads at connect by
+  convention; the TUI and CLI load it when ``profile_path`` names it).
 - ``/profile.save <path>`` -- save to an explicit path.
 - ``/profile.unload`` -- clear the active profile.
 - ``/profile.info`` -- show metadata of the active profile.
@@ -33,7 +34,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from termapy.defaults import cfg_value
-from termapy.folders import PROFILE_SUFFIX, file_suggestion
+from termapy.folders import PROFILE_SUFFIX, file_suggestion, sidecar_path
 from termapy.plugins import CapabilitySet, CmdResult, Command, UsageError
 from termapy.plugins.capabilities import STATE_MESSAGES
 from termapy.plugins.params import ParamSpec
@@ -145,10 +146,7 @@ def _default_save_path(ctx: PluginContext) -> Path | None:
     cfg_path = getattr(ctx, "config_path", "") or ""
     if not cfg_path:
         return None
-    cfg_file = Path(cfg_path)
-    cfg_dir = cfg_file.parent
-    cfg_stem = cfg_file.stem
-    return cfg_dir / f"{cfg_stem}{PROFILE_SUFFIX}"
+    return sidecar_path(cfg_path, PROFILE_SUFFIX)
 
 
 # ── Handlers ─────────────────────────────────────────────────────────────────
@@ -296,8 +294,9 @@ def _load_from_device(
 def _handler_save(ctx: PluginContext, args: str) -> CmdResult:
     """Write the active profile to a file.
 
-    Default path: ``<cfg_dir>/<cfg_stem>.profile.json`` so the next
-    connect auto-loads it via the ``profile_path``/file-existence path.
+    Default path: ``<cfg_dir>/<cfg_stem>.profile.json``: every frontend
+    loads it at connect when ``profile_path`` names it, and MCP by
+    convention when ``profile_path`` is empty.
 
     Warns if every command in the active profile has ``enabled: false``
     (typical for a freshly-fetched device dump before the engineer has
@@ -487,12 +486,13 @@ COMMAND = Command(
                 "Write the active profile to a file (default: <cfg_dir>/<cfg_stem>.profile.json)."
             ),
             long_help=(
-                "Saves the active profile dict to disk so the next connect "
-                "auto-loads it via the profile_path/file-existence path.\n"
+                "Saves the active profile dict to disk. Every frontend loads "
+                "it at connect when the config's profile_path names it; with "
+                "profile_path empty, MCP loads <cfg_stem>.profile.json beside "
+                "the config by convention and the TUI and CLI load nothing.\n"
                 "\n"
-                "Default path is <cfg_dir>/<cfg_stem>.profile.json so the "
-                "saved file co-locates with the cfg that drove the session "
-                "and gets picked up automatically on reconnect.\n"
+                "Default path is <cfg_dir>/<cfg_stem>.profile.json, beside "
+                "the cfg that drove the session.\n"
                 "\n"
                 "Warns if every command in the profile has enabled=false "
                 "(typical for a freshly-fetched device dump before audit) "

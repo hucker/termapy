@@ -57,6 +57,7 @@ from termapy.folders import (
     PLUGIN,
     file_suggestion,
     inside,
+    sidecar_path,
 )
 from termapy.help_dynamic import cfg_status, compose
 from termapy.matching import closest, did_you_mean
@@ -741,7 +742,7 @@ def write_info_report(
     """
     # The report this call writes belongs in its own tree, even the first time.
     entries = _all_sections(
-        ctx.config_path, writing=f"{Path(ctx.config_path).stem}{INFO_REPORT_SUFFIX}"
+        ctx.config_path, writing=sidecar_path(ctx.config_path, INFO_REPORT_SUFFIX).name
     )
     global_names = _names(global_plugins_dir(), FOLDER_PATTERNS[PLUGIN])
     page, plain_tree = _build_tree(ctx.config_path, entries, global_names)
@@ -783,8 +784,8 @@ def write_info_report(
         md_lines.extend(_tail_section("Log", session_log))
     md_lines.extend(_tail_section("History", Path(cfg_history_path(ctx.config_path))))
 
-    data_dir = cfg_data_dir(ctx.config_path)
-    report_path = data_dir / f"{config_name}{INFO_REPORT_SUFFIX}"
+    cfg_data_dir(ctx.config_path)  # refuses the bundled template
+    report_path = sidecar_path(ctx.config_path, INFO_REPORT_SUFFIX)
     report_path.write_text("\n".join(md_lines), encoding="utf-8")
     return report_path, page, _info_record(ctx.config_path, entries, global_names, report_path)
 

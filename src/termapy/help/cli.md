@@ -400,7 +400,7 @@ Shape a CLI run's output; each lasts this run.
 | `-v`, `--verbose` | Output level: results + data + progress chatter.              |
 | `--term-width N`  | Override the terminal width for CLI output (default: detected). |
 
-### Ask about the machine (no session, no port opened)
+### Ask about the machine (no session)
 
 Each of these prints and exits, so a `-e` or `--run` beside one is a usage
 error rather than a command that never runs.

@@ -465,17 +465,65 @@ def list_ports(*, source: PortSource | None = None) -> Result:
 
     from termapy.port_format import format_table
 
-    # fast=True: the /port.list table has no in_use column, so don't run
-    # the invasive probe just to discard the result.  enrich=True: it DOES
-    # have location and driver columns, and filling those opens no port.
-    facts_list = _gather_all_chip_facts(fast=True, enrich=True, source=source)
+    facts_list = list_port_facts(source=source)
     if not facts_list:
         return _result([_msg("No serial ports found", "yellow")])
     row_width = shutil.get_terminal_size((80, 24)).columns
     return _result([_msg(line) for line in format_table(facts_list, row_width)])
 
 
-def list_port_records(*, source: PortSource | None = None) -> list[dict]:
+def ports_matching(pattern: str, facts_list: list[ChipFacts]) -> list[ChipFacts]:
+    """The ports any of whose fields match ``pattern``: a grep across each row.
+
+    Read by ``matching.matches``, the one reader of a list filter: plain text
+    is contained (``FTDI``, ``Microchip``, a serial number, ``COM4``), a
+    wildcard makes a glob anchored at both ends, and case is ignored; an
+    empty pattern keeps every port.  The fields are the JSON record's, so
+    what the filter sees is what a script would.  A simulator port
+    (``DEMO``) named exactly is shown too: it is not enumerated, and CI lists
+    it without hardware.
+    """
+    from termapy.matching import matches
+    from termapy.port_format import facts_to_json_record
+
+    if not pattern:
+        return facts_list
+    matched = [
+        fact
+        for fact in facts_list
+        if any(
+            isinstance(value, str) and matches(value, pattern)
+            for value in facts_to_json_record(fact).values()
+        )
+    ]
+    synthetic = synthetic_facts_for_reserved(pattern.upper())
+    return [*matched, synthetic] if synthetic is not None else matched
+
+
+def list_port_facts(
+    pattern: str = "",
+    *,
+    source: PortSource | None = None,
+    policy: PortPolicy | None = None,
+) -> list[ChipFacts]:
+    """The ports a list a person reads shows, those ``pattern`` names (``ports_matching``).
+
+    The one door for every listing (review 2026-11-26, E12): ``/port.list``
+    and its twin ``--ports``, the port picker and Quick Setup (which add the
+    ports a local ``--serve`` shares and the loopback), the zero-config
+    welcome (``list_ports``) and the USB tree's port marks.  One gather:
+    fast, so no port is opened to probe ``in_use``; enriched, the driver and
+    location read without opening one; and each port's holding session
+    marked.  Resolving a port, ``--watch`` and the ``/port.chip`` page ask
+    other questions and gather for themselves.
+    """
+    facts_list = _gather_all_chip_facts(
+        fast=True, enrich=True, source=source, policy=policy, sessions=True
+    )
+    return ports_matching(pattern, facts_list)
+
+
+def list_port_records(pattern: str = "", *, source: PortSource | None = None) -> list[dict]:
     """List available serial ports as stable JSON-shaped records.
 
     The structured twin of :func:`list_ports`: same gather (fast, enriched
@@ -487,6 +535,7 @@ def list_port_records(*, source: PortSource | None = None) -> list[dict]:
     record builder, so shell and agent consumers see identical shapes.
 
     Args:
+        pattern: Keep only the ports it names (``ports_matching``); ``""`` keeps all.
         source: Substitute port list instead of enumerating.  See
             ``resolve_port_source``.
 
@@ -495,8 +544,7 @@ def list_port_records(*, source: PortSource | None = None) -> list[dict]:
     """
     from termapy.port_format import facts_to_json_record
 
-    facts_list = _gather_all_chip_facts(fast=True, enrich=True, source=source, sessions=True)
-    return [facts_to_json_record(facts) for facts in facts_list]
+    return [facts_to_json_record(facts) for facts in list_port_facts(pattern, source=source)]
 
 
 def ports_note(*, policy: PortPolicy | None = None) -> str | None:

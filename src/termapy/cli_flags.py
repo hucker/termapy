@@ -135,32 +135,6 @@ def _table_row_width() -> int:
         return 80
 
 
-def _ports_matching(pattern: str, facts_list: list[ChipFacts]) -> list[ChipFacts]:
-    """The ports any of whose fields match ``pattern``: a grep across each row.
-
-    Read by ``matching.matches``, the one reader of a list filter: plain text
-    is contained (``FTDI``, ``Microchip``, a serial number, ``COM4``), a
-    wildcard makes a glob anchored at both ends, and case is ignored.  The
-    fields are the ``--json`` record's, so what the filter sees is what a
-    script would.  A simulator port (``DEMO``) named exactly is shown too:
-    it is not enumerated, and CI lists it without hardware.
-    """
-    from termapy import port_control
-    from termapy.matching import matches
-    from termapy.port_format import facts_to_json_record
-
-    matched = [
-        fact
-        for fact in facts_list
-        if any(
-            isinstance(value, str) and matches(value, pattern)
-            for value in facts_to_json_record(fact).values()
-        )
-    ]
-    synthetic = port_control.synthetic_facts_for_reserved(pattern.upper())
-    return [*matched, synthetic] if synthetic is not None else matched
-
-
 def port_rows_styled(lines: list[str], facts_list: list[ChipFacts]) -> list[list[Piece]]:
     """``format_table``'s lines as pieces, each row's port name in its state color.
 
@@ -185,49 +159,34 @@ def port_rows_styled(lines: list[str], facts_list: list[ChipFacts]) -> list[list
 def run_ports(args: argparse.Namespace, *, source: PortSource | None = None) -> None:
     """List serial ports one line per port and exit.
 
-    With ``args.ports == "*"`` (the argparse ``const`` when the flag
-    is given bare), lists every port.  Any other value is a pattern
-    matched against every field of each row (``_ports_matching``):
-    ``--ports FTDI``, ``--ports Microchip``, a serial number.
-
-    Output is the picker table by default (PORT / MFG / DESCRIPTION /
-    CHIP / SPEED / VID:PID / SN / DRIVER), or a JSON array when
-    ``--json`` is given.  Row width adapts to the real terminal when
-    run interactively so low-priority columns drop before the row
-    wraps.  When piped, a wide budget is used so scripts see every
+    ``/port.list``'s twin (review 2026-11-26, E12): the same ports
+    (``port_control.list_port_facts``), so the same gather, which opens no
+    port, and the same filter, a pattern matched against every field
+    (``port_control.ports_matching``: ``--ports FTDI``, ``--ports
+    Microchip``, a serial number); bare (``"*"``, the argparse ``const``)
+    lists every port.  Output is the picker table (PORT / MFG /
+    DESCRIPTION / CHIP / SPEED / VID:PID / SN / DRIVER), or with ``--json``
+    the records ``/port.list --json`` carries as its ``data``.  Row width
+    adapts to the real terminal when run interactively so low-priority
+    columns drop before the row wraps; piped, a wide budget keeps every
     column.
 
-    Exits 0 if at least one row was shown, 1 if nothing matched.
+    Exits 0, as the command succeeds: a filter matching nothing is an empty
+    answer, never a failure (registry ``name-one-matcher``).
     """
     from termapy import port_control
-    from termapy.port_format import format_table
+    from termapy.port_format import facts_to_json_record, format_table
 
-    # The table has no in_use column; only --json surfaces it.  So probe
-    # (fast=False) only for --json -- non-invasive via lsof on POSIX, and
-    # a hardened opt-in open on Windows.  Plain --ports never opens a port.
-    # It does show LOCATION and DRIVER though, so it asks for enrichment --
-    # sysfs / registry reads, no port opened.
-    all_facts = port_control._gather_all_chip_facts(
-        fast=not getattr(args, "json", False), enrich=True, source=source, sessions=True
-    )
+    pattern = "" if args.ports in (None, "*") else args.ports
+    facts_list = port_control.list_port_facts(pattern, source=source)
     # On stderr, so --json stays one JSON document.
     note = port_control.ports_note()
     if note:
         print(f"termapy: ports {note}", file=sys.stderr)
 
-    facts_list = all_facts
-    if args.ports and args.ports != "*":
-        facts_list = _ports_matching(args.ports, all_facts)
-        if not facts_list and not args.json:
-            print(f"No port matching {args.ports!r}", file=sys.stderr)
-            sys.exit(1)
-
     if args.json:
-        from termapy.port_format import facts_to_json_record
-
-        records = [facts_to_json_record(fact) for fact in facts_list]
-        print(json.dumps(records, indent=2))
-        sys.exit(0 if records else 1)
+        print(json.dumps([facts_to_json_record(fact) for fact in facts_list], indent=2))
+        sys.exit(0)
 
     lines = format_table(facts_list, _table_row_width())
     if facts_list and sys.stdout.isatty() and not getattr(args, "no_color", False):
@@ -235,11 +194,6 @@ def run_ports(args: argparse.Namespace, *, source: PortSource | None = None) -> 
     else:
         for line in lines:
             print(line)
-
-    # format_table returns a single "(no ports found)" line for empty
-    # input; treat that as failure for script-friendly exit codes.
-    if not facts_list:
-        sys.exit(1)
     sys.exit(0)
 
 

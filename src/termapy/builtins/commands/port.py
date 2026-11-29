@@ -24,6 +24,7 @@ from termapy.plugins import (
     PieceLine,
     UsageError,
 )
+from termapy.plugins.params import ParamSpec
 from termapy.plugins.waiting import wait
 from termapy.port_format import PORT_TABLE_COLUMNS, find_chips
 from termapy.scripting import SETTING_CYCLE, format_duration, parse_duration
@@ -124,9 +125,8 @@ def _handler_list(ctx: PluginContext, args: str) -> CmdResult:
     ranks let a narrow screen lose SPEED and CHIP before the port names.
     Under ``TERMAPY_ALLOWED_PORTS`` the title says the list is limited.
     """
-    return CmdResult.table(
-        port_control.ports_title(), "port", PORT_TABLE_COLUMNS, port_control.list_port_records()
-    )
+    records = port_control.list_port_records(str(ctx.arg("pattern") or ""))
+    return CmdResult.table(port_control.ports_title(), "port", PORT_TABLE_COLUMNS, records)
 
 
 def _handler_usb(ctx: PluginContext, args: str) -> CmdResult:
@@ -600,6 +600,14 @@ COMMAND = Command(
     sub_commands={
         "list": Command(
             help="List available serial ports.",
+            params=[
+                ParamSpec(
+                    "pattern",
+                    "str",
+                    positional=True,
+                    help="filter by any field: FTDI contains, COM* a glob",
+                ),
+            ],
             handler=_handler_list,
             shows=True,
         ),

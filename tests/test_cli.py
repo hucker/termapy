@@ -1799,8 +1799,9 @@ class TestPortsFlag:
         assert "MSFT" in out, "Microsoft manufacturer gets aliased to MSFT"
         assert "FTDI FT232R" in out, "chip model rendered"
 
-    def test_ports_no_ports_exits_nonzero(self, capsys):
-        """An empty fleet prints the no-ports marker and exits 1."""
+    @pytest.mark.rule("flag-twin-is-its-command")
+    def test_ports_with_no_ports_is_an_empty_answer(self, capsys):
+        """An empty fleet prints the no-ports marker and exits 0, as /port.list answers an empty list."""
         # Arrange -- an empty fleet.  The env hook can't express this
         # case (it always returns three ports), so this one drives the
         # handler directly and hands the emptiness in.
@@ -1816,7 +1817,7 @@ class TestPortsFlag:
 
         # Assert
         out = capsys.readouterr().out
-        assert exc.value.code == 1, "empty port list exits 1"
+        assert exc.value.code == 0, "an empty list is an answer; it exited 1 until 2026-11-28"
         assert "(no ports found)" in out, "prints the empty marker"
 
     def test_ports_filter_matches_one(self, capsys, monkeypatch):
@@ -1859,8 +1860,9 @@ class TestPortsFlag:
             "the listed spelling, and only that port"
         )
 
-    def test_ports_filter_unknown_exits_nonzero(self, capsys, monkeypatch):
-        """A filter with no match exits 1 with an error on stderr."""
+    @pytest.mark.rule("flag-twin-is-its-command")
+    def test_ports_filter_matching_nothing_is_an_empty_answer(self, capsys, monkeypatch):
+        """A filter with no match exits 0 with the empty table, as a filter is read everywhere (name-one-matcher)."""
         # Arrange -- DEMO_FLEET ports exist but NOPE999 doesn't match.
         monkeypatch.setenv("TERMAPY_DEMO_FLEET", "1")
         monkeypatch.setattr("sys.argv", ["termapy", "--ports=NOPE999"])
@@ -1871,9 +1873,32 @@ class TestPortsFlag:
             main()
 
         # Assert
-        err = capsys.readouterr().err
-        assert exc.value.code == 1, "no match exits 1"
-        assert "No port matching" in err, "helpful error message"
+        out = capsys.readouterr().out
+        assert exc.value.code == 0, "it exited 1 with 'No port matching' until 2026-11-28"
+        assert "(no ports found)" in out, "the empty table"
+
+    @pytest.mark.rule("flag-twin-is-its-command")
+    def test_ports_json_is_the_data_of_port_list(self, capsys):
+        """--ports PATTERN --json prints the records /port.list PATTERN answers with, from one gather that probes nothing."""
+        # Arrange
+        import argparse
+        import json
+
+        from termapy import cli_flags, port_control
+        from termapy.port_control import _build_demo_fleet
+
+        args = argparse.Namespace(ports="COM4", json=True)
+
+        # Act
+        with pytest.raises(SystemExit) as exc:
+            cli_flags.run_ports(args, source=_build_demo_fleet)
+        flag = json.loads(capsys.readouterr().out)
+        command = port_control.list_port_records("COM4", source=_build_demo_fleet)
+
+        # Assert
+        assert exc.value.code == 0, "the flag succeeded"
+        assert flag == command, "one record set, the in_use probe skipped in both"
+        assert [record["in_use"] for record in flag] == [None], "no port was opened to probe it"
 
     def test_ports_help_mentions_flag(self, capsys, monkeypatch):
         """--help documents the --ports flag."""

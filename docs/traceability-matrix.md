@@ -15,7 +15,7 @@ rule's guard is marked **guard**, its probe **probe**; a whole module or a
 class that carries the marker is listed once with its test count. The first
 table is the ids no test pins. The process is [traceability.md](traceability.md).
 
-Ids: 267: 252 registry rows (guarantees 214, assumptions 38), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 263. Pinned by none: 4.
+Ids: 269: 254 registry rows (guarantees 216, assumptions 38), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 265. Pinned by none: 4.
 
 ## Pinned by no test
 
@@ -487,6 +487,12 @@ Ids: 267: 252 registry rows (guarantees 214, assumptions 38), 15 spec sections i
 - `test_cli_improvements.py`: `TestCliFlagsImportDiscipline` (2 functions)
 - `test_mcp_entry.py`: `TestLazyImport.test_entry_import_does_not_pull_mcp_sdk`
 
+### `flag-twin-is-its-command` (guarantee, contract)
+
+- `test_cli.py`: `TestPortsFlag.test_ports_filter_matching_nothing_is_an_empty_answer` **guard**, `TestPortsFlag.test_ports_json_is_the_data_of_port_list` **guard**, `TestPortsFlag.test_ports_with_no_ports_is_an_empty_answer`
+- `test_cli_improvements.py`: `TestPortsFilter.test_a_pattern_matching_nothing_lists_nothing_and_exits_0`, `TestPortsJsonShape.test_no_ports_returns_empty_array_and_exits_0`
+- `test_port_commands.py`: `TestHelp.test_port_list_reads_its_pattern_as_ports_does`
+
 ### `flag-twins-declared` (guarantee, structure)
 
 - `test_cli.py`: `TestHelpFlag.test_help_names_each_twin_flags_command` **guard**
@@ -860,6 +866,10 @@ Ids: 267: 252 registry rows (guarantees 214, assumptions 38), 15 spec sections i
 - `test_port_control.py`: `TestPortPresent.test_a_listing_resolves_every_row_against_one_snapshot`, `TestPortPresent.test_a_listing_shows_the_open_device_on_the_active_config`, `TestPortPresent.test_display_shows_the_device_and_its_serial_number`
 - `test_port_serial_resolution.py`: `TestCliResolvedFromBanner.test_connected_line_shows_actual_device_not_spec`, `TestCliResolvedFromBanner.test_port_info_shows_resolved_from_annotation`, `TestPortCommandStatusMessage.test_port_command_status_uses_resolved_device`
 - `test_title_tooltip.py`: `TestPortIdentityPairs.test_the_device_is_the_port_and_its_number_the_serial`
+
+### `port-list-one-door` (guarantee, contract)
+
+- `test_port_commands.py`: `TestHelp.test_the_port_picker_lists_what_port_list_lists` **guard**
 
 ### `port-lost-tears-down` (guarantee, contract)
 

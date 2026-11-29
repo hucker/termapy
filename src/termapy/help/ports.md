@@ -449,12 +449,12 @@ auto-reset.  So termapy never opens a port you didn't ask about:
   kernel's open-file table without opening the port, so it is always
   safe *and* it names the holder (e.g. `yes (python (PID 8842))`, i.e.
   that MCP server).  It appears in `/port.info`, `/port.chip.in_use`,
-  `termapy --ports --json`, and live in `termapy --watch`.  An MCP client
+  `termapy --info`, and live in `termapy --watch`.  An MCP client
   is told `yes (another program)` unless the server has
   `TERMAPY_MCP_HOST_INFO=1`.
 - **Windows:** there is no non-invasive equivalent, so in-use is shown
   only on explicit request (`/port.info`, `/port.chip.in_use`,
-  `--ports --json`) and the probe opens the port briefly with DTR/RTS
+  `--info`) and the probe opens the port briefly with DTR/RTS
   held de-asserted to minimize disturbance.  `--watch` therefore
   shows presence and identity but not in-use on Windows (it will not
   strobe DTR several times a second).

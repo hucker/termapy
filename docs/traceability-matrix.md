@@ -15,7 +15,7 @@ rule's guard is marked **guard**, its probe **probe**; a whole module or a
 class that carries the marker is listed once with its test count. The first
 table is the ids no test pins. The process is [traceability.md](traceability.md).
 
-Ids: 262: 247 registry rows (guarantees 209, assumptions 38), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 258. Pinned by none: 4.
+Ids: 263: 248 registry rows (guarantees 210, assumptions 38), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 259. Pinned by none: 4.
 
 ## Pinned by no test
 
@@ -380,6 +380,10 @@ Ids: 262: 247 registry rows (guarantees 209, assumptions 38), 15 spec sections i
 - `test_dialogs_config_editor.py`: `TestWhatItShows.test_the_json_is_colored_through_pygments` **guard**
 - `test_dialogs_small.py`: `TestFileEditors.test_the_template_is_colored_through_pygments`
 - `test_highlighting.py`: the module (12 functions)
+
+### `editor-name-stays-in-folder` (guarantee, contract)
+
+- `test_dialogs_small.py`: `TestFileEditors.test_a_name_that_leaves_the_folder_is_refused` **guard**
 
 ### `elf-types-or-none` (guarantee, data)
 

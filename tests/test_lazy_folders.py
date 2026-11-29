@@ -527,7 +527,7 @@ class TestTuiWritersCreateTheirFolder:
             app = _Host()
             async with app.run_test() as pilot:
                 results: list = []
-                app.push_screen(ScriptEditor(run_dir), callback=results.append)
+                app.push_screen(ScriptEditor(run_dir, prefix="/"), callback=results.append)
                 await pilot.pause()
                 app.screen.query_one("#sed-name", Input).value = "fresh"
 

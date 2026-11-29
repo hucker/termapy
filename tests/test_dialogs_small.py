@@ -10,6 +10,7 @@ selection test independent of the machine's ports.
 from __future__ import annotations
 
 import asyncio
+import functools
 import os
 import time
 from pathlib import Path
@@ -652,7 +653,7 @@ class TestPortOptionList:
 _EDITORS = [
     pytest.param(ProtoEditor, "ped", ".pro", "New Protocol Script", PROTO_TEMPLATE, id="proto"),
     pytest.param(
-        ScriptEditor,
+        functools.partial(ScriptEditor, prefix="/"),
         "sed",
         ".run",
         "New Script",
@@ -811,6 +812,31 @@ class TestFileEditors:
                     "the second Save overwrites"
                 )
                 assert results == [str(taken)]
+
+        _run(scenario)
+
+    @pytest.mark.rule("editor-name-stays-in-folder")
+    @pytest.mark.parametrize(("editor_cls", "prefix", "ext", "title", "template"), _EDITORS)
+    @pytest.mark.parametrize("typed", ["../../escaped", "sub/nested"], ids=["climb", "subfolder"])
+    def test_a_name_that_leaves_the_folder_is_refused(
+        self, tmp_path, editor_cls, prefix, ext, title, template, typed
+    ):
+        """Save refuses a name with a folder part, ../../x or sub/x, says why, and writes nothing anywhere."""
+
+        async def scenario():
+            folder = tmp_path / "cfg" / "folder"
+            app = _Host()
+            async with app.run_test(size=_SIZE) as pilot:
+                results = await _push(app, pilot, editor_cls(folder))
+                screen = app.screen
+                screen.query_one(f"#{prefix}-name", Input).value = typed
+                await pilot.click(f"#{prefix}-save")
+                await pilot.pause()
+                error = _plain(screen.query_one(f"#{prefix}-error", Static))
+                written = [path for path in tmp_path.rglob(f"*{ext}")]
+                assert error.startswith("Invalid name:"), error
+                assert written == [], "nothing was written above the folder or under it"
+                assert results == [], "the editor stays open"
 
         _run(scenario)
 

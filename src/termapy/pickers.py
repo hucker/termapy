@@ -238,12 +238,12 @@ def on_script_picked(app: SerialTerminal, result: tuple | None) -> None:
             app._run_script(path)
     elif action == "new":
         app.push_screen(
-            ScriptEditor(app.repl.scripts_dir),
+            ScriptEditor(app.repl.scripts_dir, prefix=cmd_prefix(app.cfg)),
             callback=app._on_script_saved,
         )
     elif action == "edit":
         app.push_screen(
-            ScriptEditor(app.repl.scripts_dir, result[1]),
+            ScriptEditor(app.repl.scripts_dir, result[1], prefix=cmd_prefix(app.cfg)),
             callback=app._on_script_saved,
         )
 

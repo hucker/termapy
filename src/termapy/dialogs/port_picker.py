@@ -99,7 +99,7 @@ class PortPicker(ModalScreen[str | None]):
 
         self._ports = sorted(system_ports(), key=lambda p: p.device)
         port_list = PortOptionList(
-            _port_facts(self._ports),
+            _port_facts(),
             id="port-list",
             tip="Connected serial ports.  Click a row or press Enter to select.",
         )
@@ -137,7 +137,7 @@ class PortPicker(ModalScreen[str | None]):
     def _render_port_list(self) -> None:
         """Repopulate the list from ``self._ports`` and refit the dialog to the new table."""
         port_list = self.query_one("#port-list", PortOptionList)
-        port_list.set_facts(_port_facts(self._ports))
+        port_list.set_facts(_port_facts())
         self.query_one("#port-dialog", Vertical).styles.width = port_list.dialog_width()
 
     def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:

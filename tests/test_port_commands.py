@@ -54,6 +54,41 @@ class TestHelp:
         assert bare.success, bare.error
         assert bare.value == listed.value, "bare /port is /port.list"
 
+    @pytest.mark.rule("flag-twin-is-its-command")
+    def test_port_list_reads_its_pattern_as_ports_does(self, cli, monkeypatch):
+        """/port.list FTDI lists the FTDI port alone, the filter --ports applies, and none matching is an empty answer."""
+        # Arrange -- the three-port demo fleet: COM3 FTDI, COM4 Silicon Labs, COM7
+        monkeypatch.setenv("TERMAPY_DEMO_FLEET", "1")
+
+        # Act
+        ftdi = cli.repl.dispatch_full("/port.list FTDI")
+        nothing = cli.repl.dispatch_full("/port.list nosuch")
+
+        # Assert
+        assert [record["device"] for record in ftdi.data] == ["COM3"], "it ignored the pattern"
+        assert (nothing.success, nothing.value) == (True, 0), (
+            "a filter matching nothing is no failure"
+        )
+
+    @pytest.mark.rule("port-list-one-door")
+    def test_the_port_picker_lists_what_port_list_lists(self, cli, monkeypatch):
+        """The picker's rows start with /port.list's ports, from the one door, then its own extras (the loopback)."""
+        # Arrange
+        from termapy import port_control
+        from termapy.dialogs._common import _port_facts
+
+        monkeypatch.setenv("TERMAPY_DEMO_FLEET", "1")
+
+        # Act
+        listed = [record["device"] for record in cli.repl.dispatch_full("/port.list").data]
+        picker = [fact.device for fact in _port_facts()]
+
+        # Assert
+        assert picker[: len(listed)] == listed, "the same ports, in the same order"
+        assert picker[-1] == port_control.loopback_port_facts().device, (
+            "then what only a picker offers"
+        )
+
 
 # ── read-only input signals ─────────────────────────────────────────────────
 

@@ -605,21 +605,18 @@ class NetworkPortBox(Vertical):
             pass  # the app is shutting down
 
 
-def _port_facts(ports: list) -> list[ChipFacts]:
-    """The port table's facts: each listed port's, each port a local ``--serve`` shares, then the pyserial loopback."""
+def _port_facts() -> list[ChipFacts]:
+    """The port table's facts: the ports ``/port.list`` lists, each port a local ``--serve`` shares, then the loopback.
+
+    The listed ports come through ``port_control.list_port_facts``, the one
+    door every list of ports takes, so a picker row holds the facts a
+    ``/port.list`` row does.  Its gather opens no port, which matters here:
+    this runs on the Textual main thread, and a probe would freeze the UI
+    and, on Windows, pulse DTR on every listed auto-reset board.
+    """
     from termapy import port_control
 
-    # fast=True: the picker table has no in_use column, and this runs on
-    # the Textual main thread -- probing here would both freeze the UI and
-    # (on Windows) open every listed port, pulsing DTR on auto-reset boards.
-    # enrich=True: the picker DOES show location and driver; those come from
-    # sysfs / the registry and open nothing, for single-digit ms per port.
-    facts_list = [
-        port_control.gather_chip_facts(port.device, fast=True, enrich=True) for port in ports
-    ]
-    facts_list = [fact for fact in facts_list if fact is not None]
-    # The termapy session holding each port, for its color (breadcrumbs).
-    port_control.fill_sessions(facts_list)
+    facts_list = port_control.list_port_facts()
     # A port a termapy --serve on this machine shares, by the URL a client
     # opens (its breadcrumb; nothing is opened to find it).
     facts_list.extend(port_control.served_port_facts())
@@ -671,7 +668,6 @@ def _port_colors(facts: list[ChipFacts]) -> dict[str, str]:
 
 def _populate_port_option_list(
     ol: OptionList,
-    ports: list,
     row_width: int,
 ) -> None:
     """Fill QuickSetup's port list: the same rows the port picker shows.
@@ -681,7 +677,7 @@ def _populate_port_option_list(
     """
     from termapy.port_format import row_from_facts
 
-    facts = _port_facts(ports)
+    facts = _port_facts()
     _fill_port_rows(ol, [row_from_facts(fact) for fact in facts], row_width, _port_colors(facts))
 
 

@@ -230,15 +230,16 @@ class TestPortsJsonShape:
         assert records[0]["in_use"] is True, "yes -> True"
         assert records[1]["in_use"] is False, "no -> False"
 
-    def test_no_ports_returns_empty_array_and_exits_1(self):
-        """An empty fleet still prints valid JSON, an empty array, and exits 1 for no match."""
+    @pytest.mark.rule("flag-twin-is-its-command")
+    def test_no_ports_returns_empty_array_and_exits_0(self):
+        """An empty fleet still prints valid JSON, an empty array, and exits 0: an empty answer, as /port.list's."""
         # Arrange + Act
         out, code = self._run_ports_json([])
 
         # Assert
         actual = json.loads(out)
         assert actual == [], "empty array on no ports"
-        assert code == 1, "exit 1 when nothing matched"
+        assert code == 0, "an empty answer is no failure; it exited 1 until 2026-11-28"
 
     def test_unknown_chip_serializes_as_null(self):
         """The unknown-chip sentinel becomes null, so consumers filter on null, not a string."""
@@ -306,15 +307,16 @@ class TestPortsFilter:
         """Maker, serial number, VID:PID or name: a pattern contained in any field lists the row; a glob is anchored."""
         assert self._devices(fleet, pattern) == expected
 
-    def test_a_pattern_matching_nothing_lists_nothing_and_exits_1(self, fleet):
-        """A pattern no field contains prints an empty array and exits 1, like an empty fleet."""
+    @pytest.mark.rule("flag-twin-is-its-command")
+    def test_a_pattern_matching_nothing_lists_nothing_and_exits_0(self, fleet):
+        """A pattern no field contains prints an empty array and exits 0, like an empty fleet."""
         # Act
         buf = io.StringIO()
         with pytest.raises(SystemExit) as exc, redirect_stdout(buf):
             cli_flags.run_ports(_ports_args(ports="Espressif", json=True), source=lambda: fleet)
 
         # Assert
-        assert exc.value.code == 1, "exit 1 on no match"
+        assert exc.value.code == 0, "a filter matching nothing is an empty answer"
         assert json.loads(buf.getvalue()) == [], "an empty array"
 
 
@@ -383,7 +385,7 @@ class TestReservedPortSynthesis:
     """
 
     def test_demo_not_in_unfiltered_listing(self):
-        """With no hardware a bare listing is empty and exits 1; no virtual port pads it out."""
+        """With no hardware a bare listing is empty and exits 0; no virtual port pads it out."""
         # Arrange + Act -- no real ports; nothing should appear bare.
         buf = io.StringIO()
         with pytest.raises(SystemExit) as exc, redirect_stdout(buf):
@@ -392,7 +394,7 @@ class TestReservedPortSynthesis:
         # Assert
         actual = json.loads(buf.getvalue())
         assert actual == [], "DEMO is not enumerated by default"
-        assert exc.value.code == 1, "exit 1 on empty listing"
+        assert exc.value.code == 0, "an empty listing is an answer, not a failure"
 
     def test_demo_synthesized_when_named(self):
         """A named DEMO yields one virtual record: termapy maker, null VID/PID, not in use."""
@@ -426,7 +428,7 @@ class TestReservedPortSynthesis:
         assert records[0]["device"] == "DEMO_FAIL", "DEMO_FAIL preserved"
 
     def test_unknown_reserved_name_still_errors(self):
-        """Only DEMO and DEMO_FAIL synthesize; any other absent name gives [] and exit 1."""
+        """Only DEMO and DEMO_FAIL synthesize; any other absent name gives [] and exit 0."""
         # Arrange + Act -- a fake name that isn't reserved should not synthesize.
         buf = io.StringIO()
         with pytest.raises(SystemExit) as exc, redirect_stdout(buf):
@@ -436,7 +438,7 @@ class TestReservedPortSynthesis:
         # the reserved names DEMO and DEMO_FAIL.
         actual = json.loads(buf.getvalue())
         assert actual == [], "no synthesis for arbitrary names"
-        assert exc.value.code == 1, "exit 1 on no match"
+        assert exc.value.code == 0, "a filter matching nothing is an empty answer"
 
     def test_demo_real_port_takes_precedence(self):
         """An OS-enumerated port named DEMO wins over the synthetic record."""

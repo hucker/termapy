@@ -638,9 +638,9 @@ def gather_usb_tree(
 
     policy = port_policy() if policy is None else policy
     if facts_list is None:
-        from termapy.port_control import _gather_all_chip_facts
+        from termapy.port_control import list_port_facts
 
-        facts_list = _gather_all_chip_facts(fast=True, enrich=True, policy=policy, sessions=True)
+        facts_list = list_port_facts(policy=policy)
     tag_serial_ports(roots, facts_list)
     if policy.in_force:
         for root in roots:

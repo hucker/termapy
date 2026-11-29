@@ -137,11 +137,7 @@ class QuickSetup(ModalScreen[tuple | None]):
             # on_mount() re-renders with the actual measured width
             # so wide terminals show wider columns (incl. Location).
             port_list = OptionList(id="qs-port-list")
-            _populate_port_option_list(
-                port_list,
-                self._ports,
-                row_width=120,
-            )
+            _populate_port_option_list(port_list, row_width=120)
             if self._has_a_port_to_pick(port_list):
                 port_list.highlighted = self._FIRST_PORT_ROW
             yield port_list
@@ -296,7 +292,7 @@ class QuickSetup(ModalScreen[tuple | None]):
                 selected_id = str(opt.id)
 
         port_list.clear_options()
-        _populate_port_option_list(port_list, self._ports, row_width=row_width)
+        _populate_port_option_list(port_list, row_width=row_width)
 
         if selected_id is not None:
             for i in range(port_list.option_count):

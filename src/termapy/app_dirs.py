@@ -108,11 +108,12 @@ def save_app_state(state: dict) -> None:
     next session starts from an older snapshot.  Not worth bothering
     the user about.
     """
+    from termapy.folders import write_atomic
+
     try:
         path = app_state_file()
         path.parent.mkdir(parents=True, exist_ok=True)
-        with path.open("w", encoding="utf-8") as f:
-            json.dump(state, f, indent=2)
+        write_atomic(path, json.dumps(state, indent=2))
     except OSError:
         pass
 

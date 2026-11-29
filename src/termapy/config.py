@@ -59,6 +59,7 @@ from termapy.folders import (
     is_reserved_name,
     prune_empty_folders,
     validate_file_stem,
+    write_atomic,
 )
 from termapy.matching import matches
 from termapy.migration import (
@@ -761,20 +762,12 @@ def write_config_file(path: str | Path, cfg: Mapping) -> None:
     Save, so a file reads group by group whichever of them wrote it.
     termapy's session keys (``RUNTIME_KEYS``) are never saved; a ``_`` key
     the file had, such as ``_comment``, is (registry ``cfg-notes-kept``).
-    The file is written beside itself and renamed into place, so a
-    kill or a full disk mid-write leaves the old config, not a broken one
-    (review 2026-11-26, F5).
+    The file is written whole (``folders.write_atomic``), so a kill or a
+    full disk mid-write leaves the old config, not a broken one (review
+    2026-11-26, F5).
     """
     saved = {key: value for key, value in cfg.items() if key not in RUNTIME_KEYS}
-    target = Path(path)
-    partial = target.with_name(f"{target.name}.tmp")
-    try:
-        with open(partial, "w", encoding="utf-8") as f:
-            json.dump(ordered_cfg(saved), f, indent=4)
-        os.replace(partial, target)
-    except BaseException:
-        partial.unlink(missing_ok=True)
-        raise
+    write_atomic(path, json.dumps(ordered_cfg(saved), indent=4))
 
 
 def create_config(config_path: str | Path, cfg: dict, *, overwrite: bool = False) -> Path:

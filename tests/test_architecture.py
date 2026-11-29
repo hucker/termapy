@@ -853,58 +853,91 @@ def test_data_folders_are_created_only_by_ensure_folder():
     )
 
 
-# Files that call json.dump for a file that is not a config, with why.  Only
-# shrinks: a config is written by config.write_config_file.
-ALLOWED_JSON_DUMP: dict[str, str] = {
-    "termapy/app_dirs.py": "the app's own state file, not a config",
-    "termapy/protocol/runner.py": "a proto test's results file, not a config",
-}
+# Files that write a JSON file some other way, with why.  Empty, and only
+# shrinks: a JSON file is written whole by folders.write_atomic, a config by
+# config.write_config_file, which calls it.
+ALLOWED_JSON_WRITES: dict[str, str] = {}
 
 
-def _json_dump_calls(tree: ast.AST, rel: str) -> list[str]:
-    """Every ``json.dump(...)`` call in ``rel``, except inside ``config.write_config_file``."""
-    exempt = {
-        id(node)
-        for function in ast.walk(tree)
-        if rel == "termapy/config.py"
-        and isinstance(function, ast.FunctionDef)
-        and function.name == "write_config_file"
-        for node in ast.walk(function)
-    }
+def _is_json_dumps(node: ast.AST) -> bool:
+    """Whether ``node`` is a ``json.dumps(...)`` call, under any ``*json`` alias."""
+    return (
+        isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and node.func.attr == "dumps"
+        and isinstance(node.func.value, ast.Name)
+        and node.func.value.id.endswith("json")
+    )
+
+
+def _json_file_writes(tree: ast.AST, rel: str) -> list[str]:
+    """Every JSON file write in ``rel`` that skips ``folders.write_atomic``.
+
+    A ``json.dump(...)`` to a file handle, or a ``.write_text(...)`` whose
+    text holds a ``json.dumps(...)``: either writes the file in place, so a
+    kill mid-write leaves half of it.
+    """
     return [
         f"{rel}:{node.lineno}  {ast.unparse(node)}"
         for node in ast.walk(tree)
         if isinstance(node, ast.Call)
         and isinstance(node.func, ast.Attribute)
-        and node.func.attr == "dump"
-        and isinstance(node.func.value, ast.Name)
-        and node.func.value.id.endswith("json")
-        and id(node) not in exempt
+        and (
+            (
+                node.func.attr == "dump"
+                and isinstance(node.func.value, ast.Name)
+                and node.func.value.id.endswith("json")
+            )
+            or (
+                node.func.attr == "write_text"
+                and any(_is_json_dumps(part) for arg in node.args for part in ast.walk(arg))
+            )
+        )
     ]
 
 
 @pytest.mark.rule("cfg-written-in-order")
+@pytest.mark.rule("json-files-written-whole")
 def test_config_files_are_written_by_one_writer():
-    """Only ``config.write_config_file`` calls ``json.dump``, outside the allowlist.
+    """No JSON file is written in place: through ``folders.write_atomic``, and a config through ``config.write_config_file``.
 
-    It lays a config out in ``DEFAULT_CFG``'s order (``ordered_cfg``), so a
-    file reads group by group whichever path wrote it: load's migration
-    write-back, ``create_config`` and the config editor's Save.  A second
-    writer would put the keys wherever its dict had them.
+    ``write_config_file`` lays a config out in ``DEFAULT_CFG``'s order
+    (``ordered_cfg``), so a file reads group by group whichever path wrote
+    it; ``write_atomic`` writes beside the file and renames it into place,
+    so a kill or a full disk mid-write leaves the old file whole.  A
+    ``json.dump`` or a ``write_text(json.dumps(...))`` does neither.
     """
     # Arrange / Act
     violations = []
     for path in _package_python_files():
         rel = path.relative_to(SRC.parent).as_posix()
-        if rel not in ALLOWED_JSON_DUMP:
-            violations += _json_dump_calls(ast.parse(path.read_text(encoding="utf-8")), rel)
+        if rel not in ALLOWED_JSON_WRITES:
+            violations += _json_file_writes(ast.parse(path.read_text(encoding="utf-8")), rel)
 
     # Assert
     assert violations == [], (
-        "a config file is written by config.write_config_file, never json.dump:\n  "
-        + "\n  ".join(violations)
-        + "\n\nIf the file is genuinely not a config, add it to ALLOWED_JSON_DUMP above."
+        "a JSON file is written by folders.write_atomic (a config by "
+        "config.write_config_file), never json.dump or write_text:\n  " + "\n  ".join(violations)
     )
+
+
+@pytest.mark.rule("json-files-written-whole")
+def test_json_write_guard_fires_on_a_probe():
+    """The guard flags a json.dump and a write_text of json.dumps, and passes write_atomic and plain text."""
+    # Arrange
+    source = (
+        "import json\n"
+        "json.dump(cfg, handle, indent=4)\n"
+        "path.write_text(json.dumps(cfg) + '\\n', encoding='utf-8')\n"
+        "write_atomic(path, json.dumps(cfg))\n"
+        "path.write_text('plain', encoding='utf-8')\n"
+    )
+
+    # Act
+    actual = [line.split()[0] for line in _json_file_writes(ast.parse(source), "probe.py")]
+
+    # Assert
+    assert actual == ["probe.py:2", "probe.py:3"], "both in-place writes, and nothing else"
 
 
 # Files that type a folder glob for a folder FOLDERS does not hold, with why.

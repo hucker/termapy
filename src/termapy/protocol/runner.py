@@ -19,7 +19,7 @@ from typing import Any
 from termapy import diag_log
 from termapy.config import cap_folder_of, open_serial
 from termapy.defaults import cfg_value
-from termapy.folders import ensure_folder, inside
+from termapy.folders import ensure_folder, inside, write_atomic
 from termapy.protocol.core import (
     ProtoScript,
     TestCase,
@@ -266,8 +266,7 @@ def write_results(results: dict, out_path: Path) -> None:
         OSError: The file cannot be written.
     """
     ensure_folder(out_path.parent)
-    with open(out_path, "w", encoding="utf-8") as f:
-        json.dump(results, f, indent=2)
+    write_atomic(out_path, json.dumps(results, indent=2))
 
 
 def run_script_tests(ser: Any, script: ProtoScript, cfg: dict) -> tuple[list[dict], int, int]:

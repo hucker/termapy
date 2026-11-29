@@ -21,6 +21,8 @@ next month as much as for one an older termapy created eagerly.
 
 from __future__ import annotations
 
+import os
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -297,6 +299,42 @@ def ensure_folder(folder: Path) -> Path:
     """
     folder.mkdir(parents=True, exist_ok=True)
     return folder
+
+
+# The waits between tries of a replace Windows refuses because a reader has
+# the file open a moment (a breadcrumb is read at 10 Hz); about 75 ms in all.
+_REPLACE_WAITS_S = (0.005, 0.01, 0.02, 0.04)
+
+
+def write_atomic(path: Path | str, text: str) -> None:
+    """Write ``text`` to ``path`` whole: beside it first, then renamed into place.
+
+    The one way termapy writes a file a later run reads back (a config, a
+    breadcrumb, the app state, a plugin's settings, a profile, a device
+    file, the ``{seqN}`` counters, a protocol result): a kill or a full disk
+    mid-write leaves the old file, never half of the new one (review
+    2026-11-26, D9).  The partial is named for this process, so two writers
+    never share one, and a reader globbing the folder never sees it.  While
+    Windows refuses the rename because a reader holds ``path`` open, it is
+    tried again for a moment (review 2026-11-26, N11).
+
+    Raises:
+        OSError: The file could not be written or renamed; the partial is removed.
+    """
+    target = Path(path)
+    partial = target.with_name(f"{target.name}.{os.getpid()}.tmp")
+    try:
+        partial.write_text(text, encoding="utf-8")
+        for wait in _REPLACE_WAITS_S:
+            try:
+                os.replace(partial, target)
+                return
+            except PermissionError:
+                time.sleep(wait)
+        os.replace(partial, target)
+    except BaseException:
+        partial.unlink(missing_ok=True)
+        raise
 
 
 def prune_empty_folders(root: Path, names: Iterable[str]) -> list[str]:

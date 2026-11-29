@@ -25,6 +25,7 @@ from termapy.folders import (
     inside,
     is_inside,
     new_file_name,
+    write_atomic,
 )
 
 
@@ -141,6 +142,35 @@ class TestNewFileName:
         # Assert
         assert actual == {spec.name: spec.ext for spec in FOLDERS}, "derived, never hand-kept"
         assert actual["run"] == ".run" and actual["proto"] == ".pro", "termapy's own two types"
+
+
+@pytest.mark.rule("json-files-written-whole")
+class TestWriteAtomic:
+    """A file is written beside itself and renamed into place, so a failed write leaves no part of it."""
+
+    def test_a_rewrite_replaces_the_file_whole_and_leaves_no_partial(self, tmp_path):
+        """The second write's text is the file, and nothing but the file is in the folder."""
+        # Arrange
+        target = tmp_path / "state.json"
+        write_atomic(target, '{"n": 1}')
+
+        # Act
+        write_atomic(target, '{"n": 2}')
+
+        # Assert
+        actual = ([path.name for path in tmp_path.iterdir()], target.read_text(encoding="utf-8"))
+        assert actual == (["state.json"], '{"n": 2}'), "the new text, and no .tmp beside it"
+
+    def test_a_write_that_cannot_land_raises_and_removes_its_partial(self, tmp_path):
+        """A rename that fails (a folder stands where the file goes) raises, and the partial is gone."""
+        # Arrange
+        target = tmp_path / "state.json"
+        target.mkdir()
+
+        # Act / Assert
+        with pytest.raises(OSError):
+            write_atomic(target, "{}")
+        assert [path.name for path in tmp_path.iterdir()] == ["state.json"], "no partial left"
 
 
 class TestDefaultFileName:

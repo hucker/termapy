@@ -604,7 +604,9 @@ def _named_or_newest(
     """The file ``name`` names in the folder, or its newest file when ``name`` is empty.
 
     Anything but a file is the handler's answer: ``_named_file``'s failure
-    for a name, an empty success when there is no file.
+    for a name, an empty success when there is no file, which says so on
+    the result channel, so ``.quiet`` and a redirect get the line (registry
+    ``noop-says-so``; review 2026-11-26, F22).
     """
     if name:
         return _named_file(ctx, folder, ext, name)
@@ -616,7 +618,7 @@ def _named_or_newest(
         else:
             files = list(data_dir.glob(pattern))
     if not files:
-        ctx.io.output(f"  {folder}/ is empty.")
+        ctx.io.result(f"{folder}/ is empty.")
         return CmdResult.ok(value="")
     return max(files, key=lambda f: f.stat().st_mtime)
 
@@ -762,7 +764,9 @@ def rename_file(data_dir: Path, old_name: str, new_name: str, ext: str) -> Path:
       (``ext="*"`` folders keep the old file's own suffix), a typed copy
       of it is dropped, and any other dot is part of the name, so ``v1.3``
       becomes ``v1.3.run``;
-    - nothing is overwritten.
+    - nothing is overwritten; a case-only rename (``boot`` to ``Boot``) is
+      not an overwrite where the OS reads the two as one file (Windows,
+      macOS), so it goes ahead (review 2026-11-26, F22).
 
     Raises:
         ValueError: A rule above failed, or the file does not exist.
@@ -781,7 +785,7 @@ def rename_file(data_dir: Path, old_name: str, new_name: str, ext: str) -> Path:
     if reason:
         raise ValueError(reason)
     new = data_dir / f"{new_name}{keep_ext}"
-    if new.exists():
+    if new.exists() and (new.name == old.name or not new.samefile(old)):
         raise ValueError(f"File already exists: {new.name}")
     old.rename(new)
     return new
@@ -864,7 +868,10 @@ def build_folder_subcommands(folder: str) -> dict[str, Command]:
                     "str",
                     positional=True,
                     required=True,
-                    help="current filename (extension optional)",
+                    # A mixed folder reads only whole names (default_file_name).
+                    help="current filename, with its extension"
+                    if spec.ext == "*"
+                    else "current filename (extension optional)",
                 ),
                 ParamSpec(
                     "new",

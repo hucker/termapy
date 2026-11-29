@@ -54,6 +54,10 @@ if TYPE_CHECKING:
     from termapy.repl import ReplEngine
     from termapy.serial_engine import SerialEngine
 
+# What a connect to the port already open says: on the status line for a
+# button, on the command's result for /port.connect.
+_ALREADY_CONNECTED = "Already connected."
+
 
 def _format_resolved_line(spec: str, actual: str) -> str:
     """Build the 'Resolved X -> Y' status line shown on connect.
@@ -369,24 +373,34 @@ class TerminalHost:
         closes first, so the banner, the title bar and the on-connect
         commands follow the new one (registry ``connect-switches-ports``).
         Found 2026-11-21: ``/port.connect COM4`` beside an open port did
-        nothing and said so only at verbose.
+        nothing and said so only at verbose.  A switch ends a running
+        capture first, as a load and a lost port do, since a capture file
+        holds one port's bytes.  A name that does not open is put back to
+        the one it replaced, so the leave question never asks about a port
+        that never opened (review 2026-11-26, F22).
 
         Args:
             port: Port to set before opening; None keeps the cfg's.
-            report: Show why an open failed on the status line.  False
-                when a command answers for the failure itself
-                (``ctx.serial.connect``), so it is shown once.
+            report: Show on the status line why nothing opened (a failure,
+                or the port already open).  False when a command answers
+                for itself (``ctx.serial.connect``), so it is shown once.
         """
+        serial_cfg = self.repl._cfg_data["serial"]
         if self.engine.is_connected:
             if not port or self._names_open_port(port):
-                self.status("Already connected", "yellow")
+                if report:
+                    self.status(_ALREADY_CONNECTED, "yellow")
                 return False
+            if self.capture.active:
+                self._stop_capture()
             self._disconnect()
+        previous = serial_cfg["port"]
         if port:
-            self.repl._cfg_data["serial"]["port"] = port
+            serial_cfg["port"] = port
         if not self.engine.connect():
             if report:
                 self.status(self._open_error(), "red")
+            serial_cfg["port"] = previous
             self._on_connect_failed()
             return False
         self._finish_connect()
@@ -436,9 +450,13 @@ class TerminalHost:
     def _write_terminal_title(self, title: str) -> None:
         """Hand ``title`` to the terminal; the base has none (MCP) and writes nowhere."""
 
-    def _open_error(self) -> str:
-        """Why the last open of the cfg's port failed, as the user reads it."""
-        port_name = self.cfg["serial"]["port"] or "?"
+    def _open_error(self, port: str | None = None) -> str:
+        """Why the last open failed, as the user reads it.
+
+        Args:
+            port: The name that was tried; None for the cfg's port.
+        """
+        port_name = port or self.cfg["serial"]["port"] or "?"
         detail = self.engine.last_error
         return f"Cannot open {port_name}: {detail}" if detail else f"Cannot open {port_name}"
 
@@ -446,16 +464,21 @@ class TerminalHost:
         """``ctx.serial.connect``: open the port or raise why it did not open.
 
         The command returns the reason as its failure, so the status line
-        stays quiet (``report=False``); an already-open port is not a failure.
+        stays quiet (``report=False``).  An already-open port is not a
+        failure; it is said on the command's result channel, so a redirect
+        of it gets the line (registry ``noop-says-so``).
 
         Raises:
             SerialException: The port did not open; the message is the reason.
         """
-        if self._connect(port, report=False) or self.engine.is_connected:
+        if self._connect(port, report=False):
+            return
+        if self.engine.is_connected:
+            self.repl.ctx.io.result(_ALREADY_CONNECTED)
             return
         from serial import SerialException
 
-        raise SerialException(self._open_error())
+        raise SerialException(self._open_error(port))
 
     def _finish_connect(self) -> None:
         """The half of a connect after the port is open: banner, lifecycle, reader, hook.

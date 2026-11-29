@@ -271,7 +271,7 @@ Ids: 269: 254 registry rows (guarantees 216, assumptions 38), 15 spec sections i
 ### `connect-switches-ports` (guarantee, contract)
 
 - `test_app_pilot.py`: `TestPortBanners.test_a_named_port_switches_in_the_tui` **guard**
-- `test_port_commands.py`: `TestConnect.test_a_different_name_switches_ports` **guard**, `TestConnect.test_a_switch_to_a_port_that_will_not_open_fails_closed` **guard**, `TestConnect.test_the_open_ports_own_name_only_reapplies_settings` **guard**
+- `test_port_commands.py`: `TestConnect.test_a_different_name_switches_ports` **guard**, `TestConnect.test_a_port_that_will_not_open_leaves_the_configs_port`, `TestConnect.test_a_switch_stops_the_running_capture`, `TestConnect.test_a_switch_to_a_port_that_will_not_open_fails_closed` **guard**, `TestConnect.test_the_open_ports_own_name_only_reapplies_settings` **guard**
 
 ### `converter-magic-first` (guarantee, contract)
 
@@ -364,7 +364,8 @@ Ids: 269: 254 registry rows (guarantees 216, assumptions 38), 15 spec sections i
 ### `did-you-mean-one` (guarantee, data)
 
 - `test_architecture.py`: `test_suggestion_guard_fires_on_a_probe`, `test_suggestions_have_one_owner` **guard**, `test_the_suggestion_allowlist_is_not_stale`
-- `test_did_you_mean.py`: the module (25 functions) **guard**
+- `test_config_rename.py`: `TestRenameFile.test_a_stem_in_a_mixed_folder_names_the_whole_file`
+- `test_did_you_mean.py`: the module (26 functions) **guard**
 - `test_help_idioms.py`: `TestALookup.test_a_near_miss_suggests_what_it_meant`
 - `test_matching.py`: the module (7 functions) **guard**
 - `test_params.py`: `TestMisspelledKeywords` (3 functions)
@@ -627,7 +628,7 @@ Ids: 269: 254 registry rows (guarantees 216, assumptions 38), 15 spec sections i
 
 ### `json-flag-reaches-the-command` (guarantee, contract)
 
-- `test_cli.py`: `TestJsonOnMachineFlags.test_alive_json_is_the_session_list`, `TestJsonOnMachineFlags.test_info_json_is_the_port_record`, `TestJsonOnMachineFlags.test_info_json_miss_keeps_stdout_empty`, `TestJsonOnMachineFlags.test_version_json_names_the_version`
+- `test_cli.py`: `TestJsonInAScript.test_a_run_with_json_is_one_envelope`, `TestJsonInAScript.test_a_script_line_with_json_prints_its_envelope`, `TestJsonOnMachineFlags.test_alive_json_is_the_session_list`, `TestJsonOnMachineFlags.test_info_json_is_the_port_record`, `TestJsonOnMachineFlags.test_info_json_miss_keeps_stdout_empty`, `TestJsonOnMachineFlags.test_version_json_names_the_version`
 - `test_cli_exec.py`: `TestCliExec.test_json_before_exec_is_the_commands_json` **guard**, `TestCliExec.test_json_before_exec_reaches_a_bare_device_line` **guard**, `TestOneShotAnswers.test_json_before_exec_keeps_the_line_as_typed`, `TestOneShotAnswers.test_json_before_exec_stays_out_of_a_cmd_value`
 
 ### `json-is-a-shape` (guarantee, contract)
@@ -792,9 +793,10 @@ Ids: 269: 254 registry rows (guarantees 216, assumptions 38), 15 spec sections i
 ### `noop-says-so` (assumption, requirement)
 
 - `test_app_pilot.py`: `TestNoOpSaysSo.test_app_tui_in_the_tui_says_it_is_already_there`, `TestNoOpSaysSo.test_cap_stop_answers_with_what_the_capture_wrote`
-- `test_cli.py`: `TestNoOpSaysSo.test_a_no_op_says_so_and_succeeds`, `TestNoOpSaysSo.test_cap_stop_answers_with_what_the_capture_wrote`
+- `test_cli.py`: `TestNoOpSaysSo.test_a_no_op_says_so_and_succeeds`, `TestNoOpSaysSo.test_cap_stop_answers_with_what_the_capture_wrote`, `TestRunProfile.test_an_empty_folder_says_so_where_quiet_and_a_redirect_read`
 - `test_cli_exec.py`: `TestOneShotHangs.test_a_ui_switch_in_a_one_shot_is_refused`
 - `test_find.py`: `TestClear.test_clear_on_idle_says_there_is_no_search`
+- `test_port_commands.py`: `TestConnect.test_the_open_port_says_already_connected_on_the_result`
 
 ### `number-vocabularies` (assumption, data)
 

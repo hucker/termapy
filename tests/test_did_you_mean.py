@@ -292,6 +292,26 @@ def test_each_file_is_offered_once(tmp_path):
 
 
 @pytest.mark.rule("did-you-mean-one")
+def test_a_stem_offers_every_whole_name_that_has_it(tmp_path):
+    """In a folder of any files, log offers log1.bin, log1.txt and log2.txt: whole names, never a stem it cannot open."""
+    # Arrange
+    for name in ("log1.txt", "log1.bin", "log2.txt"):
+        (tmp_path / name).write_text("", encoding="utf-8")
+
+    # Act
+    actual_near = file_suggestion(tmp_path, "log", "*")
+    actual_exact = file_suggestion(tmp_path, "log1", "*")
+
+    # Assert
+    assert actual_near == " -- did you mean log1.bin, log1.txt, log2.txt?", (
+        "both files a stem names"
+    )
+    assert actual_exact == " -- did you mean log1.bin, log1.txt, log2.txt?", (
+        "a stem typed exactly is the nearest of all, though closest never returns the typed name"
+    )
+
+
+@pytest.mark.rule("did-you-mean-one")
 def test_a_folder_that_is_not_there_suggests_nothing(tmp_path):
     """A missing folder is no suggestion, never an error."""
     assert file_suggestion(tmp_path / "nowhere", "welcom") == ""

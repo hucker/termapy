@@ -181,6 +181,10 @@ $(BE) <- /port.baud_rate --json
 /print port=[$(PORT.NAME)] state=$(PORT.STATE) serial=[$(PORT.SERIAL)] dtr=[$(PORT.DTR)]
 /port.connect DEMO_FAIL timeout=300ms msg=Waiting for a port that never opens...
 /port.connect DEMO
+# The open port's own name says so; a switch that fails puts DEMO back, so a bare connect reopens it
+/port.connect
+/port.connect DEMO_FAIL
+/port.connect
 
 # ── REPL: port break ────────────────────────────────────────────────────────
 /print === section: port break ===
@@ -583,6 +587,8 @@ MEM.R 0x1000 2 --json
 /print one --json >> gold_out.jsonl
 /print two --json >> gold_out.jsonl
 /cap.dump gold_out.jsonl
+# cap/ reads whole names: a stem offers each file that has it
+/cap.rename gold_out renamed
 /cap.out --silent gold_quiet.txt cmd=/print only the file hears this
 /cap.dump gold_quiet.txt
 /print "a > b"

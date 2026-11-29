@@ -1,4 +1,4 @@
-"""Tests for ``config.rename_config``, ``config.delete_config``, ``config.write_config_file`` and ``folders.validate_file_stem``.
+"""Tests for ``config.rename_config``, ``folder_ops.rename_file``, ``config.delete_config``, ``config.write_config_file`` and ``folders.validate_file_stem``.
 
 A config is ``termapy_cfg/<name>/<name>.cfg``: the folder carries the
 run/, proto/, cap/ ... data, so renaming must move the folder and the
@@ -21,6 +21,7 @@ from termapy.config import (
     write_config_file,
 )
 from termapy.config_resolve import resolve_config
+from termapy.folder_ops import rename_file
 from termapy.folders import validate_file_stem
 
 
@@ -97,6 +98,63 @@ class TestRenameConfig:
         old = _make_cfg(tmp_path, "bench")
         with pytest.raises(ValueError, match="already named"):
             rename_config(str(old), "bench")
+
+    def test_a_case_only_rename_goes_ahead(self, tmp_path):
+        """bench to Bench renames the folder, the file and the history, on an OS that reads them as one name too.
+
+        Windows found its own folder under the new spelling and refused it
+        as an existing config (review 2026-11-26, F22).
+        """
+        # Arrange
+        old = _make_cfg(tmp_path, "bench", history=True)
+
+        # Act
+        actual = rename_config(str(old), "Bench")
+
+        # Assert -- names as listed, since exists() ignores case on Windows
+        assert Path(actual) == tmp_path / "Bench" / "Bench.cfg", "returns the new .cfg path"
+        assert [path.name for path in tmp_path.iterdir()] == ["Bench"], (
+            "the folder takes the new spelling"
+        )
+        actual_files = sorted(path.name for path in (tmp_path / "Bench").iterdir())
+        assert actual_files == ["Bench.cfg", "Bench.history", "run"], "the file and sidecar follow"
+
+
+class TestRenameFile:
+    def test_a_case_only_rename_goes_ahead(self, tmp_path):
+        """boot.run to Boot is a rename, not a clash with the file itself (review 2026-11-26, F22)."""
+        # Arrange
+        (tmp_path / "boot.run").write_text("/print hi\n", encoding="utf-8")
+
+        # Act
+        actual = rename_file(tmp_path, "boot", "Boot", ".run")
+
+        # Assert
+        assert actual.name == "Boot.run", "returns the new path"
+        assert [path.name for path in tmp_path.iterdir()] == ["Boot.run"], (
+            "the file takes the new spelling"
+        )
+
+    def test_another_file_of_that_name_is_still_refused(self, tmp_path):
+        """A rename onto a different existing file fails and moves nothing."""
+        # Arrange
+        (tmp_path / "boot.run").write_text("", encoding="utf-8")
+        (tmp_path / "main.run").write_text("", encoding="utf-8")
+
+        # Act / Assert
+        with pytest.raises(ValueError, match="File already exists: main.run"):
+            rename_file(tmp_path, "boot", "main", ".run")
+        assert (tmp_path / "boot.run").is_file(), "nothing moved"
+
+    @pytest.mark.rule("did-you-mean-one")
+    def test_a_stem_in_a_mixed_folder_names_the_whole_file(self, tmp_path):
+        """In cap/, which reads whole names only, log1 for log1.txt fails offering log1.txt."""
+        # Arrange
+        (tmp_path / "log1.txt").write_text("", encoding="utf-8")
+
+        # Act / Assert
+        with pytest.raises(ValueError, match=r"File not found: log1 -- did you mean log1\.txt\?"):
+            rename_file(tmp_path, "log1", "run1", "*")
 
     def test_missing_config(self, tmp_path):
         """A config path that does not exist raises FileNotFoundError."""

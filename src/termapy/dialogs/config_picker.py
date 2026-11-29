@@ -24,6 +24,7 @@ from termapy.config import (
     config_summary,
     file_manager_name,
     is_config_file,
+    listed_title,
 )
 from termapy.dialogs._common import (
     _DISMISS_BINDINGS,
@@ -52,7 +53,8 @@ def _config_info(path: Path) -> tuple[str, str, str]:
     """
     summary = config_summary(path)
     baud = summary["baud_rate"]
-    return summary["port"], "" if baud is None else str(baud), summary["title"]
+    title = listed_title(path.stem, summary["title"])
+    return summary["port"], "" if baud is None else str(baud), title
 
 
 def _config_details(

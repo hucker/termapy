@@ -3344,6 +3344,34 @@ class TestCfgHandlerValues:
         assert envelope["data"][0]["device"] == "COM3", "the JSON answer carries the device"
         assert envelope["data"][0]["port"] == "A1B2C3D4", "and the spec, so an agent sees both"
 
+    def test_cfg_list_json_keeps_a_title_the_table_hides(self, tmp_path, monkeypatch):
+        """A config titled with its own name: --json carries the title, the TITLE column leaves it blank.
+
+        The JSON said ``"title": ""``, the display rule applied to the data
+        (review 2026-11-26, F22).
+        """
+        # Arrange
+        cfgs = tmp_path / "cfgs"
+        (cfgs / "lab").mkdir(parents=True)
+        (cfgs / "lab" / "lab.cfg").write_text(json.dumps({"title": "Lab"}))
+        monkeypatch.setenv("TERMAPY_CFG_DIR", str(cfgs))
+        cfg = {"port": "COM4", "baud_rate": 115200, "echo": False, "eol": "\r"}
+        config_path = tmp_path / "test.cfg"
+        config_path.write_text(json.dumps(cfg))
+        output: list[tuple[str, str | None]] = []
+        engine = ReplEngine(cfg, str(config_path), lambda t, c=None: output.append((t, c)))
+
+        # Act
+        engine.dispatch("cfg.list")
+        table = [text for text, _ in output]
+        output.clear()
+        engine.dispatch("cfg.list --json")
+        envelope = json.loads(next(text for text, _ in output if text.lstrip().startswith("{")))
+
+        # Assert
+        assert envelope["data"][0]["title"] == "Lab", "the JSON holds the title as written"
+        assert not any("Lab" in line for line in table), "the table never echoes the name"
+
 
 # -- /repeat ----------------------------------------------------------------
 

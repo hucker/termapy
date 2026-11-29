@@ -181,6 +181,14 @@ COMMAND = Command(
                 "recv": Command(
                     args="{directory}",
                     help="Receive file(s) via ZMODEM from the device.",
+                    long_help=(
+                        "Type sz <file> on the device first.  The files land in the "
+                        "directory given, or the transfer folder, only when the whole "
+                        "transfer succeeds.  "
+                        "Known issue: a receive can stop with 'Data subpacket CRC-32 "
+                        "error', on any OS, now and then; nothing from a failed receive "
+                        "lands, and the cause is not yet found."
+                    ),
                     handler=_handler_zmodem_recv,
                     cfg={"file_xfer_root": "the folder received files land in"},
                     needs=CapabilitySet.SERIAL_INTERACTIVE,

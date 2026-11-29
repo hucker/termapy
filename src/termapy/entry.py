@@ -281,7 +281,8 @@ def _build_parser() -> argparse.ArgumentParser:
         # Two metavars render as "NAME PORT [SETTING ...]"; run_new
         # requires the port.
         metavar=("NAME PORT", "SETTING"),
-        help="Create config NAME (title NAME) in ./termapy_cfg/NAME/ and "
+        help="Create config NAME (title NAME) in the config directory "
+        "(--cfg-dir; else ./termapy_cfg, made if absent) and "
         "start it connected.  The settings are /port.connect's: PORT, then "
         "baud, frame (8N1 or N81), cr|lf|crlf, echo|noecho; unset ones "
         "default to 115200 8N1.  An existing config asks before its .cfg "
@@ -292,7 +293,8 @@ def _build_parser() -> argparse.ArgumentParser:
         default=None,
         metavar="BOARD",
         help="Start the starter project for dev board BOARD (e.g. pico): its config "
-        "in ./termapy_cfg/BOARD/, created on first use with the attached "
+        "in the config directory (--cfg-dir; else ./termapy_cfg), created on "
+        "first use with the attached "
         "board's USB serial number as its port and reused after that.  "
         "/board.list names the boards.",
     )

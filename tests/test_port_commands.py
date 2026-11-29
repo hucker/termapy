@@ -606,12 +606,67 @@ class TestConnect:
 
     @pytest.mark.rule("connect-switches-ports")
     def test_a_switch_to_a_port_that_will_not_open_fails_closed(self, cli):
-        """/port.connect DEMO_FAIL beside an open DEMO fails with the reason and leaves no port open."""
+        """/port.connect DEMO_FAIL beside an open DEMO fails naming DEMO_FAIL, no port open, DEMO still the config's port.
+
+        The name that never opened used to stay as an unsaved setting, which
+        the leave question then asked about (review 2026-11-26, F22).
+        """
         result = cli.repl.dispatch_full("/port.connect DEMO_FAIL")
         assert result.success is False and result.error.startswith("Cannot open DEMO_FAIL"), (
             result.error
         )
         assert cli.engine.is_connected is False, "the old port closed before the open was tried"
+        assert cli.cfg["serial"]["port"] == "DEMO", "the name that did not open is put back"
+
+    @pytest.mark.rule("connect-switches-ports")
+    def test_a_port_that_will_not_open_leaves_the_configs_port(self, cli):
+        """With no port open, /port.connect DEMO_FAIL fails and the config's port is still DEMO, try after try."""
+        # Arrange
+        cli._disconnect()
+
+        # Act
+        first = cli.repl.dispatch_full("/port.connect DEMO_FAIL")
+        second = cli.repl.dispatch_full("/port.connect DEMO_FAIL")
+
+        # Assert
+        assert (first.success, second.success) == (False, False), "neither try opened"
+        assert second.error.startswith("Cannot open DEMO_FAIL"), "the failure names the port tried"
+        assert cli.cfg["serial"]["port"] == "DEMO", "no failed try leaves its name behind"
+
+    @pytest.mark.rule("connect-switches-ports")
+    @pytest.mark.sw_loopback
+    def test_a_switch_stops_the_running_capture(self, cli, tmp_path):
+        """/port.connect loop:// during a binary capture on DEMO stops the capture and frees its claim before the switch.
+
+        Left running, the one capture file took both ports' bytes with
+        nothing between them (review 2026-11-26, F22).
+        """
+        # Arrange
+        started = cli._start_capture(
+            path=tmp_path / "demo.bin", file_mode="wb", mode="bin", target_bytes=1000
+        )
+        assert started is True, "the capture starts on DEMO"
+
+        # Act
+        result = cli.repl.dispatch_full("/port.connect loop://")
+
+        # Assert
+        assert result.success, result.error
+        assert cli.capture.active is False, "the capture ended with its port"
+        assert cli.engine.serial_claimed is False, "its claim does not carry to the new port"
+
+    @pytest.mark.rule("noop-says-so")
+    def test_the_open_port_says_already_connected_on_the_result(self, cli):
+        """/port.connect on the open port answers 'Already connected.' as its result line, so a redirect of it holds that line."""
+        # Arrange
+        lines: list[str] = []
+
+        # Act
+        result = cli.repl.dispatch_to("/port.connect", lines.append)
+
+        # Assert
+        assert result.success, result.error
+        assert lines == ["Already connected."], "the no-op says so where a redirect reads"
 
     @pytest.mark.rule("failure-reported-once")
     def test_a_port_that_does_not_open_fails_with_its_reason(self, cli, capsys):

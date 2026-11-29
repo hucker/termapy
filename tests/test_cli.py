@@ -548,6 +548,22 @@ class TestRunProfile:
         assert (result.success, result.value) == (True, ""), "nothing to dump is an empty answer"
         assert "prof/ is empty." in capsys.readouterr().out, "and says so"
 
+    @pytest.mark.rule("noop-says-so")
+    def test_an_empty_folder_says_so_where_quiet_and_a_redirect_read(self, cli):
+        """/run.profile.dump.quiet on an empty prof/ still answers 'prof/ is empty.', on the result channel.
+
+        The line was output, which .quiet hides and a redirect never
+        reads (review 2026-11-26, F22).
+        """
+        # Arrange
+        lines: list[str] = []
+
+        # Act
+        cli.repl.dispatch_to("/run.profile.dump.quiet", lines.append)
+
+        # Assert
+        assert lines == ["prof/ is empty."], "the no-op's one line reaches a quiet caller"
+
     def test_dump_prints_newest_csv(self, cli, capsys):
         """With no name given, dump prints the newest CSV's contents."""
         # Arrange
@@ -1021,6 +1037,56 @@ class TestHistory:
         # Assert
         assert completer._prefix == "/", "prefix wired"
         assert completer._repl is cli.repl, "repl wired"
+
+
+class TestJsonInAScript:
+    """A .run line's --json answers as it does typed; inside a /run --json the one envelope is the run's."""
+
+    @staticmethod
+    def _script(cli, text: str) -> None:
+        """Write ``run/s.run`` in the rig's config folder."""
+        run = Path(cli.config_path).parent / "run"
+        run.mkdir(exist_ok=True)
+        (run / "s.run").write_text(f"# Script\n{text}", encoding="utf-8")
+
+    @pytest.mark.rule("json-flag-reaches-the-command")
+    def test_a_script_line_with_json_prints_its_envelope(self, cli, capsys):
+        """/run s, whose line is /print hello --json, prints that line's envelope, not the plain text.
+
+        The flag was stripped and ignored for every line a /run ran, since
+        the line dispatched inside /run's handler (review 2026-11-26, F22).
+        """
+        # Arrange
+        self._script(cli, "/print hello --json\n")
+        capsys.readouterr()
+
+        # Act
+        result = cli.repl.dispatch_full("/run s")
+        lines = [line.strip() for line in capsys.readouterr().out.splitlines() if line.strip()]
+
+        # Assert
+        assert result.success, result.error
+        envelopes = [json.loads(line) for line in lines if line.startswith("{")]
+        actual = [(envelope["cmd"], envelope["value"]) for envelope in envelopes]
+        assert actual == [("/print hello", "hello")], f"the line's own envelope: {lines}"
+
+    @pytest.mark.rule("json-flag-reaches-the-command")
+    def test_a_run_with_json_is_one_envelope(self, cli, capsys):
+        """/run s --json prints the run's one envelope; the line's own --json adds none inside it."""
+        # Arrange
+        self._script(cli, "/print hello --json\n")
+        capsys.readouterr()
+
+        # Act
+        cli.repl.dispatch_full("/run s --json")
+        out = capsys.readouterr().out
+
+        # Assert -- the whole of stdout is the one object
+        envelope = json.loads(out)
+        assert envelope["cmd"] == "/run s", "the envelope belongs to the outermost command"
+        assert not any("{" in line for line in envelope["output_lines"]), (
+            "no envelope nested inside it"
+        )
 
 
 class TestReceivedJson:

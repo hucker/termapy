@@ -206,7 +206,7 @@ demo> /help.more
   advanced  /expect     stable     Wait for text in serial output (blocks until match or timeout).
   advanced  /mcp        preview    MCP catalog and status (Model Context Protocol).
   advanced  /os         stable     Run a shell command and show output (10s timeout). e.g. /os dir
-  advanced  /plugin     stable     Plugin-folder tools: list, explore, show, dump, edit.
+  advanced  /plugin     stable     Plugin-folder tools: list, explore, show, dump, edit, rename, delete.
   advanced  /seq        stable     Print sequence counters.
   advanced  /show       stable     Show a file.
   advanced  /var        stable     List user variables, or show one by name.
@@ -503,7 +503,7 @@ demo> /cfg.new gold_bad 115200 8N1
 demo> /cfg.new con loop://
   Error: Name is reserved, a device name on Windows: con
 demo> /cfg.new
-  Error: Usage: /cfg.new <name> <port> {baud} {mode}
+  Error: Usage: /cfg.new <name> <port> {baud} {mode} {cr|lf|crlf} {echo|noecho} {custom=<bool>}
 demo> /cfg.rename gold_new NUL.old
   Error: Rename failed: Name is reserved, a device name on Windows: NUL.old
 demo> /cfg.rename gold_new gold_renamed
@@ -658,6 +658,13 @@ demo> /port.connect DEMO_FAIL timeout=300ms msg=Waiting for a port that never op
   Waiting for a port that never opens...
   Error: Cannot open DEMO_FAIL: DEMO_FAIL: simulated open failure (waited 300ms)
 demo> /port.connect DEMO
+Connected: DEMO
+demo> /port.connect
+  Already connected.
+demo> /port.connect DEMO_FAIL
+Disconnected: DEMO
+  Error: Cannot open DEMO_FAIL: DEMO_FAIL: simulated open failure
+demo> /port.connect
 Connected: DEMO
 demo> /print === section: port break ===
   === section: port break ===
@@ -1351,7 +1358,7 @@ SCRIPTS
   modbus_inline.pro    edit  <SIZE>  just now  Demo Modbus Inline Format
 demo> /help plugin
 NAME
-  /plugin - Plugin-folder tools: list, explore, show, dump, edit.
+  /plugin - Plugin-folder tools: list, explore, show, dump, edit, rename, delete.
 
 DESCRIPTION
   Plugins are Python files that add your own commands to termapy. These
@@ -1845,7 +1852,7 @@ demo> /help.plugin
   /mem          Device memory: dump, typed reads, writes and bit ops via /sym names.
   /os           Run a shell command and show output (10s timeout). e.g. /os dir
   /ping         Send a command and measure response time.
-  /plugin       Plugin-folder tools: list, explore, show, dump, edit.
+  /plugin       Plugin-folder tools: list, explore, show, dump, edit, rename, delete.
   /port         Serial port tools: connect, disconnect, list, configure.
   /print        Print a message to the terminal.
   /profile      Device profile commands (MCP profile schema, validator, loader).
@@ -2367,7 +2374,7 @@ demo> /firmware.lib.dump mem
 demo> /firmware.lib.dump mem nosuch.h
   Error: Unknown file: nosuch.h (use termapy_mem.c, termapy_mem.h)
 demo> /firmware.dump
-    firmware/ is empty.
+  firmware/ is empty.
 demo> /print === section: board: starter projects for dev boards ===
   === section: board: starter projects for dev boards ===
 demo> /board.new nosuch
@@ -2424,6 +2431,8 @@ demo> /print two --json >> gold_out.jsonl
 demo> /cap.dump gold_out.jsonl
   {"cmd": "/print one", "success": true, "error": "", "value": "one", "data": null, "output_lines": ["one"], "elapsed_s": 0}
   {"cmd": "/print two", "success": true, "error": "", "value": "two", "data": null, "output_lines": ["two"], "elapsed_s": 0}
+demo> /cap.rename gold_out renamed
+  Error: File not found: gold_out -- did you mean gold_out.jsonl, gold_out.txt?
 demo> /cap.dump gold_quiet.txt
   only the file hears this
 demo> /print "a > b"
@@ -2524,7 +2533,7 @@ SYNOPSIS
   /cap.rename <old> <new>
 
 PARAMETERS
-  <old>  current filename (extension optional) (required)
+  <old>  current filename, with its extension (required)
   <new>  new name (the extension is kept) (required)
 
 AVAILABLE

@@ -335,6 +335,18 @@ class TestArguments:
         result = cli.repl.dispatch_full("/xfer.zmodem.recv nowhere")
         assert result.error.startswith("Directory not found:"), result.error
 
+    def test_the_recv_help_page_names_the_known_issue(self, cli: CLITerminal, capsys) -> None:
+        """/help xfer.zmodem.recv says a receive can stop on a CRC-32 error, as the CHANGELOG does (review 2026-11-26, F22)."""
+        # Arrange
+        capsys.readouterr()
+
+        # Act
+        cli.repl.dispatch_full("/help xfer.zmodem.recv")
+
+        # Assert
+        page = " ".join(capsys.readouterr().out.split())
+        assert "Known issue: a receive can stop with 'Data subpacket CRC-32 error'" in page, page
+
 
 @pytest.mark.slow
 class TestSendCommand:

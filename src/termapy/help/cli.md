@@ -397,7 +397,7 @@ Shape a CLI run's output; each lasts this run.
 | `--no-color`      | Plain output without ANSI color (implied by `-e`).            |
 | `--silent`        | Output level: errors only (a script reads `CmdResult.value`). |
 | `-q`, `--quiet`   | Output level: command results only.                           |
-| `-v`, `--verbose` | Output level: results + data + progress chatter.              |
+| `--verbose`       | Output level: results + data + progress chatter.              |
 | `--term-width N`  | Override the terminal width for CLI output (default: detected). |
 
 ### Ask about the machine (no session)
@@ -407,7 +407,7 @@ error rather than a command that never runs.
 
 | Flag              | What it does                                                  |
 | ----------------- | ------------------------------------------------------------- |
-| `-V`, `--version` | Print the installed version and exit. Same as `-e /app.ver`.  |
+| `-v`, `-V`, `--version` | Print the installed version and exit. Same as `-e /app.ver`. |
 | `--check`         | Validate a config, named or by path, print JSON status, exit. |
 | `-p`, `--ports [PATTERN]` | List the serial ports (see [`--ports`](#--ports-whats-plugged-in-right-now) above). Same as `-e /port.list`. |
 | `-w`, `--watch`   | Print port events as they happen (see [`--watch`](#--watch-live-log-of-port-events) above). |

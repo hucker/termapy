@@ -242,6 +242,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     session.add_argument("-h", "--help", action="help", help="Show this help and exit.")
     machine.add_argument(
+        "-v",
         "-V",
         "--version",
         action="store_true",
@@ -460,8 +461,8 @@ def _build_parser() -> argparse.ArgumentParser:
         const="quiet",
         help="Output level: command results only.",
     )
+    # Long only: -v is the version (decision 2026-11-29).
     output_level.add_argument(
-        "-v",
         "--verbose",
         dest="output_level",
         action="store_const",

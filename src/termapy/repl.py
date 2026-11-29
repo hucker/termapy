@@ -375,6 +375,8 @@ class ReplEngine:
         self.global_root = global_root
         self._trusted_notice_shown = False
         self._script_depth: int = 0
+        # Set by a frontend while it sends a paste line by line (in_sequence).
+        self.pasting = False
         # Plugin handlers currently on the stack.  >0 inside a nested
         # engine dispatch (bare_sub / space-form redirect, a handler's
         # ctx.internal.dispatch): the JSON envelope belongs to the
@@ -3191,6 +3193,17 @@ class ReplEngine:
     @property
     def in_script(self) -> bool:
         return self._script_depth > 0
+
+    @property
+    def in_sequence(self) -> bool:
+        """Whether a script or a paste runs: an operation outside the command that a stop ends.
+
+        A command that clears the shared stop as the outermost cancellable
+        operation (``/repeat``, ``/run.last``) asks this, not ``in_script``:
+        inside a paste, clearing it erased the Escape that should end the
+        paste (review 2026-11-26, E20; registry ``plugin-never-clears-stop``).
+        """
+        return self.in_script or self.pasting
 
     def _note_prototype(self, name: str) -> None:
         """Say once a session that a prototype family may change, the first time it runs.

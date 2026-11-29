@@ -1846,11 +1846,12 @@ def _wire_script_slots(eng) -> None:
     serial handles only, so ``ctx.internal`` keeps its inert defaults --
     ``in_script`` always False and ``script_stop`` a no-op.  ``/stop`` and
     ``/repeat`` both read those, so without this they cannot interact at
-    all.  These three lines are exactly what
+    all.  These slots are exactly what
     ``TerminalHost._build_internal_handle`` sets in production.
     """
     internal = eng.ctx.internal
     internal.in_script = lambda: eng.in_script
+    internal.in_sequence = lambda: eng.in_sequence
     internal.script_stop = lambda: eng._script_stop.set()
     internal.script_stop_event = eng._script_stop
     # /repeat re-dispatches its cmd= through ctx.dispatch, which is an inert

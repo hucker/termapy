@@ -58,8 +58,9 @@ def _handler(ctx: PluginContext, args: str) -> CmdResult:
     # the prompt, where a stale set() from an earlier Escape would otherwise
     # abort this run before it starts.  Inside a script, clearing erases a
     # stop the user just asked for: the UI acknowledges it, /repeat swallows
-    # it, and the script runs to completion anyway.
-    in_script = bool(ctx.internal.in_script())
+    # it, and the script runs to completion anyway; and inside a paste,
+    # clearing it erased the Escape that should end the paste.
+    in_script = bool(ctx.internal.in_sequence())
     if ev is not None and not in_script:
         ev.clear()
 

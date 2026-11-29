@@ -650,10 +650,37 @@ def prune_stale() -> int:
         pid = int(request.stem) if request.stem.isdigit() else -1
         if _read_request(pid, live.get(pid, "")) is None:
             _remove(request)
+    # A partial a write left when its process died mid-write: the writer's PID
+    # is the last part before .tmp (folders.write_atomic, and the older
+    # <pid>.tmp), and once that process is gone nothing will finish it.
+    for partial in sorted(folder.glob("*.tmp")) if folder.is_dir() else []:
+        writer = partial.name.removesuffix(".tmp").rpartition(".")[2]
+        if writer.isdigit() and process_token(int(writer)) is None:
+            _remove(partial)
     return pruned
 
 
-def select(crumbs: Iterable[Crumb], target: str) -> list[Crumb]:
+def _launchers(pid: int, table: dict[int, tuple[int, str]]) -> set[int]:
+    """The launcher processes above ``pid`` (venv python, ``termapy.exe``, uv), up to the program that started it."""
+    found: set[int] = set()
+    seen = {pid}
+    current = pid
+    while current in table:
+        parent = table[current][0]
+        if parent in seen or parent not in table or not is_launcher(table[parent][1]):
+            break
+        found.add(parent)
+        seen.add(parent)
+        current = parent
+    return found
+
+
+def select(
+    crumbs: Iterable[Crumb],
+    target: str,
+    *,
+    table: dict[int, tuple[int, str]] | None = None,
+) -> list[Crumb]:
     """The breadcrumbs ``target`` picks: ``all``, ``others``, a kind, a PID, a port, or a config name.
 
     ``others`` picks the same as ``all`` here: a session that asks drops
@@ -667,10 +694,17 @@ def select(crumbs: Iterable[Crumb], target: str) -> list[Crumb]:
     forms are alternatives, so a config named like a kind or a PID is
     picked as well: ``/app.stop`` lists what it picked before it asks.
 
+    A PID no session has is also the PID of a launcher above one: on
+    Windows the program that started ``termapy`` holds ``termapy.exe``'s
+    PID, the venv launcher, while the breadcrumb holds the interpreter's
+    (review 2026-11-26, E20).  The process table is read once, then.
+
     Args:
         crumbs: The running termapys.
         target: ``all``, ``others``, a kind such as ``serve``, a PID, a port
             such as ``COM3``, or a config name.
+        table: The process table (``process_table``) for a PID that names a
+            launcher; None reads it when it is needed.
 
     Returns:
         The picked breadcrumbs, in the order given.
@@ -678,6 +712,12 @@ def select(crumbs: Iterable[Crumb], target: str) -> list[Crumb]:
     crumbs = list(crumbs)
     if target.casefold() in ("all", "others"):
         return crumbs
+    launched: set[int] = set()
+    if target.isdigit() and not any(crumb.pid == int(target) for crumb in crumbs):
+        processes = process_table() if table is None else table
+        launched = {
+            crumb.pid for crumb in crumbs if int(target) in _launchers(crumb.pid, processes)
+        }
     from termapy.matching import is_glob, matches
     from termapy.port_control import same_port
 
@@ -692,7 +732,7 @@ def select(crumbs: Iterable[Crumb], target: str) -> list[Crumb]:
             )
         else:
             hit = (
-                (target.isdigit() and crumb.pid == int(target))
+                (target.isdigit() and (crumb.pid == int(target) or crumb.pid in launched))
                 or crumb.frontend == target.casefold()
                 or name.casefold() == target.casefold()
                 or any(same_port(port, target) for port in ports)

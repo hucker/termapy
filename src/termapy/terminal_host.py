@@ -613,6 +613,7 @@ class TerminalHost:
             json_layout=self.repl.json_layout,
             port=lambda: self.engine.port_obj if self.engine.is_connected else None,
             in_script=lambda: self.repl.in_script,
+            in_sequence=lambda: self.repl.in_sequence,
             # The dispatch gate's own "right now" answer (static env set
             # + dynamic serial_connected / block_until), forwarded so
             # /help's REQUIRED CAPABILITIES rows can render live status

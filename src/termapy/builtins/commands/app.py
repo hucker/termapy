@@ -421,8 +421,8 @@ COMMAND = Command(
     help="App-wide state, config and running sessions.",
     intro=(
         "What belongs to termapy as a whole rather than to one config: the app folder"
-        " and its files, the version, and the termapy sessions running on this "
-        "machine."
+        " and its files, the version, the termapy sessions running on this machine, "
+        "and switching this session between the TUI, the CLI and VT100."
     ),
     long_help=_APP_LONG_HELP,
     handler=None,

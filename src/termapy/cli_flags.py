@@ -961,6 +961,15 @@ def _serve_detached(entries: list, host: str) -> NoReturn:
                 print(f"  {name:<{width}}  ->  {url}")
             if not is_loopback_host(host):
                 print(f"  Open to the network at {host}. There is no login.")
+            # Named for the server's PID, so diag_log's prune keeps it while the
+            # server runs (review 2026-11-26, E20); on Windows the server holds
+            # it open, so it stays as it is, and the prune cannot delete it either.
+            named = output.with_name(f"{output.stem}-{crumb.pid}{output.suffix}")
+            try:
+                output.rename(named)
+                output = named
+            except OSError:
+                pass
             print(f"  Its output: {output}")
             print("  Stop it with: termapy --stop serve")
             sys.exit(0)

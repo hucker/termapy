@@ -845,6 +845,7 @@ Ids: 269: 254 registry rows (guarantees 216, assumptions 38), 15 spec sections i
 ### `plugin-never-clears-stop` (guarantee, concurrency)
 
 - `test_architecture.py`: `test_only_the_outermost_operation_clears_the_stop_event` **guard**, `test_stop_clear_allowlist_has_no_stale_entries`, `test_stop_clear_guard_fires_on_a_probe` **guard**
+- `test_builtins.py`: `TestRepeat.test_inside_a_paste_repeat_leaves_the_stop_to_the_paste`
 - `test_cap_poll.py`: `TestStop.test_a_stop_already_requested_ends_the_poll_before_the_first_tick`
 - `test_print_lines.py`: `test_at_the_prompt_a_stale_stop_is_cleared`, `test_in_a_script_the_stop_is_the_scripts`
 
@@ -1178,7 +1179,7 @@ Ids: 269: 254 registry rows (guarantees 216, assumptions 38), 15 spec sections i
 
 ### `stop-verifies-identity` (guarantee, contract)
 
-- `test_breadcrumbs.py`: `TestReadRunning.test_a_reused_pid_is_not_the_same_process` **guard**, `TestStopRequest.test_another_process_under_the_pid_ignores_it` **guard**
+- `test_breadcrumbs.py`: `TestReadRunning.test_a_reused_pid_is_not_the_same_process` **guard**, `TestSelect.test_a_pid_above_a_session_through_its_launchers_picks_it`, `TestStopRequest.test_another_process_under_the_pid_ignores_it` **guard**
 
 ### `suffix-words-reserved` (guarantee, structure)
 

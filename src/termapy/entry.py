@@ -23,7 +23,7 @@ from __future__ import annotations
 import argparse
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, NoReturn
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -158,9 +158,30 @@ def _same_as(flag: str) -> str:
     return f"  Same as -e /{FLAG_TWINS[flag]}, without a session."
 
 
+# Flags retired, and what does their job now (review 2026-11-26, E17).
+RETIRED_FLAGS: dict[str, str] = {
+    "--kill": "--stop",
+    "--chips": "-e /port.chip.list",
+}
+
+
+class _Parser(argparse.ArgumentParser):
+    """termapy's parser: an error that names a retired flag names what replaced it too."""
+
+    def error(self, message: str) -> NoReturn:
+        """argparse's error, with ``-- did you mean --stop?`` after a retired flag it could not read."""
+        words = message.replace(",", " ").split()
+        meant = [new for old, new in RETIRED_FLAGS.items() if old in words]
+        if meant:
+            from termapy.matching import did_you_mean
+
+            message += did_you_mean(meant)
+        super().error(message)
+
+
 def _build_parser() -> argparse.ArgumentParser:
     """Build the argparse parser.  No side effects; pure construction."""
-    parser = argparse.ArgumentParser(
+    parser = _Parser(
         # Without it argparse names the program after sys.argv[0], which
         # on Windows is the venv launcher: "python.exe ...\Scripts\termapy".
         prog="termapy",

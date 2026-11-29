@@ -16,6 +16,7 @@ lands in its group, not at the end of the user's file.
 
 import re
 from collections.abc import Callable
+from dataclasses import dataclass
 
 CURRENT_CONFIG_VERSION = 43
 
@@ -835,6 +836,50 @@ def _migrate_v38_to_v39(cfg: dict) -> dict:
 MIGRATIONS[38] = _migrate_v38_to_v39
 
 
+@dataclass(frozen=True)
+class CommandRename:
+    """A command renamed: its old name, its new one, and the config version whose migration renames it."""
+
+    version: int
+    old: str
+    new: str
+
+
+#: Every command renamed, the one table: the migration that brings a config to
+#: ``version`` renames the rows of that version in its command lines, and a
+#: command typed by an old name answers with its new one (``renamed``), so a
+#: user's own ``.run`` file, which no migration rewrites, says what to type
+#: (review 2026-11-26, E17).  A rename is a row, never a list in a migration.
+COMMAND_RENAMES: tuple[CommandRename, ...] = (
+    CommandRename(40, "cli.completion", "term.completion"),
+    CommandRename(40, "cli", "app.cli"),
+    CommandRename(40, "tui", "app.tui"),
+    CommandRename(40, "vt100", "app.vt100"),
+    CommandRename(41, "raw", "term.raw"),
+    CommandRename(42, "firmware.list", "firmware.lib"),
+    CommandRename(42, "firmware.show", "firmware.lib.show"),
+    CommandRename(42, "firmware.dump", "firmware.lib.dump"),
+    CommandRename(43, "app.kill", "app.stop"),
+)
+
+
+def _renames_at(version: int) -> dict[str, str]:
+    """The renames the migration to ``version`` makes, old name to new."""
+    return {rename.old: rename.new for rename in COMMAND_RENAMES if rename.version == version}
+
+
+def renamed(name: str) -> str | None:
+    """What a command typed by an old name is called now, or None when ``name`` was never renamed.
+
+    The longest old name that ``name`` is or starts, before a dot, wins, so a
+    child or a level keeps its tail: ``raw.quiet`` is ``term.raw.quiet``.
+    """
+    for rename in sorted(COMMAND_RENAMES, key=lambda rename: len(rename.old), reverse=True):
+        if name == rename.old or name.startswith(rename.old + "."):
+            return rename.new + name[len(rename.old) :]
+    return None
+
+
 # Every config key whose value is a command line.
 _COMMAND_KEYS = ("on_connect_cmd", "tui_on_connect_cmd", "cli_on_connect_cmd", "mcp_on_connect_cmd")
 
@@ -872,15 +917,7 @@ def _migrate_v39_to_v40(cfg: dict) -> dict:
     Renamed wherever a config holds a command line (the on-connect keys,
     each custom button); ``/cli.completion`` becomes ``/term.completion``.
     """
-    _rename_commands(
-        cfg,
-        {
-            "cli.completion": "term.completion",
-            "cli": "app.cli",
-            "tui": "app.tui",
-            "vt100": "app.vt100",
-        },
-    )
+    _rename_commands(cfg, _renames_at(40))
     return cfg
 
 
@@ -889,7 +926,7 @@ MIGRATIONS[39] = _migrate_v39_to_v40
 
 def _migrate_v40_to_v41(cfg: dict) -> dict:
     """/raw is /term.raw, a send beside /term.send: renamed wherever a config holds a command line."""
-    _rename_commands(cfg, {"raw": "term.raw"})
+    _rename_commands(cfg, _renames_at(41))
     return cfg
 
 
@@ -905,14 +942,7 @@ def _migrate_v41_to_v42(cfg: dict) -> dict:
     under the noun, as ``/dev.lib`` sits beside ``dev/``.  Renamed wherever
     a config holds a command line.
     """
-    _rename_commands(
-        cfg,
-        {
-            "firmware.list": "firmware.lib",
-            "firmware.show": "firmware.lib.show",
-            "firmware.dump": "firmware.lib.dump",
-        },
-    )
+    _rename_commands(cfg, _renames_at(42))
     return cfg
 
 
@@ -921,7 +951,7 @@ MIGRATIONS[41] = _migrate_v41_to_v42
 
 def _migrate_v42_to_v43(cfg: dict) -> dict:
     """/app.kill is /app.stop, which asks and never ends a session: renamed in every command line."""
-    _rename_commands(cfg, {"app.kill": "app.stop"})
+    _rename_commands(cfg, _renames_at(43))
     return cfg
 
 

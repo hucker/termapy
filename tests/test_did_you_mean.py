@@ -388,3 +388,69 @@ def test_a_misspelled_keyword_names_the_keyword_meant(demo):
     assert Link("dev.import x.svd category=mcu", run=False) in links, (
         "the click fixes the keyword in the line; the usage line after it does not hide the link"
     )
+
+
+@pytest.mark.rule("did-you-mean-one")
+@pytest.mark.parametrize(
+    ("line", "expected"),
+    [
+        ("/raw AT", "Unknown command: raw -- did you mean /term.raw?"),
+        ("/cli", "Unknown command: cli -- did you mean /app.cli?"),
+        (
+            "/cli.completion off",
+            "Unknown command: cli.completion -- did you mean /term.completion?",
+        ),
+        (
+            "/app.kill.silent others",
+            "Unknown command: app.kill.silent -- did you mean /app.stop.silent?",
+        ),
+    ],
+)
+def test_a_renamed_command_names_its_new_name(demo, line, expected):
+    """A command typed by an old name, in a session or a .run file no migration rewrites, is pointed at what it is called now."""
+    # Act
+    result = demo.repl.dispatch_full(line)
+
+    # Assert
+    assert (result.success, result.error) == (False, expected)
+
+
+@pytest.mark.rule("did-you-mean-one")
+@pytest.mark.parametrize(
+    ("argv", "expected"),
+    [
+        (["--kill", "all"], "unrecognized arguments: --kill -- did you mean --stop?"),
+        (["--chips"], "unrecognized arguments: --chips -- did you mean -e /port.chip.list?"),
+    ],
+)
+def test_a_retired_flag_names_what_replaced_it(capsys, argv, expected):
+    """argparse's error for a retired flag says what to type instead."""
+    # Arrange
+    from termapy.entry import _build_parser
+
+    # Act
+    with pytest.raises(SystemExit) as refused:
+        _build_parser().parse_intermixed_args(argv)
+
+    # Assert
+    assert refused.value.code == 2, "argparse's usage exit"
+    assert expected in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [
+        ("raw", "term.raw"),
+        ("raw.quiet", "term.raw.quiet"),
+        ("firmware.show", "firmware.lib.show"),
+        ("rawhide", None),
+        ("term.raw", None),
+    ],
+)
+def test_renamed_reads_the_one_table(name, expected):
+    """A renamed command or its child maps to the new name with its tail; a longer word and a current name map to nothing."""
+    # Arrange
+    from termapy.migration import renamed
+
+    # Act / Assert
+    assert renamed(name) == expected

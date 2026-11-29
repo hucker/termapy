@@ -2635,7 +2635,12 @@ class ReplEngine:
                 self.ctx._call_level = saved_call_level
                 self.ctx.wants_data = saved_wants_data
         else:
-            hint = did_you_mean(closest(name, list(self._plugins)), prefix=self.prefix)
+            # A renamed command names its new name, else the nearest ones.
+            from termapy.migration import renamed
+
+            current = renamed(name)
+            meant = [current] if current else closest(name, list(self._plugins))
+            hint = did_you_mean(meant, prefix=self.prefix)
             result = CmdResult.fail(msg=f"Unknown command: {name}{hint}")
         return _finish(result)
 

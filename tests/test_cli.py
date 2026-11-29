@@ -2132,15 +2132,38 @@ _HANDLER_ONLY = (
 )
 
 
-def _loaded_after(*argv: str, cwd: Path, families: tuple[str, ...] = _HEAVY) -> set[str]:
-    """Run ``termapy <argv>`` in a subprocess; return which of ``families`` (``_HEAVY`` by default) it loaded."""
+# A stdout that says it is a terminal, as the probe's own pipe cannot: Windows
+# has no pty, so this is how a test reaches the path a person at a terminal takes.
+_AT_A_TERMINAL = (
+    "import io\n"
+    "class _Terminal(io.TextIOWrapper):\n"
+    "    def isatty(self):\n"
+    "        return True\n"
+    "sys.stdout = _Terminal(sys.__stdout__.buffer, encoding='utf-8', errors='replace', line_buffering=True)\n"
+)
+
+
+def _loaded_after(
+    *argv: str,
+    cwd: Path,
+    families: tuple[str, ...] = _HEAVY,
+    fleet: bool = True,
+    tty: bool = False,
+) -> set[str]:
+    """Run ``termapy <argv>`` in a subprocess; return which of ``families`` (``_HEAVY`` by default) it loaded.
+
+    ``fleet`` hands the run the demo fleet (``TERMAPY_DEMO_FLEET``); False
+    enumerates this machine's real ports.  ``tty`` runs it as if stdout were
+    a terminal (``_AT_A_TERMINAL``).
+    """
     import os
     import subprocess
     import sys as _sys
 
     code = (
         "import json, sys\n"
-        "sys.argv = ['termapy', *json.loads(sys.argv[1])]\n"
+        + (_AT_A_TERMINAL if tty else "")
+        + "sys.argv = ['termapy', *json.loads(sys.argv[1])]\n"
         "from termapy.entry import main\n"
         "try:\n"
         "    main()\n"
@@ -2150,8 +2173,12 @@ def _loaded_after(*argv: str, cwd: Path, families: tuple[str, ...] = _HEAVY) -> 
         "loaded = [family for family in heavy if any("
         "name == family or name.startswith(family + '.') for name in sys.modules)]\n"
         "sys.__stdout__.write('\\nLOADED=' + json.dumps(loaded) + '\\n')\n"
+        # Flushed now: a stand-in terminal closes the shared buffer at exit.
+        "sys.__stdout__.flush()\n"
     )
-    env = {**os.environ, "TERMAPY_DEMO_FLEET": "1"}
+    env = {key: value for key, value in os.environ.items() if key != "TERMAPY_DEMO_FLEET"}
+    if fleet:
+        env["TERMAPY_DEMO_FLEET"] = "1"
     result = subprocess.run(
         [_sys.executable, "-c", code, json.dumps(list(argv))],
         cwd=cwd,
@@ -2183,14 +2210,38 @@ class TestPathsStayLight:
     a ZMODEM transfer.
     """
 
-    @pytest.mark.parametrize("flag", ["--ports", "--usb", "--alive", "--stop"])
+    @pytest.mark.parametrize("flag", ["--ports", "--usb", "--alive", "--stop", "--help"])
     def test_print_and_exit_flags_load_nothing_heavy(self, tmp_path, flag):
-        """--ports, --usb, --alive and --stop load no UI framework, no metadata and no frist."""
+        """--ports, --usb, --alive, --stop and --help load no UI framework, no metadata and no frist."""
         # Act
         actual = _loaded_after(flag, cwd=tmp_path)
 
         # Assert
         assert actual == set(), f"{flag} loaded {sorted(actual)}"
+
+    def test_ports_on_this_machines_ports_loads_nothing_heavy(self, tmp_path):
+        """--ports enumerating the real ports, no demo fleet, is as light as with one."""
+        # Act
+        actual = _loaded_after("--ports", cwd=tmp_path, fleet=False)
+
+        # Assert
+        assert actual == set(), f"--ports loaded {sorted(actual)}"
+
+    def test_ports_at_a_terminal_loads_only_rich(self, tmp_path):
+        """At a terminal --ports loads Rich for its color and nothing else heavy: the width comes from os, not shutil and its compressors."""
+        # Act
+        actual = _loaded_after("--ports", cwd=tmp_path, tty=True, families=(*_HEAVY, "shutil"))
+
+        # Assert
+        assert actual == {"rich"}, f"--ports at a terminal loaded {sorted(actual)}"
+
+    def test_info_loads_only_rich(self, tmp_path):
+        """--info loads Rich, to flatten the /port.chip page, and nothing else heavy."""
+        # Act
+        actual = _loaded_after("--info", cwd=tmp_path)
+
+        # Assert
+        assert actual == {"rich"}, f"--info loaded {sorted(actual)}"
 
     def test_check_loads_only_rich(self, tmp_path):
         """--check validates a config with none of the heavy imports but Rich, which checks echo_fmt's markup."""
@@ -2301,16 +2352,20 @@ class TestPathsStayLight:
         assert "->" in result.stdout, "the server listened and printed its banner"
         assert json.loads(marker[0].removeprefix("LOADED=")) == [], "nothing of the command system"
 
-    def test_cli_one_shot_loads_no_prompt(self, tmp_path):
-        """A --cli -e one-shot never shows a prompt, so prompt_toolkit (and Textual) stay out."""
+    @pytest.mark.parametrize(
+        "tail", [["-e", "/print hi"], ["--json", "-e", "/print hi"], ["--run", "SCRIPT"]]
+    )
+    def test_cli_one_shot_loads_no_prompt(self, tmp_path, tail):
+        """A one-shot, -e or --json -e or --run, never shows a prompt, so prompt_toolkit (and Textual) stay out."""
         # Arrange
         cfg_root = tmp_path / "cfg"
         cfg_root.mkdir()
+        script = tmp_path / "hi.run"
+        script.write_text("# Hi\n/print hi\n", encoding="utf-8")
+        argv = [str(script) if word == "SCRIPT" else word for word in tail]
 
         # Act
-        actual = _loaded_after(
-            "--cli", "--demo", "--cfg-dir", str(cfg_root), "-e", "/print hi", cwd=tmp_path
-        )
+        actual = _loaded_after("--cli", "--demo", "--cfg-dir", str(cfg_root), *argv, cwd=tmp_path)
 
         # Assert
         assert "prompt_toolkit" not in actual, "no prompt is built for -e"
@@ -2331,7 +2386,7 @@ class TestPathsStayLight:
             "-e",
             "/print hi",
             cwd=tmp_path,
-            families=_HANDLER_ONLY,
+            families=(*_HANDLER_ONLY, "elftools"),
         )
 
         # Assert

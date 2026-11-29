@@ -38,6 +38,7 @@ known fleet without owning the machine's real ports.
 from __future__ import annotations
 
 import json
+import os
 import sys
 import time
 from datetime import datetime
@@ -116,12 +117,20 @@ def _table_row_width() -> int:
     chip, vid_pid, in that priority order) when the user's terminal is
     narrower than the natural row width.  Falls back to a wide
     budget when output is piped -- scripts expect every column.
-    """
-    if sys.stdout.isatty():
-        import shutil  # here: --serve imports this module and needs no table
 
-        return shutil.get_terminal_size((80, 24)).columns
-    return _PIPED_ROW_WIDTH
+    ``COLUMNS`` first, then the terminal, as ``shutil.get_terminal_size``
+    reads them, without importing ``shutil``, which loads bz2, lzma and
+    zstd (review 2026-11-26, E9).
+    """
+    if not sys.stdout.isatty():
+        return _PIPED_ROW_WIDTH
+    columns = os.environ.get("COLUMNS", "")
+    if columns.isdigit() and int(columns) > 0:
+        return int(columns)
+    try:
+        return os.get_terminal_size(sys.stdout.fileno()).columns or 80
+    except (OSError, ValueError):
+        return 80
 
 
 def _ports_matching(pattern: str, facts_list: list[ChipFacts]) -> list[ChipFacts]:

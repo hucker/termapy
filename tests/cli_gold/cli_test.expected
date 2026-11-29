@@ -277,7 +277,7 @@ DESCRIPTION
   This session: yes
 
 NEEDED BY
-  /app.config.edit, /app.explore, /app.state.edit, /cap.explore, /cap.show, /cfg.explore, /cfg.icon, /cfg.icon.list, /cfg.icon.remove, /cfg.show, /dev.explore, /dev.lib.explore, /dev.lib.show, /dev.show, /edit.firmware, /edit.firmware.explore, /edit.info, /edit.log, /edit.plugin, /edit.plugin.explore, /edit.proto.explore, /edit.run.explore, /edit.viz, /edit.viz.explore, /firmware.edit, /firmware.explore, /firmware.lib.show, /firmware.show, /help.open, /log.diag.show, /log.show, /plugin.edit, /plugin.explore, /plugin.show, /proto.explore, /proto.show, /proto.viz.edit, /proto.viz.explore, /proto.viz.show, /run.explore, /run.profile.explore, /run.profile.show, /run.show, /show, /show.cfg, /ss.explore, /ss.show, /sym.explore, /sym.show
+  /app.config.edit, /app.explore, /app.state.edit, /cap.explore, /cap.show, /cfg.explore, /cfg.icon, /cfg.icon.list, /cfg.icon.remove, /cfg.show, /dev.explore, /dev.lib.explore, /dev.lib.show, /dev.show, /edit.firmware, /edit.info, /edit.log, /edit.plugin, /edit.viz, /firmware.edit, /firmware.explore, /firmware.lib.show, /firmware.show, /help.open, /log.diag.show, /log.show, /plugin.edit, /plugin.explore, /plugin.show, /proto.explore, /proto.show, /proto.viz.edit, /proto.viz.explore, /proto.viz.show, /run.explore, /run.profile.explore, /run.profile.show, /run.show, /show, /show.cfg, /ss.explore, /ss.show, /sym.explore, /sym.show
 
 SEE ALSO
   /help capability
@@ -2131,7 +2131,7 @@ demo> /print === section: coverage: folders ===
 demo> /run.help at_demo
   AT Command Demo
   Walks through all demo device commands.
-demo> /edit.run.list
+demo> /edit.run
   run/ - 10 scripts
   NAME EDIT SIZE UPDATED TITLE
   -- -- -- -- --

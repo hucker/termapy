@@ -311,9 +311,6 @@ class TestCliWritersCreateTheirFolder:
             ("proto.explore", "proto"),
             ("plugin.explore", "plugin"),
             ("run.profile.explore", "prof"),
-            ("edit.run.explore", "run"),
-            ("edit.proto.explore", "proto"),
-            ("edit.plugin.explore", "plugin"),
         ],
     )
     def test_explore_creates_the_folder_it_opens(self, cli, command, folder):

@@ -1209,6 +1209,34 @@ class TestEditTwins:
         )
         assert original.value == twin.value == 1, "and count alike"
 
+    @pytest.mark.parametrize("folder", ["run", "proto", "plugin", "viz", "firmware"])
+    def test_an_edit_leaf_has_no_list_or_explore_of_its_own(self, cli, folder):
+        """/edit.<folder> is one leaf: listing and opening the folder are /<folder>.list's and .explore's, not a second copy."""
+        # Act
+        results = [cli.repl.dispatch(f"edit.{folder}.{sub}") for sub in ("list", "explore")]
+
+        # Assert
+        actual = [result.error.split(" -- ")[0] for result in results]
+        expected = [f"Unknown command: edit.{folder}.{sub}" for sub in ("list", "explore")]
+        assert actual == expected, "the folder family's commands are the only ones"
+
+    def test_the_bare_edit_help_names_only_the_cli(self, cli):
+        """/edit.run's help says bare lists in the CLI, never under MCP, where the command has no editor and is refused."""
+        # Arrange
+        from termapy.folder_ops import edit_command
+
+        long_help = edit_command("run").long_help
+
+        # Act
+        text = long_help(cli.ctx) if callable(long_help) else long_help
+
+        # Assert
+        assert isinstance(text, str), "a long help is text"
+        assert "In the CLI, bare lists run/." in text, text
+        assert "MCP" not in text, (
+            "AVAILABLE says MCP: no, so the help does not promise MCP a listing"
+        )
+
     def test_cfg_edit_opens_the_current_config(self, cli):
         """/cfg.edit opens the loaded config, the file /edit.cfg opens."""
         # Arrange

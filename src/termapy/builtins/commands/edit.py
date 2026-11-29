@@ -1,11 +1,12 @@
 """Built-in plugin: open project files for editing.
 
 Provides a uniform /edit tree for all file types: run, proto,
-plugin, config, log, and info report. Each folder type gets the
-same subcommands: edit by name, list files, open folder.
+plugin, config, log, and info report. Each folder leaf opens a file by
+name and, bare, lists the folder; listing and opening the folder itself
+are the folder's own commands (``/run.list``, ``/run.explore``).
 
 The folder leaves and the config leaf are ``folder_ops``'
-(``edit_folder_command``, ``edit_cfg_command``), which also builds the
+(``edit_command``, ``edit_cfg_command``), which also builds the
 noun-first twins (``/run.edit``, ``/proto.edit``, ``/plugin.edit``,
 ``/cfg.edit``) that the run, proto, plugin and cfg plugins mount, so
 both spellings are one declaration.
@@ -25,7 +26,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from termapy.folder_ops import TERMAPY_EDITS, edit_cfg_command, edit_folder_command
+from termapy.folder_ops import TERMAPY_EDITS, edit_cfg_command, edit_command
 from termapy.folders import EXT_TO_FOLDER, file_suggestion
 from termapy.plugins import CapabilitySet, CmdResult, Command, UsageError, refusal_text
 
@@ -131,11 +132,11 @@ COMMAND = Command(
     shows=True,
     needs=CapabilitySet.FILE_EDITOR,
     sub_commands={
-        "run": edit_folder_command("run"),
-        "proto": edit_folder_command("proto"),
-        "plugin": edit_folder_command("plugin"),
-        "viz": edit_folder_command("viz"),
-        "firmware": edit_folder_command("firmware"),
+        "run": edit_command("run"),
+        "proto": edit_command("proto"),
+        "plugin": edit_command("plugin"),
+        "viz": edit_command("viz"),
+        "firmware": edit_command("firmware"),
         "cfg": edit_cfg_command(),
         "log": Command(
             help="Open the session log in the system viewer.",

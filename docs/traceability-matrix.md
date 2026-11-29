@@ -15,7 +15,7 @@ rule's guard is marked **guard**, its probe **probe**; a whole module or a
 class that carries the marker is listed once with its test count. The first
 table is the ids no test pins. The process is [traceability.md](traceability.md).
 
-Ids: 261: 246 registry rows (guarantees 209, assumptions 37), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 257. Pinned by none: 4.
+Ids: 262: 247 registry rows (guarantees 209, assumptions 38), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 258. Pinned by none: 4.
 
 ## Pinned by no test
 
@@ -27,6 +27,10 @@ Ids: 261: 246 registry rows (guarantees 209, assumptions 37), 15 spec sections i
 | `param-parse-order` | `param-spec-implementation.md` | spec section |
 
 ## Registry (`rules.md`)
+
+### `affordance-dispatches` (assumption, contract)
+
+- `test_lazy_folders.py`: `TestTuiWritersCreateTheirFolder.test_a_screenshot_key_is_refused_by_the_commands_gate`
 
 ### `alias-from-pointer-constant` (guarantee, data)
 

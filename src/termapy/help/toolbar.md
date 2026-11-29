@@ -80,8 +80,8 @@ Scripts are picked and run from the **Run** button in the title bar
 | **F10**                | Edit the current config                             |
 | **Ctrl+Shift+1**–**5** | Same four, plus Edit Config on **5**                |
 | **Ctrl+P** / **Alt+P** | Open command palette                                |
-| **Ctrl+S** / **Alt+S** | Save SVG screenshot                                 |
-| **Ctrl+T** / **Alt+T** | Save text screenshot                                |
+| **Ctrl+S** / **Alt+S** | Save SVG screenshot (runs `/ss.svg`)                |
+| **Ctrl+T** / **Alt+T** | Save text screenshot (runs `/ss.txt`)               |
 | **Ctrl+C** / **Cmd+C** | Copy the selection; with none, Ctrl-C to the device |
 | **Ctrl+D**             | On an empty prompt, send Ctrl-D to the device       |
 | **Ctrl+Z**             | On an empty prompt, send Ctrl-Z to the device       |

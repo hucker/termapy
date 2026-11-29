@@ -437,6 +437,7 @@ Ids: 258: 243 registry rows (guarantees 206, assumptions 37), 15 spec sections i
 
 - `test_app_pilot.py`: `TestEditHooks.test_edit_run_opens_the_script_editor_from_a_stem`
 - `test_builtins.py`: `TestRunDocstring.test_rename_takes_a_bare_old_name`
+- `test_cap_poll.py`: `TestFiles.test_a_name_with_a_dot_keeps_it_and_gains_the_extension`
 - `test_cli.py`: `TestEditCfgCallableInCli.test_edit_needs_the_extension`, `TestRunProfile.test_dump_takes_a_name_without_its_extension`
 - `test_engine.py`: `TestStartScript.test_a_dotted_stem_finds_its_run_file`
 - `test_folder_ops_delete.py`: `TestGeneratedFile.test_the_extension_is_optional`

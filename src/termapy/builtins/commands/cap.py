@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 from termapy.defaults import cfg_value
 from termapy.folder_ops import build_folder_subcommands
-from termapy.folders import ensure_folder
+from termapy.folders import ensure_folder, new_file_name
 from termapy.help_dynamic import compose, folder_line
 from termapy.plugins import CapabilitySet, CmdResult, Command, UsageError, escape_markup
 from termapy.plugins.params import EnumValue, ParamSpec
@@ -432,7 +432,9 @@ def _handler_poll(ctx: PluginContext, args: str) -> CmdResult:
         p = ctx.fs.resolve(name, "cap")
         ext = ".csv" if fmt == "csv" else ".jsonl"
         if p.suffix.lower() not in (".csv", ".json", ".jsonl"):
-            p = p.with_suffix(ext)
+            # Appended, never replaced: a name's own dots are the user's
+            # (registry file-name-default-ext).
+            p = p.with_name(new_file_name(p.name, ext))
         # Auto-number on collision unless overwrite
         if p.exists() and not overwrite:
             stem = p.stem

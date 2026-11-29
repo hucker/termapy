@@ -257,6 +257,10 @@ FILE_PRINT = "cfg.file"
 # from a vendor SVD runs to megabytes and stalls the log window.
 FILE_PRINT_MAX_BYTES = 10 * 1024
 
+# A data folder's .dump reads at most this much of a file and says when it
+# stopped short: a capture in cap/ can run to megabytes (review 2026-11-26, F15).
+DUMP_MAX_BYTES = 256 * 1024
+
 # What a click on a config's own file at its folder's root opens, by the
 # suffix after the config's stem: the root's half of what FolderSpec's open
 # and edit declare for a data folder (registry folder-links-declared).  A

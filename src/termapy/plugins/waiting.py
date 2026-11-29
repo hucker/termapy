@@ -95,7 +95,7 @@ def print_lines(ctx: PluginContext, lines: Sequence[str], color: str = "dim") ->
     """Print ``lines`` on the result channel, ending early when a stop is asked; how many printed.
 
     The one loop behind a command whose answer is a file's text
-    (``/cfg.file``, the ``.dump`` family, ``/show``): a big file prints for
+    (``/cfg.file``, ``/show``, the ``/log`` dumps): a big file prints for
     seconds in the TUI, and Escape, the "escape to cancel" the prompt
     shows, or the CLI's Ctrl+C ends it with a line saying how far it got.
     The command's value is the whole text still; only the screen stops.

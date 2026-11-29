@@ -15,7 +15,7 @@ rule's guard is marked **guard**, its probe **probe**; a whole module or a
 class that carries the marker is listed once with its test count. The first
 table is the ids no test pins. The process is [traceability.md](traceability.md).
 
-Ids: 265: 250 registry rows (guarantees 212, assumptions 38), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 261. Pinned by none: 4.
+Ids: 266: 251 registry rows (guarantees 213, assumptions 38), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 262. Pinned by none: 4.
 
 ## Pinned by no test
 
@@ -373,6 +373,10 @@ Ids: 265: 250 registry rows (guarantees 212, assumptions 38), 15 spec sections i
 ### `doc-shots-current` (guarantee, repository)
 
 - `test_doc_shots.py`: `test_a_shot_carries_no_ones_home_folder` **guard**, `test_a_shot_shows_the_current_toolbar` **guard**, `test_shots_exist` **guard**
+
+### `dump-reads-any-file` (guarantee, contract)
+
+- `test_folder_ops_dump.py`: `TestDumpAnswer` (3 functions)
 
 ### `editor-highlight-pygments` (guarantee, data)
 

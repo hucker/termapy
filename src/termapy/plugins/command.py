@@ -593,8 +593,9 @@ class Command:
         help_list: The subcommand whose table ends this command's
             ``/help`` page -- ``/help cfg`` shows the configs
             (``help_list="list"``), each name clickable as in the list.
-            Must name a declared subcommand that takes no arguments; the
-            loader fails loud otherwise.
+            Must name a declared subcommand that runs bare, requiring no
+            argument (an optional filter is fine); the loader fails loud
+            otherwise.
         group: What the command is FOR, which is how ``/help`` lays
             itself out: ``GROUP_TERMINAL`` is shown in full and every
             other group folds to one clickable row (registry

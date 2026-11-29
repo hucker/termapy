@@ -718,6 +718,7 @@ Ids: 258: 243 registry rows (guarantees 206, assumptions 37), 15 spec sections i
 - `test_builtins.py`: `TestPortChipList.test_no_matches_is_an_empty_table`
 - `test_env_var.py`: `TestEnvCommands.test_a_filter_matching_nothing_is_an_empty_answer`, `TestEnvCommands.test_plain_text_lists_every_name_containing_it`
 - `test_folder_ops_delete.py`: `TestPattern` (5 functions)
+- `test_folder_ops_listing.py`: `TestListPattern` (2 functions)
 - `test_matching.py`: the module (7 functions) **guard**
 - `test_proto_crc_list.py`: `test_a_glob_is_anchored`, `test_a_pattern_matching_nothing_is_an_empty_answer`, `test_plain_text_is_contained`
 - `test_sym_commands.py`: `TestDevLib.test_a_filter_matching_nothing_is_an_empty_answer`, `TestDevRegs.test_a_pattern_matches_register_or_peripheral`

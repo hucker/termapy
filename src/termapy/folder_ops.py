@@ -104,6 +104,32 @@ def list_entries(path: Path, pattern: str) -> list[Path]:
     return sorted(files, key=lambda file: (-_mtime(file), file.name))
 
 
+# A folder .list's one argument, on the generic listing and on a family's own
+# (/run.list, /proto.list): the names it shows (review 2026-11-26, F13).
+LIST_PATTERN = ParamSpec(
+    "pattern",
+    "str",
+    positional=True,
+    help="filter by name: test contains, test* a glob",
+)
+
+
+def listed_files(ctx: PluginContext, path: Path, pattern: str) -> list[Path]:
+    """The files a folder's ``.list`` shows: ``list_entries``, those its ``pattern`` names.
+
+    The argument is ``LIST_PATTERN``'s, read by ``matching.matches``: plain
+    text contains, a wildcard an anchored glob, case ignored (registry
+    ``name-one-matcher``); none matching is an empty answer.
+
+    Args:
+        ctx: The listing command's context, its ``pattern`` bound.
+        path: The folder.
+        pattern: The folder's own glob (``FOLDER_PATTERNS``).
+    """
+    wanted = str(ctx.arg("pattern") or "")
+    return [file for file in list_entries(path, pattern) if matches(file.name, wanted)]
+
+
 def file_record(path: Path, *, now: float | None = None) -> dict[str, Any]:
     """Structured metadata for one file: the ``CmdResult.data`` twin of a listing line.
 
@@ -504,18 +530,19 @@ def _make_list_handler(
 ) -> Callable[[PluginContext, str], CmdResult]:
     """Handler: list files in the folder, newest first, with size and age.
 
-    A click on a name, and on the EDIT beside it, runs what the folder
-    declares (``folder_links``, registry ``folder-links-declared``).
+    A ``pattern`` picks the names (``listed_files``).  A click on a name,
+    and on the EDIT beside it, runs what the folder declares
+    (``folder_links``, registry ``folder-links-declared``).
     """
 
     def handler(ctx: PluginContext, args: str) -> CmdResult:
-        data_dir = _folder_path(ctx, folder)
-        files = list_entries(data_dir, pattern)
+        files = listed_files(ctx, _folder_path(ctx, folder), pattern)
         return file_table(f"{folder}/", noun, files, **folder_links(folder))
 
     # The /help.dev text of each command built here (registry handler-docstring).
     handler.__doc__ = (
-        f"List the {noun}s in the config's {folder}/ folder, newest first, with size and age."
+        f"List the {noun}s in the config's {folder}/ folder, newest first, with size and age; "
+        "a pattern picks the names."
     )
     return handler
 
@@ -790,6 +817,7 @@ def build_folder_subcommands(folder: str) -> dict[str, Command]:
     subs: dict[str, Command] = {
         "list": Command(
             help=f"List the {noun}s in {folder}/, newest first, with size and age.",
+            params=[LIST_PATTERN],
             handler=_make_list_handler(folder, pattern, noun),
             shows=True,
             state=True,

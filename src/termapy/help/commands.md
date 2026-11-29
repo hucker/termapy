@@ -319,7 +319,7 @@ termapy's folder table:
 
 | Subcommand            | Action                                                  | Folders                        |
 | --------------------- | ------------------------------------------------------- | ------------------------------ |
-| `.list`               | List files, newest first, with size and age             | all (`/dev.list` lists the loaded devices and `/dev.lib` the library's parts: what the files mean) |
+| `.list {pattern}`     | List files, newest first, with size and age; a [pattern](#name-patterns) picks the names | all (`/dev.list` lists the loaded devices and `/dev.lib` the library's parts: what the files mean) |
 | `.explore`            | Open the folder in the system file explorer             | all                            |
 | `.show {name}`        | Open the newest (or named) file in the system viewer    | all                            |
 | `.dump {name}`        | Print the newest (or named) file to the terminal        | all but ss                     |
@@ -336,6 +336,7 @@ picks from (`/dev.use` adds one to `dev/`).
 Examples:
 
 - `/run.list`: list scripts with size, age and title; in the TUI a name runs the script and its edit cell opens it in the editor
+- `/run.list demo`: list the scripts whose names contain `demo` (`/run.list at_*` a glob)
 - `/run.dump`: print the newest script to the terminal
 - `/proto.show`: open the newest .pro file in the system viewer
 - `/run.show welcome`: open `run/welcome.run` (the extension is optional where the folder has one; `ss/` and `cap/` take the full name)

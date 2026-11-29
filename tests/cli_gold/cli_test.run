@@ -132,6 +132,9 @@ $(BE) <- /port.baud_rate --json
 /dev.lib.list
 /proto.viz.list
 /firmware.list
+/run.list status
+/proto.list *inline*
+/plugin.list absent*
 
 # ── REPL: port control - read all properties ────────────────────────────────
 /print === section: port read ===

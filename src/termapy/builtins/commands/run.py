@@ -49,11 +49,12 @@ from termapy.builtins.commands._run_record import (
     end_recording,
 )
 from termapy.folder_ops import (
+    LIST_PATTERN,
     build_folder_subcommands,
     edit_command,
     file_table,
     folder_links,
-    list_entries,
+    listed_files,
 )
 from termapy.folders import (
     FOLDER_EXTS,
@@ -123,7 +124,7 @@ def _handler_list(ctx: PluginContext, args: str) -> CmdResult:
     still appear with an empty title, so the listing is never silently
     filtered.
     """
-    files = list_entries(ctx.fs.scripts_dir, FOLDER_PATTERNS[RUN])
+    files = listed_files(ctx, ctx.fs.scripts_dir, FOLDER_PATTERNS[RUN])
     title = Column("TITLE", lambda record: record["title"])
     return file_table(
         "run/",
@@ -335,8 +336,8 @@ _FOLDER_SUBS = build_folder_subcommands("run")
 # subs (.dump / .show / .explore) keep the generic behavior -- they
 # operate on file content, not metadata.
 _FOLDER_SUBS["list"] = Command(
-    args="",
     help="List .run scripts, newest first, with size, age, and title.",
+    params=[LIST_PATTERN],
     handler=_handler_list,
     shows=True,
     state=True,

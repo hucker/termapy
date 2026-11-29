@@ -253,11 +253,6 @@ AT+READ {seq2+}                  # independent counter
 ones. `{starttime}` and `{elapsed}` measure from script start inside a run, or
 from app start when typed interactively.
 
-> The former `{datetime}` and `{clock}` placeholders were retired: they were
-> ambient wall-clock stamps, so they moved to `$()` as
-> `$(DATETIME:%Y%m%d_%H%M%S)` and `$(TIME)`. Old scripts and configs are
-> rewritten automatically.
-
 | Command      | Description                       |
 | ------------ | --------------------------------- |
 | `/seq`       | Show all sequence counter values  |

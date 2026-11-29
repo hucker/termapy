@@ -28,6 +28,7 @@ TUI's log rather than the agent's own (review 2026-10-15, D3).
 from __future__ import annotations
 
 import os
+from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -36,7 +37,7 @@ from termapy.defaults import cfg_value
 from termapy.folder_ops import dump_text_slice, file_table
 from termapy.folders import LOG_SUFFIX, default_file_name, inside, is_inside
 from termapy.matching import closest, did_you_mean
-from termapy.plugins import CapabilitySet, CmdResult, Command, confined_text
+from termapy.plugins import CapabilitySet, CmdResult, Command, TextLine, confined_text
 from termapy.scripting import parse_count_arg
 
 if TYPE_CHECKING:
@@ -172,9 +173,14 @@ _DUMP_LONG_HELP = (
 # ── /log.fingerprint ──────────────────────────────────────────────────────────
 
 
-def _kv(key: str, value: object, col: int = 22) -> str:
-    """Align a ``key: value`` pair on a consistent column; a key that fills the column gets a space."""
-    return f"{key:<{col}}{value}" if len(key) < col else f"{key} {value}"
+# One fact of the fingerprint: its label on the page, its key in the data,
+# its value, and the text the page shows for it.
+Fact = tuple[str, str, object, str]
+
+
+def _fact(label: str, key: str, value: object, missing: str = "(unavailable)") -> Fact:
+    """A fact whose text is its value, or ``missing`` when there is none."""
+    return label, key, value, missing if value is None else str(value)
 
 
 def _termapy_version() -> str:
@@ -195,165 +201,178 @@ def _python_info() -> str:
     return f"{ver} ({impl.lower()})"
 
 
-def _env_snapshot() -> list[str]:
-    """Harvest the terminal-identification env vars we care about."""
-    keys = [
-        "TERM",
-        "TERM_PROGRAM",
-        "TERM_PROGRAM_VERSION",
-        "COLORTERM",
-        "LANG",
-        "LC_ALL",
-        "SHELL",
-        "COMSPEC",
-        "WT_SESSION",  # Windows Terminal
-        "WT_PROFILE_ID",
-        "ConEmuPID",  # ConEmu / Cmder
-        "VSCODE_PID",
-        "VSCODE_INJECTION",
-        "VSCODE_IPC_HOOK_CLI",
-        "SSH_CONNECTION",
-        "SSH_TTY",
-        "TMUX",
-        "STY",  # screen
-        "WSL_DISTRO_NAME",
-    ]
-    lines: list[str] = []
-    for k in keys:
-        v = os.environ.get(k)
-        if v:
-            lines.append(_kv(f"  {k}", v))
-    if not lines:
-        lines.append(_kv("  (none recognizes)", ""))
-    return lines
-
-
-def _serial_snapshot(ctx: PluginContext) -> list[str]:
-    """Best-effort dump of the live serial port's parameters.
-
-    Every attribute is hasattr-guarded because the port might be
-    closed, might be a pyserial URL handler (loop://, rfc2217://)
-    that doesn't expose every field, or might be a DEMO FakeSerial.
-    """
-    lines: list[str] = []
-    ser = ctx.internal.port()
-    connected = bool(ctx.serial.is_connected())
-    lines.append(_kv("  Connected", connected))
-    if ser is None:
-        lines.append(_kv("  (port handle", "not available)"))
-        return lines
-
-    attrs = [
-        ("Port Name", "port"),
-        ("Baud Rate", "baudrate"),
-        ("Byte Size", "bytesize"),
-        ("Parity", "parity"),
-        ("Stop Bits", "stopbits"),
-        ("Timeout", "timeout"),
-        ("Write Timeout", "write_timeout"),
-        ("Inter-Byte Timeout", "inter_byte_timeout"),
-        ("XON/XOFF", "xonxoff"),
-        ("RTS/CTS", "rtscts"),
-        ("DSR/DTR", "dsrdtr"),
-    ]
-    for label, attr in attrs:
-        val = getattr(ser, attr, "(unavailable)")
-        lines.append(_kv(f"  {label}", val))
-
-    # Control-line state.  Each may raise if the port is in a weird
-    # state: closed or lost (pyserial's SerialException is an OSError), a
-    # URL handler without modem lines (NotImplementedError).  Mark it
-    # unavailable.
-    for label, attr in [
-        ("DTR", "dtr"),
-        ("RTS", "rts"),
-        ("CTS", "cts"),
-        ("DSR", "dsr"),
-        ("RI", "ri"),
-        ("CD", "cd"),
-    ]:
-        try:
-            lines.append(_kv(f"  {label}", int(bool(getattr(ser, attr)))))
-        except (OSError, ValueError, NotImplementedError, AttributeError):
-            lines.append(_kv(f"  {label}", "(unavailable)"))
-
-    return lines
-
-
-def _config_snapshot(ctx: PluginContext) -> list[str]:
-    """Config-derived identifiers (name, path, log path)."""
-    lines: list[str] = []
-    cfg_path = ctx.config_path or ""
-    cfg_name = Path(cfg_path).stem if cfg_path else "(none)"
-    lines.append(_kv("  Config Name", cfg_name))
-    lines.append(_kv("  Config Path", cfg_path or "(none)"))
-
-    log_file = ctx.internal.session_log_path()
-    lines.append(_kv("  Log File", log_file or "(none)"))
-
-    lines.append(_kv("  Encoding", cfg_value(ctx.cfg, "encoding")))
-    lines.append(_kv("  Line Ending", repr(cfg_value(ctx.cfg, "eol"))))
-    lines.append(_kv("  Flow Control", ctx.cfg["serial"]["flow_control"]))
-    return lines
-
-
-def _runtime_flags_snapshot(ctx: PluginContext) -> list[str]:
-    """Current toggles (echo, verbose, hex, etc.)."""
-    lines: list[str] = []
-    flags = dict(ctx.ns("flags"))
-    for k in sorted(flags):
-        lines.append(_kv(f"  {k}", flags[k]))
-    if not flags:
-        lines.append(_kv("  (no flags captured)", ""))
-    return lines
-
-
-def _handler_fingerprint(ctx: PluginContext, args: str) -> CmdResult:
-    """Write a full session fingerprint to the session log."""
+def _identity_facts() -> list[Fact]:
+    """termapy, Python and the machine it runs on."""
     # The host's facts are read here, behind host_info, not when the plugin
     # loads at every start (registry flag-paths-light).
     import platform as _platform
     import socket
 
-    show = ctx.flag("--show")
-
-    lines: list[str] = [
-        "=== Termapy session fingerprint ===",
-        _kv("Termapy Version", _termapy_version()),
-        _kv("Python", _python_info()),
-        _kv("Platform", _platform.platform()),
-        _kv("OS Name", _platform.system()),
-        _kv("OS Release", _platform.release()),
-        _kv("Machine", _platform.machine()),
-        _kv("Processor", _platform.processor() or "(unknown)"),
-        _kv("Hostname", socket.gethostname()),
-        "",
-        "Terminal:",
-        *_env_snapshot(),
-        "",
-        "Config:",
-        *_config_snapshot(ctx),
-        "",
-        "Serial port:",
-        *_serial_snapshot(ctx),
-        "",
-        "Runtime flags:",
-        *_runtime_flags_snapshot(ctx),
-        "=== end fingerprint ===",
+    return [
+        _fact("Termapy Version", "termapy_version", _termapy_version()),
+        _fact("Python", "python", _python_info()),
+        _fact("Platform", "platform", _platform.platform()),
+        _fact("OS Name", "os_name", _platform.system()),
+        _fact("OS Release", "os_release", _platform.release()),
+        _fact("Machine", "machine", _platform.machine()),
+        _fact("Processor", "processor", _platform.processor() or None, "(unknown)"),
+        _fact("Hostname", "hostname", socket.gethostname()),
     ]
 
+
+# The terminal-identification variables the fingerprint reports when set.
+_TERMINAL_VARS = (
+    "TERM",
+    "TERM_PROGRAM",
+    "TERM_PROGRAM_VERSION",
+    "COLORTERM",
+    "LANG",
+    "LC_ALL",
+    "SHELL",
+    "COMSPEC",
+    "WT_SESSION",  # Windows Terminal
+    "WT_PROFILE_ID",
+    "ConEmuPID",  # ConEmu / Cmder
+    "VSCODE_PID",
+    "VSCODE_INJECTION",
+    "VSCODE_IPC_HOOK_CLI",
+    "SSH_CONNECTION",
+    "SSH_TTY",
+    "TMUX",
+    "STY",  # screen
+    "WSL_DISTRO_NAME",
+)
+
+
+def _terminal_facts() -> list[Fact]:
+    """The terminal-identification variables that are set, each by its own name."""
+    return [_fact(name, name, os.environ[name]) for name in _TERMINAL_VARS if os.environ.get(name)]
+
+
+def _config_facts(ctx: PluginContext) -> list[Fact]:
+    """Config-derived identifiers (name, path, log path)."""
+    cfg_path = ctx.config_path or ""
+    log_file = ctx.internal.session_log_path()
+    eol = cfg_value(ctx.cfg, "eol")
+    return [
+        _fact("Config Name", "name", Path(cfg_path).stem if cfg_path else None, "(none)"),
+        _fact("Config Path", "path", cfg_path or None, "(none)"),
+        _fact("Log File", "log_file", str(log_file) if log_file else None, "(none)"),
+        _fact("Encoding", "encoding", cfg_value(ctx.cfg, "encoding")),
+        ("Line Ending", "line_ending", eol, repr(eol)),
+        _fact("Flow Control", "flow_control", ctx.cfg["serial"]["flow_control"]),
+    ]
+
+
+# The port settings the fingerprint reads off the open port, label and attribute.
+_PORT_SETTINGS = (
+    ("Port Name", "port"),
+    ("Baud Rate", "baudrate"),
+    ("Byte Size", "bytesize"),
+    ("Parity", "parity"),
+    ("Stop Bits", "stopbits"),
+    ("Timeout", "timeout"),
+    ("Write Timeout", "write_timeout"),
+    ("Inter-Byte Timeout", "inter_byte_timeout"),
+    ("XON/XOFF", "xonxoff"),
+    ("RTS/CTS", "rtscts"),
+    ("DSR/DTR", "dsrdtr"),
+)
+_CONTROL_LINES = ("DTR", "RTS", "CTS", "DSR", "RI", "CD")
+
+
+def _serial_facts(ctx: PluginContext) -> tuple[list[Fact], bool]:
+    """The live port's settings and control lines, and whether a port handle was there to read.
+
+    A setting the port lacks (a pyserial URL handler, the DEMO port) is
+    None, and so is a control line that raises: a closed or lost port
+    (pyserial's SerialException is an OSError), a handler without modem
+    lines (NotImplementedError).
+    """
+    ser = ctx.internal.port()
+    facts = [_fact("Connected", "connected", bool(ctx.serial.is_connected()))]
+    if ser is None:
+        return facts, False
+    for label, attr in _PORT_SETTINGS:
+        facts.append(_fact(label, attr, getattr(ser, attr, None)))
+    for line in _CONTROL_LINES:
+        try:
+            state: int | None = int(bool(getattr(ser, line.lower())))
+        except (OSError, ValueError, NotImplementedError, AttributeError):
+            state = None
+        facts.append(_fact(line, line.lower(), state))
+    return facts, True
+
+
+def _flag_facts(ctx: PluginContext) -> list[Fact]:
+    """The session's flags (echo, verbose, hex, ...), each by its own name."""
+    flags = ctx.ns("flags")
+    return [_fact(name, name, flags[name]) for name in sorted(flags)]
+
+
+def _handler_fingerprint(ctx: PluginContext, args: str) -> CmdResult:
+    """Write a full session fingerprint to the session log; with --show, print it too.
+
+    One page for both, a ``CmdResult.record`` (registry ``record-one-format``):
+    its rows are the log's lines, and its facts are ``data``, so ``--json``
+    and MCP get the fingerprint itself (review 2026-11-26, D12).  The value
+    is the number of lines written.
+    """
+    from termapy.markup import markup_to_plain
+
+    identity = _identity_facts()
+    terminal = _terminal_facts()
+    config = _config_facts(ctx)
+    serial, has_port = _serial_facts(ctx)
+    flags = _flag_facts(ctx)
+
+    def rows_of(facts: list[Fact], empty: str = "") -> list:
+        rows: list = [(label, text) for label, _, _, text in facts]
+        return rows or ([TextLine(empty)] if empty else [])
+
+    def data_of(facts: list[Fact]) -> dict[str, object]:
+        return {key: value for _, key, value, _ in facts}
+
+    rows = [
+        *rows_of(identity),
+        None,
+        TextLine("Terminal:"),
+        *rows_of(terminal, "(none recognized)"),
+        None,
+        TextLine("Config:"),
+        *rows_of(config),
+        None,
+        TextLine("Serial port:"),
+        *rows_of(serial),
+        *([] if has_port else [TextLine("(port handle not available)")]),
+        None,
+        TextLine("Runtime flags:"),
+        *rows_of(flags, "(no flags captured)"),
+    ]
+    facts = {
+        **data_of(identity),
+        "terminal": data_of(terminal),
+        "config": data_of(config),
+        "serial": data_of(serial),
+        "flags": data_of(flags),
+    }
+    answer = CmdResult.record(
+        facts,
+        rows,
+        value=0,
+        title=[("=== Termapy session fingerprint ===", "")],
+        notes=[("=== end fingerprint ===", "")],
+    )
+    page = answer.view.lines() if answer.view is not None else []
+    lines = [markup_to_plain(line).rstrip() for line in page]
     for line in lines:
         ctx.io.log("#", line)
 
     # Brief confirmation on screen; full content is in the log.
     ctx.io.result(f"  Fingerprint written to log ({len(lines)} lines).")
-
-    if show:
-        ctx.io.output("")
-        for line in lines:
-            ctx.io.output(line)
-
-    return CmdResult.ok(value=len(lines))
+    if ctx.flag("--show"):
+        return replace(answer, value=len(lines))
+    return CmdResult.ok(value=len(lines), data=facts)
 
 
 _FINGERPRINT_HELP = (

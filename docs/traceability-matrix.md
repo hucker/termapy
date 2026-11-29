@@ -959,6 +959,7 @@ Ids: 262: 247 registry rows (guarantees 209, assumptions 38), 15 spec sections i
 ### `record-one-format` (guarantee, structure)
 
 - `test_architecture.py`: `test_status_rows_render_only_in_the_record_view` **guard**
+- `test_log_fingerprint.py`: `TestFingerprint.test_json_answers_with_the_facts`
 - `test_views.py`: `test_a_record_page_aligns_each_block_and_escapes_every_value`
 
 ### `redirect-is-cap-out` (guarantee, requirement)

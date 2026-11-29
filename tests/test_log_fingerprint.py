@@ -81,7 +81,9 @@ class TestFingerprint:
             config
         )
         serial = _section(out, "Serial port:")
-        assert "Connected           True" in serial, serial
+        assert any(line.startswith("Connected") and line.endswith("True") for line in serial), (
+            serial
+        )
         assert any(line.startswith("Port Name") and line.endswith("DEMO") for line in serial), (
             serial
         )
@@ -93,6 +95,26 @@ class TestFingerprint:
         assert result.value == (
             out.count("\n", out.index("=== Termapy"), out.index("=== end") + 1) + 1
         ), "the value is the line count of the report"
+
+    @pytest.mark.rule("record-one-format")
+    def test_json_answers_with_the_facts(self, cli, capsys):
+        """--json carries the fingerprint as data with real types, and prints no page beside the envelope."""
+        # Act
+        result = cli.repl.dispatch_full("/log.fingerprint --show --json")
+
+        # Assert
+        out = capsys.readouterr().out
+        data = result.data
+        assert isinstance(data, dict), "the facts, not a line count alone"
+        actual = (
+            data["config"]["name"],
+            data["serial"]["port"],
+            data["serial"]["baudrate"],
+            data["serial"]["connected"],
+            data["config"]["line_ending"],
+        )
+        assert actual == ("rig", "DEMO", 115200, True, "\r"), "each fact in its own JSON type"
+        assert "=== Termapy session fingerprint ===" not in out, "the page is the view, not data"
 
     def test_without_show_only_the_confirmation_prints(self, cli, capsys):
         """Without --show the terminal gets one confirmation line and none of the report."""
@@ -107,7 +129,9 @@ class TestFingerprint:
         terminal = _make(tmp_path, connect=False)
         terminal.repl.dispatch_full("/log.fingerprint --show")
         serial = _section(capsys.readouterr().out, "Serial port:")
-        assert "Connected           False" in serial, serial
+        assert any(line.startswith("Connected") and line.endswith("False") for line in serial), (
+            serial
+        )
         assert any("port handle" in line and "not available" in line for line in serial), serial
 
     def test_terminal_section_lists_a_recognized_variable(self, cli, capsys, monkeypatch):

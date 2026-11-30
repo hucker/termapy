@@ -15,7 +15,7 @@ rule's guard is marked **guard**, its probe **probe**; a whole module or a
 class that carries the marker is listed once with its test count. The first
 table is the ids no test pins. The process is [traceability.md](traceability.md).
 
-Ids: 271: 256 registry rows (guarantees 219, assumptions 37), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 267. Pinned by none: 4.
+Ids: 272: 257 registry rows (guarantees 220, assumptions 37), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 268. Pinned by none: 4.
 
 ## Pinned by no test
 
@@ -202,6 +202,10 @@ Ids: 271: 256 registry rows (guarantees 219, assumptions 37), 15 spec sections i
 - `test_config_create.py`: `TestCreateConfig.test_writes_the_keys_in_the_standard_order`
 - `test_demo.py`: `TestDemoConfigSetup.test_setup_writes_the_standard_order`
 - `test_dialogs_config_editor.py`: `TestSave.test_save_writes_the_standard_order`
+
+### `cli-modes-one-table` (guarantee, contract)
+
+- `test_cli_modes.py`: the module (20 functions)
 
 ### `color-off-is-all-color` (guarantee, requirement)
 

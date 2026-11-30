@@ -157,6 +157,7 @@ src/termapy/
 ├── capture_view.py         #              TUI capture-progress view: start/stop, status bar, and progress widget
 ├── cli.py                  # (1128 lines) CLI serial terminal - no Textual dependency
 ├── cli_flags.py            #              Print-and-exit handlers for termapy's CLI flags
+├── cli_modes.py            #              Command-line modes: the one job a command line runs, and the only options that job takes
 ├── cli_prompt.py           #              The CLI's interactive prompt: prompt_toolkit history, completion and session
 ├── config.py               # (2335 lines) Config file management - paths, defaults, loading, and serial port setup
 ├── config_resolve.py       #              Config-path resolution helpers
@@ -999,6 +1000,7 @@ carries the current count).  Every test module and what it covers, from its docs
 | test_cli_exec.py                    | End-to-end tests for `--exec` / `-e` one-shot CLI mode                                                                                                                              |
 | test_cli_gold.py                    | CLI gold-standard tests - run .run scripts and compare stdout to expected output                                                                                                    |
 | test_cli_improvements.py            | The print-and-exit port flags: --ports JSON, the VID/PID/mfg/SN filters, and the driver column                                                                                      |
+| test_cli_modes.py                   | cli_modes: the table of command-line modes, each taking only its options, and how a command line is read against it                                                                 |
 | test_cli_prefix.py                  | End-to-end test: the REPL command prefix is actually configurable                                                                                                                   |
 | test_cli_zero_config.py             | End-to-end tests for zero-config CLI mode                                                                                                                                           |
 | test_commands_doc_sync.py           | Freshness guard: every command listed in help/commands.md must exist                                                                                                                |

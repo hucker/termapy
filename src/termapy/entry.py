@@ -28,6 +28,8 @@ from typing import TYPE_CHECKING, Any, NoReturn
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
+    from termapy.cli_modes import Mode
+
 
 class _ExecCommand(argparse.Action):
     """``-e``: the rest of the command line is the one command, as ``ssh host cmd args`` reads it.
@@ -140,6 +142,24 @@ def _listen_host(text: str) -> str:
     return host
 
 
+def _named(text: str) -> str:
+    """Read a value that names something (a script, a board, a folder): never an empty one.
+
+    An empty value was once read as no value at all, so ``--run ""`` started
+    the TUI; a name that is empty names nothing (fuzz 2026-11-30).
+    """
+    if not text.strip():
+        raise argparse.ArgumentTypeError("needs a value, not an empty one")
+    return text
+
+
+def _columns(text: str) -> int:
+    """Read ``--term-width``: a positive number of columns (``0`` once printed no table at all)."""
+    if not text.isdigit() or int(text) == 0:
+        raise argparse.ArgumentTypeError(f"Invalid width: {text} (a positive number of columns)")
+    return int(text)
+
+
 # A print-and-exit flag with an in-app twin: the command that does the same
 # job inside a session, which a one-shot runs (registry flag-twins-declared).
 # Each flag's help ends with the sentence _same_as builds, and the CLI help
@@ -168,10 +188,16 @@ RETIRED_FLAGS: dict[str, str] = {
 
 
 class _Parser(argparse.ArgumentParser):
-    """termapy's parser: an error that names a retired flag names what replaced it too."""
+    """termapy's parser: an error is its one line and a pointer to ``--help``."""
 
     def error(self, message: str) -> NoReturn:
-        """argparse's error, with ``-- did you mean --stop?`` after a retired flag it could not read."""
+        """End a command line that does not parse: ``termapy: error: <why>``, then where the flags are, exit 2.
+
+        argparse's own error prints the whole usage block first, eight lines
+        that bury the one saying what is wrong (Chuck 2026-11-30); the flags
+        are a ``--help`` away.  A retired flag it could not read gets
+        ``-- did you mean --stop?``.
+        """
         words = message.replace(",", " ").split()
         meant = [new for old, new in RETIRED_FLAGS.items() if old in words]
         if meant:
@@ -180,12 +206,10 @@ class _Parser(argparse.ArgumentParser):
             message += did_you_mean(meant)
         from termapy.cli_flags import StartupFailure
 
-        try:
-            super().error(message)
-        except SystemExit as stop:
-            # The same exit, carrying why, so a -e ... --json run answers
-            # with its envelope too (cli_flags.answer_startup_failure).
-            raise StartupFailure(stop.code, message) from None
+        sys.stderr.write(f"{self.prog}: error: {message}\n({self.prog} --help lists every flag)\n")
+        # The exit carries why, so a -e ... --json run answers with its
+        # envelope too (cli_flags.answer_startup_failure).
+        raise StartupFailure(2, message)
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -250,6 +274,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     session.add_argument(
         "config",
+        type=_named,
         nargs="?",
         default=None,
         metavar="CONFIG|PORT",
@@ -259,6 +284,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     session.add_argument(
         "settings",
+        type=_named,
         nargs="*",
         metavar="SETTING",
         help="After a port, /port.connect's settings: baud, frame (8N1), "
@@ -266,6 +292,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     session.add_argument(
         "--cfg-dir",
+        type=_named,
         default=None,
         help="Config directory (default: ./termapy_cfg if present, else OS config dir)",
     )
@@ -277,6 +304,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     session.add_argument(
         "--new",
+        type=_named,
         nargs="+",
         default=None,
         # Two metavars render as "NAME PORT [SETTING ...]"; run_new
@@ -291,6 +319,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     session.add_argument(
         "--board",
+        type=_named,
         default=None,
         metavar="BOARD",
         help="Start the starter project for dev board BOARD (e.g. pico): its config "
@@ -301,6 +330,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     oneshot.add_argument(
         "--proto",
+        type=_named,
         default=None,
         metavar="NAME",
         help="Run a .pro test script headlessly and write JSON results (no TUI)",
@@ -330,6 +360,7 @@ def _build_parser() -> argparse.ArgumentParser:
     oneshot.add_argument(
         "-r",
         "--run",
+        type=_named,
         default=None,
         metavar="SCRIPT",
         help="Run a .run script and exit (CLI mode, implies --cli)",
@@ -408,6 +439,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     sessions.add_argument(
         "--stop",
+        type=_named,
         nargs="*",
         default=None,
         metavar="TARGET [timeout=DUR]",
@@ -471,7 +503,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     settings.add_argument(
         "--term-width",
-        type=int,
+        type=_columns,
         default=None,
         help="Override terminal width for CLI mode (default: auto-detect)",
     )
@@ -526,6 +558,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     machine.add_argument(
         "--validate-profile",
+        type=_named,
         default=None,
         metavar="PATH",
         help="Validate a device profile (.json or .toml) against the schema "
@@ -610,16 +643,16 @@ def _resolve_port_positional(args: argparse.Namespace, parser: argparse.Argument
     """Turn a positional that names a port into its quick config's path (``cli_flags.run_quick``).
 
     A ``.cfg``, ``.run`` or ``.pro`` name, or one ``resolve_config`` finds,
-    is left as it is; a ``--demo`` launch ignores the positional, as it
-    always has, and ``--mcp`` finds the config it names by its own rule, in
-    the project's folder (``config_resolve.find_mcp_root``), and never opens
-    a port for one.  Settings are refused after anything but a port.
+    is left as it is.  Called only for a mode whose positional may be a port
+    (``cli_modes.CONFIG_OR_PORT``): ``--check`` and ``--mcp`` read a config
+    by name and never make one.  Settings are refused after anything but a
+    port.
     """
     from termapy.folders import FOLDER_EXTS, PROTO, RUN
 
     target = args.config
     file_types = (".cfg", FOLDER_EXTS[RUN], FOLDER_EXTS[PROTO])
-    if target and not (args.demo or args.mcp) and Path(target).suffix.lower() not in file_types:
+    if target and Path(target).suffix.lower() not in file_types:
         from termapy.config_resolve import resolve_config
 
         if resolve_config(target) is None:
@@ -660,13 +693,19 @@ def main() -> None:
 
 
 def _main(args: argparse.Namespace) -> None:
-    """Argparse + dispatch.  Print-and-exit flags run Textual-free.
+    """Parse the command line, choose the one mode it runs, and run it.
+
+    The mode and the options it may take are a row of ``cli_modes.MODES``;
+    anything else is a usage error the table words (registry
+    ``cli-modes-one-table``), so an option is never dropped in silence.
+    The print-and-exit modes run Textual-free.
 
     Args:
         args: The namespace the command line is read into, as it is read,
             so a usage error has what came before it.
     """
     from termapy.cli_flags import fail_startup
+    from termapy.cli_modes import NO_POSITIONAL, choose_mode
 
     parser = _build_parser()
     # Intermixed: a flag may sit between the positionals too
@@ -682,115 +721,38 @@ def _main(args: argparse.Namespace) -> None:
     if error:
         fail_startup(error)
 
-    # A flag that prints and exits ends the run before a command could run,
-    # so -e or --run beside one would be dropped without a word (review
-    # 2026-11-26, E18).
-    exits_first = [
-        flag
-        for flag, given in (
-            ("--version", args.version),
-            ("--info", args.info is not None),
-            ("--ports", args.ports is not None),
-            ("--watch", args.watch),
-            ("--usb", args.usb),
-            ("--alive", args.alive),
-            ("--stop", args.stop is not None),
-            ("--validate-profile", args.validate_profile is not None),
-            ("--check", args.check),
-        )
-        if given
-    ]
-    command = "-e" if args.exec_cmd is not None else "--run" if args.run else None
-    if exits_first and command:
-        parser.error(f"{exits_first[0]} prints and exits, so {command} would never run")
+    mode = choose_mode(args, parser)
+    if mode.positional != NO_POSITIONAL:
+        _prepare_config(args, parser, mode)
+    _run_mode(mode, args, parser)
 
-    # CLI-only flags: dispatch before anything touches Textual.  Each
-    # of these calls sys.exit() internally, so control never returns.
-    if args.version:
-        from termapy.cli_flags import run_version
 
-        run_version(args)
-    if args.info is not None:
-        from termapy.cli_flags import run_info
+def _prepare_config(args: argparse.Namespace, parser: argparse.ArgumentParser, mode: Mode) -> None:
+    """Settle the config a mode that takes one starts from, before it runs.
 
-        run_info(args)
-    if args.ports is not None:
-        from termapy.cli_flags import run_ports
+    ``--cfg-dir`` first, since every lookup after it reads the folder; then
+    the one source ``choose_mode`` allowed: ``--new`` or ``--board`` writes
+    or finds its config and hands it on as the positional, and a positional
+    port opens its quick config where the mode may take a port.  Last, a
+    positional ``.run`` or ``.pro`` is read by its suffix: a ``.pro`` is the
+    protocol script, and a ``.run`` the script where the mode is ``run``,
+    else the file that locates the config.
+    """
+    from termapy.cli_flags import fail_startup
+    from termapy.cli_modes import CONFIG_OR_PORT
 
-        run_ports(args)
-    if args.watch == "sessions":
-        from termapy.cli_flags import run_watch_sessions
-
-        run_watch_sessions(args)
-    if args.watch:
-        from termapy.cli_flags import run_watch
-
-        run_watch(args)
-    if args.usb:
-        from termapy.cli_flags import run_usb
-
-        run_usb(args)
-    if args.alive:
-        from termapy.cli_flags import run_alive
-
-        run_alive(args)
-    if args.stop is not None:
-        from termapy.cli_flags import run_stop
-
-        run_stop(args, confirm=_flag_confirm(args))
-    if args.validate_profile is not None:
-        _run_validate_profile(args.validate_profile, strict=args.strict)
-
-    # --serve needs no config and none of the command system, so it starts
-    # here, before anything loads them (registry flag-paths-light).
-    if args.listen is not None and args.serve is None:
-        parser.error("--listen needs --serve")
-    if args.detach and args.serve is None:
-        parser.error("--detach needs --serve")
-    if args.serve is not None:
-        beside = [
-            name
-            for name, given in (
-                ("a config", args.config),
-                ("--demo", args.demo),
-                ("--web", args.web),
-                ("--mcp", args.mcp),
-                ("--vt100", args.vt100),
-                ("--cli", args.cli),
-                ("--run", args.run),
-                ("-e", args.exec_cmd),
-            )
-            if given
-        ]
-        if beside:
-            parser.error(f"--serve cannot be combined with {', '.join(beside)}")
-        from termapy.cli_flags import run_serve
-
-        run_serve(args, usage_error=parser.error)
-
-    # --cfg-dir writes a module-global; do this before anything else
-    # that might resolve configs.
     if args.cfg_dir:
         import termapy.config as _cfg_mod
 
         _cfg_mod.CFG_DIR = args.cfg_dir
 
-    # --new writes a config, then hands it on as the positional config, so
-    # every frontend below starts from it.  The overwrite question needs a
-    # person: a piped stdin (or --mcp's protocol) answers No rather than
-    # losing a line to the prompt.
+    # The overwrite question needs a person: a piped stdin (or --mcp's
+    # protocol) answers No rather than losing a line to the prompt.
     if args.new is not None:
-        if args.config or args.demo:
-            parser.error("--new cannot be combined with a config or --demo")
         from termapy.cli_flags import run_new
 
         args.config = str(run_new(args.new, confirm=_flag_confirm(args), usage_error=parser.error))
-
-    # --board starts a dev board's starter config the same way: found or
-    # created, then handed on as the positional config.
     if args.board is not None:
-        if args.config or args.demo or args.new is not None:
-            parser.error("--board cannot be combined with a config, --demo or --new")
         from termapy.cli_flags import run_board
 
         args.config = str(run_board(args.board, usage_error=parser.error))
@@ -798,84 +760,102 @@ def _main(args: argparse.Namespace) -> None:
     # A positional that names no config names a port: `termapy COM3 9600 8N1`
     # opens that port's quick config, made at first use and kept.  A config
     # wins the name, as an ssh_config alias does; settings follow a port only.
-    _resolve_port_positional(args, parser)
+    if mode.positional == CONFIG_OR_PORT:
+        _resolve_port_positional(args, parser)
 
-    # Normalize positional arg by extension - infer intent.  This
-    # matters for --run and --proto; done here so both TUI and CLI
-    # see the same shape.
-    if args.config:
-        from termapy.folders import FOLDER_EXTS, PROTO, RUN
-
-        ext = Path(args.config).suffix.lower()
-        if ext == FOLDER_EXTS[RUN] and not args.run:
-            args.run = args.config
-            args.config = None
-            if not args.cli:
-                # TUI mode: infer config, don't auto-run.  Lives in the
-                # Textual-free config_resolve module.
-                from termapy.config_resolve import infer_config_from_run_file
-
-                inferred = infer_config_from_run_file(args.run)
-                if inferred:
-                    args.config = inferred
-                    args.run = None
-                else:
-                    fail_startup(f"cannot infer config from {Path(args.run).resolve()}")
-        elif ext == FOLDER_EXTS[PROTO] and not args.proto:
-            from termapy.config_resolve import infer_config_from_run_file
-
-            inferred = infer_config_from_run_file(args.config)
-            if inferred:
-                args.proto = args.config
-                args.config = inferred
-            else:
-                fail_startup(f"cannot infer config from {Path(args.config).resolve()}")
-
-    # --check is TUI-free: dispatch to cli_flags.
-    if args.check:
-        from termapy.cli_flags import run_check
-
-        run_check(args)
+    if not args.config:
         return
+    from termapy.folders import FOLDER_EXTS, PROTO, RUN
 
-    # --proto runs the headless protocol runner (no TUI, but needs
-    # config + plugin loading).  Stays in app.py for now.
-    if args.proto is not None:
-        from termapy.app import _run_proto_headless
-
-        _run_proto_headless(args)
+    ext = Path(args.config).suffix.lower()
+    if ext not in (FOLDER_EXTS[RUN], FOLDER_EXTS[PROTO]):
         return
-
-    # --web serves the TUI in a browser; spawns a subprocess so the
-    # server module loads, not Textual in this process.
-    if args.web:
-        from termapy.app import _run_web_mode
-
-        _run_web_mode(args)
+    if ext == FOLDER_EXTS[RUN] and mode.name == "run":
+        args.run, args.config = args.config, None
         return
+    from termapy.config_resolve import infer_config_from_run_file
 
-    # --mcp runs the MCP stdio server.  Lazy-import keeps the mcp SDK
-    # (and pydantic) out of the import graph for normal termapy usage.
-    if args.mcp:
-        from termapy.mcp.server import run_mcp_stdio
+    script = args.config
+    inferred = infer_config_from_run_file(script)
+    if not inferred:
+        fail_startup(f"cannot infer config from {Path(script).resolve()}")
+    args.config = inferred
+    if ext == FOLDER_EXTS[PROTO]:
+        args.proto = script
 
-        run_mcp_stdio(args)
-        return
 
-    if args.run and args.exec_cmd:
-        fail_startup("--run and --exec are mutually exclusive", code=2)
+def _run_mode(mode: Mode, args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
+    """Run the mode ``choose_mode`` chose: one branch per row of ``cli_modes.MODES``.
 
-    if args.run or args.exec_cmd:
-        args.cli = True  # --run / --exec imply --cli
+    A print-and-exit mode exits inside its runner.  The rest import what
+    they run here, so a flag that only prints never loads a frontend
+    (registry ``flag-paths-light``).
+    """
+    from termapy import cli_flags
 
-    if args.exec_cmd:
-        # --exec is for piping/scripting; ANSI escapes pollute captured
-        # stdout and break grep/awk/jq.  Force --no-color so users
-        # don't have to remember the pairing.  Anyone who genuinely
-        # wants color in exec output is doing live-viewing -- use the
-        # REPL form for that.
-        args.no_color = True
+    match mode.name:
+        case "version":
+            cli_flags.run_version(args)
+        case "info":
+            cli_flags.run_info(args)
+        case "ports":
+            cli_flags.run_ports(args)
+        case "watch ports":
+            cli_flags.run_watch(args)
+        case "watch sessions":
+            cli_flags.run_watch_sessions(args)
+        case "usb":
+            cli_flags.run_usb(args)
+        case "alive":
+            cli_flags.run_alive(args)
+        case "stop":
+            cli_flags.run_stop(args, confirm=_flag_confirm(args))
+        case "validate-profile":
+            _run_validate_profile(args.validate_profile, strict=args.strict)
+        case "serve":
+            # Needs no config and none of the command system, so nothing
+            # loads them (registry flag-paths-light).
+            cli_flags.run_serve(args, usage_error=parser.error)
+        case "check":
+            cli_flags.run_check(args)
+        case "proto":
+            # The headless protocol runner: no TUI, but config and plugins.
+            from termapy.app import _run_proto_headless
 
+            _run_proto_headless(args)
+        case "web":
+            # Spawns a subprocess, so the server module loads, not Textual here.
+            from termapy.app import _run_web_mode
+
+            _run_web_mode(args)
+        case "mcp":
+            # Lazy, so the mcp SDK (and pydantic) loads only for --mcp.
+            from termapy.mcp.server import run_mcp_stdio
+
+            run_mcp_stdio(args)
+        case "exec":
+            # --exec is for piping and scripting, where ANSI escapes pollute
+            # captured stdout and break grep/awk/jq: it runs without color.
+            args.cli = True
+            args.no_color = True
+            _run_session(args)
+        case "run":
+            args.cli = True
+            _run_session(args)
+        case "cli" | "vt100" | "session":
+            _run_session(args)
+        case _:
+            raise AssertionError(f"no runner for mode {mode.name}")
+
+
+def _run_session(args: argparse.Namespace) -> None:
+    """Run a session's frontends: the CLI, the VT100 passthrough or the TUI, switching as asked.
+
+    ``--cli`` (implied by ``-e`` and ``--run``) starts the CLI, ``--vt100``
+    the passthrough, anything else the TUI or what the config's
+    ``default_ui`` names; ``/app.cli``, ``/app.tui`` and ``/app.vt100``
+    switch between them with the same options.
+    """
     # Mode switching loop -- CLI or TUI.  ``_run_cli_mode`` lives in
     # ``cli.py`` (Textual-free); ``_run_tui_mode`` lives in ``app.py``
     # and is imported lazily below so CLI-only invocations never pay

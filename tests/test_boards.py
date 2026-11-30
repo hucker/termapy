@@ -1852,17 +1852,20 @@ class TestBoardFlag:
         before = created.path.read_text(encoding="utf-8")
 
         # Act
-        result = self._run(tmp_path, "--board", "pico", "--check")
+        # -e /app.ver loads the config and opens no port; --check takes no --board.
+        result = self._run(tmp_path, "--board", "pico", "-e", "/app.ver")
 
         # Assert
         assert result.returncode == 0, result.stderr
-        assert json.loads(result.stdout) == {"status": "ok"}
+        assert result.stdout.strip().startswith("termapy v"), (
+            "the one-shot ran on the reused config"
+        )
         assert "Using" in result.stderr
         assert created.path.read_text(encoding="utf-8") == before, "the config is untouched"
 
     def test_no_board_attached_exits_1_and_creates_nothing(self, tmp_path):
         """With no Pico attached and no config yet, --board says why and creates nothing."""
-        result = self._run(tmp_path, "--board", "pico", "--check")
+        result = self._run(tmp_path, "--board", "pico", "-e", "/app.ver")
         assert result.returncode == 1
         assert "Raspberry Pi Pico" in result.stderr
         assert not (tmp_path / "termapy_cfg" / "pico").exists()
@@ -1880,4 +1883,4 @@ class TestBoardFlag:
         """--board names its own config, so a second one on the line exits 2."""
         result = self._run(tmp_path, "other.cfg", "--board", "pico")
         assert result.returncode == 2
-        assert "--board cannot be combined" in result.stderr
+        assert "use other.cfg or --board to name the config, not both" in result.stderr

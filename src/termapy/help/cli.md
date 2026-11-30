@@ -14,6 +14,7 @@ you just want to answer "what's plugged in?" from the shell.
 ```sh
 termapy --ports                 # one-line-per-port table
 termapy --watch                 # live log of plug/unplug/open/close
+termapy --watch sessions        # live log of the running termapys and their commands
 termapy --info                  # full per-port chip dump
 termapy --info=COM4             # just COM4
 termapy --usb                   # the whole USB tree, serial ports marked
@@ -70,7 +71,7 @@ than inventory, so they don't appear here.  See
 
 ## `--watch`: live log of port events
 
-Polls every 0.5 s and prints a log line for every change — plug,
+Polls five times a second and prints a log line for every change — plug,
 unplug, open, close, chip re-EEPROM. Baseline rows show what's
 present at startup; `Ctrl+C` to exit.
 
@@ -354,6 +355,40 @@ ended that way leaves its window as the TUI had it: close the window.  A
 session started before breadcrumbs existed is not listed: end that one
 from Task Manager or `kill`, once.
 
+### `--watch sessions`: what they do, live
+
+`--watch sessions` is `--alive` kept running. It lists the sessions running
+when it starts, then prints a line whenever one starts (`+`), loads a
+config, opens or closes its port or gets a client on a served port (`~`),
+exits (`-`), or dies without cleaning up (`x`: its breadcrumb was left
+behind). Between those lines come the lines each session's log gains: what
+an MCP agent asks (`$`), what a session sends (`>`) and its failures (`!`).
+
+```text
+$ termapy --watch sessions
+[11:02:33] monitoring 2 termapy session(s); Ctrl+C to exit
+[11:02:33]    66592  mcp  esp32s3-arduino  COM8  115200 8N1
+[11:02:33]    50592  mcp  quick-COM4       -
+[11:02:39]    66592  mcp  esp32s3-arduino  $ temp  (normal)
+[11:02:39]    66592  mcp  esp32s3-arduino  > {"cmd":"temp","id":19}
+[11:02:41] +  71200  tui  demo             -
+[11:02:42] ~  71200  tui  demo             DEMO  115200 8N1
+[11:02:50] -  71200  tui  demo             exited
+[11:03:02] x  50592  mcp  quick-COM4       died
+```
+
+`--verbose` adds what the device answered (`<`) and termapy's own output
+(`#`); `--quiet` shows only the starts, changes and exits. A log line keeps
+the time the session wrote it.
+
+The watch reads what the sessions write anyway, their breadcrumbs and
+session logs, so watching costs them nothing, and it writes nothing. A TUI
+and an MCP server keep a session log; the plain CLI keeps none, so a CLI
+session shows only its start, changes and exit. A log is followed from
+where it ends when the watch starts, so nothing is replayed; a session that
+starts while you watch is shown from its start, so you see the `/cfg.load`
+an agent opens with.
+
 ## Every flag, by job
 
 The same five groups `termapy --help` prints, in the same order.  The
@@ -410,7 +445,7 @@ error rather than a command that never runs.
 | `-v`, `-V`, `--version` | Print the installed version and exit. Same as `-e /app.ver`. |
 | `--check`         | Validate a config, named or by path, print JSON status, exit. |
 | `-p`, `--ports [PATTERN]` | List the serial ports (see [`--ports`](#--ports-whats-plugged-in-right-now) above). Same as `-e /port.list`. |
-| `-w`, `--watch`   | Print port events as they happen (see [`--watch`](#--watch-live-log-of-port-events) above). |
+| `-w`, `--watch [ports\|sessions]` | Print port events as they happen (see [`--watch`](#--watch-live-log-of-port-events) above); `sessions` prints what the running termapys do (see [`--watch sessions`](#--watch-sessions-what-they-do-live) above). |
 | `-i`, `--info [PORT]` | Chip details for one or every port (see [`--info`](#--info-chip-details-for-one-or-every-port) above). Same as `-e /port.chip`. |
 | `-u`, `--usb`     | Whole USB tree with serial ports marked, in color at a terminal (Windows and Linux); pairs with `--json`. Same as `-e /port.usb`. |
 | `-j`, `--json`    | JSON instead of a table for `--ports`, `--usb`, `--info`, `--alive` and `--version`; with `-e`, the command's own `--json` (see [JSON output](#json-output) above). The chip lookup table is `-e /port.chip.list --json`. |

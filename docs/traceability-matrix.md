@@ -15,7 +15,7 @@ rule's guard is marked **guard**, its probe **probe**; a whole module or a
 class that carries the marker is listed once with its test count. The first
 table is the ids no test pins. The process is [traceability.md](traceability.md).
 
-Ids: 270: 255 registry rows (guarantees 218, assumptions 37), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 266. Pinned by none: 4.
+Ids: 271: 256 registry rows (guarantees 219, assumptions 37), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 267. Pinned by none: 4.
 
 ## Pinned by no test
 
@@ -484,7 +484,7 @@ Ids: 270: 255 registry rows (guarantees 218, assumptions 37), 15 spec sections i
 
 ### `flag-paths-light` (guarantee, structure)
 
-- `test_cli.py`: `TestPathsStayLight` (11 functions)
+- `test_cli.py`: `TestPathsStayLight` (12 functions)
 - `test_cli_improvements.py`: `TestCliFlagsImportDiscipline` (2 functions)
 - `test_mcp_entry.py`: `TestLazyImport.test_entry_import_does_not_pull_mcp_sdk`
 
@@ -1345,6 +1345,11 @@ Ids: 270: 255 registry rows (guarantees 218, assumptions 37), 15 spec sections i
 
 - `test_app_pilot.py`: `TestWaitWords.test_the_waits_words_are_the_prompts_ghost_text_not_a_pane_line` **guard**
 - `test_port_commands.py`: `TestConnectTimeout.test_a_timed_connect_waits_until_the_port_opens_twice` **guard**, `TestConnectTimeout.test_a_wait_too_short_for_a_bar_still_says_what_it_is_for`, `TestConnectTimeout.test_msg_replaces_the_waiting_line_and_takes_the_rest` **guard**
+
+### `watch-sessions-from-crumbs` (guarantee, requirement)
+
+- `test_cli.py`: `TestWatchFlag.test_watch_sessions_reaches_its_handler_and_not_the_ports`
+- `test_session_watch.py`: the module (13 functions)
 
 ### `web-is-an-environment` (guarantee, structure)
 

@@ -152,7 +152,7 @@ src/termapy/
 ├── app.py                  # (4591 lines) Textual TUI frontend: the app, its panes and buttons, and the wiring around the engines
 ├── app_dirs.py             #              User-level application directories and files for termapy
 ├── app_hooks.py            #              TUI-specific REPL hooks registered against the app's ReplEngine
-├── breadcrumbs.py          #              Breadcrumbs: every running termapy leaves a file saying what it holds, so `--alive` and `--stop` can find it
+├── breadcrumbs.py          #              Breadcrumbs: every running termapy leaves a file saying what it holds, so `--alive`, `--stop` and `--watch sessions` can find it
 ├── capture.py              # (510 lines)  Capture engine - file capture state machine (no UI dependency)
 ├── capture_view.py         #              TUI capture-progress view: start/stop, status bar, and progress widget
 ├── cli.py                  # (1128 lines) CLI serial terminal - no Textual dependency
@@ -201,6 +201,7 @@ src/termapy/
 ├── serial_engine.py        # (951 lines)  SerialEngine - orchestrates serial port, reader, and capture
 ├── serial_port.py          # (680 lines)  Serial port I/O wrapper and reader data processor
 ├── session_log.py          #              Session log: a frontend's transcript of a config's sessions, written by one class in every frontend
+├── session_watch.py        #              Session watch: what the running termapys do, as a log line for each start, change and exit, and each line their session logs gain
 ├── terminal_host.py        #              Base class for the TUI, CLI and MCP frontends: builds the PluginContext, owns the one TX path
 ├── title_bar.py            #              Title-bar rendering for the TUI App
 ├── tree_render.py          #              Render a 2-level file tree with box-drawing connectors
@@ -1155,6 +1156,7 @@ carries the current count).  Every test module and what it covers, from its docs
 | test_serial_port.py                 | Tests for SerialPort and SerialReader                                                                                                                                               |
 | test_session_changes.py             | What a session changed from its config file, and saving it (registry `session-changes-one-diff`)                                                                                    |
 | test_session_log.py                 | Tests for termapy.session_log: the one session-log writer, its line format and markers, and the old MCP log's move                                                                  |
+| test_session_watch.py               | session_watch: the lines --watch sessions prints for each session's start, change and exit, and for what its session log gains                                                      |
 | test_setting_buttons.py             | A setting button shows its setting as the bare command answers it (registry `setting-button-reads-its-command`)                                                                     |
 | test_setting_replies.py             | A setting command answers with its value and nothing else (registry `setting-reply-is-value`)                                                                                       |
 | test_shutdown_race.py               | Contract tests for the SHUTDOWN_RACE exception tuple                                                                                                                                |

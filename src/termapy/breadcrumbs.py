@@ -1,4 +1,4 @@
-"""Breadcrumbs: every running termapy leaves a file saying what it holds, so ``--alive`` and ``--stop`` can find it.
+"""Breadcrumbs: every running termapy leaves a file saying what it holds, so ``--alive``, ``--stop`` and ``--watch sessions`` can find it.
 
 One small JSON file per process, ``running/<pid>.json`` in the app state
 folder (``app_dirs.app_state_dir``): the frontend, the config, the port it
@@ -66,6 +66,11 @@ _TH32CS_SNAPPROCESS = 0x00000002
 def running_dir() -> Path:
     """The folder of breadcrumbs, which may not exist yet: a read creates nothing."""
     return app_state_dir() / RUNNING_FOLDER
+
+
+def crumb_path(pid: int) -> Path:
+    """Where the breadcrumb of process ``pid`` is written, ``running/<pid>.json``."""
+    return running_dir() / f"{pid}.json"
 
 
 @dataclass(frozen=True)
@@ -419,7 +424,7 @@ class Breadcrumb:
     @property
     def path(self) -> Path:
         """Where the breadcrumb is written, ``running/<pid>.json``."""
-        return running_dir() / f"{self.pid}.json"
+        return crumb_path(self.pid)
 
     def write(
         self,
@@ -621,6 +626,18 @@ def read_running() -> list[Crumb]:
     """
     crumbs = [crumb for crumb in map(_load, _crumb_files()) if crumb is not None]
     return sorted((crumb for crumb in crumbs if _is_live(crumb)), key=lambda crumb: crumb.started)
+
+
+def left_behind(crumb: Crumb) -> bool:
+    """Whether ``crumb``'s file is still there, under the same start token.
+
+    Asked once its process has gone: a clean exit removes the file, so one
+    still there means the process was killed or crashed.  A session that
+    starts in between may prune it first (``prune_stale``), and then the
+    death reads as an exit.  A read, like ``read_running``.
+    """
+    found = _load(crumb_path(crumb.pid))
+    return found is not None and found.token == crumb.token
 
 
 def prune_stale() -> int:
@@ -1067,7 +1084,7 @@ def session_columns() -> tuple[Column, ...]:
         ),
         Column("CONFIG", lambda record: record["config"] or "-"),
         Column("PORT", lambda record: record["open_port"] or "-"),
-        Column("ADDRESS", _address_cell, drop=4, hide_empty=True),
+        Column("ADDRESS", address_cell, drop=4, hide_empty=True),
         Column("SETTINGS", lambda record: record["settings"], drop=1, hide_empty=True),
         Column("VERSION", lambda record: record["version"], drop=2, hide_empty=True),
         Column("STARTED", lambda record: record["started"].replace("T", " "), drop=3),
@@ -1075,7 +1092,7 @@ def session_columns() -> tuple[Column, ...]:
     )
 
 
-def _address_cell(record: dict) -> str:
+def address_cell(record: dict) -> str:
     """``192.168.1.57:2217 (192.168.1.20), 192.168.1.57:2218``: where a server answers, and who is on each.
 
     The scheme is left off: MODE says which kind of server it is.  A served
@@ -1101,7 +1118,7 @@ def holder_lines(record: dict) -> list[str]:
     facts = (
         ("Config", record["config"]),
         ("Settings", record["settings"]),
-        ("Address", _address_cell(record)),
+        ("Address", address_cell(record)),
         ("Started", started),
         ("Version", record["version"]),
     )

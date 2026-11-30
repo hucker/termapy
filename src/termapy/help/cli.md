@@ -60,7 +60,8 @@ termapy --ports BG03U7VTA       # which COM is this adapter?
 termapy --ports "COM[1]"        # COM1 alone; plain COM1 also finds COM10-COM19
 ```
 
-Exits 0 on match, 1 on no match or no ports (script-friendly).
+Exits 0 whether or not anything matches: a pattern that matches nothing
+prints `(no ports found)`, an empty answer rather than a failure.
 
 `--ports` lists physical ports only — the ones the OS reports via
 pyserial's `comports()`.  Termapy also accepts pyserial URL handlers
@@ -395,6 +396,25 @@ The same five groups `termapy --help` prints, in the same order.  The
 flags with a section above link to it.  The common flags have a short
 form, shown first; `-h` prints the same help.
 
+A command line does one job: the one the flag that chooses it names
+(`--ports`, `--serve`, `-e`, `--mcp`, ...), or, with none, a session on
+the config. It takes only the options that job reads, and names its
+config one way: a config or port, `--demo`, `--new` or `--board`.
+Anything else is a usage error (exit 2) that says so, never a flag
+ignored. A usage error is one line, then where the flags are:
+
+```text
+$ termapy --listen localhost
+termapy: error: --listen needs --serve
+(termapy --help lists every flag)
+$ termapy --version --serve DEMO
+termapy: error: use --version or --serve, not both
+(termapy --help lists every flag)
+$ termapy --demo rig
+termapy: error: use rig or --demo to name the config, not both
+(termapy --help lists every flag)
+```
+
 ### Start a session
 
 | Flag              | What it does                                                  |
@@ -437,13 +457,16 @@ Shape a CLI run's output; each lasts this run.
 
 ### Ask about the machine (no session)
 
-Each of these prints and exits, so a `-e` or `--run` beside one is a usage
-error rather than a command that never runs.
+Each of these prints and exits, and takes only what its row names:
+`--json` where the `--json` row lists it, `--no-color` with `--ports` and
+`--usb`, the output levels with `--watch sessions`, `-y`/`--no` with
+`--stop`, `--strict` with `--validate-profile`. Any other flag beside one
+is a usage error rather than an option that is never read.
 
 | Flag              | What it does                                                  |
 | ----------------- | ------------------------------------------------------------- |
 | `-v`, `-V`, `--version` | Print the installed version and exit. Same as `-e /app.ver`. |
-| `--check`         | Validate a config, named or by path, print JSON status, exit. |
+| `--check`         | Validate a config, named or by path, print JSON status, exit. A port is not a config, so it makes no quick config. |
 | `-p`, `--ports [PATTERN]` | List the serial ports (see [`--ports`](#--ports-whats-plugged-in-right-now) above). Same as `-e /port.list`. |
 | `-w`, `--watch [ports\|sessions]` | Print port events as they happen (see [`--watch`](#--watch-live-log-of-port-events) above); `sessions` prints what the running termapys do (see [`--watch sessions`](#--watch-sessions-what-they-do-live) above). |
 | `-i`, `--info [PORT]` | Chip details for one or every port (see [`--info`](#--info-chip-details-for-one-or-every-port) above). Same as `-e /port.chip`. |

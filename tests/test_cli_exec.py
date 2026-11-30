@@ -177,10 +177,9 @@ class TestCliExec:
             f"stdout={result.stdout!r} stderr={result.stderr!r}"
         )
 
-    def test_exec_and_run_are_mutually_exclusive(self, tmp_path):
-        """--run with --exec is refused up front, with an error naming the mutual exclusion."""
-        # Arrange / Act -- argparse-level mutual exclusion enforced
-        # in entry.py.  Should reject before doing anything.
+    def test_exec_and_run_are_two_modes(self, tmp_path):
+        """--run with --exec is refused up front: each chooses what termapy runs (cli_modes)."""
+        # Arrange / Act -- refused before anything runs.
         result = _run(
             "--run",
             "any.run",
@@ -190,13 +189,8 @@ class TestCliExec:
         )
 
         # Assert
-        actual_code = result.returncode
-        assert actual_code != 0, f"--run + --exec must reject, got exit 0; stderr={result.stderr!r}"
-        combined = (result.stdout + result.stderr).lower()
-        assert "mutually exclusive" in combined, (
-            f"error message should call out mutual exclusion, got "
-            f"stdout={result.stdout!r} stderr={result.stderr!r}"
-        )
+        assert result.returncode == 2, f"a usage error; stderr={result.stderr!r}"
+        assert "use --run or -e, not both" in result.stderr, result.stderr
 
     @pytest.mark.rule("exec-is-the-rest-of-the-line")
     def test_the_rest_of_the_line_is_the_command(self, tmp_path):
@@ -615,7 +609,11 @@ class TestJsonOneShotAlwaysAnswers:
             (["nosuch", "--json", "-e", "/app.ver"], 1, "Unknown config or port: nosuch"),
             (["nosuch.cfg", "--json", "-e", "/app.ver"], 1, "config not found: "),
             (["broken", "--json", "-e", "/app.ver"], 1, "failed to load config: "),
-            (["--json", "--version", "-e", "/app.ver"], 2, "--version prints and exits"),
+            (
+                ["--json", "--version", "-e", "/app.ver"],
+                2,
+                "use --version or -e, not both",
+            ),
             (["--json", "--bogus", "-e", "/app.ver"], 2, "unrecognized arguments: --bogus"),
             (["--json", "-e", " "], 2, "-e needs a command"),
         ],

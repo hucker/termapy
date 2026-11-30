@@ -2926,3 +2926,37 @@ Delete, and its title-row path is the highlighted config's folder rather than th
 **Where:** `TerminalHost.unload_config`, `builtins/commands/cfg.py`, `pickers.config_action`,
 `dialogs/config_picker.py`.
 
+## 2026-11-30 — A command line runs one mode, and takes only that mode's options
+
+A sandboxed fuzz of the command line (1541 cases, 0 tracebacks) found one class of
+defect: an option accepted and never read, exit 0. `--version --serve DEMO` printed the
+version, `--mcp rig -e /app.ver` started an MCP server, `rig --run ""` started the TUI,
+`--check loop://` made a quick config, and `--term-width 0` printed no table. The cause was
+the design, not the cases: one flat parser that accepted every option beside every other,
+and a dispatch chain in which the first match won, with seven hand-written conflict checks
+added one finding at a time (E18's covered only `-e` and `--run`). Chuck: "there will be more
+code bolting on fixes to an old design that ignored this rather than just designing code that
+handles this better ... each cli has a command and parameters and ONLY those params are
+allowed." Two designs were weighed: subcommands (`termapy ports`, `termapy serve`), which
+argparse enforces and which give each command its own `--help`, and one table over the flags
+as they are. Chuck kept the flags: nothing that works today breaks, `termapy --mcp` in every
+agent's registration among them. Now `cli_modes.MODES` is the table: each mode names the
+option that chooses it, the options it reads (from a read of every `args.<dest>`, so strict
+by construction), the ones it implies, and whether its positional may name a config, or a
+config or a port; `choose_mode` reads the parsed line against it before anything runs, and
+the refusal's words come from the table (`--listen needs --serve`, `--stop takes no --json`,
+`use --version or --serve, not both`: Chuck found the first wording, "each choose what termapy
+runs; give one", unclear, and picked this one). A usage error is its one line and `(termapy
+--help lists every flag)`, never argparse's usage block, eight lines that buried it. An option counts when it is
+given, never by its truthiness, and a value that names something is never empty. A test walks
+every mode against every option, and an ast guard keeps `entry` from refusing a combination by
+hand again (registry `cli-modes-one-table`). **Behavior changed:** an option the mode does not
+read is refused where it was ignored: `--demo` beside a config, `--vt100` beside `-e`,
+`--check --demo`, `--mcp --demo`, `--run --json`, `--json` on a session, `--strict` without
+`--validate-profile`, `--mcp-verbose` without `--mcp`, the settings flags beside a flag that
+only prints (but `--no-color` with `--ports` and `--usb`, and the output levels with `--watch
+sessions`), and two print flags at once. `--stop --json` is refused; `--alive --json` is the
+JSON list. `--check` takes a config only, and makes no quick config for a port; `--new` and
+`--board` no longer go with it, so a config they make is checked in its own run. `--run ""`,
+`--cfg-dir ""`, `--stop ""` and `--term-width 0` are usage errors. **Where:** `cli_modes.py`,
+`entry._main` (`_prepare_config`, `_run_mode`, `_run_session`), `tests/test_cli_modes.py`.

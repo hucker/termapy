@@ -375,7 +375,10 @@ def _termapy(cwd: Path, *argv: str, env_extra: dict[str, str]) -> subprocess.Com
 
 @pytest.mark.slow
 class TestCommandLine:
-    """``main()`` end to end, ``--check`` standing in for the frontend as TestNewFlag's tests do."""
+    """``main()`` end to end, ``-e /app.ver`` standing in for the frontend as TestNewFlag's tests do.
+
+    The one-shot loads the config and opens no port (``/app.ver`` needs none).
+    """
 
     @pytest.mark.rule("quick-config-port-is-name")
     def test_a_quick_open_inside_a_project_joins_it(self, tmp_path):
@@ -389,7 +392,7 @@ class TestCommandLine:
 
         # Act
         result = _termapy(
-            project, "socket://localhost:7000", "9600", "--check", env_extra=user_folder
+            project, "socket://localhost:7000", "9600", "-e", "/app.ver", env_extra=user_folder
         )
 
         # Assert
@@ -399,14 +402,16 @@ class TestCommandLine:
         assert list(home.rglob("quick-*.cfg")) == [], "nothing lands in the user folder"
 
     def test_a_flag_may_sit_between_the_settings(self, tmp_path):
-        """termapy PORT 9600 --check E71: the words on both sides of the flag are settings."""
+        """termapy PORT 9600 --quiet E71: the words on both sides of the flag are settings."""
         # Act
         result = _termapy(
             tmp_path,
             "socket://localhost:7000",
             "9600",
-            "--check",
+            "--quiet",
             "E71",
+            "-e",
+            "/app.ver",
             env_extra={"TERMAPY_CFG_DIR": str(tmp_path)},
         )
 
@@ -425,7 +430,8 @@ class TestCommandLine:
             "--new",
             "dev",
             "COM9",
-            "--check",
+            "-e",
+            "/app.ver",
             env_extra={"TERMAPY_CFG_DIR": str(tmp_path)},
         )
         cfg_path = tmp_path / "dev" / "dev.cfg"
@@ -433,7 +439,7 @@ class TestCommandLine:
 
         # Act
         result = _termapy(
-            tmp_path, "dev", "9600", "--check", env_extra={"TERMAPY_CFG_DIR": str(tmp_path)}
+            tmp_path, "dev", "9600", "-e", "/app.ver", env_extra={"TERMAPY_CFG_DIR": str(tmp_path)}
         )
 
         # Assert

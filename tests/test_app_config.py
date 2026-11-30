@@ -1379,7 +1379,8 @@ class TestRunCheck:
 
         # Assert
         assert result.returncode == 2, "argparse's usage exit"
-        assert f"{flag[0]} prints and exits, so -e would never run" in result.stderr, result.stderr
+        assert "not both" in result.stderr, result.stderr
+        assert flag[0] in result.stderr and "-e" in result.stderr, "both modes are named"
 
     def test_valid_config_ok(self, tmp_path):
         """--check on a clean config prints status ok and exits 0."""

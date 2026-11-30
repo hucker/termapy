@@ -2216,6 +2216,31 @@ class TestWatchFlag:
         assert "sessions" in capsys.readouterr().err, "the error names the choices"
 
 
+@pytest.mark.parametrize(
+    ("argv", "error"),
+    [
+        (["--listen", "localhost"], "--listen needs --serve"),
+        (["--version", "--serve", "DEMO"], "use --version or --serve, not both"),
+        (["--bogus"], "unrecognized arguments: --bogus"),
+    ],
+)
+def test_a_usage_error_is_its_line_and_a_pointer(argv, error, capsys, monkeypatch):
+    """A command line that does not parse prints its error and where the flags are, never argparse's usage block."""
+    # Arrange
+    monkeypatch.setattr("sys.argv", ["termapy", *argv])
+    from termapy.entry import main
+
+    # Act
+    with pytest.raises(SystemExit) as exc:
+        main()
+
+    # Assert
+    actual = capsys.readouterr().err.splitlines()
+    expected = [f"termapy: error: {error}", "(termapy --help lists every flag)"]
+    assert exc.value.code == 2, "a usage error"
+    assert actual == expected, "the error line alone, then the pointer"
+
+
 # -- Architectural guarantee: CLI flags do not import Textual ---------------
 
 
@@ -3048,8 +3073,10 @@ class TestNewFlag:
 
     The process runs in ``tmp_path`` with no ``TERMAPY_CFG_DIR``, so the
     config lands where a user's would: a new ``./termapy_cfg`` in the
-    current folder.  ``--check`` stands in for the frontend: it loads the
-    new config and exits, which no TUI can do in a test.
+    current folder.  ``-e /app.ver`` stands in for the frontend: it loads
+    the new config and exits without opening the port, which no TUI can
+    do in a test.  ``--check`` takes no ``--new`` (registry
+    ``cli-modes-one-table``), so a check of the new config is its own run.
     """
 
     @staticmethod
@@ -3080,13 +3107,14 @@ class TestNewFlag:
     def test_new_creates_a_project_config_that_loads(self, tmp_path):
         """--new makes ./termapy_cfg/NAME/NAME.cfg from the settings, and the config passes --check."""
         # Act
-        result = self._run(tmp_path, "--new", "mydev", "COM9", "9600", "E71", "--check")
+        result = self._run(tmp_path, "--new", "mydev", "COM9", "9600", "E71", "-e", "/app.ver")
+        check = self._run(tmp_path, "--check", "mydev")
 
         # Assert
         cfg_path = tmp_path / "termapy_cfg" / "mydev" / "mydev.cfg"
         data = json.loads(cfg_path.read_text(encoding="utf-8"))
         assert result.returncode == 0, result.stderr
-        assert json.loads(result.stdout) == {"status": "ok"}, "stdout stays --check's JSON"
+        assert json.loads(check.stdout) == {"status": "ok"}, "the new config passes --check"
         assert data["title"] == "mydev"
         assert data["serial"]["port"] == "COM9"
         assert data["serial"]["baud_rate"] == 9600
@@ -3097,7 +3125,7 @@ class TestNewFlag:
     def test_new_with_only_a_port_takes_the_defaults(self, tmp_path):
         """Baud and frame left off are 115200 8N1."""
         # Act
-        result = self._run(tmp_path, "--new", "mydev", "COM9", "--check")
+        result = self._run(tmp_path, "--new", "mydev", "COM9", "-e", "/app.ver")
 
         # Assert
         cfg_path = tmp_path / "termapy_cfg" / "mydev" / "mydev.cfg"
@@ -3112,12 +3140,12 @@ class TestNewFlag:
     def test_existing_config_without_a_terminal_is_not_changed(self, tmp_path):
         """With stdin a pipe there is no one to ask, so the answer is no: exit 1, nothing changed."""
         # Arrange
-        self._run(tmp_path, "--new", "mydev", "COM9", "--check")
+        self._run(tmp_path, "--new", "mydev", "COM9", "-e", "/app.ver")
         cfg_path = tmp_path / "termapy_cfg" / "mydev" / "mydev.cfg"
         before = cfg_path.read_text(encoding="utf-8")
 
         # Act
-        result = self._run(tmp_path, "--new", "mydev", "COM4", "--check")
+        result = self._run(tmp_path, "--new", "mydev", "COM4", "-e", "/app.ver")
 
         # Assert
         assert result.returncode == 1
@@ -3141,7 +3169,7 @@ class TestNewFlag:
 
         # Assert
         assert result.returncode == 2
-        assert "--new cannot be combined" in result.stderr
+        assert "use other.cfg or --new to name the config, not both" in result.stderr
 
     def test_cfg_dir_from_the_environment_wins(self, tmp_path):
         """TERMAPY_CFG_DIR is where the config goes when it is set, as for any config."""
@@ -3150,7 +3178,9 @@ class TestNewFlag:
         cfg_root.mkdir()
 
         # Act
-        result = self._run(tmp_path, "--new", "mydev", "COM9", "--check", env_cfg_dir=cfg_root)
+        result = self._run(
+            tmp_path, "--new", "mydev", "COM9", "-e", "/app.ver", env_cfg_dir=cfg_root
+        )
 
         # Assert
         assert result.returncode == 0, result.stderr
@@ -3578,10 +3608,14 @@ class TestServeFlags:
         assert "--listen needs --serve" in capsys.readouterr().err
 
     @pytest.mark.parametrize(
-        ("extra", "named"),
-        [(["--demo"], "--demo"), (["--cli"], "--cli"), (["-e", "/print", "hi"], "-e")],
+        ("extra", "expected"),
+        [
+            (["--demo"], "--serve takes no --demo"),
+            (["--cli"], "use --cli or --serve, not both"),
+            (["-e", "/print", "hi"], "use -e or --serve, not both"),
+        ],
     )
-    def test_serve_stands_alone(self, extra, named, capsys, monkeypatch):
+    def test_serve_stands_alone(self, extra, expected, capsys, monkeypatch):
         """--serve runs no session, so a session flag beside it is a usage error naming that flag."""
         # Arrange
         monkeypatch.setattr("sys.argv", ["termapy", "--serve", "DEMO", *extra])
@@ -3593,7 +3627,7 @@ class TestServeFlags:
 
         # Assert
         assert exc.value.code == 2
-        assert f"--serve cannot be combined with {named}" in capsys.readouterr().err
+        assert expected in capsys.readouterr().err
 
     def test_a_bad_entry_is_a_usage_error(self, capsys, monkeypatch):
         """An entry parse_entries refuses is reported as argparse reports a bad flag, before any port opens."""

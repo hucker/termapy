@@ -2174,6 +2174,47 @@ class TestWatchFlag:
         out = capsys.readouterr().out
         assert "--watch" in out, "--watch in --help"
 
+    @pytest.mark.rule("watch-sessions-from-crumbs")
+    def test_watch_sessions_reaches_its_handler_and_not_the_ports(self, monkeypatch):
+        """--watch sessions dispatches to run_watch_sessions, never to the port watch."""
+        # Arrange -- recorders, as for --watch: the real handlers loop until Ctrl+C.
+        from termapy import cli_flags
+
+        monkeypatch.setattr("sys.argv", ["termapy", "--watch", "sessions"])
+        seen = []
+
+        def _record(name):
+            def _handler(args, **kwargs):
+                seen.append(name)
+                raise SystemExit(0)  # the real handlers always exit
+
+            return _handler
+
+        monkeypatch.setattr(cli_flags, "run_watch_sessions", _record("sessions"))
+        monkeypatch.setattr(cli_flags, "run_watch", _record("ports"))
+        from termapy.entry import main
+
+        # Act
+        with pytest.raises(SystemExit):
+            main()
+
+        # Assert
+        assert seen == ["sessions"], "the session watch, once"
+
+    def test_watch_takes_only_ports_or_sessions(self, capsys, monkeypatch):
+        """--watch with any other word is a usage error naming the choices."""
+        # Arrange
+        monkeypatch.setattr("sys.argv", ["termapy", "--watch", "configs"])
+        from termapy.entry import main
+
+        # Act
+        with pytest.raises(SystemExit) as exc:
+            main()
+
+        # Assert
+        assert exc.value.code == 2, "a usage error"
+        assert "sessions" in capsys.readouterr().err, "the error names the choices"
+
 
 # -- Architectural guarantee: CLI flags do not import Textual ---------------
 
@@ -2314,20 +2355,35 @@ def _loaded_after(
     enumerates this machine's real ports.  ``tty`` runs it as if stdout were
     a terminal (``_AT_A_TERMINAL``).
     """
-    import os
-    import subprocess
-    import sys as _sys
-
-    code = (
-        "import json, sys\n"
-        + (_AT_A_TERMINAL if tty else "")
-        + "sys.argv = ['termapy', *json.loads(sys.argv[1])]\n"
+    body = (
+        (_AT_A_TERMINAL if tty else "") + "sys.argv = ['termapy', *json.loads(sys.argv[1])]\n"
         "from termapy.entry import main\n"
         "try:\n"
         "    main()\n"
         "except SystemExit:\n"
         "    pass\n"
-        f"heavy = {families!r}\n"
+    )
+    return _loaded_by(body, json.dumps(list(argv)), cwd=cwd, families=families, fleet=fleet)
+
+
+def _loaded_by(
+    body: str,
+    argument: str,
+    *,
+    cwd: Path,
+    families: tuple[str, ...] = _HEAVY,
+    fleet: bool = True,
+) -> set[str]:
+    """Run ``body`` in a fresh interpreter, ``argument`` its ``sys.argv[1]``; return which of ``families`` it loaded.
+
+    ``body`` runs after ``import json, sys``.  ``fleet`` as for ``_loaded_after``.
+    """
+    import os
+    import subprocess
+    import sys as _sys
+
+    code = (
+        "import json, sys\n" + body + f"heavy = {families!r}\n"
         "loaded = [family for family in heavy if any("
         "name == family or name.startswith(family + '.') for name in sys.modules)]\n"
         "sys.__stdout__.write('\\nLOADED=' + json.dumps(loaded) + '\\n')\n"
@@ -2338,7 +2394,7 @@ def _loaded_after(
     if fleet:
         env["TERMAPY_DEMO_FLEET"] = "1"
     result = subprocess.run(
-        [_sys.executable, "-c", code, json.dumps(list(argv))],
+        [_sys.executable, "-c", code, argument],
         cwd=cwd,
         env=env,
         input="",
@@ -2376,6 +2432,42 @@ class TestPathsStayLight:
 
         # Assert
         assert actual == set(), f"{flag} loaded {sorted(actual)}"
+
+    def test_watch_sessions_looks_load_nothing_heavy(self, tmp_path):
+        """--watch sessions' looks, at the breadcrumbs and a session's log, load nothing heavy.
+
+        The watch runs until Ctrl+C, so the probe makes two of its looks
+        itself, at a session it leaves for its own process; the flag's
+        dispatch is ``entry``'s, which ``--alive`` covers.
+        """
+        # Arrange
+        body = (
+            "import os\n"
+            "where = json.loads(sys.argv[1])\n"
+            "os.environ['TERMAPY_STATE_DIR'] = where['state']\n"
+            "from pathlib import Path\n"
+            "from termapy import breadcrumbs, cli_flags\n"
+            "from termapy.session_watch import SessionWatch\n"
+            "log = Path(where['log'])\n"
+            "log.write_text('', encoding='utf-8')\n"
+            "path = breadcrumbs.crumb_path(os.getpid())\n"
+            "path.parent.mkdir(parents=True)\n"
+            "crumb = {'pid': os.getpid(), 'token': breadcrumbs.process_token(os.getpid()),\n"
+            "         'started': '2026-11-30T09:00:00', 'frontend': 'cli', 'log': str(log)}\n"
+            "path.write_text(json.dumps(crumb), encoding='utf-8')\n"
+            "watch = SessionWatch('verbose')\n"
+            "watch.baseline(breadcrumbs.read_running())\n"
+            "with log.open('a', encoding='utf-8') as fh:\n"
+            "    fh.write('[2026-11-30 09:00:01.000] > /app.ver\\n')\n"
+            "assert any('/app.ver' in line for line in watch.poll(breadcrumbs.read_running()))\n"
+        )
+        where = {"state": str(tmp_path / "state"), "log": str(tmp_path / "rig.mcp.log")}
+
+        # Act
+        actual = _loaded_by(body, json.dumps(where), cwd=tmp_path)
+
+        # Assert
+        assert actual == set(), f"--watch sessions loaded {sorted(actual)}"
 
     def test_ports_on_this_machines_ports_loads_nothing_heavy(self, tmp_path):
         """--ports enumerating the real ports, no demo fleet, is as light as with one."""

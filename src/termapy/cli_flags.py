@@ -19,7 +19,8 @@ Available flags:
 
     --info [PORT]      full multi-line chip dump (reuses /port.info)
     --ports [PORT]     one-line-per-port picker-style table
-    --watch            poll 2 Hz, print events on presence/in-use/SN change
+    --watch            poll 5 Hz, print events on presence/in-use/SN change
+    --watch sessions   the same for running termapys, and their logs' lines
     --check            validate config, print JSON status
     --new NAME PORT .. create a config, then hand it back to main()
 
@@ -185,7 +186,7 @@ def run_ports(args: argparse.Namespace, *, source: PortSource | None = None) -> 
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# --watch: poll 2 Hz, print changes
+# --watch: poll 5 Hz, print changes
 # ─────────────────────────────────────────────────────────────────────────────
 
 
@@ -649,6 +650,30 @@ def run_alive(args: argparse.Namespace) -> NoReturn:
     else:
         _print_sessions(running)
     sys.exit(0)
+
+
+def run_watch_sessions(args: argparse.Namespace) -> None:
+    """``--watch sessions``: print what the running termapys do as log lines.  Ctrl+C to exit.
+
+    A row for each session at the start, then one for each start, change
+    and exit, and the lines each session log gains (``SessionWatch``):
+    ``--quiet`` the events alone, ``--verbose`` the replies and output too.
+    Reads the breadcrumbs at the port watch's rate and writes nothing.
+    """
+    from termapy import breadcrumbs
+    from termapy.session_watch import SessionWatch
+
+    watch = SessionWatch(getattr(args, "output_level", None) or "normal")
+    try:
+        for line in watch.baseline(breadcrumbs.read_running()):
+            print(line, flush=True)
+        while True:
+            time.sleep(_WATCH_INTERVAL_S)
+            for line in watch.poll(breadcrumbs.read_running()):
+                print(line, flush=True)
+    except KeyboardInterrupt:
+        print()  # clean newline after ^C
+        sys.exit(0)
 
 
 def run_stop(args: argparse.Namespace, *, confirm: Callable[[str], bool]) -> None:

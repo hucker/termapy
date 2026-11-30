@@ -500,9 +500,14 @@ def _build_parser() -> argparse.ArgumentParser:
     machine.add_argument(
         "-w",
         "--watch",
-        action="store_true",
-        help="Monitor serial ports and print changes "
-        "(presence, in-use, serial number) as events.  Ctrl+C to exit.",
+        nargs="?",
+        const="ports",
+        default=None,
+        choices=("ports", "sessions"),
+        help="Print changes as events until Ctrl+C.  Bare or ports: the serial ports "
+        "(presence, in-use, serial number).  sessions: the running termapys (start, "
+        "config, connect, exit) and the commands each runs; --verbose adds what the "
+        "device answered and termapy's output, --quiet leaves only the events.",
     )
     machine.add_argument(
         "-u",
@@ -713,6 +718,10 @@ def _main(args: argparse.Namespace) -> None:
         from termapy.cli_flags import run_ports
 
         run_ports(args)
+    if args.watch == "sessions":
+        from termapy.cli_flags import run_watch_sessions
+
+        run_watch_sessions(args)
     if args.watch:
         from termapy.cli_flags import run_watch
 

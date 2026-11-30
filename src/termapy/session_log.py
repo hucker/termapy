@@ -43,10 +43,25 @@ LOG_STARTED: Final[str] = f"{' Log Started ':-^60s}"
 STATUS_MARKER: Final[str] = "#"
 
 
+def split_entry(line: str) -> tuple[str, str, str] | None:
+    """A log line's timestamp, marker and text; None for a line not in that form.
+
+    ``[2026-11-29 18:13:47.291] > MEM.R 0x3FC88000 16`` is
+    ``("2026-11-29 18:13:47.291", ">", "MEM.R 0x3FC88000 16")``.
+    """
+    if not line.startswith("["):
+        return None
+    stamp, found, rest = line[1:].partition("] ")
+    if not found:
+        return None
+    marker, _, text = rest.partition(" ")
+    return stamp, marker, text
+
+
 def entry_text(line: str) -> str:
     """A log line's text, without its timestamp and marker: ``[...] # Session Start`` -> ``Session Start``."""
-    _, _, rest = line.partition("] ")
-    return rest.split(" ", 1)[1] if " " in rest else ""
+    entry = split_entry(line)
+    return entry[2] if entry is not None else ""
 
 
 class SessionLog:

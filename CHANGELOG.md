@@ -1,5 +1,147 @@
 # Changelog
 
+## 0.83.0 (2026-11-29)
+
+A release of fixes from a review of 0.82.1. One-shots and `--json` give
+an agent one honest answer; a served port survives a client that stalls,
+speaks wrongly or vanishes; configs and data files are read, written,
+named and renamed one way; and every list of ports is one table. The Cfg
+picker renames and deletes in place, the active config included,
+`/app.kill` is `/app.stop`, and `-v` prints the version.
+
+### One-shots and agents
+
+- **A one-shot answers truthfully**: `--run` exits 1 when a line failed
+  or the script was not found, and 130 on Ctrl+C; a blank `-e` is a
+  usage error (exit 2) instead of opening the default UI; `/app.tui` in a
+  one-shot or a `--run` script answers `Not available in a one-shot.`;
+  a closed pipe (`termapy -e /help | head`) ends with exit 0 on every
+  OS; a Ctrl+C before any command runs prints `termapy: interrupted` and
+  exits 130 instead of a traceback.
+- **`--json` is one envelope on stdout**: a `-e` one-shot asked for JSON
+  (`--json` before `-e`, or as a word in the command) prints exactly one
+  envelope, whether the command fails, the port will not open, the
+  command is unknown or no config is found, and stdout holds nothing
+  else: notes, load warnings, connect messages and a question's answer
+  go to stderr. A `.run` line's `--json` answers with its own envelope.
+- **One-shots open the port only for what needs it**: `/run`,
+  `/run.last`, `/run.profile` and `/repeat` open it for the lines they
+  run, and a command whose use of the port depends on its arguments runs
+  when the port will not open (`/proto.crc.find bin=`,
+  `/proto.send --dry-run`), failing `Not connected.` only when it needed
+  the port.
+- **Questions are answered at a terminal, or by `--yes` or `--no`**: a
+  piped line never answers a question (`termapy --cli < cmds.txt` runs
+  the line after a question as a command), and the new `--no` answers
+  every question no, shown in the transcript as answered. The CLI asks
+  about unsaved settings on every way out: `/exit`, `/quit`, Ctrl+D and
+  Ctrl+C at the prompt. Behavior removed: a piped `y` as an answer; a
+  script that means yes says `--yes`.
+- **`-v` prints the version**, as `-V` and `--version` do. Behavior
+  removed: `-v` as the verbose output level; it is `--verbose`.
+- **A renamed command says what to type now**: `/raw` answers
+  `Unknown command: raw -- did you mean /term.raw?`, and a retired flag
+  names its replacement.
+- **`--check`** finds a config by name as every launch does, and a `-e`
+  or `--run` beside a flag that prints and exits (`--version`,
+  `--ports`, `--info`, ...) is a usage error instead of being dropped.
+
+### Port lists and sessions
+
+- **One port table**: `--ports`, the zero-config welcome, the port
+  picker and Quick Setup show `/port.list`'s table, so cells, the
+  columns a narrow screen drops and each port's color are the same
+  everywhere. Behavior changed: a missing serial number, driver,
+  vendor, product or location reads blank, not `?`.
+- **`--ports` is `/port.list`**: the same ports and the same filter
+  (`/port.list FTDI` now filters too), `--ports --json` prints
+  `/port.list --json`'s records, and it no longer opens idle ports to
+  probe whether they are in use (`--info` and `/port.chip.in_use` do).
+  An empty answer exits 0.
+- **Who holds a port**: hovering a held port in `/port.list` or the
+  port picker says which termapy session holds it and what it is doing,
+  and the port's JSON carries that session. `/app.alive` has a STOP link
+  for every other session in the TUI.
+- **`/app.kill` and `--kill` are `/app.stop` and `--stop`**: config
+  migration v43 renames the command in on-connect commands and custom
+  buttons. Behavior removed: the old names, with no alias.
+- **Switching ports**: `/port.connect OTHER` stops a running capture
+  first, a connect that fails leaves the config's port as it was and
+  names the port it tried, and `/port.connect` on the open port says
+  `Already connected.`
+
+### Sharing ports, hardened
+
+- A served port opens with a write timeout, so a device that never
+  drains under hardware flow control ends that client instead of
+  hanging the server.
+- A client that pauses reading keeps its connection and every byte; one
+  that takes nothing for 5 s is dropped with one line saying why.
+- A malformed option or a refused setting from a client ends that client
+  only; a failed `accept()` loses that connection, never the server; a
+  port lost while no client is connected is noticed.
+- On Linux a vanished client is dropped within about a minute even while
+  the device streams to it.
+- `--listen` refuses the wildcard in every spelling (`::0`,
+  `::ffff:0.0.0.0`), and every loopback spelling (`127.0.0.2`,
+  `LOCALHOST`) counts as local.
+- A `socket://` server's clean close reads as the connection closing,
+  not `[Errno None] read failed`.
+
+### Configs and their files
+
+- **The Cfg picker renames and deletes in place**, as the Run and Proto
+  pickers do, and the path above its list follows the highlighted
+  config. Behavior changed: `/cfg.rename` and `/cfg.delete` act on the
+  active config in every frontend: a rename loads it under its new name,
+  and a delete leaves the session with no config loaded, as termapy
+  starts when it finds none.
+- **A config from a newer termapy is refused**, naming both versions and
+  the upgrade command, where it loaded silently downgraded; a config
+  file's own `_` keys survive a save; config and every JSON file termapy
+  writes are written whole; a config with a byte-order mark reads the
+  same in the editor, `--check` and a load.
+- **Names**: a file made from a typed name is one every OS can hold, and
+  a case-only rename (`boot` to `Boot`) goes ahead on Windows and macOS.
+  The config editor's Save As takes a config name. Behavior removed:
+  Save As to a typed path, and names like `what?.txt` or `aux` on Linux
+  and macOS.
+- **Captures and redirects**: the running capture's file is refused to
+  every other writer, rename and delete; `$(N) <- /print hi > f.txt`
+  writes the file and keeps its path in N; a relative `log_file` is
+  under the config's folder (Behavior changed: it was the working
+  folder).
+- **Folders**: a folder's `.dump` reads any file, up to 256 KB, and
+  prints at `.quiet` too; every `.list` takes a name pattern; `/dev.list`
+  names the `dev/` files that did not load, and why; `/cfg.list --json`
+  carries each config's title. Behavior removed: `/edit.<folder>.list`
+  and `/edit.<folder>.explore` (use `/<folder>.list` and
+  `/<folder>.explore`), and the `{clock}` and `{datetime}` rewrite in a
+  `.run` line (use `$(TIME)` and `$(DATETIME:...)`).
+
+### Bytes, dumps and replies
+
+- **Quoted payloads round-trip**: `\a \b \v \f \"` and `\xNN` inside
+  quotes are the bytes they name, so a dump's text pasted back sends the
+  same bytes. Behavior changed: those were sent as typed.
+- **One hex dump layout**, `hexdump -C`'s, for `/mem.dump` and the
+  `/proto` dumps. Behavior changed: `/proto` dumps read
+  `0x0000  01 03 ...  |....|`.
+- A reply the timeout cuts is returned instead of dropped, and the
+  protocol runner keeps the chunk that ends a frame.
+- `/log.fingerprint --json` carries the fingerprint's facts.
+- Ctrl+S and Ctrl+T run `/ss.svg` and `/ss.txt`, so the confirmation is
+  the command's line in the output pane.
+
+### Smaller fixes in 0.83.0
+
+- `/help xfer.zmodem.recv` names the known receive issue; `/plugin`'s
+  help lists rename and delete; `--new` and `--board` name the config
+  directory; `/cfg.new` and `/port.connect` show their line-ending and
+  echo settings.
+- `.show` and `.dump` on an empty folder say so at `.quiet` too.
+- `/ping` counts a reply that comes after its timeout as a timeout.
+
 ## 0.82.1 (2026-11-25)
 
 `termapy --serve --detach` no longer flashes a window on Windows, and

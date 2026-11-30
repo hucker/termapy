@@ -2386,19 +2386,52 @@ class TestPathsStayLight:
         assert actual == set(), f"--ports loaded {sorted(actual)}"
 
     def test_ports_at_a_terminal_loads_only_rich(self, tmp_path):
-        """At a terminal --ports loads Rich for its color and nothing else heavy: the width comes from os, not shutil and its compressors."""
+        """At a terminal --ports loads Rich for its color and nothing else heavy."""
         # Act
-        actual = _loaded_after(
-            "--ports", cwd=tmp_path, tty=True, families=(*_HEAVY, "shutil", "platformdirs.unix")
-        )
+        actual = _loaded_after("--ports", cwd=tmp_path, tty=True)
 
-        # Assert -- platformdirs' POSIX module imports tempfile, and so shutil,
-        # when the listing reads which session holds each port (Linux): that
-        # shutil is the library's, a few milliseconds the rule does not
-        # promise against, so only where it did not come is shutil termapy's.
-        if "platformdirs.unix" in actual:
-            actual -= {"shutil", "platformdirs.unix"}
+        # Assert
         assert actual == {"rich"}, f"--ports at a terminal loaded {sorted(actual)}"
+
+    def test_a_table_flags_width_at_a_terminal_loads_no_shutil(self, tmp_path):
+        """At a terminal a table flag's width comes from COLUMNS and os, never shutil and its three compressors.
+
+        Measured on the width alone: a library may load shutil on its own
+        (argparse formatting its usage on Python 3.11, platformdirs' POSIX
+        module), which the rule does not promise against.
+        """
+        # Arrange
+        import os
+        import subprocess
+        import sys as _sys
+
+        code = (
+            "import json, sys\n" + _AT_A_TERMINAL + "from termapy import cli_flags\n"
+            "before = 'shutil' in sys.modules\n"
+            "cli_flags._table_row_width()\n"
+            "sys.__stdout__.write('\\nSHUTIL=' + json.dumps([before, 'shutil' in sys.modules]) + '\\n')\n"
+            "sys.__stdout__.flush()\n"
+        )
+        # No COLUMNS, so the width is asked of the terminal: the path that used shutil.
+        env = {key: value for key, value in os.environ.items() if key != "COLUMNS"}
+
+        # Act
+        result = subprocess.run(
+            [_sys.executable, "-c", code],
+            cwd=tmp_path,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+        marker = [line for line in result.stdout.splitlines() if line.startswith("SHUTIL=")]
+
+        # Assert
+        assert marker, f"the probe did not finish:\n{result.stdout}\n{result.stderr}"
+        actual = json.loads(marker[-1][len("SHUTIL=") :])
+        assert actual == [False, False], (
+            "no shutil before the width (so the probe can see one) and none after"
+        )
 
     def test_info_loads_only_rich(self, tmp_path):
         """--info loads Rich, to flatten the /port.chip page, and nothing else heavy."""

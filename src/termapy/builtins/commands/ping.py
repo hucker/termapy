@@ -53,7 +53,10 @@ def _handler(ctx: PluginContext, args: str) -> CmdResult:
             arrived = ctx.serial.wait_for_data(timeout_ms)
             ms = (time.perf_counter() - start) * 1000
             response = ctx.serial.read_raw(timeout_ms=timeout_ms) if arrived else b""
-        if response:
+        # A first byte later than the timeout is a timeout: a wait can wake past
+        # its deadline (Windows under Python 3.11 and 3.12 overshoots 1 ms), and
+        # a reply that arrived meanwhile is no reply within it.
+        if response and ms <= timeout_ms:
             times.append(ms)
             ctx.io.output(f"{cmd} -- {ms:.0f}ms", "green")
             text = response.decode(cfg_value(ctx.cfg, "encoding"), errors="replace").strip()

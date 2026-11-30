@@ -23,18 +23,18 @@
       
       
       <link rel="icon" href="./assets/images/favicon.png">
-      <meta name="generator" content="zensical-0.1.3">
+      <meta name="generator" content="zensical-0.1.4">
     
     
       
-        <title>Network Ports - Termapy Help v0.82.1</title>
+        <title>Network Ports - Termapy Help v0.83.0</title>
       
     
     
       
         
       
-      <link rel="stylesheet" href="./assets/stylesheets/modern/main.e2cf241e.min.css">
+      <link rel="stylesheet" href="./assets/stylesheets/modern/main.5cb9f1ba.min.css">
       
         
           
@@ -91,7 +91,7 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="./index.html" title="Termapy Help v0.82.1" class="md-header__button md-logo" aria-label="Termapy Help v0.82.1" data-md-component="logo">
+    <a href="./index.html" title="Termapy Help v0.83.0" class="md-header__button md-logo" aria-label="Termapy Help v0.83.0" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
@@ -106,7 +106,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            Termapy Help v0.82.1
+            Termapy Help v0.83.0
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -125,7 +125,7 @@
     
     
     
-    <input class="md-option" data-md-color-media="none" data-md-color-scheme="slate" data-md-color-primary="blue" data-md-color-accent="cyan"  aria-hidden="true"  type="radio" name="__palette" id="__palette_0">
+    <input class="md-option" data-md-color-media="None" data-md-color-scheme="slate" data-md-color-primary="blue" data-md-color-accent="cyan"  aria-hidden="true"  type="radio" name="__palette" id="__palette_0">
     
   
 </form>
@@ -178,13 +178,13 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="./index.html" title="Termapy Help v0.82.1" class="md-nav__button md-logo" aria-label="Termapy Help v0.82.1" data-md-component="logo">
+    <a href="./index.html" title="Termapy Help v0.83.0" class="md-nav__button md-logo" aria-label="Termapy Help v0.83.0" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
 
     </a>
-    Termapy Help v0.82.1
+    Termapy Help v0.83.0
   </label>
   
   <ul class="md-nav__list" data-md-scrollfix>
@@ -1407,8 +1407,8 @@ host exactly; see <a href="mcp-server.html">MCP server</a>.</p>
 <td>The machine is off, asleep, or not on this network</td>
 </tr>
 <tr>
-<td><code>The server at host:port did not take the connection: busy with another client, or not an RFC 2217 server</code></td>
-<td>A <code>--serve</code> port takes one client at a time; or the server speaks raw TCP, so use <code>socket://</code></td>
+<td><code>The server at host:port did not take the connection: busy with another client, its serial port is gone, or not an RFC 2217 server</code></td>
+<td>A <code>--serve</code> port takes one client at a time, and refuses every client while its serial port is unplugged (its window says which); or the server speaks raw TCP, so use <code>socket://</code></td>
 </tr>
 <tr>
 <td><code>The connection to host:port closed: the server stopped or the network dropped it</code></td>
@@ -1463,7 +1463,7 @@ marked; leave the ports out and it lists those:</p>
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>  COM5  -&gt;  rfc2217://192.168.1.57:2218
 </span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>  Open to the network at 192.168.1.57. There is no login:
 </span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>  anyone who can reach this address can drive these ports.
-</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>  Stop with Ctrl+C, or from any termapy: /app.kill serve (termapy --kill serve).
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>  Stop with Ctrl+C, or from any termapy: /app.stop serve (termapy --stop serve).
 </span></code></pre></div>
 <p>On the other computer the URL is the port, as in
 <a href="#opening-a-network-port">Opening a network port</a>, and the baud rate,
@@ -1478,9 +1478,15 @@ frame, DTR, RTS and break set there reach the real port.</p>
 <li><strong>One client per port at a time.</strong> Another is refused at once, and the
   server prints who holds the port. A client that vanishes without closing,
   a laptop gone to sleep or off the network, is dropped within about a
-  minute, so it never holds the port for good.</li>
-<li><strong>Unplugged or reset, it comes back.</strong> The client is dropped and the
-  port is tried again about once a second while its URL keeps listening.
+  minute while the line is idle, so it never holds the port for good. If
+  the device keeps sending to it, it goes when the network gives up
+  resending: in about a minute on Linux too, on Windows and macOS when
+  their own TCP limits run out. One that takes nothing for
+  five seconds, a paused terminal or a stalled tunnel, is dropped too, and
+  the server says so; a slow link that keeps moving is not.</li>
+<li><strong>Unplugged or reset, it comes back.</strong> The server notices within about
+  a second, whether or not a client is connected: a client is dropped, and
+  the port is tried again about once a second while its URL keeps listening.
   Name the port by its USB serial number, so a board that comes back as a
   new COM number is still found.</li>
 <li><strong>No login.</strong> <code>--listen</code> with this machine's address opens the ports to
@@ -1489,8 +1495,8 @@ frame, DTR, RTS and break set there reach the real port.</p>
   and <code>127.0.0.1</code>, so a client tries no address that is not listening.</li>
 <li><strong>A session kind of its own.</strong> <code>--alive</code> lists it as <code>serve</code> with every
   port it holds, where each answers and who is connected to it, a TUI that
-  tries one of them is told the server holds it, and <code>/app.kill serve</code> or
-  <code>termapy --kill serve</code> stops every port server.</li>
+  tries one of them is told the server holds it, and <code>/app.stop serve</code> or
+  <code>termapy --stop serve</code> stops every port server.</li>
 </ul>
 <h3 id="in-the-background-detach">In the background: <code>--detach</code><a class="headerlink" href="#in-the-background-detach" title="Permanent link">&para;</a></h3>
 <p>To run it in the background, add <code>--detach</code>. termapy starts the server as
@@ -1501,7 +1507,7 @@ returns:</p>
 </span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>  COM7  -&gt;  rfc2217://192.168.1.57:2217
 </span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>  Open to the network at 192.168.1.57. There is no login.
 </span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>  Its output: C:\Users\you\AppData\Local\termapy\log\20261124_164358-serve.log
-</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>  Stop it with: termapy --kill serve
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>  Stop it with: termapy --stop serve
 </span></code></pre></div>
 <p>Closing the window it was started from does not stop it. Its banner and
 every event go to the output file, which the diagnostic log's own pruning
@@ -1632,7 +1638,7 @@ among them, do not speak RFC 2217.</p>
       <script id="__config" type="application/json">{"annotate":null,"base":".","features":["navigation.footer"],"redirect":null,"search":"./assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
     
     
-      <script src="./assets/javascripts/bundle.9e76c64c.min.js"></script>
+      <script src="./assets/javascripts/bundle.ef37db6d.min.js"></script>
       
       
     

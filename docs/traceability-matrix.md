@@ -484,7 +484,7 @@ Ids: 270: 255 registry rows (guarantees 218, assumptions 37), 15 spec sections i
 
 ### `flag-paths-light` (guarantee, structure)
 
-- `test_cli.py`: `TestPathsStayLight` (10 functions)
+- `test_cli.py`: `TestPathsStayLight` (11 functions)
 - `test_cli_improvements.py`: `TestCliFlagsImportDiscipline` (2 functions)
 - `test_mcp_entry.py`: `TestLazyImport.test_entry_import_does_not_pull_mcp_sdk`
 

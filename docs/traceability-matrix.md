@@ -501,6 +501,7 @@ Ids: 272: 257 registry rows (guarantees 220, assumptions 37), 15 spec sections i
 ### `flag-twins-declared` (guarantee, structure)
 
 - `test_cli.py`: `TestHelpFlag.test_help_names_each_twin_flags_command` **guard**
+- `test_help_cli.py`: `TestShellTwin` (2 functions)
 
 ### `folder-exts-from-table` (guarantee, data)
 

@@ -21,9 +21,9 @@ class TestArgparse:
     def test_mcp_flag_parses(self):
         """The entry parser accepts --mcp and sets it True."""
         # Arrange
-        from termapy.entry import _build_parser
+        from termapy.entry import build_parser
 
-        parser = _build_parser()
+        parser = build_parser()
         # Act
         args = parser.parse_args(["--mcp"])
         # Assert
@@ -32,9 +32,9 @@ class TestArgparse:
     def test_mcp_verbose_flag_parses(self):
         """--mcp-verbose is accepted alongside --mcp and sets its own flag."""
         # Arrange
-        from termapy.entry import _build_parser
+        from termapy.entry import build_parser
 
-        parser = _build_parser()
+        parser = build_parser()
         # Act
         args = parser.parse_args(["--mcp", "--mcp-verbose"])
         # Assert
@@ -44,9 +44,9 @@ class TestArgparse:
     def test_mcp_default_false(self):
         """With no flags, both MCP switches are off, so plain launches stay non-MCP."""
         # Arrange
-        from termapy.entry import _build_parser
+        from termapy.entry import build_parser
 
-        parser = _build_parser()
+        parser = build_parser()
         # Act
         args = parser.parse_args([])
         # Assert

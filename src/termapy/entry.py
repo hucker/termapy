@@ -212,8 +212,12 @@ class _Parser(argparse.ArgumentParser):
         raise StartupFailure(2, message)
 
 
-def _build_parser() -> argparse.ArgumentParser:
-    """Build the argparse parser.  No side effects; pure construction."""
+def build_parser() -> argparse.ArgumentParser:
+    """Build the argparse parser.  No side effects; pure construction.
+
+    Published: ``/help.cli`` renders the parser's own help in a session, so
+    the command line's help reaches the TUI, the CLI and an MCP client.
+    """
     parser = _Parser(
         # Without it argparse names the program after sys.argv[0], which
         # on Windows is the venv launcher: "python.exe ...\Scripts\termapy".
@@ -707,7 +711,7 @@ def _main(args: argparse.Namespace) -> None:
     from termapy.cli_flags import fail_startup
     from termapy.cli_modes import NO_POSITIONAL, choose_mode
 
-    parser = _build_parser()
+    parser = build_parser()
     # Intermixed: a flag may sit between the positionals too
     # (`termapy COM3 9600 --quiet 8N1`), which plain parse_args refuses.
     parser.parse_intermixed_args(namespace=args)

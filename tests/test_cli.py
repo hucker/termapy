@@ -957,11 +957,11 @@ class TestConfirm:
     def test_yes_and_no_together_is_a_usage_error(self, capsys):
         """--yes and --no are one answer or the other: both together exit 2 with argparse's reason."""
         # Arrange
-        from termapy.entry import _build_parser
+        from termapy.entry import build_parser
 
         # Act
         with pytest.raises(SystemExit) as refused:
-            _build_parser().parse_intermixed_args(["--yes", "--no", "--ports"])
+            build_parser().parse_intermixed_args(["--yes", "--no", "--ports"])
 
         # Assert
         assert refused.value.code == 2, "a usage error"
@@ -1607,9 +1607,9 @@ class TestVersionFlag:
     def test_the_verbose_level_is_long_only(self):
         """--verbose sets the verbose output level; -v is the version, never the level."""
         # Arrange
-        from termapy.entry import _build_parser
+        from termapy.entry import build_parser
 
-        parser = _build_parser()
+        parser = build_parser()
 
         # Act
         verbose = parser.parse_args(["--verbose"])
@@ -2829,9 +2829,9 @@ class TestWebFlag:
     )
     def test_the_address_reads_as_host_and_port(self, argv, expected):
         """Digits alone are a port; anything else is a host with an optional :PORT."""
-        from termapy.entry import _build_parser
+        from termapy.entry import build_parser
 
-        assert _build_parser().parse_args(argv).web == expected
+        assert build_parser().parse_args(argv).web == expected
 
     @pytest.mark.parametrize(
         ("address", "reason"),
@@ -2848,11 +2848,11 @@ class TestWebFlag:
     def test_a_bad_address_is_refused_with_the_reason(self, address, reason, capsys):
         """A wildcard, a bad port or a missing host is a usage error that says what is wrong."""
         # Arrange
-        from termapy.entry import _build_parser
+        from termapy.entry import build_parser
 
         # Act
         with pytest.raises(SystemExit) as exit_info:
-            _build_parser().parse_args(["--web", address])
+            build_parser().parse_args(["--web", address])
 
         # Assert
         assert exit_info.value.code == 2, "a usage error"

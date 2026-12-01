@@ -46,6 +46,7 @@ from termapy.plugins.views import Column, Link, Piece, RecordView, TableView, pi
 from termapy.scripting import value_text
 
 if TYPE_CHECKING:
+    import argparse
     from collections.abc import Mapping, Sequence
     from types import SimpleNamespace
 
@@ -57,6 +58,12 @@ _LABEL_RE = re.compile(r"^(\s*)(\w+:)(.*)")
 
 # An idiom's word as one alternative of a synopsis group: toggle in {on|off|toggle}.
 _IDIOM_TOKEN_RE = re.compile(r"(?<=[{|])(" + "|".join(IDIOM_TOKENS) + r")(?=[|}])")
+
+# An option's line in argparse's help: two spaces, then its invocation
+# (``-r SCRIPT, --run SCRIPT``), whose words are one space apart, then its
+# help two or more spaces on.  A wrapped help line sits deeper, so a flag
+# that starts one is never read as an option.
+_INVOCATION_RE = re.compile(r"^  (\S(?:\S| (?! ))*)(.*)$")
 
 # Colors for help output.  The synopsis colors are the declaration's own
 # (``plugins.command``), reused here for the flag and capability rows.
@@ -625,6 +632,19 @@ def _bare_pieces(plugin: PluginInfo, name: str, prefix: str, plugins: Mapping) -
     return [Piece("bare: runs "), *sub] if sub else []
 
 
+def _shell_twin(name: str) -> str:
+    """``termapy --ports``: the flag that runs command ``name``'s job from the shell, or "" when none does.
+
+    Read from ``entry.FLAG_TWINS``, the one table of twins, the other way
+    round: the flag's ``--help`` names the command, and the command's page
+    names the flag (registry ``flag-twins-declared``).
+    """
+    from termapy.entry import FLAG_TWINS
+
+    flags = [flag for flag, command in FLAG_TWINS.items() if command == name]
+    return f"termapy {flags[0]}" if flags else ""
+
+
 def _render_man_page(
     ctx: PluginContext, name: str, plugin: PluginInfo, dev_mode: bool = False
 ) -> None:
@@ -670,9 +690,11 @@ def _render_man_page(
 
     # SYNOPSIS ────────────────────────────────────────────────────────────────
     # A declared bare form gets its own line, built from the declaration,
-    # so every command's bare behavior reads the same way.
+    # so every command's bare behavior reads the same way; a command with a
+    # flag twin shows how the shell runs the same job.
     bare = _bare_pieces(plugin, name, prefix, plugins)
-    if plugin.args or bare:
+    shell = _shell_twin(name)
+    if plugin.args or bare or shell:
         ctx.io.output_markup("")
         ctx.io.output_markup(_section_markup("SYNOPSIS"))
         if plugin.args:
@@ -681,6 +703,10 @@ def _render_man_page(
             )
         if bare:
             ctx.io.output_markup_segments([Piece("  "), command, Piece(" -- "), *bare])
+        if shell:
+            ctx.io.output_markup(
+                f"  {escape_markup(shell)} [dim]-- from the shell, without a session[/]"
+            )
 
     # DESCRIPTION ─────────────────────────────────────────────────────────────
     # Developer mode shows the handler's Python docstring instead.
@@ -1441,6 +1467,60 @@ def _handler_dev(ctx: PluginContext, args: str) -> CmdResult:
     return _show_command_help(ctx, name, dev_mode=True)
 
 
+def _cli_help_markup(text: str, parser: argparse.ArgumentParser) -> list[str]:
+    """The parser's help as markup lines: its headings bold, each option and positional in the flag color.
+
+    argparse lays the text out first, so the columns line up whatever the
+    styling; the styling is the help pages' own (section headings, ``_OPT``
+    for a flag), the same on every Python version and in every frontend,
+    where argparse's own color is ANSI, at a terminal, from 3.14.  Every
+    piece is escaped (registry ``markup-escape``).
+    """
+    headings = {"usage"} | {group.title for group in parser._action_groups if group.title}
+    positionals = {
+        str(action.metavar or action.dest)
+        for action in parser._actions
+        if not action.option_strings
+    }
+    lines = []
+    for line in text.splitlines():
+        head, colon, rest = line.partition(":")
+        if colon and head in headings:
+            lines.append(_section_markup(head + colon) + escape_markup(rest))
+            continue
+        match = _INVOCATION_RE.match(line)
+        if match and (match[1].startswith("-") or match[1] in positionals):
+            lines.append(f"  [{_OPT}]{escape_markup(match[1])}[/]{escape_markup(match[2])}")
+        else:
+            lines.append(escape_markup(line))
+    return lines
+
+
+def _handler_cli(ctx: PluginContext, args: str) -> CmdResult:
+    """Show termapy's command-line flags: the help ``termapy --help`` prints, rendered by the parser.
+
+    The parser renders its own help when asked, so the page is always the
+    command line as it is and never a copy that can go stale, wrapped at
+    the frontend's width (``ctx.io.width``; a pipe or MCP takes argparse's
+    own) and styled as the help pages are (``_cli_help_markup``).  The
+    result channel, so an MCP client at its quiet default gets the page
+    too, as plain text.
+    """
+    import argparse
+
+    from termapy.entry import build_parser
+
+    parser = build_parser()
+    width = ctx.io.width()
+    parser.formatter_class = lambda prog: argparse.RawDescriptionHelpFormatter(prog, width=width)
+    # argparse's own color (3.14+) is ANSI for a terminal; the styling here
+    # is markup.  setattr, as the attribute is unknown before 3.14.
+    setattr(parser, "color", False)
+    for line in _cli_help_markup(parser.format_help().rstrip(), parser):
+        ctx.io.result_markup(line)
+    return CmdResult.ok(value=None)
+
+
 def _group_members(ctx: PluginContext, group: str) -> list:
     """The visible top-level commands declaring ``group``, sorted by name."""
     return sorted(
@@ -1641,6 +1721,11 @@ reads as the name alone. Typing {prefix}help with zero matches points you at
             args="<cmd>",
             help="Print a command handler's Python docstring.",
             handler=_handler_dev,
+            shows=True,
+        ),
+        "cli": Command(
+            help="Show termapy's command-line flags: the help termapy --help prints, without a shell.",
+            handler=_handler_cli,
             shows=True,
         ),
         "idioms": Command(

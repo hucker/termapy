@@ -96,7 +96,7 @@ OPTION_NAME: dict[str, str] = {
 
 def _choose(argv: list[str]) -> Mode:
     """Parse ``argv`` and choose its mode, nothing run; a refusal raises StartupFailure."""
-    parser = entry._build_parser()
+    parser = entry.build_parser()
     args = argparse.Namespace()
     with contextlib.redirect_stderr(io.StringIO()):
         parser.parse_intermixed_args(argv, namespace=args)
@@ -132,7 +132,7 @@ class TestTable:
     def test_every_option_is_a_trigger_a_positional_or_taken_by_a_mode(self):
         """No option of the parser is outside the table, so none can be accepted and ignored."""
         # Arrange
-        parser = entry._build_parser()
+        parser = entry.build_parser()
         dests = {action.dest for action in parser._actions} - {"help"}
         placed = TRIGGERS | {"config", "settings"} | {dest for mode in MODES for dest in mode.takes}
 
@@ -145,7 +145,7 @@ class TestTable:
     def test_every_name_in_the_table_is_an_option(self):
         """A row names only dests the parser has."""
         # Arrange
-        parser = entry._build_parser()
+        parser = entry.build_parser()
         dests = {action.dest for action in parser._actions}
         named = {dest for mode in MODES for dest in (*mode.takes, *mode.implies)} | TRIGGERS
 
@@ -176,7 +176,7 @@ class TestTable:
     def test_every_record_field_is_an_option(self):
         """A record holds options by their dest names, so its fields are what its mode takes."""
         # Arrange
-        parser = entry._build_parser()
+        parser = entry.build_parser()
         dests = {action.dest for action in parser._actions}
 
         # Act
@@ -224,7 +224,7 @@ class TestGiven:
     def test_given_counts_what_was_typed(self, argv, expected):
         """An option counts when typed, a bare --stop and --serve too, and absent positionals never."""
         # Arrange
-        parser = entry._build_parser()
+        parser = entry.build_parser()
         args = parser.parse_intermixed_args(argv)
 
         # Act

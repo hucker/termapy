@@ -446,11 +446,11 @@ def test_a_renamed_command_names_its_new_name(demo, line, expected):
 def test_a_retired_flag_names_what_replaced_it(capsys, argv, expected):
     """argparse's error for a retired flag says what to type instead."""
     # Arrange
-    from termapy.entry import _build_parser
+    from termapy.entry import build_parser
 
     # Act
     with pytest.raises(SystemExit) as refused:
-        _build_parser().parse_intermixed_args(argv)
+        build_parser().parse_intermixed_args(argv)
 
     # Assert
     assert refused.value.code == 2, "argparse's usage exit"

@@ -394,7 +394,10 @@ an agent opens with.
 
 The same five groups `termapy --help` prints, in the same order.  The
 flags with a section above link to it.  The common flags have a short
-form, shown first; `-h` prints the same help.
+form, shown first; `-h` prints the same help.  Inside termapy,
+`/help.cli` shows that same help, rendered by the parser itself, so an
+agent over MCP can read it too; and a command with a flag twin
+(`/port.list`, `/app.alive`) names its flag on its `/help` page.
 
 A command line does one job: the one the flag that chooses it names
 (`--ports`, `--serve`, `-e`, `--mcp`, ...), or, with none, a session on

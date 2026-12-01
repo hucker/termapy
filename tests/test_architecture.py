@@ -3008,6 +3008,7 @@ NOT_IN_GOLD: dict[str, str] = {
     "app.alive": "lists the termapy processes on this machine, by PID and start time",
     "app.state": _PATH,
     "app.state.dump": "prints the user's app state (update-check times), which differs per machine",
+    "help.cli": "prints argparse's help, whose layout differs across the Python versions the gold runs on; tests/test_help_cli.py pins it against the parser",
     "app.state.edit": _OPENS_APP,
     "app.ver": "prints the version, which changes every release",
     "app.ver.info": "prints the version and how this machine installed termapy",

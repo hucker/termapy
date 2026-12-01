@@ -1477,7 +1477,7 @@ class TestClickableOutput:
                     pilot,
                     app,
                     "/help?",
-                    lambda: any("-- Terminal --" in line for line in _screen(app)),
+                    lambda: any("-- Terminal (" in line for line in _screen(app)),
                 )
 
                 # Assert

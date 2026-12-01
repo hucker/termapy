@@ -205,22 +205,25 @@ def validate_synopsis(args: str) -> str:
 # ── Groups ───────────────────────────────────────────────────────────────────
 #
 # A command declares what it is FOR, and ``/help`` lays itself out from the
-# declarations (registry ``help-group-declared``).  The vocabulary is open:
-# these five are what the built-ins use, not a permitted list, so a plugin
-# may declare a group of its own and get its own row, or join one of these
-# and sit among the built-ins that declared it.  Nothing about a command's
-# origin decides where it appears.
+# declarations (registry ``help-group-declared``).  A group names a purpose,
+# never how advanced a command is or where it came from (decision
+# 2026-12-01).  The vocabulary is open: these six are what the built-ins
+# use, not a permitted list, so a plugin may declare a group of its own and
+# get its own row, or join one of these and sit among the built-ins that
+# declared it.
 
 # The group shown in full; every other group is one folded row.
 GROUP_TERMINAL = "terminal"
 
-# What a command that declares no group belongs to.
-GROUP_DEFAULT = "plugins"
+# What a command that declares no group belongs to: the everyday ones.  Every
+# built-in declares its group (a test reads the declarations), so this is
+# where a folder plugin lands unless it asks to be folded.
+GROUP_DEFAULT = GROUP_TERMINAL
 
 # The groups the built-ins use.  Not a whitelist -- ``/help`` reads the
 # groups the loaded commands actually declare -- but the names to reach
 # for first, so related commands land together instead of near-missing.
-GROUPS = (GROUP_TERMINAL, "protocol", "devices", "advanced", GROUP_DEFAULT)
+GROUPS = (GROUP_TERMINAL, "protocol", "devices", "scripting", "files", "system")
 
 # How settled a command is (registry ``maturity-declared-once``).  A
 # command declares one, its subcommands inherit it from the nearest

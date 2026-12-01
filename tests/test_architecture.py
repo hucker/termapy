@@ -6148,28 +6148,52 @@ def test_prefix_allowlist_has_no_stale_entries():
 # landscape never reaches for where a command came from.
 
 
+def _roots_without_a_group(sources: dict[str, str]) -> list[str]:
+    """The files whose ``COMMAND = Command(...)`` passes no ``group=``, so it never said what it is for.
+
+    The declaration is read, not the loaded entry: an undeclared command
+    lands in ``GROUP_DEFAULT``, the terminal group, and once loaded it looks
+    the same as one that declared ``terminal``.  A ``COMMAND`` that is not a
+    ``Command(...)`` call cannot be read, so it counts as undeclared.
+    """
+    undeclared = []
+    for rel, text in sources.items():
+        for statement in ast.parse(text).body:
+            if not (
+                isinstance(statement, ast.Assign)
+                and any(
+                    isinstance(target, ast.Name) and target.id == "COMMAND"
+                    for target in statement.targets
+                )
+            ):
+                continue
+            call = statement.value
+            if not isinstance(call, ast.Call) or not any(
+                keyword.arg == "group" for keyword in call.keywords
+            ):
+                undeclared.append(rel)
+    return undeclared
+
+
 @pytest.mark.rule("help-group-declared")
-def test_every_visible_root_declares_a_group(frontend_plugins):
-    """Every root a user can see declares a group, not the default."""
+def test_every_built_in_root_declares_a_group():
+    """Every built-in command declares its group, so none lands in the terminal list by default."""
     # Arrange
-    from termapy.plugins import GROUP_DEFAULT
+    from termapy.plugins import GROUP_DEFAULT, builtins_dir
+
+    sources = {
+        path.name: path.read_text(encoding="utf-8")
+        for path in sorted(builtins_dir().glob("*.py"))
+        if not path.name.startswith("_")
+    }
 
     # Act
-    undeclared = {
-        frontend: sorted(
-            name
-            for name, info in plugins.items()
-            if "." not in name and info.group == GROUP_DEFAULT
-        )
-        for frontend, plugins in frontend_plugins.items()
-    }
-    missing = {frontend: names for frontend, names in undeclared.items() if names}
+    undeclared = _roots_without_a_group(sources)
 
     # Assert
-    assert missing == {}, (
-        "a visible top-level command declares no group, so /help folds it under "
-        f"{GROUP_DEFAULT!r} with unrelated commands; declare group= on its COMMAND:\n  "
-        + "\n  ".join(f"{frontend}: {names}" for frontend, names in missing.items())
+    assert undeclared == [], (
+        "a built-in COMMAND declares no group, so /help shows it in the "
+        f"{GROUP_DEFAULT!r} list by default; declare group= on its COMMAND: {undeclared}"
     )
 
 
@@ -6254,25 +6278,21 @@ def test_a_user_plugin_joins_the_terminal_group(tmp_path):
 
 
 @pytest.mark.rule("help-group-declared")
-def test_group_guard_fires_on_a_probe(frontend_plugins):
-    """The declaration guard reddens for a root left at the default."""
-    # Arrange -- a root carrying the default group, as an undeclared command would
-    from dataclasses import replace
-
-    from termapy.plugins import GROUP_DEFAULT
-
-    plugins = dict(next(iter(frontend_plugins.values())))
-    probe = replace(plugins["help"], name="probe", group=GROUP_DEFAULT)
+def test_group_guard_fires_on_a_probe():
+    """The declaration guard names a COMMAND without group= and passes one with it."""
+    # Arrange
+    sources = {
+        "declared.py": "COMMAND = Command(name='a', help='h', group='files')",
+        "undeclared.py": "COMMAND = Command(name='b', help='h')",
+        "built.py": "COMMAND = make_command('c')",
+    }
 
     # Act
-    undeclared = [
-        name
-        for name, info in {**plugins, "probe": probe}.items()
-        if "." not in name and info.group == GROUP_DEFAULT
-    ]
+    actual = _roots_without_a_group(sources)
 
     # Assert
-    assert undeclared == ["probe"], "the probe is the one undeclared root the guard would name"
+    expected = ["undeclared.py", "built.py"]
+    assert actual == expected, "a COMMAND with no group=, or one the guard cannot read, is named"
 
 
 # ── compact-input-variant ─────────────────────────────────────────────────────

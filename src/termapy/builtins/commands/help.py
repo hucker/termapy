@@ -1244,16 +1244,14 @@ def _handler(ctx: PluginContext, args: str) -> CmdResult:
     mcp_caps = ENVIRONMENTS["MCP"] if mcp_only else None
 
     # Collect top-level commands by GROUP -- what a command is for, which
-    # the command itself declares -- excluding script-only ones (they
-    # render in their own section so users see at a glance which commands
-    # only work inside .run files).  Where a command CAME FROM does not
-    # appear in the landscape: a user plugin declaring ``terminal`` sits
-    # among the built-ins that did (registry ``help-group-declared``).
+    # the command itself declares.  A command that runs only in a script
+    # sits in its group (scripting) like any other; its own page says
+    # where it runs.  Where a command CAME FROM does not appear in the
+    # landscape: a user plugin declaring ``terminal`` sits among the
+    # built-ins that did (registry ``help-group-declared``).
     groups: dict[str, list] = {}
     for cmd_name, plugin in all_plugins.items():
         if "." in cmd_name:
-            continue
-        if plugin.needs.block_until:
             continue
         if mcp_caps is not None and plugin.needs.missing_from(mcp_caps):
             continue
@@ -1261,26 +1259,17 @@ def _handler(ctx: PluginContext, args: str) -> CmdResult:
 
     # Unified column width across every section of the landscape so all
     # rows line up regardless of which section they're in.
-    script_only = [
-        (cmd_name, plugin)
-        for cmd_name, plugin in all_plugins.items()
-        if "." not in cmd_name
-        and plugin.needs.block_until
-        and (mcp_caps is None or not plugin.needs.missing_from(mcp_caps))
-    ]
     directives = ctx.internal.directives or []
-    all_names = (
-        [n for names in groups.values() for n, _ in names]
-        + [n for n, _ in script_only]
-        + [directive.name for directive in directives]
-    )
+    all_names = [n for names in groups.values() for n, _ in names] + [
+        directive.name for directive in directives
+    ]
     cmd_w = _compute_cmd_w(all_names, prefix)
 
     if mcp_only:
         # Make the filter mode unmistakable.  Counts read against
         # everything that would otherwise have been listed top-level
         # (matching the post-filter denominator users care about).
-        shown = sum(len(value) for value in groups.values()) + len(script_only)
+        shown = sum(len(value) for value in groups.values())
         total = sum(1 for n, p in all_plugins.items() if "." not in n)
         ctx.io.output_markup(
             f"[{_SEP}]-- MCP-visible only ({shown:d} of {total:d} top-level) --[/]"
@@ -1291,9 +1280,21 @@ def _handler(ctx: PluginContext, args: str) -> CmdResult:
     # a first session reads a dozen commands instead of forty.  Nothing is
     # disabled: a folded command dispatches, completes and answers
     # ``/help <name>`` exactly as before.
+    # The terminal group is a group like the others, so its heading names
+    # the command that opens it, as each folded row does.
     terminal = groups.pop(GROUP_TERMINAL, [])
     if terminal:
-        ctx.io.output_markup(f"[{_SEP}]-- Terminal --[/]")
+        ctx.io.output_markup_segments(
+            [
+                Piece("-- Terminal (", None, _SEP),
+                Piece(
+                    f"{prefix}help.group {GROUP_TERMINAL}",
+                    Link(f"help.group {GROUP_TERMINAL}"),
+                    _CMD,
+                ),
+                Piece(") --", None, _SEP),
+            ]
+        )
         for cmd_name, plugin in sorted(terminal, key=lambda x: x[0]):
             ctx.io.output_markup_segments(_landscape_row(prefix, cmd_name, plugin, cmd_w))
 
@@ -1319,12 +1320,6 @@ def _handler(ctx: PluginContext, args: str) -> CmdResult:
         for directive in directives:
             cmd_markup = _pad_markup(f"  [{_CMD}]{escape_markup(directive.name)}[/]", cmd_w + 2)
             ctx.io.output_markup(f"{cmd_markup}  {escape_markup(directive.help)}")
-
-    if script_only:
-        ctx.io.output_markup("")
-        ctx.io.output_markup(f"[{_SEP}]-- Script Commands (.run files only) --[/]")
-        for cmd_name, plugin in sorted(script_only, key=lambda x: x[0]):
-            ctx.io.output_markup_segments(_landscape_row(prefix, cmd_name, plugin, cmd_w))
 
     # The scripts, as /help run ends: /run.list's own table, each name a
     # link that runs it (registry list-one-format, links-are-data).

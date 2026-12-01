@@ -21,7 +21,7 @@ from termapy.plugins import Command
 
 # ── COMMAND (must be at end of file) ──────────────────────────────────────────
 COMMAND = Command(
-    group="advanced",
+    group="files",
     name="plugin",
     help="Plugin-folder tools: list, explore, show, dump, edit, rename, delete.",
     intro=(

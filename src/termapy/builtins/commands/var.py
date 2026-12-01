@@ -426,7 +426,7 @@ def _expand_and_warn(ctx: PluginContext, text: str) -> str:
 
 # ── COMMAND (must be at end of file) ──────────────────────────────────────────
 COMMAND = Command(
-    group="advanced",
+    group="scripting",
     name="var",
     args="{name}",
     help="List user variables, or show one by name.",

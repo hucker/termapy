@@ -173,8 +173,9 @@ decides where it appears, and no group name is reserved.
 
 Only the name's shape is checked at load (one lowercase word; letters,
 digits, `-` and `_`), so a typo shows up as a lonely one-command row
-rather than stopping the load.  A command that declares no group folds
-under `plugins`.
+rather than stopping the load.  A command that declares no group sits in
+the terminal list with the everyday commands; declare a group to fold it
+into that group's row.
 
 Declare it on the ROOT command only -- subcommands inherit it, so
 `/tool.list` cannot leave `/tool`'s group.  Folding is display only: a

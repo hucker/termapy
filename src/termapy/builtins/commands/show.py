@@ -72,7 +72,7 @@ def _handler_cfg(ctx: PluginContext, args: str) -> CmdResult:
 
 # ── COMMAND (must be at end of file) ──────────────────────────────────────────
 COMMAND = Command(
-    group="advanced",
+    group="files",
     name="show",
     args="<name>",
     help="Show a file.",

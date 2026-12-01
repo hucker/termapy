@@ -61,7 +61,9 @@ def test_the_landscape_shows_the_terminal_group_in_full(tmp_path):
     shown = _shown(_engine(tmp_path), "help")
 
     # Assert
-    assert any(line.strip() == "-- Terminal --" for line in shown), "the group is a section"
+    assert any(line.strip() == "-- Terminal (/help.group terminal) --" for line in shown), (
+        "the group is a section, and its heading names the command that opens it"
+    )
     for name in ("/port", "/log", "/run", "/help"):
         assert any(line.strip().startswith(f"{name} ") for line in shown), (
             f"{name} is a terminal command, so the landscape shows its row"
@@ -159,7 +161,7 @@ def test_bare_help_group_lists_every_group(tmp_path):
 
     # Assert
     groups = {line.split()[0] for line in shown if line.strip()}
-    for group in ("terminal", "devices", "protocol", "advanced"):
+    for group in ("terminal", "devices", "protocol", "scripting", "files", "system"):
         assert group in groups, (
             f"{group} is a group of the loaded commands, so bare /help.group has its row"
         )
@@ -267,14 +269,54 @@ def test_a_plugin_chooses_its_own_group(tmp_path):
 
     # Act
     shown = _shown(eng, "help")
-    terminal_at = next(i for i, line in enumerate(shown) if line.strip() == "-- Terminal --")
-    more_at = next((i for i, line in enumerate(shown) if line.strip() == "-- More --"), len(shown))
+    terminal_at = next(i for i, line in enumerate(shown) if line.startswith("-- Terminal ("))
+    more_at = next(i for i, line in enumerate(shown) if line.startswith("-- More ("))
     mine_at = next(i for i, line in enumerate(shown) if line.strip().startswith("/mine "))
 
     # Assert
     assert terminal_at < mine_at < more_at, (
         "a user plugin that declares the terminal group is IN it, between the section "
         "heading and the folded groups -- where it came from is not where it appears"
+    )
+
+
+def test_a_plugin_that_declares_no_group_is_in_the_terminal_list(tmp_path):
+    """A folder plugin that says nothing sits with the everyday commands; one that wants folding declares a group."""
+    # Arrange
+    eng = _engine(tmp_path)
+    eng.register_plugin(
+        PluginInfo(
+            name="mine",
+            args="",
+            help="A command of my own.",
+            handler=lambda ctx, args: CmdResult.ok(value=""),
+            source="global",
+        )
+    )
+
+    # Act
+    shown = _shown(eng, "help")
+    terminal_at = next(i for i, line in enumerate(shown) if line.startswith("-- Terminal ("))
+    more_at = next(i for i, line in enumerate(shown) if line.startswith("-- More ("))
+    mine_at = next(i for i, line in enumerate(shown) if line.strip().startswith("/mine "))
+
+    # Assert
+    assert terminal_at < mine_at < more_at, "an undeclared command is in the terminal list"
+
+
+def test_script_only_commands_sit_in_the_scripting_group(tmp_path):
+    """/expect and /confirm fold into scripting like any command; the landscape has no section of its own for them."""
+    # Arrange / Act
+    shown = _shown(_engine(tmp_path), "help")
+
+    # Assert
+    scripting = [line for line in shown if "/help.group scripting" in line]
+    assert len(scripting) == 1, "the scripting group is one folded row"
+    assert "confirm" in scripting[0] and "expect" in scripting[0], (
+        "the script-only commands are named on their group's row"
+    )
+    assert not any("Script Commands" in line for line in shown), (
+        "no separate section: a command's group says where it sits"
     )
 
 

@@ -199,7 +199,7 @@ def _handler_info(ctx: PluginContext, args: str) -> CmdResult:
 
 # ── COMMAND (must be at end of file) ──────────────────────────────────────────
 COMMAND = Command(
-    group="advanced",
+    group="system",
     name="mcp",
     maturity="preview",
     help="MCP catalog and status (Model Context Protocol).",

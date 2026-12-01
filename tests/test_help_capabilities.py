@@ -88,7 +88,7 @@ class TestOnePage:
     def test_needed_by_is_the_registry(self, cli, capsys):
         """NEEDED BY is the commands whose needs declare the capability, never a claim on the page."""
         # Arrange
-        expected = {name for name, plugin in cli.repl._plugins.items() if plugin.needs.gui_apps}
+        expected = {name for name, plugin in cli.repl.commands.items() if plugin.needs.gui_apps}
         assert "cfg.show" in expected, "precondition: a command needs it"
 
         # Act

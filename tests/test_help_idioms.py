@@ -137,7 +137,7 @@ class TestThePages:
         offers = re.compile(r"[{|]cycle[|}]")
         expected = {
             name
-            for name, plugin in cli.repl._plugins.items()
+            for name, plugin in cli.repl.commands.items()
             if plugin.args and offers.search(plugin.args)
         }
         assert "term.eol" in expected, "precondition: a setting takes it"
@@ -230,7 +230,7 @@ class TestTheLinks:
         offers = re.compile(rf"[{{|]{word}[|}}]")
         names = [
             name
-            for name, plugin in cli.repl._plugins.items()
+            for name, plugin in cli.repl.commands.items()
             if plugin.args and offers.search(plugin.args)
         ]
         assert names, "precondition: some command offers it"
@@ -406,7 +406,7 @@ class TestALinkExplainsItself:
         cli.repl.dispatch(f"profile.load {profile}")
         view = profile_command_view(cli.repl.ctx.ns("active_profile"))
         name, device = next(
-            (name, device) for name, device in view.items() if name not in cli.repl._plugins
+            (name, device) for name, device in view.items() if name not in cli.repl.commands
         )
 
         # Act

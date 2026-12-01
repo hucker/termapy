@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import time
+from dataclasses import replace
 from io import StringIO
 from unittest.mock import MagicMock
 
@@ -261,15 +262,18 @@ class TestDispatchDirectives:
             "ping", "", "Ping.", lambda ctx, args: CmdResult.ok(value="pong"), source="test"
         )
 
-        eng._directives = [
-            DirectiveInfo(
-                name="test_rewrite",
-                help="test",
-                handler=lambda cmd: (
-                    DirectiveResult("rewrite", "ping") if cmd == "trigger" else None
+        eng._registry = replace(
+            eng.registry,
+            directives=(
+                DirectiveInfo(
+                    name="test_rewrite",
+                    help="test",
+                    handler=lambda cmd: (
+                        DirectiveResult("rewrite", "ping") if cmd == "trigger" else None
+                    ),
                 ),
-            )
-        ]
+            ),
+        )
 
         # Act
         result = eng.dispatch_full(
@@ -291,13 +295,16 @@ class TestDispatchDirectives:
         # Arrange
         eng, output = engine
         status_msgs: list[str] = []
-        eng._directives = [
-            DirectiveInfo(
-                name="test_warn",
-                help="test",
-                handler=lambda cmd: DirectiveResult("warn", "watch out"),
-            )
-        ]
+        eng._registry = replace(
+            eng.registry,
+            directives=(
+                DirectiveInfo(
+                    name="test_warn",
+                    help="test",
+                    handler=lambda cmd: DirectiveResult("warn", "watch out"),
+                ),
+            ),
+        )
 
         # Act
         result = eng.dispatch_full(
@@ -318,13 +325,16 @@ class TestDispatchDirectives:
         """An error directive fails the line with the directive's own message."""
         # Arrange
         eng, output = engine
-        eng._directives = [
-            DirectiveInfo(
-                name="test_error",
-                help="test",
-                handler=lambda cmd: DirectiveResult("error", "bad input"),
-            )
-        ]
+        eng._registry = replace(
+            eng.registry,
+            directives=(
+                DirectiveInfo(
+                    name="test_error",
+                    help="test",
+                    handler=lambda cmd: DirectiveResult("error", "bad input"),
+                ),
+            ),
+        )
 
         # Act
         result = eng.dispatch_full(

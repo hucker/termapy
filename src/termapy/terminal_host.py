@@ -625,7 +625,7 @@ class TerminalHost:
         it to ``_build_plugin_context()``.
         """
         return InternalHandle(
-            plugins=self.repl._plugins,
+            plugins=self.repl.commands,
             # Aliases the engine's list (never a copy): resolve_plugins
             # rebuilds it in place on every config switch, and /sym.import
             # must see the converters the CURRENT config loaded.

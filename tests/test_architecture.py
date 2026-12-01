@@ -2180,7 +2180,7 @@ def test_reading_a_commands_state_changes_nothing(tmp_path, capsys):
     """Every tagged command reads twice with the session, the files and the wire unchanged, printing nothing."""
     # Arrange
     cli = _connected_demo(tmp_path)
-    names = sorted(name for name, info in cli.repl._plugins.items() if info.state)
+    names = sorted(name for name, info in cli.repl.commands.items() if info.state)
     assert len(names) > 50, "the tag reached the table"
 
     # Act
@@ -5130,11 +5130,11 @@ def _frontend_plugins(tmp_path: Path) -> dict[str, dict[str, Any]]:
     cfg, path = make_cfg("cli")
     cli = CLITerminal(cfg, path, no_color=True)
     cli.repl.global_root = tmp_path
-    tables["CLI"] = dict(cli.repl._plugins)
+    tables["CLI"] = dict(cli.repl.commands)
 
     mcp = pytest.importorskip("termapy.mcp.server", reason="mcp SDK not installed")
     cfg, path = make_cfg("mcp")
-    tables["MCP"] = dict(mcp.MCPHost(cfg, path, verbose=False).repl._plugins)
+    tables["MCP"] = dict(mcp.MCPHost(cfg, path, verbose=False).repl.commands)
 
     from termapy.app import SerialTerminal
 
@@ -5145,7 +5145,7 @@ def _frontend_plugins(tmp_path: Path) -> dict[str, dict[str, Any]]:
     async def boot() -> None:
         async with app.run_test() as pilot:
             await pilot.pause()  # the TUI registers its hooks on mount
-            tables["TUI"] = dict(app.repl._plugins)
+            tables["TUI"] = dict(app.repl.commands)
 
     asyncio.run(boot())
     return tables
@@ -6243,7 +6243,7 @@ def test_a_user_plugin_joins_the_terminal_group(tmp_path):
 
     engine = ReplEngine({}, str(cfg), lambda *a, **k: None, global_root=tmp_path)
     engine.resolve_plugins()
-    mine = engine._plugins.get("mine")
+    mine = engine.commands.get("mine")
 
     # Assert
     assert mine is not None, "the plugin loaded"

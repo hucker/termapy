@@ -2,6 +2,7 @@
 
 import json
 import re
+from dataclasses import replace
 
 import pytest
 
@@ -728,7 +729,7 @@ class TestRunDirectivesIsolated:
         """With no directives registered, returns 'none' action."""
         # Arrange
         engine, _ = _make_engine(tmp_path)
-        engine._directives.clear()
+        engine._registry = replace(engine.registry, directives=())
 
         # Act
         actual = engine.run_directives("anything")
@@ -740,7 +741,7 @@ class TestRunDirectivesIsolated:
         """A directive that matches returns its DirectiveResult."""
         # Arrange
         engine, _ = _make_engine(tmp_path)
-        engine._directives.clear()
+        engine._registry = replace(engine.registry, directives=())
         engine.register_directive(
             DirectiveInfo(
                 name="test",
@@ -762,7 +763,7 @@ class TestRunDirectivesIsolated:
         """A directive that doesn't match falls through to 'none'."""
         # Arrange
         engine, _ = _make_engine(tmp_path)
-        engine._directives.clear()
+        engine._registry = replace(engine.registry, directives=())
         engine.register_directive(
             DirectiveInfo(
                 name="test",
@@ -781,7 +782,7 @@ class TestRunDirectivesIsolated:
         """When multiple directives match, the first one wins."""
         # Arrange
         engine, _ = _make_engine(tmp_path)
-        engine._directives.clear()
+        engine._registry = replace(engine.registry, directives=())
         engine.register_directive(
             DirectiveInfo(
                 name="first",
@@ -833,8 +834,8 @@ class TestDirectiveIntegration:
         engine, _ = _make_engine(tmp_path)
 
         # Assert - at least one directive registered
-        assert len(engine._directives) >= 1, "directive registered"
-        names = [directive.name for directive in engine._directives]
+        assert len(engine.directives) >= 1, "directive registered"
+        names = [directive.name for directive in engine.directives]
         assert "var_assign" in names, "var_assign specifically"
 
     def test_run_directives_rewrites_assignment(self, tmp_path):

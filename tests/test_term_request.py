@@ -59,7 +59,7 @@ def repl_env(tmp_path, monkeypatch):
 
     engine = ReplEngine(cfg, str(config_path), write)
     internal_handle = InternalHandle(
-        plugins=engine._plugins,
+        plugins=engine.commands,
         in_script=lambda: engine.in_script,
         script_stop=lambda: engine._script_stop.set(),
         apply_cfg=engine._apply_cfg,

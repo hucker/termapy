@@ -10,6 +10,8 @@ default root would load the developer's own plugins.
 from __future__ import annotations
 
 import json
+import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -115,7 +117,7 @@ def _build(
         global_root=root,
     )
     internal = InternalHandle(
-        plugins=engine._plugins,
+        plugins=engine.commands,
         in_script=lambda: engine.in_script,
         script_stop=lambda: engine._script_stop.set(),
         apply_cfg=engine._apply_cfg,
@@ -168,8 +170,8 @@ class TestLayers:
         engine.fire_lifecycle("on_app_start")
 
         # Assert
-        assert engine._plugins["hello"].source == "global", "the global layer loaded"
-        assert engine._plugins["hi"].source == "rig", "the per-config layer is labelled by cfg stem"
+        assert engine.commands["hello"].source == "global", "the global layer loaded"
+        assert engine.commands["hi"].source == "rig", "the per-config layer is labelled by cfg stem"
         expected = [("global", "plugin/hello.py"), ("rig", "plugin/hi.py")]
         assert _rows(engine) == expected, "one report row per file, global layer first"
         assert _report_titles(output) == ["Loaded - 2 files"], "printed once, as one table"
@@ -188,7 +190,7 @@ class TestLayers:
         engine.fire_lifecycle("on_app_start")
 
         # Assert
-        assert engine._plugins["same"].source == "rig", "the per-config plugin wins by name"
+        assert engine.commands["same"].source == "rig", "the per-config plugin wins by name"
         assert engine.dispatch("same").value == "rig", "and its handler is the one installed"
 
     def test_zero_config_loads_global_only(self, tmp_path):
@@ -202,7 +204,7 @@ class TestLayers:
         engine.fire_lifecycle("on_app_start")
 
         # Assert
-        assert "hello" in engine._plugins, "global plugins load without a config"
+        assert "hello" in engine.commands, "global plugins load without a config"
         errors = [text for text, _ in output if text.startswith("Plugin error")]
         assert errors == [], "a missing per-config layer is not an error"
 
@@ -245,7 +247,7 @@ class TestProtection:
         engine.fire_lifecycle("on_app_start")
 
         # Assert
-        assert engine._plugins["hello"].source == "app", "the app hook keeps the name"
+        assert engine.commands["hello"].source == "app", "the app hook keeps the name"
         assert engine.dispatch("hello").value == "app", "and its handler"
         expected = ("Skipped /hello from rig - an app command has that name", "yellow")
         assert expected in output, "the collision is reported, never silent"
@@ -262,7 +264,7 @@ class TestConfigSwitch:
         _write_plugin(other_cfg.parent / "plugin", "otherfull.py", _full_plugin("otherfull"))
         engine, output = _build(root, str(rig_cfg))
         engine.fire_lifecycle("on_app_start")
-        assert "rigfull" in engine._plugins, "precondition: the rig plugin loaded"
+        assert "rigfull" in engine.commands, "precondition: the rig plugin loaded"
 
         # Act -- the CLI/MCP switch shape: replace the cfg, re-point the ctx, fire
         engine.replace_cfg(json.loads(other_cfg.read_text(encoding="utf-8")), str(other_cfg))
@@ -270,19 +272,19 @@ class TestConfigSwitch:
         engine.fire_lifecycle("on_config_load")
 
         # Assert
-        assert "rigfull" not in engine._plugins, "the old config's plugin is gone"
-        assert engine._plugins["otherfull"].source == "other", "the new config's plugin is in"
-        assert all(info.source != "rig" for info in engine._transform_infos), (
+        assert "rigfull" not in engine.commands, "the old config's plugin is gone"
+        assert engine.commands["otherfull"].source == "other", "the new config's plugin is in"
+        assert all(info.source != "rig" for info in engine.registry.transforms), (
             "the old config's transform is dropped"
         )
-        assert all(info.source != "rig" for info in engine._directives), (
+        assert all(info.source != "rig" for info in engine.directives), (
             "the old config's directive is dropped"
         )
-        assert all(hook.source != "rig" for hook in engine._lifecycle_hooks), (
+        assert all(hook.source != "rig" for hook in engine.registry.lifecycle_hooks), (
             "the old config's hooks are dropped"
         )
-        actual = len(engine._repl_transforms)
-        expected = sum(1 for info in engine._transform_infos if info.repl)
+        actual = len(engine.registry.repl_transforms())
+        expected = sum(1 for info in engine.registry.transforms if info.repl)
         assert actual == expected, "bare transform callables are rebuilt from the surviving infos"
         assert engine.ctx.ns("probe")["fired"] == ["otherfull"], (
             "only the new config's on_config_load fired on the switch"
@@ -294,22 +296,86 @@ class TestConfigSwitch:
             "the drop is not a line of its own: the new table is the new state"
         )
 
-    def test_list_identity_preserved(self, rig):
-        """Resolution filters registries in place, so InternalHandle's aliases stay valid."""
-        # Arrange -- InternalHandle aliases these containers
+    @pytest.mark.rule("registry-published-whole")
+    def test_a_resolution_publishes_a_new_registry_the_views_follow(self, rig):
+        """A held registry never changes; the live views a context holds read the one published since."""
+        # Arrange
         root, config_path = rig
         _write_plugin(config_path.parent / "plugin", "full.py", _full_plugin("full"))
         engine, _ = _build(root, str(config_path))
-        plugins, directives, hooks = engine._plugins, engine._directives, engine._lifecycle_hooks
+        held = engine.registry
+        commands, directives = engine.commands, engine.directives
 
         # Act
         engine.fire_lifecycle("on_app_start")
-        engine.fire_lifecycle("on_config_load")
 
         # Assert
-        assert engine._plugins is plugins, "the plugin registry is filtered in place"
-        assert engine._directives is directives, "the directive list is filtered in place"
-        assert engine._lifecycle_hooks is hooks, "the hook list is filtered in place"
+        assert "full" not in held.commands, "a registry a reader holds never changes"
+        assert "full" in commands, "the live view reads the registry published since"
+        actual = [directive.source for directive in directives if directive.source != "built-in"]
+        expected = [config_path.stem]
+        assert actual == expected, "the directive view follows the switch too"
+
+    @pytest.mark.rule("registry-published-whole")
+    def test_a_reader_on_another_thread_sees_each_switch_whole(self, tmp_path):
+        """While switches run on one thread, a reader on another sees both of a config's plugins or neither.
+
+        Two configs with two plugins each: a switch seen half done shows one
+        of a pair, or none, or a mix, and a dict edited in place fails the
+        reader with "changed size during iteration".  Forty switches, the
+        reader looking throughout; before the registry was published whole,
+        the reader saw a half-done switch on every run (2026-12-01).
+        """
+        # Arrange
+        root = tmp_path / "root"
+        configs = {}
+        for cfg_name in ("rig", "other"):
+            cfg_path = _write_cfg(root, cfg_name)
+            for letter in "ab":
+                name = f"{cfg_name}_{letter}"
+                _write_plugin(cfg_path.parent / "plugin", f"{name}.py", _command_plugin(name))
+            configs[cfg_name] = cfg_path
+        ours = {f"{cfg_name}_{letter}" for cfg_name in configs for letter in "ab"}
+        engine, _ = _build(root, str(configs["rig"]))
+        engine.fire_lifecycle("on_app_start")
+        seen: set[frozenset[str]] = set()
+        errors: list[str] = []
+        stop = threading.Event()
+
+        def read() -> None:
+            """Note which of our plugins each look finds, until told to stop."""
+            while not stop.is_set():
+                try:
+                    seen.add(frozenset(name for name in engine.commands if name in ours))
+                except RuntimeError as e:
+                    errors.append(repr(e))
+                    return
+                # Hand the interpreter back: with a GIL, a reader that never
+                # lets go slows each switch to the 15 ms the GIL takes to change hands.
+                time.sleep(0)
+
+        reader = threading.Thread(target=read, daemon=True)
+        reader.start()
+
+        # Act
+        try:
+            for _ in range(20):
+                for cfg_name in ("other", "rig"):
+                    cfg_path = configs[cfg_name]
+                    cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+                    engine.replace_cfg(cfg, str(cfg_path))
+                    engine.ctx.config_path = str(cfg_path)
+                    engine.fire_lifecycle("on_config_load")
+        finally:
+            stop.set()
+            reader.join(timeout=10)
+
+        # Assert
+        whole = {frozenset({"rig_a", "rig_b"}), frozenset({"other_a", "other_b"})}
+        assert errors == [], "a reader never fails on a registry changing under it"
+        half_done = sorted(sorted(names) for names in seen - whole)
+        assert half_done == [], f"a reader saw a switch half done: {half_done}"
+        assert seen == whole, "the reader saw both configs, so it read while the switches ran"
 
     def test_resolve_is_idempotent(self, rig):
         """Resolving twice replaces the folder layers rather than accumulating duplicates."""
@@ -319,10 +385,10 @@ class TestConfigSwitch:
         engine, _ = _build(root, str(config_path))
         engine.fire_lifecycle("on_app_start")
         before = (
-            len(engine._plugins),
-            len(engine._transform_infos),
-            len(engine._directives),
-            len(engine._lifecycle_hooks),
+            len(engine.commands),
+            len(engine.registry.transforms),
+            len(engine.directives),
+            len(engine.registry.lifecycle_hooks),
         )
 
         # Act
@@ -330,10 +396,10 @@ class TestConfigSwitch:
 
         # Assert
         after = (
-            len(engine._plugins),
-            len(engine._transform_infos),
-            len(engine._directives),
-            len(engine._lifecycle_hooks),
+            len(engine.commands),
+            len(engine.registry.transforms),
+            len(engine.directives),
+            len(engine.registry.lifecycle_hooks),
         )
         assert after == before, "a second resolution replaces, never accumulates"
 
@@ -352,7 +418,7 @@ class TestGateAndReporting:
         engine.fire_lifecycle("on_config_load")
 
         # Assert
-        assert "hello" not in engine._plugins and "hi" not in engine._plugins, (
+        assert "hello" not in engine.commands and "hi" not in engine.commands, (
             "neither folder is read under the trusted-only policy"
         )
         notices = [text for text, _ in output if text.startswith("TERMAPY_TRUSTED_PLUGINS_ONLY")]
@@ -370,7 +436,7 @@ class TestGateAndReporting:
         engine.fire_lifecycle("on_app_start")
 
         # Assert
-        assert "good" in engine._plugins, "the good sibling still loads"
+        assert "good" in engine.commands, "the good sibling still loads"
         assert _report_titles(output) == [], "no load table under --run / --exec"
         expected = (
             f"Plugin error: broken.py: RuntimeError: boom{diag_log.traceback_note()}",
@@ -548,7 +614,7 @@ class TestLoadReport:
         engine.fire_lifecycle("on_app_start")
 
         # Assert
-        actual = [hook.name for hook in engine._lifecycle_hooks if hook.plugin == "early"]
+        actual = [hook.name for hook in engine.registry.lifecycle_hooks if hook.plugin == "early"]
         assert actual == [], "the folder plugin's hook is never registered"
         expected = (
             "Skipped on_app_prestart in early.py from rig - "

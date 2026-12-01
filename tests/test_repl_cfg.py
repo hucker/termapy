@@ -30,7 +30,7 @@ def repl_env(tmp_path):
 
     engine = ReplEngine(cfg, str(config_path), write)
     internal_handle = InternalHandle(
-        plugins=engine._plugins,
+        plugins=engine.commands,
         apply_cfg=engine._apply_cfg,
     )
     from termapy.plugins import IOHandle

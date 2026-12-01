@@ -61,7 +61,7 @@ def ctx_with_tracker(tmp_path):
     output: list = []
     engine = ReplEngine(cfg, str(config_path), lambda t, c=None: output.append((t, c)))
     api = InternalHandle(
-        plugins=engine._plugins,
+        plugins=engine.commands,
         in_script=lambda: engine.in_script,
         script_stop=lambda: engine._script_stop.set(),
         apply_cfg=engine._apply_cfg,

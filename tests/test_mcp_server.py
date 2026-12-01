@@ -310,7 +310,7 @@ class TestCatalog:
     def test_catalog_filters_tui_only_commands(self, host):
         """A registered tui_mode command such as /proto.debug is left out for MCP."""
         # Arrange — /proto.debug needs tui_mode; MCP doesn't have it
-        plugins = host.repl._plugins
+        plugins = host.repl.commands
         assert "proto.debug" in plugins, "/proto.debug registered (precondition)"
         # Act
         cat = build_catalog(host.ctx)
@@ -325,7 +325,7 @@ class TestCatalog:
         # Arrange / Act
         cat = build_catalog(host.ctx)
         n_filtered = len(cat["commands"])
-        n_total = len(host.repl._plugins)
+        n_total = len(host.repl.commands)
         # Assert -- at least 10 commands filtered (sanity: filter is doing
         # real work, not a no-op)
         assert n_total - n_filtered >= 10, (
@@ -590,17 +590,17 @@ class TestUnifiedEnvelope:
         # Arrange
         from termapy.plugins import CmdResult, PluginInfo
 
-        host.repl._plugins["__probe"] = PluginInfo(
-            name="__probe",
-            args="",
-            help="synthetic test plugin",
-            handler=lambda ctx, args: CmdResult.ok(value=value),
+        host.repl.register_plugin(
+            PluginInfo(
+                name="__probe",
+                args="",
+                help="synthetic test plugin",
+                handler=lambda ctx, args: CmdResult.ok(value=value),
+            )
         )
-        try:
-            # Act
-            result = asyncio.run(host.run_command_async("/__probe", "normal", 5.0))
-        finally:
-            del host.repl._plugins["__probe"]
+
+        # Act
+        result = asyncio.run(host.run_command_async("/__probe", "normal", 5.0))
 
         # Assert
         assert result["value"] == value and type(result["value"]) is type(value), (
@@ -999,7 +999,7 @@ class TestLogCommandsAvailableInMCP:
         # Arrange / Act
         from termapy.plugins.capabilities import attainable
 
-        plugin = host.repl._plugins.get("log.dump")
+        plugin = host.repl.commands.get("log.dump")
 
         # Assert
         assert plugin is not None, "log.dump registered as a builtin in MCP host"
@@ -1014,7 +1014,7 @@ class TestLogCommandsAvailableInMCP:
 
         from termapy.plugins.capabilities import attainable
 
-        plugin = host.repl._plugins.get("log.fingerprint")
+        plugin = host.repl.commands.get("log.fingerprint")
 
         # Assert
         assert plugin is not None, "log.fingerprint registered as a builtin in MCP host"
@@ -1026,7 +1026,7 @@ class TestLogCommandsAvailableInMCP:
     def test_log_show_registered_but_gated_on_gui_apps(self, host):
         """/log.show is registered but stays unavailable to MCP for lack of gui_apps."""
         # Arrange / Act
-        plugin = host.repl._plugins.get("log.show")
+        plugin = host.repl.commands.get("log.show")
 
         # Assert
         assert plugin is not None, "log.show registered as a builtin in MCP host"
@@ -1047,7 +1047,7 @@ class TestRunCommandsAvailableInMCP:
     def test_run_registered_and_callable(self, host):
         """/run is registered with needs MCP satisfies, so agents can run .run files."""
         # Arrange / Act
-        plugin = host.repl._plugins.get("run")
+        plugin = host.repl.commands.get("run")
 
         # Assert
         assert plugin is not None, "/run registered in MCP host"
@@ -1069,7 +1069,7 @@ class TestRunCommandsAvailableInMCP:
         """run.list and run.dump are callable under MCP capabilities, with its config loaded."""
         # Arrange / Act -- the gate's own set: the static one plus the live config
         for name in ("run.list", "run.dump"):
-            plugin = host.repl._plugins.get(name)
+            plugin = host.repl.commands.get(name)
             missing = list(plugin.needs.missing_from(host.repl._effective_capabilities()))
 
             # Assert
@@ -1080,7 +1080,7 @@ class TestRunCommandsAvailableInMCP:
         """run.show and run.explore stay gated on gui_apps in the headless MCP host."""
         # Arrange / Act
         for name in ("run.show", "run.explore"):
-            plugin = host.repl._plugins.get(name)
+            plugin = host.repl.commands.get(name)
             missing = list(plugin.needs.missing_from(host.ctx.capabilities))
 
             # Assert

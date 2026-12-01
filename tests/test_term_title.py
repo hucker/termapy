@@ -93,5 +93,5 @@ def test_a_config_load_clears_a_session_title(cli):
 
 def test_term_title_needs_a_terminal(cli):
     """The command declares the console capability, so MCP and a browser-served TUI are refused by the gate."""
-    plugin = cli.repl._plugins["term.title"]
+    plugin = cli.repl.commands["term.title"]
     assert plugin.needs is not None and plugin.needs.console is True

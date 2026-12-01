@@ -191,7 +191,7 @@ def _load_plugin_file(
     plugins: list[PluginInfo] = []
     cmd = getattr(mod, "COMMAND", None)
     if isinstance(cmd, Command) and cmd.name:
-        plugins = _flatten_command(cmd, prefix="", source=source)
+        plugins = _flatten_command(cmd, cmd.name, prefix="", source=source)
 
     # Transforms
     transforms: list[TransformInfo] = []
@@ -248,6 +248,7 @@ def _load_plugin_file(
 
 def _flatten_command(
     node: Command,
+    name: str,
     prefix: str,
     source: str,
     group: str = "",
@@ -276,7 +277,11 @@ def _flatten_command(
     ``maturity-declared-once``).
 
     Args:
-        node: Command instance with name/help/handler/sub_commands.
+        node: Command instance with help/handler/sub_commands.
+        name: The node's name: the root's own, a subcommand's key in its
+            parent's ``sub_commands``.  Passed down, never written onto the
+            node: a plugin's ``Command`` is its declaration, and the loader
+            only reads it.
         prefix: Dotted path prefix (empty for root).
         source: Plugin source label.
         group: The root's group, passed down the recursion; ``""`` at
@@ -287,7 +292,6 @@ def _flatten_command(
     Returns:
         List of PluginInfo for this node and all descendants.
     """
-    name = node.name
     full_name = f"{prefix}.{name}".lower() if prefix else name.lower()
     sub_commands = node.sub_commands or {}
     children: list[str] = []
@@ -297,9 +301,7 @@ def _flatten_command(
 
     # Recurse into sub_commands first so we can build the children list
     for sub_name, sub_node in sub_commands.items():
-        # Set name on sub-node so recursion works uniformly
-        sub_node.name = sub_name
-        child_infos = _flatten_command(sub_node, full_name, source, group, maturity)
+        child_infos = _flatten_command(sub_node, sub_name, full_name, source, group, maturity)
         result.extend(child_infos)
         children.append(f"{full_name}.{sub_name}".lower())
 
@@ -407,8 +409,8 @@ def _make_interior_handler(full_name: str, children: list[str], intro: str = "")
             child_name = f"{full_name}.{first.lower()}"
             if child_name in children:
                 # Re-dispatch the dotted form through the ENGINE
-                # (ctx.internal.dispatch = ReplEngine.dispatch, prefixless
-                # command semantics in every host).  ctx.dispatch is the
+                # (ctx.internal.dispatch = ReplEngine.dispatch, which reads a
+                # line without the prefix as a command, in every host).  ctx.dispatch is the
                 # full pipeline, where an unprefixed line is a bare DEVICE
                 # line -- the gold caught that version sending
                 # "mem.dump ..." to the wire.  ($(VAR) forms were already

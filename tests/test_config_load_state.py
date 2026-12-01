@@ -94,7 +94,7 @@ def _write_configs(root: Path) -> None:
 def _use_everything(repl, recording: str = "") -> None:
     """Change what a user can: every setting command by its declaration, then the rest."""
     lines = []
-    for command, plugin in sorted(repl._plugins.items()):
+    for command, plugin in sorted(repl.commands.items()):
         if plugin.state and plugin.args.endswith("toggle}"):
             lines.append(f"{command} toggle")
         elif plugin.state and plugin.args.endswith("cycle}"):
@@ -172,7 +172,7 @@ def _facts(host) -> dict[str, str]:
     for name, value in vars(host).items():
         if name not in textual_names:
             facts[f"host.{name}"] = _summary(value)
-    facts["commands"] = " ".join(sorted(repl._plugins))
+    facts["commands"] = " ".join(sorted(repl.commands))
     return facts
 
 

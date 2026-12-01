@@ -122,7 +122,7 @@ class _TermapyCompleter(Completer):
 
         # REPL command completion
         if line.startswith(self._prefix):
-            for name in sorted(self._repl._plugins):
+            for name in sorted(self._repl.commands):
                 full = f"{self._prefix}{name}"
                 if full.startswith(line):
                     yield Completion(full, start_position=-len(line))

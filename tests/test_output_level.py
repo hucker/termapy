@@ -266,13 +266,8 @@ def eng_with_test_command(tmp_path):
         return CmdResult.ok(value="VALUE")
 
     cmd = Command(name="probe", help="test", handler=_handler)
-    eng._plugins["probe"] = PluginInfo(
-        name="probe",
-        args="",
-        help="test",
-        handler=_handler,
-        flags={},
-        needs=cmd.needs,
+    eng.register_plugin(
+        PluginInfo(name="probe", args="", help="test", handler=_handler, needs=cmd.needs)
     )
     return eng, writes
 
@@ -433,9 +428,7 @@ class TestJsonSuffixDispatch:
             """The command that owns the name probe.json."""
             return CmdResult.ok(value="REAL")
 
-        eng._plugins["probe.json"] = PluginInfo(
-            name="probe.json", args="", help="test", handler=_real, flags={}
-        )
+        eng.register_plugin(PluginInfo(name="probe.json", args="", help="test", handler=_real))
 
         # Act
         result = eng.dispatch("probe.json")

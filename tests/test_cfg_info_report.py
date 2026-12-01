@@ -53,7 +53,7 @@ def _build(
     # global_root: the checkout has a real termapy_cfg/plugin/; keep it out.
     engine = ReplEngine(cfg, str(config_path), write, global_root=tmp_path)
     internal = InternalHandle(
-        plugins=engine._plugins,
+        plugins=engine.commands,
         in_script=lambda: engine.in_script,
         script_stop=lambda: engine._script_stop.set(),
         apply_cfg=engine._apply_cfg,

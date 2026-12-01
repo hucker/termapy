@@ -43,6 +43,7 @@ from __future__ import annotations
 import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from termapy import diag_log
@@ -982,9 +983,14 @@ class LoadResult:
         return [f"{module.file}: {module.error}" for module in self.modules if module.error]
 
 
-@dataclass
+@dataclass(frozen=True)
 class PluginInfo:
-    """Metadata and handler for a single plugin command or subcommand.
+    """Metadata and handler for a single plugin command or subcommand, frozen once built.
+
+    Every thread reads it from the published registry (registry
+    ``registry-published-whole``), so nothing changes it after construction:
+    its containers are stored read-only (a tuple, a ``MappingProxyType``),
+    and a change is a new entry, ``dataclasses.replace``.
 
     Attributes:
         name: Dotted command path (lowercase). Users type ``/name`` or
@@ -1044,14 +1050,14 @@ class PluginInfo:
     handler: Callable  # handler(ctx: PluginContext, args: str) -> CmdResult
     long_help: LongHelp = ""
     source: str = "built-in"
-    children: list[str] = field(default_factory=list)
+    children: Sequence[str] = ()
     raw_args: bool = False
-    flags: dict[str, str] = field(default_factory=dict)
+    flags: Mapping[str, str] = field(default_factory=dict)
     needs: CapabilitySet = field(default_factory=CapabilitySet)
-    params: list[ParamSpec] = field(default_factory=list)
+    params: Sequence[ParamSpec] = ()
     safety: str = "safe"
     files: str = ""
-    cfg: dict[str, str] = field(default_factory=dict)
+    cfg: Mapping[str, str] = field(default_factory=dict)
     picker: str = ""
     bare_sub: str = ""
     help_list: str = ""
@@ -1074,6 +1080,9 @@ class PluginInfo:
         literal doubled braces).  User plugins with a bad synopsis are
         rejected by the loader's per-plugin error handling, same as any
         other invalid COMMAND declaration.
+
+        The containers it was given are stored read-only, so a caller's
+        list or dict can be handed in and changed later without reaching it.
         """
         error = validate_synopsis(self.args)
         if error:
@@ -1094,8 +1103,16 @@ class PluginInfo:
         group_error = validate_group(self.group)
         if group_error:
             raise ValueError(f"/{self.name}: invalid group {self.group!r}: {group_error}")
-        self.cfg = validate_cfg_uses(self.cfg, self.name)
+        _store(self, "cfg", MappingProxyType(validate_cfg_uses(self.cfg, self.name)))
+        _store(self, "children", tuple(self.children))
+        _store(self, "flags", MappingProxyType(dict(self.flags)))
+        _store(self, "params", tuple(self.params))
         _validate_state(self)
+
+
+def _store(info: PluginInfo, name: str, value: object) -> None:
+    """Set a field of a frozen ``PluginInfo`` while it is constructed, the one write it allows."""
+    object.__setattr__(info, name, value)
 
 
 # An optional group of a synopsis, ``{...}``: what a bare call may leave out.

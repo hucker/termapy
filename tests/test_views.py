@@ -412,7 +412,7 @@ def _lists_without_records(eng: ReplEngine) -> list[str]:
     """
     eng.ctx.wants_data = True
     offenders = []
-    names = (name for name in eng._plugins if name.endswith((".list", ".lib")))
+    names = (name for name in eng.commands if name.endswith((".list", ".lib")))
     for name in sorted(name for name in names if name not in _NOT_IN_THE_CLI):
         result = eng.dispatch(name)
         if name in _MAPPINGS:

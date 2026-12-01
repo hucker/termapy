@@ -129,14 +129,14 @@ class TestRegistryConformance:
         result = load_plugins_from_dir(builtins_dir(), source="built-in")
         bad = {
             name: validate_synopsis(info.args)
-            for name, info in eng._plugins.items()
+            for name, info in eng.commands.items()
             if validate_synopsis(info.args)
         }
 
         # Assert
         assert result.errors == [], f"builtin plugin files rejected at load: {result.errors}"
         assert bad == {}, f"registered synopses violating the grammar: {bad}"
-        assert len(eng._plugins) > 50, "registry populated (walk is not vacuous)"
+        assert len(eng.commands) > 50, "registry populated (walk is not vacuous)"
 
     def test_demo_plugin_synopses_valid(self):
         """The demo plugins users copy as templates load cleanly with valid synopses."""

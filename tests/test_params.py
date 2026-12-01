@@ -879,7 +879,7 @@ def test_parameter_help_fills_in_the_live_prefix(tmp_path, capsys):
     path.write_text(json.dumps(cfg))
     terminal = CLITerminal(cfg, str(path), no_color=True, term_width=120)
     terminal.repl.global_root = tmp_path  # keep the checkout's plugin/ out of the boot
-    declared = sorted(name for name, info in terminal.repl._plugins.items() if info.params)
+    declared = sorted(name for name, info in terminal.repl.commands.items() if info.params)
     capsys.readouterr()
     # Act
     for name in declared:

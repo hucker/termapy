@@ -15,7 +15,7 @@ author copies, and they use nothing an external plugin cannot (registry
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -65,15 +65,18 @@ class InternalHandle:
     # repl.py imports the plugins package -- a plugin importing repl would
     # be circular.  Nothing here is frontend-coupled.
 
-    plugins: dict = field(default_factory=dict)
-    directives: list = field(default_factory=list)
+    # Live read-only views of the engine's published registry
+    # (``plugins.registry``): every read sees the registry of that moment,
+    # so a config switch is visible through a context that outlives it.
+    plugins: Mapping[str, Any] = field(default_factory=dict)
+    directives: Sequence[Any] = field(default_factory=list)
     # Converters loaded from plugin folders (ConverterSpec, every KIND).
     # The BUILT-IN converters are not here: /sym.import and /dev.import
     # each filter this list to their kind and pass it to their registry's
-    # find_converter, which searches the built-ins too.  Aliases the
-    # engine's list, so a config switch that drops folder converters is
-    # visible through every live context.
-    converters: list = field(default_factory=list)
+    # find_converter, which searches the built-ins too.  A live view, like
+    # plugins, so a config switch that drops folder converters is visible
+    # through every live context.
+    converters: Sequence[Any] = field(default_factory=list)
     # reload_devices() -> list[str]: re-scan the dev/ folders and reinstall;
     # returns the load errors, already reported.  /dev.import and /dev.use
     # call it after writing; only the engine knows the global root, so it

@@ -5,6 +5,7 @@ from __future__ import annotations
 import inspect
 import json
 import re
+from collections.abc import Mapping
 from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -450,7 +451,7 @@ def _render_capability_page(ctx: PluginContext, name: str) -> None:
 # ── Forgiving /help search ───────────────────────────────────────────────────
 
 
-def _find_candidates(term: str, plugins: dict, prefix: str) -> list[str]:
+def _find_candidates(term: str, plugins: Mapping, prefix: str) -> list[str]:
     """Return command names whose name or short help contains every word of ``term``.
 
     Substring match, case-insensitive. Multi-word queries AND-match across
@@ -474,7 +475,7 @@ def _find_candidates(term: str, plugins: dict, prefix: str) -> list[str]:
     return sorted(hits)
 
 
-def _siblings_for_see_also(name: str, plugins: dict) -> list[str]:
+def _siblings_for_see_also(name: str, plugins: Mapping) -> list[str]:
     """Return SEE ALSO entries for a command: siblings, plus parent if dotted.
 
     Siblings = other children of the same parent. For a leaf ``cap.poll``

@@ -557,7 +557,7 @@ class TestInAScript:
     def test_the_default_timeout_is_five_seconds(self, cli):
         """Without timeout= /expect waits 5 s, typed, over MCP and in a script alike."""
         # Arrange
-        params = {spec.name: spec for spec in cli.repl._plugins["expect"].params}
+        params = {spec.name: spec for spec in cli.repl.commands["expect"].params}
 
         # Assert
         assert params["timeout"].default == 5.0

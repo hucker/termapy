@@ -14,7 +14,7 @@ argument string into either a bound ``dict`` or a single error reason.
 from __future__ import annotations
 
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -304,7 +304,7 @@ def _misspelled_keyword(text: str, keywords: set[str]) -> str | None:
 
 
 def parse_params(
-    params: list[ParamSpec], args: str, deref: Deref | None = None
+    params: Sequence[ParamSpec], args: str, deref: Deref | None = None
 ) -> tuple[dict[str, Any], str | None]:
     """Parse ``args`` against ``params``.  Returns ``(bound, error)``.
 
@@ -427,12 +427,12 @@ def _token(spec: ParamSpec) -> str:
     return f"<{spec.name}>..." if spec.variadic else f"<{spec.name}>"
 
 
-def _rest_last(params: list[ParamSpec]) -> list[ParamSpec]:
+def _rest_last(params: Sequence[ParamSpec]) -> list[ParamSpec]:
     """Declared order, with the rest param (if any) moved to the end."""
     return [param for param in params if not param.rest] + [param for param in params if param.rest]
 
 
-def synthesize_synopsis(params: list[ParamSpec]) -> str:
+def synthesize_synopsis(params: Sequence[ParamSpec]) -> str:
     """Build the ``args``-style synopsis line from ``params`` (rest param last)."""
     parts = []
     for p in _rest_last(params):
@@ -449,7 +449,7 @@ def _format_default(spec: ParamSpec) -> str:
     return f"{_fmt_num(spec.default)}s" if spec.type == "duration" else str(spec.default)
 
 
-def render_parameters_block(params: list[ParamSpec]) -> list[str]:
+def render_parameters_block(params: Sequence[ParamSpec]) -> list[str]:
     """Render the ``PARAMETERS`` help lines: ``name=<hint>  help (default: X)``.
 
     Rest param last; the name column is padded to align the help text.

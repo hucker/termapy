@@ -9,7 +9,6 @@ argument actually lives, so it carries the most weight.
 
 from __future__ import annotations
 
-import argparse
 import io
 import json
 import os
@@ -18,6 +17,7 @@ from contextlib import redirect_stdout
 
 import pytest
 
+from termapy.cli_modes import UsbArgs
 from termapy.plugins.views import Piece, PieceLine, RecordView
 from termapy.usb_tree import (
     PORT_NAME_STYLE,
@@ -460,7 +460,7 @@ class TestUsbFlag:
     def _run(self, source, **flags):
         options = {"json": False}
         options.update(flags)
-        args = argparse.Namespace(**options)
+        args = UsbArgs(**options)
         buf = io.StringIO()
         with pytest.raises(SystemExit) as exc, redirect_stdout(buf):
             from termapy import cli_flags

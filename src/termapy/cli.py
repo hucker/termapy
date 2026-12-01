@@ -28,6 +28,7 @@ from termapy.cli_flags import (
     oneshot_json,
     terminal_confirm,
 )
+from termapy.cli_modes import Switch
 from termapy.config import (
     CONFIG_LOAD_ERRORS,
     cfg_dir,
@@ -37,7 +38,6 @@ from termapy.config import (
 )
 from termapy.config_resolve import find_config, infer_config_from_run_file, resolve_config
 from termapy.defaults import cfg_value, cmd_prefix
-from termapy.folders import FOLDER_EXTS, RUN
 from termapy.markup import escape_markup, received_json_markup
 from termapy.plugins import CapabilitySet, CmdResult
 from termapy.plugins.capabilities import STATE_MESSAGES
@@ -51,9 +51,9 @@ from termapy.session_log import SessionLog
 from termapy.terminal_host import TerminalHost
 
 if TYPE_CHECKING:
-    import argparse
-
     from prompt_toolkit import PromptSession
+
+    from termapy.cli_modes import SessionArgs
 
 
 class CLITerminal(TerminalHost):
@@ -1034,38 +1034,38 @@ class CLITerminal(TerminalHost):
             return ""
 
 
-def _run_cli_mode(args: argparse.Namespace) -> str | None:
+def _run_cli_mode(session: SessionArgs) -> Switch | None:
     """Run in CLI mode - plain text terminal, no TUI.
 
     Lives in ``cli.py`` (not ``app.py``) so that selecting CLI mode does
-    not transitively import Textual.  Invoked by ``entry.main()``.
+    not transitively import Textual.  Run by ``entry._run_session`` with the
+    session's options; a positional ``.run`` is settled before it runs
+    (``entry._prepare_config``), so ``session.run`` is the script and
+    ``session.config`` a config.
 
     Returns:
-        Mode to switch to ("tui") or None for normal exit.
+        Where the session goes next (``/app.tui``), on the config the CLI
+        left on, or None for a normal exit.
     """
-    run_script = getattr(args, "run", None)
-    exec_cmd = getattr(args, "exec_cmd", None)
+    run_script = session.run
+    exec_cmd = session.exec_cmd
+    exec_json = oneshot_json(exec_cmd, session.json)
 
-    # If a positional arg is a .run file, treat it as --run
-    if args.config and args.config.endswith(FOLDER_EXTS[RUN]) and not run_script:
-        run_script = args.config
-        args.config = None
-
-    if args.demo:
+    if session.demo:
         from termapy.config import setup_demo_config
 
         # The demo as the user left it, as /demo keeps it; /demo.force resets it.
         config_path = str(setup_demo_config(cfg_dir()))
-    elif run_script and not args.config:
+    elif run_script and not session.config:
         # Infer config from the .run file's location
         config_path = infer_config_from_run_file(run_script)
         if not config_path:
             fail_startup(f"cannot infer config from {Path(run_script).resolve()}")
-    elif args.config:
-        config_path = resolve_config(args.config)
+    elif session.config:
+        config_path = resolve_config(session.config)
         if config_path is None:
             fail_startup(
-                f"config not found: {Path(args.config).resolve()}",
+                f"config not found: {Path(session.config).resolve()}",
                 hint="  Use --demo to create a demo config, or specify a .cfg file.",
             )
     else:
@@ -1073,32 +1073,28 @@ def _run_cli_mode(args: argparse.Namespace) -> str | None:
         if not path:
             # Zero-config CLI: no config file anywhere.  Start the REPL
             # with an in-memory DEFAULT_CFG and let the user pick a port
-            # interactively via /port.connect.  This replaces the previous
-            # "no config found -- exit" behavior for interactive use.
-            # --run without an inferrable config still errors (handled
-            # above), since scripting without a config is ambiguous.
+            # interactively via /port.connect.  --run without an
+            # inferrable config still errors (handled above), since
+            # scripting without a config is ambiguous.
             from termapy.defaults import default_cfg
 
-            cfg = default_cfg()
             cli = CLITerminal(
-                cfg,
+                default_cfg(),
                 config_path="",
-                no_color=args.no_color,
+                no_color=session.no_color,
                 run_script=run_script,
                 exec_cmd=exec_cmd,
-                exec_json=oneshot_json(args),
-                term_width=getattr(args, "term_width", None),
+                exec_json=exec_json,
+                term_width=session.term_width,
                 zero_config=True,
-                output_level=getattr(args, "output_level", None),
-                assume_yes=getattr(args, "yes", False),
-                assume_no=getattr(args, "no", False),
+                output_level=session.output_level,
+                assume_yes=session.yes,
+                assume_no=session.no,
             )
             result = cli.run()
             if exec_cmd:
                 sys.exit(cli._exec_exit_code)
-            if result:
-                args.config = cli.config_path
-            return result
+            return Switch(result, cli.config_path) if result else None
         config_path = path
 
     try:
@@ -1109,20 +1105,18 @@ def _run_cli_mode(args: argparse.Namespace) -> str | None:
     cli = CLITerminal(
         cfg,
         config_path,
-        no_color=args.no_color,
+        no_color=session.no_color,
         run_script=run_script,
         exec_cmd=exec_cmd,
-        exec_json=oneshot_json(args),
-        term_width=getattr(args, "term_width", None),
-        output_level=getattr(args, "output_level", None),
-        assume_yes=getattr(args, "yes", False),
-        assume_no=getattr(args, "no", False),
+        exec_json=exec_json,
+        term_width=session.term_width,
+        output_level=session.output_level,
+        assume_yes=session.yes,
+        assume_no=session.no,
     )
     result = cli.run()
     if exec_cmd:
         sys.exit(cli._exec_exit_code)
     if run_script:
         sys.exit(cli._run_exit_code)
-    if result:
-        args.config = cli.config_path
-    return result
+    return Switch(result, cli.config_path) if result else None

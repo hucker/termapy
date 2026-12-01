@@ -23,6 +23,7 @@ from termapy.cli_modes import (
     choose_mode,
     given,
     mode_named,
+    record_fields,
 )
 
 pytestmark = pytest.mark.rule("cli-modes-one-table")
@@ -154,8 +155,8 @@ class TestTable:
         # Assert
         assert actual == [], "a row names an option the parser does not have"
 
-    def test_every_mode_has_a_runner_and_every_runner_a_mode(self):
-        """entry._run_mode has one branch per row, by name, and no branch the table lacks."""
+    def test_every_record_has_a_runner_and_every_runner_a_record(self):
+        """entry._run_mode has one branch per record class, and no branch the table lacks."""
         # Arrange
         tree = ast.parse(ENTRY_SOURCE)
         runner = next(
@@ -164,13 +165,30 @@ class TestTable:
             if isinstance(node, ast.FunctionDef) and node.name == "_run_mode"
         )
         cases = {
-            node.value.value
+            node.cls.id
             for node in ast.walk(runner)
-            if isinstance(node, ast.MatchValue) and isinstance(node.value, ast.Constant)
+            if isinstance(node, ast.MatchClass) and isinstance(node.cls, ast.Name)
         }
 
         # Act / Assert
-        assert cases == {mode.name for mode in MODES}
+        assert cases == {mode.record.__name__ for mode in MODES}
+
+    def test_every_record_field_is_an_option(self):
+        """A record holds options by their dest names, so its fields are what its mode takes."""
+        # Arrange
+        parser = entry._build_parser()
+        dests = {action.dest for action in parser._actions}
+
+        # Act
+        actual = sorted(
+            f"{mode.record.__name__}.{field}"
+            for mode in MODES
+            for field in record_fields(mode.record)
+            if field not in dests
+        )
+
+        # Assert
+        assert actual == [], "a record field that is no option"
 
     def test_mode_names_are_unique_and_found(self):
         """Each row has its own name, the one mode_named finds it by."""
@@ -456,3 +474,70 @@ def test_the_guard_sees_a_refusal_written_by_hand():
 
     # Assert
     assert actual == {"_main"}
+
+
+def _namespace_takers(source: str) -> set[str]:
+    """The functions in ``source`` with a parameter annotated as an argparse namespace."""
+    takers = set()
+    for function in ast.walk(ast.parse(source)):
+        if not isinstance(function, ast.FunctionDef | ast.AsyncFunctionDef):
+            continue
+        params = [*function.args.posonlyargs, *function.args.args, *function.args.kwonlyargs]
+        for param in params:
+            if param.annotation is not None and "argparse.Namespace" in ast.unparse(
+                param.annotation
+            ):
+                takers.add(function.name)
+    return takers
+
+
+# The command line's edge: argparse's own action (-e's), the parser and the
+# table read the parsed namespace, and so does the one answer given before any
+# mode exists.
+NAMESPACE_EDGE = {
+    "entry.py": {
+        "__call__",
+        "_main",
+        "_flag_confirm",
+        "_resolve_port_positional",
+        "_prepare_config",
+        "_run_mode",
+    },
+    "cli_modes.py": {"given", "_flag_name", "_names", "choose_mode", "values_for"},
+    "cli_flags.py": {"answer_startup_failure"},
+}
+
+
+def test_only_the_edge_sees_the_parsed_namespace():
+    """A runner is given its mode's record; only the parser's edge takes an argparse namespace."""
+    # Arrange
+    package = Path(entry.__file__).parent
+    found = {}
+    for path in sorted(package.rglob("*.py")):
+        if "vendor" in path.parts:
+            continue
+        takers = _namespace_takers(path.read_text(encoding="utf-8"))
+        if takers:
+            found[path.relative_to(package).as_posix()] = takers
+
+    # Act
+    actual = {
+        name: sorted(takers - NAMESPACE_EDGE.get(name, set()))
+        for name, takers in found.items()
+        if takers - NAMESPACE_EDGE.get(name, set())
+    }
+
+    # Assert
+    assert actual == {}, "these take the parsed namespace; give them their mode's record"
+
+
+def test_the_namespace_guard_sees_a_runner_that_takes_it():
+    """Probe: a runner annotated with the namespace is found, so the guard is not vacuous."""
+    # Arrange
+    probe = "import argparse\n\ndef run_ports(args: argparse.Namespace) -> None:\n    pass\n"
+
+    # Act
+    actual = _namespace_takers(probe)
+
+    # Assert
+    assert actual == {"run_ports"}

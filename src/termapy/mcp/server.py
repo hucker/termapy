@@ -68,7 +68,7 @@ from termapy.session_log import STATUS_MARKER, SessionLog
 from termapy.terminal_host import TerminalHost
 
 if TYPE_CHECKING:
-    import argparse
+    from termapy.cli_modes import McpArgs
 
 
 _INSTALL_HINT = (
@@ -1512,7 +1512,7 @@ def _start_on_first_open(host: MCPHost, paths: list[str]) -> str:
     return f"No port opened: {'; '.join(skipped)}."
 
 
-def run_mcp_stdio(args: argparse.Namespace) -> None:
+def run_mcp_stdio(opts: McpArgs) -> None:
     """Run the MCP stdio server.  Called by ``termapy --mcp``.
 
     Verifies the SDK is installed, builds an MCPHost, registers the
@@ -1546,7 +1546,7 @@ def run_mcp_stdio(args: argparse.Namespace) -> None:
     # Lazy-import config helpers so termapy.mcp.server stays cheap.
     from termapy.config import load_config
 
-    named = getattr(args, "config", None)
+    named = opts.config
     _use_project_cfg_root(_enter_project_folder(), named)
     paths, start_note = _choose_start_configs(named)
 
@@ -1560,7 +1560,7 @@ def run_mcp_stdio(args: argparse.Namespace) -> None:
         cfg = default_cfg()
         cfg_path = ""
 
-    verbose = bool(getattr(args, "mcp_verbose", False))
+    verbose = opts.mcp_verbose
     host = MCPHost(cfg, cfg_path, verbose=verbose)
 
     if verbose:

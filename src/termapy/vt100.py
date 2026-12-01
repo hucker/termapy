@@ -35,6 +35,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from termapy import diag_log
+from termapy.cli_modes import Switch
 from termapy.config import cap_folder_of, open_serial, session_log_file
 from termapy.defaults import cfg_value
 from termapy.scripting import strip_ansi
@@ -42,8 +43,9 @@ from termapy.session_log import STATUS_MARKER, SessionLog
 from termapy.vendor.serial.tools.miniterm import Miniterm, Transform
 
 if TYPE_CHECKING:
-    import argparse
     from collections.abc import Callable
+
+    from termapy.cli_modes import Vt100Args
 
 
 def _miniterm_settings(cfg: dict) -> dict:
@@ -247,7 +249,7 @@ class _KeyPump(Miniterm):
         """No reader of its own: ``SerialEngine`` owns the one reader (registry ``reader-owned-by-engine``)."""
 
 
-def _resolve_cfg(args: argparse.Namespace) -> dict:
+def _resolve_cfg(opts: Vt100Args, *, vt100_demo: bool = False) -> dict:
     """Resolve the config for vt100 mode (mirrors the cli.py resolution).
 
     demo -> in-memory cfg on the interactive ``DEMO_VT100`` device;
@@ -256,7 +258,8 @@ def _resolve_cfg(args: argparse.Namespace) -> dict:
     so "no config" is a hard error.
 
     Args:
-        args: Parsed argparse namespace (uses ``demo``/``config``).
+        opts: The config to open, or the demo device (``demo``).
+        vt100_demo: The TUI's ``/demo.vt100`` asked for the demo device.
 
     Returns:
         The loaded config dict.
@@ -269,9 +272,9 @@ def _resolve_cfg(args: argparse.Namespace) -> dict:
     # --demo (launch flag) or /demo.vt100 (TUI switch) both select the VT100
     # widget-tour device: a cursor-addressed menu/dashboard rather than the
     # line-oriented AT device that --demo picks in tui/cli mode. In-memory
-    # cfg, no disk write; the caller's args.config is left untouched so a
+    # cfg, no disk write; the caller's config is left untouched so a
     # /demo.vt100 round-trip restores the original device in the TUI.
-    if args.demo or getattr(args, "_vt100_demo", False):
+    if opts.demo or vt100_demo:
         from termapy.defaults import default_cfg
 
         cfg = default_cfg()
@@ -279,11 +282,11 @@ def _resolve_cfg(args: argparse.Namespace) -> dict:
         cfg["title"] = "VT100 demo"
         return cfg
 
-    if args.config:
-        config_path = resolve_config(args.config)
+    if opts.config:
+        config_path = resolve_config(opts.config)
         if config_path is None:
             print(
-                f"termapy: config not found: {Path(args.config).resolve()}",
+                f"termapy: config not found: {Path(opts.config).resolve()}",
                 file=sys.stderr,
             )
             sys.exit(1)
@@ -309,7 +312,9 @@ def _resolve_cfg(args: argparse.Namespace) -> dict:
     return cfg
 
 
-def run_vt100_mode(args: argparse.Namespace) -> str | None:
+def run_vt100_mode(
+    opts: Vt100Args, *, return_to: str | None = None, vt100_demo: bool = False
+) -> Switch | None:
     """Run --vt100 passthrough: raw serial <-> host terminal, the engine reading, miniterm typing.
 
     Opens the port through a ``PassthroughSession`` (``SerialEngine``) and
@@ -318,17 +323,19 @@ def run_vt100_mode(args: argparse.Namespace) -> str | None:
     device->console and logs the lines.
 
     Args:
-        args: Parsed argparse namespace.
+        opts: The config to open, or the demo device.
+        return_to: The frontend Ctrl-] returns to (``tui`` when entered
+            from the TUI); None quits, as a ``--vt100`` launch does.
+        vt100_demo: The TUI's ``/demo.vt100`` asked for the demo device.
 
     Returns:
-        The mode to switch to on exit: ``"tui"`` when entered from the TUI
-        (``/app.vt100`` / ``/demo.vt100``, signaled by ``args._vt100_return_to``)
+        The switch on exit: to ``return_to`` when entered from the TUI
+        (``/app.vt100`` / ``/demo.vt100``), on the config it came with,
         so Ctrl-] is a reversible toggle, else ``None`` to quit the process
         (the ``--vt100`` launch case). Matches ``_run_cli_mode`` /
         ``_run_tui_mode`` so entry.py's mode loop can switch on the value.
     """
-    return_to = getattr(args, "_vt100_return_to", None)
-    cfg = _resolve_cfg(args)
+    cfg = _resolve_cfg(opts, vt100_demo=vt100_demo)
     settings = _miniterm_settings(cfg)
     config_path = cfg.get("_config_path") or None
 
@@ -429,4 +436,6 @@ def run_vt100_mode(args: argparse.Namespace) -> str | None:
         sys.stdout, sys.stderr = saved_stdout, saved_stderr
         if stop_handler is not None:
             breadcrumbs.release_stop_request(stop_handler)
-    return None if stop_asked.is_set() else return_to
+    if stop_asked.is_set() or return_to is None:
+        return None
+    return Switch(return_to, opts.config)

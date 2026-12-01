@@ -3,14 +3,13 @@
 Escape and Down in ``on_key``, the script overlay's mount and teardown,
 the config picker's result dispatch, the session log across a config
 switch, and the headless ``--proto`` entry (a plain call with an
-argparse-shaped namespace, no Pilot).  Boots the
+its ``ProtoArgs`` record, no Pilot).  Boots the
 real ``SerialTerminal`` on a throwaway DEMO config, the
 ``tests/test_app_pilot.py`` pattern.
 """
 
 from __future__ import annotations
 
-import argparse
 import asyncio
 import sys
 from pathlib import Path
@@ -20,6 +19,7 @@ from cfg_on_disk import write_config
 from pilot_wait import dispatch_on_worker, has_link, steady, until
 from textual.widgets import Button, Input, OptionList, RichLog, Static
 
+from termapy.cli_modes import ProtoArgs
 from termapy.defaults import DEFAULT_CFG
 from termapy.dialogs import ConfirmDialog, FilenameDialog, PortPicker, ProtoPicker, ScriptPicker
 from termapy.dialogs.config_editor import ConfigEditor
@@ -870,7 +870,7 @@ def _write_pro(cfg_path: str, name: str, text: str) -> None:
 
 
 class TestHeadlessProto:
-    """``termapy --proto`` is a function call away: an argparse-shaped namespace in, an exit code out."""
+    """``termapy --proto`` is a function call away: its ``ProtoArgs`` record in, an exit code out."""
 
     def test_a_passing_script_exits_zero_with_a_summary(self, tmp_path, capsys):
         """Every test passing prints one summary line and exits 0."""
@@ -879,7 +879,7 @@ class TestHeadlessProto:
         _, path = _write_cfg(tmp_path)
         _write_pro(path, "smoke", _AT_PASS)
         with pytest.raises(SystemExit) as exit_info:
-            _run_proto_headless(argparse.Namespace(demo=False, config=path, proto="smoke"))
+            _run_proto_headless(ProtoArgs(proto="smoke", config=path))
         assert exit_info.value.code == 0
         assert "1/1 PASS" in capsys.readouterr().out
 
@@ -890,7 +890,7 @@ class TestHeadlessProto:
         _, path = _write_cfg(tmp_path)
         _write_pro(path, "smoke", _AT_FAIL)
         with pytest.raises(SystemExit) as exit_info:
-            _run_proto_headless(argparse.Namespace(demo=False, config=path, proto="smoke"))
+            _run_proto_headless(ProtoArgs(proto="smoke", config=path))
         assert exit_info.value.code == 1
         assert "0/1 FAIL" in capsys.readouterr().out
 
@@ -900,7 +900,7 @@ class TestHeadlessProto:
 
         _, path = _write_cfg(tmp_path)
         with pytest.raises(SystemExit) as exit_info:
-            _run_proto_headless(argparse.Namespace(demo=False, config=path, proto="nope"))
+            _run_proto_headless(ProtoArgs(proto="nope", config=path))
         assert exit_info.value.code == 2
         assert "proto file not found" in capsys.readouterr().err
 
@@ -911,7 +911,7 @@ class TestHeadlessProto:
         broken = tmp_path / "broken.cfg"
         broken.write_text("{not json", encoding="utf-8")
         with pytest.raises(SystemExit) as exit_info:
-            _run_proto_headless(argparse.Namespace(demo=False, config=str(broken), proto="smoke"))
+            _run_proto_headless(ProtoArgs(proto="smoke", config=str(broken)))
         assert exit_info.value.code == 2
         assert "failed to load config" in capsys.readouterr().err
 

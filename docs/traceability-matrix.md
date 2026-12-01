@@ -205,7 +205,7 @@ Ids: 272: 257 registry rows (guarantees 220, assumptions 37), 15 spec sections i
 
 ### `cli-modes-one-table` (guarantee, contract)
 
-- `test_cli_modes.py`: the module (20 functions)
+- `test_cli_modes.py`: the module (23 functions)
 
 ### `color-off-is-all-color` (guarantee, requirement)
 

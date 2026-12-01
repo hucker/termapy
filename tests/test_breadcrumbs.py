@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import argparse
 import dataclasses
 import json
 import os
@@ -16,6 +15,7 @@ import pytest
 
 from termapy import breadcrumbs
 from termapy.breadcrumbs import Breadcrumb, Crumb
+from termapy.cli_modes import AliveArgs, StopArgs
 
 
 @pytest.fixture
@@ -802,7 +802,7 @@ class TestAliveFlag:
 
         # Act
         with pytest.raises(SystemExit) as exit_info:
-            run_alive(argparse.Namespace(json=False))
+            run_alive(AliveArgs())
 
         # Assert -- captured output is not a terminal, so the table gets its full width
         expected = [text for text, _color in view.lines(200)]
@@ -819,7 +819,7 @@ class TestStopFlag:
         from termapy.cli_flags import run_stop
 
         with pytest.raises(SystemExit) as exit_info:
-            run_stop(argparse.Namespace(stop=target.split()), confirm=lambda question: answer)
+            run_stop(StopArgs(stop=tuple(target.split())), confirm=lambda question: answer)
         return int(exit_info.value.code or 0)
 
     def test_nothing_running_says_so(self, state_dir, capsys):

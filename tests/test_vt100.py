@@ -11,11 +11,11 @@ from __future__ import annotations
 import io
 import sys
 import time
-from argparse import Namespace
 from pathlib import Path
 
 import pytest
 
+from termapy.cli_modes import Vt100Args
 from termapy.defaults import default_cfg
 from termapy.port_control import LOOPBACK_PORT
 from termapy.session_log import SESSION_END, SESSION_START
@@ -241,7 +241,7 @@ class TestResolveCfgDemo:
     def test_demo_flag_uses_vt100_device(self):
         """The --vt100 --demo launch connects to the VT100 demo device, not the plain one."""
         # Arrange: the --vt100 --demo launch case
-        args = Namespace(demo=True, config=None)
+        args = Vt100Args(demo=True)
 
         # Act
         cfg = _resolve_cfg(args)
@@ -252,11 +252,11 @@ class TestResolveCfgDemo:
 
     def test_vt100_demo_attr_uses_vt100_device(self):
         """Switching from the TUI via /demo.vt100 also lands on the VT100 demo device."""
-        # Arrange: the /demo.vt100 TUI-switch case (demo flag cleared, attr set)
-        args = Namespace(demo=False, config=None, _vt100_demo=True)
+        # Arrange: the /demo.vt100 TUI-switch case (demo flag cleared, vt100_demo set)
+        args = Vt100Args()
 
         # Act
-        cfg = _resolve_cfg(args)
+        cfg = _resolve_cfg(args, vt100_demo=True)
 
         # Assert
         actual = cfg["serial"]["port"]
@@ -324,7 +324,7 @@ class TestRunVt100ModeStreamRestore:
                 pass
 
         monkeypatch.setattr("termapy.vt100._KeyPump", _FakePump)
-        args = Namespace(demo=True, config=None)
+        args = Vt100Args(demo=True)
 
         # Act: run twice; the second call constructs the pump again, which only
         # works if the first restored the streams.

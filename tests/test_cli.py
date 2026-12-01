@@ -13,6 +13,7 @@ from unittest.mock import patch
 import pytest
 
 from termapy.cli import CLITerminal
+from termapy.cli_modes import PortsArgs, WatchPortsArgs
 from termapy.cli_prompt import PlainFileHistory
 from termapy.defaults import DEFAULT_CFG
 from termapy.plugins import CapabilitySet, CmdResult
@@ -1916,11 +1917,10 @@ class TestPortsFlag:
         # Arrange -- an empty fleet.  The env hook can't express this
         # case (it always returns three ports), so this one drives the
         # handler directly and hands the emptiness in.
-        import argparse
 
         from termapy import cli_flags
 
-        args = argparse.Namespace(ports="*", json=False)
+        args = PortsArgs(ports="*", json=False)
 
         # Act
         with pytest.raises(SystemExit) as exc:
@@ -1957,12 +1957,11 @@ class TestPortsFlag:
     @pytest.mark.skipif(os.name != "nt", reason="Windows port-name rules")
     def test_ports_filter_matches_the_name_as_windows_opens_it(self, capsys):
         """--ports=com4 lists COM4, the port Windows would open for that name."""
-        import argparse
 
         from termapy import cli_flags
         from termapy.port_control import _build_demo_fleet
 
-        args = argparse.Namespace(ports="com4", json=False)
+        args = PortsArgs(ports="com4", json=False)
         with pytest.raises(SystemExit) as exc:
             cli_flags.run_ports(args, source=_build_demo_fleet)
         rows = [line for line in capsys.readouterr().out.splitlines() if line.startswith("COM")]
@@ -1992,13 +1991,12 @@ class TestPortsFlag:
     def test_ports_json_is_the_data_of_port_list(self, capsys):
         """--ports PATTERN --json prints the records /port.list PATTERN answers with, from one gather that probes nothing."""
         # Arrange
-        import argparse
         import json
 
         from termapy import cli_flags, port_control
         from termapy.port_control import _build_demo_fleet
 
-        args = argparse.Namespace(ports="COM4", json=True)
+        args = PortsArgs(ports="COM4", json=True)
 
         # Act
         with pytest.raises(SystemExit) as exc:
@@ -2015,7 +2013,6 @@ class TestPortsFlag:
     def test_ports_prints_the_port_list_table_below_its_title(self, capsys):
         """--ports prints /port.list's header, rule and rows for the same fleet, with no title line."""
         # Arrange
-        import argparse
 
         from termapy import cli_flags, port_control
         from termapy.plugins.views import TableView
@@ -2028,7 +2025,7 @@ class TestPortsFlag:
 
         # Act
         with pytest.raises(SystemExit):
-            cli_flags.run_ports(argparse.Namespace(ports="*", json=False), source=_build_demo_fleet)
+            cli_flags.run_ports(PortsArgs(ports="*", json=False), source=_build_demo_fleet)
 
         # Assert
         assert capsys.readouterr().out.splitlines() == expected, "the table /port.list prints"
@@ -2089,7 +2086,6 @@ class TestWatchFlag:
         # fleet that raises on the second look, standing in for the
         # user's Ctrl+C.  The poll interval is set to zero rather than
         # patching time.sleep, which would be global.
-        import argparse
 
         from termapy import cli_flags
 
@@ -2107,7 +2103,7 @@ class TestWatchFlag:
 
         # Act
         with pytest.raises(SystemExit) as exc:
-            cli_flags.run_watch(argparse.Namespace(), source=_snapshots)
+            cli_flags.run_watch(WatchPortsArgs(), source=_snapshots)
 
         # Assert
         out = capsys.readouterr().out
@@ -2123,7 +2119,6 @@ class TestWatchFlag:
         """A changed snapshot emits a + line for the arrival and - for the loss."""
         # Arrange -- scripted sequence: baseline (1 port), then second
         # snapshot adds COM4 and removes COM3, then KeyboardInterrupt.
-        import argparse
 
         from termapy import cli_flags
 
@@ -2149,7 +2144,7 @@ class TestWatchFlag:
 
         # Act
         with pytest.raises(SystemExit):
-            cli_flags.run_watch(argparse.Namespace(), source=_snapshots)
+            cli_flags.run_watch(WatchPortsArgs(), source=_snapshots)
 
         # Assert -- '+' marker line for COM4 add, '-' marker line for
         # COM3 remove.  The marker is the first non-timestamp char
@@ -2903,7 +2898,6 @@ class TestWatchPortWidth:
         # Arrange -- the reported defect: macOS device names vary wildly
         # in length (COMxxx never does), so the port column must be
         # padded to the fleet max or every later column drifts per row.
-        import argparse
 
         from termapy import cli_flags
 
@@ -2923,7 +2917,7 @@ class TestWatchPortWidth:
 
         # Act
         with pytest.raises(SystemExit):
-            cli_flags.run_watch(argparse.Namespace(), source=_snapshots)
+            cli_flags.run_watch(WatchPortsArgs(), source=_snapshots)
 
         # Assert -- every state row's post-port columns start at the SAME
         # offset.  The state column value is deterministic here ("-" or
@@ -2950,7 +2944,6 @@ class TestWatchPortWidth:
         # longer one; snapshot 3 re-emits an event on the SHORT port
         # (open-state flip).  Grow-only width means the snapshot-3 row
         # must align with the long row, not with the baseline.
-        import argparse
 
         from termapy import cli_flags
 
@@ -2973,7 +2966,7 @@ class TestWatchPortWidth:
 
         # Act
         with pytest.raises(SystemExit):
-            cli_flags.run_watch(argparse.Namespace(), source=_feed)
+            cli_flags.run_watch(WatchPortsArgs(), source=_feed)
 
         # Assert -- rows printed AFTER the long arrival share one
         # vid_pid offset (grown width); the baseline row keeps its
@@ -2997,7 +2990,6 @@ class TestWatchPortWidth:
         the fixed CHIP width, and pushed the rest of their rows right.
         """
         # Arrange -- one chip name past the 32-column floor, one under it
-        import argparse
 
         from termapy import cli_flags
 
@@ -3017,7 +3009,7 @@ class TestWatchPortWidth:
 
         # Act
         with pytest.raises(SystemExit):
-            cli_flags.run_watch(argparse.Namespace(), source=_snapshots)
+            cli_flags.run_watch(WatchPortsArgs(), source=_snapshots)
 
         # Assert -- anchor on the speed column, present in both rows
         out = capsys.readouterr().out

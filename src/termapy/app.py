@@ -776,7 +776,7 @@ class SerialTerminal(TerminalHost, App):
         """Rebuild the cached command list (call on plugin/config/file changes)."""
         prefix = cmd_prefix(self.cfg)
         commands: list[str] = []
-        for name, plugin in self.repl._plugins.items():
+        for name, plugin in self.repl.commands.items():
             commands.append(f"{prefix}{name}")
             # Build a longer ghost-text variant when the plugin has args
             # or flags so the user sees the full signature inline.  Flags
@@ -1205,7 +1205,7 @@ class SerialTerminal(TerminalHost, App):
         # /cap.stop is the one caller, and it answers with the line.
         internal.stop_capture = lambda: self._cap_stop(announce=False)
         internal.delay_progress = self._delay_progress
-        internal.directives = self.repl._directives
+        internal.directives = self.repl.directives
         # /find plugin calls this with a state snapshot to refresh the
         # FindBar widget (or None to hide it).  It runs on a dispatch
         # worker and mutates widgets, so it marshals like every sibling
@@ -2644,7 +2644,7 @@ class SerialTerminal(TerminalHost, App):
                     dict(cfg) if cfg is not None else dict(self.cfg),
                     path,
                     is_new=is_new,
-                    used_by=cfg_users(self.repl._plugins),
+                    used_by=cfg_users(self.repl.commands),
                     ctx=self.repl.ctx,
                 ),
                 callback=self._on_config_result,

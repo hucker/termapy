@@ -15,7 +15,7 @@ rule's guard is marked **guard**, its probe **probe**; a whole module or a
 class that carries the marker is listed once with its test count. The first
 table is the ids no test pins. The process is [traceability.md](traceability.md).
 
-Ids: 274: 259 registry rows (guarantees 222, assumptions 37), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 270. Pinned by none: 4.
+Ids: 275: 260 registry rows (guarantees 223, assumptions 37), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 271. Pinned by none: 4.
 
 ## Pinned by no test
 
@@ -855,7 +855,7 @@ Ids: 274: 259 registry rows (guarantees 222, assumptions 37), 15 spec sections i
 
 ### `plugin-load-order` (assumption, requirement)
 
-- `test_plugin_resolve.py`: the module (23 functions)
+- `test_plugin_resolve.py`: the module (24 functions)
 
 ### `plugin-never-clears-stop` (guarantee, concurrency)
 
@@ -1017,6 +1017,11 @@ Ids: 274: 259 registry rows (guarantees 222, assumptions 37), 15 spec sections i
 ### `register-spec-word-form` (guarantee, data)
 
 - `test_protocol_word_fields.py`: the module (11 functions) **guard**
+
+### `registry-published-whole` (guarantee, concurrency)
+
+- `test_plugin_resolve.py`: `TestConfigSwitch.test_a_reader_on_another_thread_sees_each_switch_whole` **guard**, `TestConfigSwitch.test_a_resolution_publishes_a_new_registry_the_views_follow` **guard**
+- `test_registry.py`: the module (6 functions)
 
 ### `request-drains-first` (assumption, contract)
 

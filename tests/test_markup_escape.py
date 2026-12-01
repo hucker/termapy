@@ -77,7 +77,7 @@ def session(tmp_path):
     ctx = PluginContext(
         cfg=cfg,
         config_path=str(config_path),
-        internal=InternalHandle(plugins=engine._plugins, dispatch=engine.dispatch),
+        internal=InternalHandle(plugins=engine.commands, dispatch=engine.dispatch),
         io=IOHandle(_write=screen.write, _write_markup=screen.write_markup),
         capabilities=CapabilitySet(interactive=True, filesystem_unconfined=True),
         dispatch=engine.dispatch,
@@ -312,7 +312,7 @@ def test_every_help_page_shows_its_own_text(session):
     missing: list[str] = []
 
     # Act
-    for name, plugin in sorted(engine._plugins.items()):
+    for name, plugin in sorted(engine.commands.items()):
         screen.lines.clear()
         engine.dispatch(f"help {name}")
         shown = screen.text

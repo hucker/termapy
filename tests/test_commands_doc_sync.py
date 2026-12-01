@@ -57,7 +57,7 @@ def _registered_commands() -> set[str]:
     for sub in ("plugin", "ss", "run", "proto", "cap", "prof"):
         (cp.parent / sub).mkdir(exist_ok=True)
     cli = CLITerminal(cfg, str(cp), no_color=True, term_width=80)
-    return set(cli.repl._plugins)
+    return set(cli.repl.commands)
 
 
 def test_every_documented_command_exists():

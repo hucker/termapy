@@ -93,7 +93,7 @@ class TestCommandDeclaration:
         # Act
         undeclared = sorted(
             name
-            for name, plugin in host.repl._plugins.items()
+            for name, plugin in host.repl.commands.items()
             if name.rsplit(".", 1)[-1] == "delete" and plugin.safety != "destructive"
         )
 

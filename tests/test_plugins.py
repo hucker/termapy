@@ -1,5 +1,7 @@
 """Tests for plugin loading, COMMAND dataclass, and PluginContext."""
 
+from dataclasses import replace
+
 import pytest
 
 from termapy.plugins import (
@@ -365,7 +367,7 @@ COMMAND = Command(
         root = [plugin for plugin in result.plugins if plugin.name == "tool"][0]
 
         # Assert
-        assert root.children == ["tool.alpha", "tool.beta"], "children tracked"
+        assert root.children == ("tool.alpha", "tool.beta"), "children tracked"
 
     def test_nested_sub_commands(self, plugin_dir):
         """Two levels of nesting flatten into root, interior, and leaf entries."""
@@ -481,7 +483,7 @@ COMMAND = Command(name="bare", help="Bare.", handler=_handler)
         result = load_plugins_from_dir(plugin_dir, "test")
         assert result.plugins[0].args == "", "missing args defaults to empty"
         assert result.plugins[0].long_help == "", "missing long_help defaults to empty"
-        assert result.plugins[0].children == [], "no children for leaf"
+        assert result.plugins[0].children == (), "no children for leaf"
 
 
 class TestTransformLoading:
@@ -861,7 +863,9 @@ class TestFireLifecycle:
 
         calls = []
         eng = self._engine(tmp_path)
-        eng._lifecycle_hooks = []  # clear builtin hooks for isolation
+        eng._registry = replace(
+            eng.registry, lifecycle_hooks=()
+        )  # clear builtin hooks for isolation
         eng.register_lifecycle_hook(
             LifecycleHook(
                 name="on_app_start",
@@ -888,7 +892,7 @@ class TestFireLifecycle:
 
         calls = []
         eng = self._engine(tmp_path)
-        eng._lifecycle_hooks = []
+        eng._registry = replace(eng.registry, lifecycle_hooks=())
         for label in ("a", "b", "c"):
             eng.register_lifecycle_hook(
                 LifecycleHook(
@@ -912,7 +916,7 @@ class TestFireLifecycle:
 
         calls = []
         eng = self._engine(tmp_path)
-        eng._lifecycle_hooks = []
+        eng._registry = replace(eng.registry, lifecycle_hooks=())
 
         def bad_hook(ctx):
             raise RuntimeError("boom")
@@ -941,7 +945,7 @@ class TestFireLifecycle:
         """Firing an event nobody registered for completes quietly without raising."""
         # Arrange
         eng = self._engine(tmp_path)
-        eng._lifecycle_hooks = []
+        eng._registry = replace(eng.registry, lifecycle_hooks=())
 
         # Act + Assert - just must not raise
         eng.fire_lifecycle("on_app_stop")
@@ -1284,20 +1288,20 @@ class TestHelpList:
         from termapy.plugins.loader import _flatten_command
 
         with pytest.raises(ValueError, match="help_list 'bogus' names no subcommand"):
-            _flatten_command(self._node("bogus"), "", "built-in")
+            _flatten_command(self._node("bogus"), "tool", "", "built-in")
 
     def test_a_list_that_requires_an_argument_fails_at_load(self):
         """/help runs its help_list bare, so a list requiring an argument is refused at load."""
         from termapy.plugins.loader import _flatten_command
 
         with pytest.raises(ValueError, match="help_list 'list' requires an argument"):
-            _flatten_command(self._node("list", list_args="<name>"), "", "built-in")
+            _flatten_command(self._node("list", list_args="<name>"), "tool", "", "built-in")
 
     def test_a_list_with_an_optional_filter_loads(self):
         """A help_list whose only argument is optional runs bare, so it loads."""
         from termapy.plugins.loader import _flatten_command
 
-        infos = _flatten_command(self._node("list", list_args="{pattern}"), "", "built-in")
+        infos = _flatten_command(self._node("list", list_args="{pattern}"), "tool", "", "built-in")
 
         assert "tool.list" in {info.name for info in infos}, (
             "the optional filter is no reason to refuse"
@@ -1307,7 +1311,7 @@ class TestHelpList:
         """A help_list naming a bare child loads and is carried on the PluginInfo for /help."""
         from termapy.plugins.loader import _flatten_command
 
-        infos = _flatten_command(self._node("list"), "", "built-in")
+        infos = _flatten_command(self._node("list"), "tool", "", "built-in")
         assert infos[0].help_list == "list", "the root's PluginInfo names its list"
 
 
@@ -1335,18 +1339,22 @@ class TestBareSub:
         from termapy.plugins.loader import _flatten_command
 
         with pytest.raises(ValueError, match="bare_sub 'bogus' names no subcommand"):
-            _flatten_command(self._node("bogus"), "", "built-in")
+            _flatten_command(self._node("bogus"), "mem", "", "built-in")
 
     def test_a_node_with_a_handler_is_validated_too(self):
         """A handler node (/run's shape) gets the same load-time check as an interior one."""
         from termapy.plugins.loader import _flatten_command
 
         with pytest.raises(ValueError, match="bare_sub 'bogus' names no subcommand"):
-            _flatten_command(self._node("bogus", handler=lambda ctx, args: None), "", "built-in")
+            _flatten_command(
+                self._node("bogus", handler=lambda ctx, args: None), "mem", "", "built-in"
+            )
 
     def test_valid_bare_sub_reaches_plugin_info(self):
         """A bare_sub naming a declared child loads and is carried on the PluginInfo for dispatch and /help."""
         from termapy.plugins.loader import _flatten_command
 
-        infos = {info.name: info for info in _flatten_command(self._node("info"), "", "built-in")}
+        infos = {
+            info.name: info for info in _flatten_command(self._node("info"), "mem", "", "built-in")
+        }
         assert infos["mem"].bare_sub == "info", "the declaration survives the flatten"

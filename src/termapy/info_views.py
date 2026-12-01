@@ -114,7 +114,7 @@ def show_commands(app: SerialTerminal) -> None:
         popup.add_option(Option(label, id=option_id))
 
     groups: dict[str, list] = {}
-    for name, plugin in app.repl._plugins.items():
+    for name, plugin in app.repl.commands.items():
         if filter_term and filter_term not in name.lower():
             continue
         groups.setdefault(plugin.source, []).append((name, plugin))

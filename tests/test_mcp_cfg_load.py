@@ -113,7 +113,7 @@ class TestMcpCfgLoad:
         # drops every folder-sourced hook before it fires, so a made-up
         # label would be swept away with them.
         fired = []
-        host.repl._lifecycle_hooks.append(
+        host.repl.register_lifecycle_hook(
             LifecycleHook(
                 name="on_config_load",
                 handler=lambda ctx: fired.append("yes"),

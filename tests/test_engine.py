@@ -198,7 +198,7 @@ class TestRegisterPlugin:
         eng.register_plugin(info)
 
         # Assert
-        assert "test" in eng._plugins, "plugin registered by name"
+        assert "test" in eng.commands, "plugin registered by name"
 
     def test_register_plugin_overrides(self, engine):
         """Re-registering a name replaces the handler -- later layers win."""
@@ -217,7 +217,7 @@ class TestRegisterPlugin:
         eng.register_plugin(PluginInfo(name="x", args="", help="", handler=h2))
 
         # Assert
-        assert eng._plugins["x"].handler is h2, "second handler replaced first"
+        assert eng.commands["x"].handler is h2, "second handler replaced first"
 
     def test_register_hook(self, engine):
         """An app hook is stored as a plugin with its args and a built-in source."""
@@ -229,9 +229,9 @@ class TestRegisterPlugin:
         eng.register_hook("my_test", "<arg>", "Test hook.", handler)
 
         # Assert
-        assert "my_test" in eng._plugins, "hook registered as plugin"
-        assert eng._plugins["my_test"].args == "<arg>", "args preserved"
-        assert eng._plugins["my_test"].source == "built-in", "default source"
+        assert "my_test" in eng.commands, "hook registered as plugin"
+        assert eng.commands["my_test"].args == "<arg>", "args preserved"
+        assert eng.commands["my_test"].source == "built-in", "default source"
 
 
 # -- _apply_cfg -------------------------------------------------------------
@@ -528,7 +528,7 @@ class TestTransformChains:
         # Assert
         assert eng.has_repl_transforms is True, "env_var + var REPL transforms loaded"
         assert eng.has_serial_transforms is True, "var serial transform loaded"
-        names = [transform_info.name for transform_info in eng._transform_infos]
+        names = [transform_info.name for transform_info in eng.registry.transforms]
         assert "env_var" in names, "env_var transform registered"
         assert "var" in names, "var transform registered"
 
@@ -711,7 +711,7 @@ class TestTransformChains:
         """Each registered transform is recorded by name, appended at the end."""
         # Arrange
         eng, _ = engine
-        before = len(eng._transform_infos)
+        before = len(eng.registry.transforms)
         eng.register_transform(
             TransformInfo(
                 name="vars",
@@ -721,8 +721,8 @@ class TestTransformChains:
         )
 
         # Assert
-        assert len(eng._transform_infos) == before + 1, "new transform added"
-        assert eng._transform_infos[-1].name == "vars", "correct name tracked"
+        assert len(eng.registry.transforms) == before + 1, "new transform added"
+        assert eng.registry.transforms[-1].name == "vars", "correct name tracked"
 
 
 # -- dispatch_full -------------------------------------------------------------

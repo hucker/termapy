@@ -447,7 +447,7 @@ class TestEditCfgCallableInCli:
     def test_edit_cfg_registered_in_cli(self, cli):
         """The CLI exposes edit.cfg, gated on file_editor (a desktop, in the CLI)."""
         # Arrange / Act
-        plugin = cli.repl._plugins.get("edit.cfg")
+        plugin = cli.repl.commands.get("edit.cfg")
 
         # Assert
         assert plugin is not None, "edit.cfg present in CLI plugin set"
@@ -1530,7 +1530,7 @@ class TestHookRegistration:
 
         # Assert
         for name in expected:
-            assert name in cli.repl._plugins, f"hook {name} not registered"
+            assert name in cli.repl.commands, f"hook {name} not registered"
 
 
 # -- --version / --help CLI flags ------------------------------------------
@@ -1710,7 +1710,7 @@ class TestHelpFlag:
         for flag, command in FLAG_TWINS.items():
             assert re.search(rf"(^|[\s\[]){re.escape(flag)}\b", out), f"{flag} is a flag"
             assert f"Same as -e /{command}, without a session." in out, f"{flag} names its twin"
-            assert command in cli.repl._plugins, f"{flag}'s twin /{command} is a registered command"
+            assert command in cli.repl.commands, f"{flag}'s twin /{command} is a registered command"
             assert f"Same as `-e /{command}`" in page, (
                 f"the CLI page's row for {flag} names its twin"
             )

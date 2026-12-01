@@ -73,7 +73,7 @@ def _non_stable_families(cli: CLITerminal) -> dict[str, str]:
     ``/xfer``).  A sub-family that merely inherits its parent's level is the
     parent's row.
     """
-    plugins = cli.repl._plugins
+    plugins = cli.repl.commands
     families = {name for name in plugins if any(other.startswith(f"{name}.") for other in plugins)}
     declared: dict[str, str] = {}
     for name in sorted(families):
@@ -124,7 +124,9 @@ class TestInheritance:
             },
         )
         # Act
-        levels = {info.name: info.maturity for info in _flatten_command(root, "", "test")}
+        levels = {
+            info.name: info.maturity for info in _flatten_command(root, root.name, "", "test")
+        }
         # Assert
         expected = {
             "fam": "preview",
@@ -141,7 +143,9 @@ class TestInheritance:
         root = Command(
             help="root", name="plain", sub_commands={"x": Command(help="x", handler=_noop)}
         )
-        levels = {info.name: info.maturity for info in _flatten_command(root, "", "test")}
+        levels = {
+            info.name: info.maturity for info in _flatten_command(root, root.name, "", "test")
+        }
         assert set(levels.values()) == {"stable"}
 
 

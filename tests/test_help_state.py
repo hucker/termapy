@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from dataclasses import replace
 
 import pytest
 
@@ -76,7 +77,7 @@ def _unused(ctx, args):
 class TestTheDeclaration:
     def test_it_defaults_off_and_reaches_the_plugin_info(self, cli):
         """The loader copies the tag: /term.eol carries it, a command that acts does not, and it is not shows."""
-        plugins = cli.repl._plugins
+        plugins = cli.repl.commands
         assert plugins["term.eol"].state is True, "a bare-query setting is tagged"
         assert plugins["term.send"].state is False, "a command that acts is not"
         assert plugins["term.eol"].shows is False, "bare it reports, with an argument it acts"
@@ -351,7 +352,7 @@ class TestTheRead:
         """A help page is not a family's first use: the once-a-session note still shows when it runs."""
         # Arrange
         _tag(cli, _answering(CmdResult.ok(value="on")))
-        cli.repl._plugins["thing"].maturity = "prototype"
+        cli.repl.register_plugin(replace(cli.repl.commands["thing"], maturity="prototype"))
 
         # Act
         page = _page(cli, capsys, "/help thing")

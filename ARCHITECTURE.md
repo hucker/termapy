@@ -112,6 +112,7 @@ src/termapy/
 │   ├── loader.py           #   Plugin discovery and loading
 │   ├── output_levels.py    #   Output-level vocabulary shared between `PluginContext` and `IOHandle`
 │   ├── params.py           #   Declarative command parameters -- parse/coerce/validate before the handler
+│   ├── registry.py         #   The engine's registrations as one value, replaced whole and never edited (registry `registry-published-whole`)
 │   ├── views.py            #   Views: how a typed answer looks in prose, kept apart from the answer itself
 │   └── waiting.py          #   A wait a person can watch and stop: the one loop behind `/delay` and `/port.connect timeout=`
 ├── profile/                # (1329 lines) Device-profile schema, loader, validator, and type registry
@@ -332,7 +333,7 @@ Session moments (app start, a config load, a connect, a script) reach plugins as
 
 A user plugin with the same name as a built-in replaces it. App hooks override everything; they need direct access to frontend-specific features (Textual widgets in TUI, readline in CLI).
 
-Layers 2 and 3 are resolved by the engine (`ReplEngine.resolve_plugins`) inside `fire_lifecycle` on `on_app_start` and `on_config_load`, identically in the TUI, CLI and MCP server, and rebuilt from scratch on every config switch, so a per-config transform, directive or hook goes away with its config. The order is enforced by the engine rather than by call sequence: a folder plugin whose name an app hook owns is skipped with a warning, however early the frontend registered the hook. `TERMAPY_TRUSTED_PLUGINS_ONLY=1` drops layers 2 and 3 in every frontend; the engine takes the policy as a constructor argument (`trusted_only`) with the frozen env flag as its default, and `global_root` names the folder whose `plugin/` child is layer 2 (None = `config.cfg_dir()`), so a test can drive the whole path against a temp folder.
+Layers 2 and 3 are resolved by the engine (`ReplEngine.resolve_plugins`) inside `fire_lifecycle` on `on_app_start` and `on_config_load`, identically in the TUI, CLI and MCP server, and rebuilt from scratch on every config switch, so a per-config transform, directive or hook goes away with its config. The rebuild is one draft, published whole (registry `registry-published-whole`, see Threading model), so a reader on another thread never sees it half done. The order is enforced by the engine rather than by call sequence: a folder plugin whose name an app hook owns is skipped with a warning, however early the frontend registered the hook. `TERMAPY_TRUSTED_PLUGINS_ONLY=1` drops layers 2 and 3 in every frontend; the engine takes the policy as a constructor argument (`trusted_only`) with the frozen env flag as its default, and `global_root` names the folder whose `plugin/` child is layer 2 (None = `config.cfg_dir()`), so a test can drive the whole path against a temp folder.
 
 ### Transforms
 
@@ -488,7 +489,8 @@ fires this pass. A start has nothing to forget and goes straight to the pass.
 fire_lifecycle("on_app_start" | "on_config_load")
   → prune empty data folders       folders.prune_empty_folders
   → resolve_plugins()              drop every folder registration, then load
-                                   termapy_cfg/plugin/ and <cfg>/plugin/
+                                   termapy_cfg/plugin/ and <cfg>/plugin/,
+                                   as one draft published whole
                                    → a row per plugin file
   → symbols_session.autoload()     sidecar + dev/ files → ctx.ns("symbols")
                                    → the sidecar's row, a row per device file
@@ -507,7 +509,7 @@ Each loader in the pass returns rows instead of printing a load line, all of one
 
 ### Plugin hooks
 
-A plugin reacts to any of the eight moments (pre-start only from a built-in) by exporting a top-level function named for the event, taking `ctx`. There is no `Plugin` base class and no decorators: a plugin is a module that exports things, and lifecycle functions are more things it can export. Hooks live in one flat list in load order (`ReplEngine._lifecycle_hooks`); `fire_lifecycle(name)` calls the matching ones in registration order, catching exceptions per hook so one bad plugin cannot stop the rest, and reports a failure through `ctx.io.status`.
+A plugin reacts to any of the eight moments (pre-start only from a built-in) by exporting a top-level function named for the event, taking `ctx`. There is no `Plugin` base class and no decorators: a plugin is a module that exports things, and lifecycle functions are more things it can export. Hooks live in one flat tuple in load order (`ReplEngine.registry.lifecycle_hooks`); `fire_lifecycle(name)` calls the matching ones in registration order, catching exceptions per hook so one bad plugin cannot stop the rest, and reports a failure through `ctx.io.status`.
 
 Script hooks fire only at the top level: a nested `/run` does not fire `on_script_start` again, so a plugin that clears state there keeps it through inner scripts. A plugin that needs per-file nesting tracks depth itself through `ctx.internal.in_script()`. The `seq` plugin ([worked example](#worked-example-the-seq-plugin)) is the pattern: it owns its counters in `ctx.ns("seq")` and clears them in `on_script_start`, so each run starts clean without `ReplEngine` knowing anything about sequence counters.
 
@@ -901,6 +903,19 @@ lifecycle therefore use `post_message`, which is fire-and-forget:
 Disconnect joins the reader for real; `READER_JOIN_TIMEOUT_S` is a safety net,
 not a contract.
 
+What every thread reads is never edited in place. The engine's registrations
+(commands, transforms, directives, lifecycle hooks, folder-loaded converters)
+are one frozen `plugins.registry.Registry`: a change is built as a draft by
+the one thread making it, under the engine's lock, and published with a
+single assignment, and its entries (`PluginInfo`) are frozen. A `/cfg.load`
+rebuilds it on a worker while the main thread reads it for completion, the
+commands popup and link hovers, and readers take no lock: each sees the registry
+before the switch or after it. A plugin context outlives a switch, so it holds
+live read-only views (`ctx.internal.plugins`, `.directives`, `.converters`)
+that read the registry of the moment (registry `registry-published-whole`).
+Before 2026-12-01 a switch edited the dict in place, and a reader on another
+thread saw the folder plugins half dropped or half loaded.
+
 Cancellation is per run, never shared. The reader stops on the engine's
 `stop_event`; each auto-reconnect run gets a fresh token from
 `_auto_reconnect`. When the two shared one event, every connect attempt
@@ -1144,6 +1159,7 @@ carries the current count).  Every test module and what it covers, from its docs
 | test_protocol_word_fields.py        | Word-relative bit fields: `NAME:B.<bits>` binds to a register word, not to packet bytes                                                                                             |
 | test_python_versions.py             | The supported-Python list must agree everywhere it is written down                                                                                                                  |
 | test_quick_open.py                  | Quick open: `termapy PORT [SETTING ...]` opens the port's own config, made at first use and kept                                                                                    |
+| test_registry.py                    | The engine's registry is one value, replaced whole, with frozen entries and read-only views                                                                                         |
 | test_repl_cfg.py                    | Tests for the /cfg REPL command: show a key, or set it for the session                                                                                                              |
 | test_repl_coverage.py               | repl.py corners the engine tests miss -- covering suggest_command, edit_distance, ScriptCtx, directive dispatch paths, and script special commands                                  |
 | test_request_response.py            | Tests for `termapy.request_response.request_response`                                                                                                                               |

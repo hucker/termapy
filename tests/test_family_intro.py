@@ -65,8 +65,8 @@ class TestTheDeclaration:
 
     def test_the_built_ins_reach_the_table(self, cli):
         """A loaded family carries its intro; a leaf has none."""
-        assert "YMODEM or ZMODEM" in cli.repl._plugins["xfer"].intro
-        assert cli.repl._plugins["term.send"].intro == ""
+        assert "YMODEM or ZMODEM" in cli.repl.commands["xfer"].intro
+        assert cli.repl.commands["term.send"].intro == ""
 
     def test_the_text_fills_the_prefix_and_wraps(self):
         """Shown, the intro has the live prefix and fits the page's width."""
@@ -191,7 +191,7 @@ class TestThePage:
 
     def test_the_mcp_catalog_reads_it_through_the_same_function(self, cli):
         """resolve_long_help is what the catalog calls, so an agent gets the intro too."""
-        text = resolve_long_help(cli.repl._plugins["xfer"], cli.repl.ctx)
+        text = resolve_long_help(cli.repl.commands["xfer"], cli.repl.ctx)
         assert text.startswith("Move files between"), text
 
     def test_the_status_line_follows_the_intro(self, cli, capsys):

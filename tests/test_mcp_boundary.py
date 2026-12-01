@@ -233,7 +233,7 @@ class TestNoRenameOrDelete:
     def test_every_rename_and_delete_needs_a_person(self, host):
         """A command whose verb is rename or delete declares interactive, in every family."""
         # Act
-        plugins = host.repl._plugins
+        plugins = host.repl.commands
 
         # Assert
         assert len(_file_management(plugins)) >= 15, "the walk found the commands it is about"

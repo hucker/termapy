@@ -3010,3 +3010,48 @@ with a GIL the guard is inert and the pytest header says so. Not covered: a chil
 test starts. **Where:** `tests/gil_guard.py`, `tests/conftest.py` (`pytest_configure`,
 `_gil_stays_off`, `pytest_report_header`), `tests/test_free_threading.py`,
 `.github/workflows/tests.yml`.
+
+## 2026-12-01 — The engine's registry is published whole, and its entries are frozen
+
+The free-threading review found the one shared structure edited in place while other threads
+read it. `/cfg.load` runs on a worker and rebuilt `ReplEngine._plugins` in place: it deleted
+every folder plugin, then added each layer's back one by one, and `register_hook` cleared and
+appended to a parent's `children` list. The main thread reads that dict without the dispatch
+guard (completion, the commands popup, link hovers, the config editor's key users), so it could see a
+switch half done or fail with "dictionary changed size during iteration". It was filtered in
+place on purpose, because `InternalHandle.plugins`, `.directives` and `.converters` held
+references to the containers themselves. A probe on the GIL build saw a half-done switch
+(no folder plugins, or one of a pair) on three runs of three. Now the registrations are one
+frozen value, `plugins.registry.Registry`: a change is a `RegistryDraft`, built by the one
+thread making it under the engine's lock and published with a single assignment, and
+`resolve_plugins` builds the whole switch, the drop and every layer, as one draft. Readers take
+no lock and see the registry before the switch or after it. `PluginInfo` is frozen, its
+containers stored read-only (a tuple, a `MappingProxyType`), so a parent gains a child as a new
+entry; the loader passes a subcommand's name down instead of writing it onto the plugin's own
+`Command`. The handle keeps its fields as live read-only views (`LiveMapping`, `LiveSequence`)
+that read the registry of the moment, so the plugin API is unchanged, and the four readers
+outside the engine use `ReplEngine.commands` rather than the private dict. Registry
+`registry-published-whole`. **Where:** `plugins/registry.py`, `ReplEngine.registry`,
+`_editing_registry`, `resolve_plugins`, `register_hook`, `PluginInfo.__post_init__`,
+`plugins/loader._flatten_command`.
+
+The names that changed, old to new (a "view" reads the registry of the moment; `registry.*` is
+one snapshot):
+
+- `ReplEngine._plugins` (a dict edited in place) to `ReplEngine.commands` (view) and
+  `ReplEngine.registry.commands`
+- `._directives` to `.directives` (view) and `.registry.directives`
+- `._converters` and the `converters` property (a list) to `.converters` (view) and
+  `.registry.converters`
+- `._lifecycle_hooks` to `.registry.lifecycle_hooks`; `._transform_infos` to
+  `.registry.transforms`; `._repl_transforms` and `._serial_transforms` to
+  `.registry.repl_transforms()` and `.registry.serial_transforms()`
+- `_drop_external()` to `RegistryDraft.keep_sources(_EXTERNAL_KEEP)`; `_install_layer(result,
+  source, folder)` to `_install_layer(draft, result, source, folder)`; the body of
+  `resolve_plugins` after the drop to `_load_folders(draft)`
+- `loader._flatten_command(node, prefix, source, ...)` to `_flatten_command(node, name, prefix,
+  source, ...)`
+- `PluginInfo.children`, `.params` (lists) to tuples; `.flags`, `.cfg` (dicts) to
+  `MappingProxyType`
+- `InternalHandle.plugins`, `.directives`, `.converters`: the engine's containers to its views,
+  typed `Mapping` and `Sequence`

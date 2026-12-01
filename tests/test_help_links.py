@@ -170,7 +170,7 @@ def test_every_help_link_names_a_command_that_exists(tmp_path):
 
     # Assert
     assert links, "the pages carry links"
-    bad = [link for link in links if _named(link) not in eng._plugins and not is_page(_named(link))]
+    bad = [link for link in links if _named(link) not in eng.commands and not is_page(_named(link))]
     assert bad == [], "no link points at a command or page that is not there"
 
 
@@ -179,7 +179,7 @@ def test_every_command_a_click_can_run_has_a_verb(tmp_path):
     """The click line reads a command's verb from its help line, so every command a link can run opens its help with one."""
     # Arrange
     eng = _engine(tmp_path)
-    plugins = eng._plugins
+    plugins = eng.commands
     runnable = {
         name
         for name, plugin in plugins.items()
@@ -231,8 +231,8 @@ def test_a_file_rows_edit_cell_is_a_link_and_not_a_field(tmp_path):
     )
 
     # Act -- the handlers' own answers keep their views; dispatch prints and drops them
-    run_list = eng._plugins["run.list"].handler(eng.ctx, "")
-    proto_list = eng._plugins["proto.list"].handler(eng.ctx, "")
+    run_list = eng.commands["run.list"].handler(eng.ctx, "")
+    proto_list = eng.commands["proto.list"].handler(eng.ctx, "")
     links = {link.command: link for link in _links_of(eng, "proto.list")}
 
     # Assert
@@ -258,7 +258,7 @@ def test_a_page_runs_nothing_but_pages_and_bare_forms(tmp_path):
     """On every command's page a click runs only /help <name>, a declared bare form or its list's own rows."""
     # Arrange
     eng = _engine(tmp_path)
-    plugins = eng._plugins
+    plugins = eng.commands
     bare_forms = {name for name, plugin in plugins.items() if plugin.picker} | {
         f"{name}.{plugin.bare_sub}" for name, plugin in plugins.items() if plugin.bare_sub
     }
@@ -320,7 +320,7 @@ def test_a_bare_forms_link_runs_only_what_only_shows(tmp_path):
     """Every bare form's link runs exactly when its subcommand declares shows, so /help mem sends nothing on a click."""
     # Arrange
     eng = _engine(tmp_path)
-    plugins = eng._plugins
+    plugins = eng.commands
 
     # Act
     actual = {}
@@ -344,7 +344,7 @@ def test_a_bare_form_only_opens_or_shows(tmp_path):
     eng = _engine(tmp_path)
 
     # Act
-    actual = {plugin.bare_sub for plugin in eng._plugins.values() if plugin.bare_sub}
+    actual = {plugin.bare_sub for plugin in eng.commands.values() if plugin.bare_sub}
 
     # Assert
     assert actual <= {"list", "explore", "show", "info", "lib"}, (
@@ -419,7 +419,7 @@ def test_the_page_lines_draw_the_same_characters_in_the_same_styles(tmp_path):
     """NAME, SYNOPSIS and the bare line of /help run render as their old markup did."""
     # Arrange
     eng = _engine(tmp_path)
-    help_markup = escape_markup(interpolate_help(eng._plugins["run"].help, "/"))
+    help_markup = escape_markup(interpolate_help(eng.commands["run"].help, "/"))
     before = [
         f"  [cyan]/run[/] - {help_markup}",
         "  [cyan]/run[/] [green]{filename}[/]",
@@ -499,7 +499,7 @@ def test_help_plugin_links_each_command_to_its_page(tmp_path):
 
     # Assert
     assert "help cfg" in commands, "a built-in's row opens its page"
-    assert all(command.removeprefix("help ") in eng._plugins for command in commands), (
+    assert all(command.removeprefix("help ") in eng.commands for command in commands), (
         "every row points at a registered command"
     )
 

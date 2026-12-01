@@ -12,7 +12,7 @@ import re
 import textwrap
 import threading
 import time
-from collections.abc import Callable, Generator
+from collections.abc import Callable, Generator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from io import TextIOWrapper
@@ -84,6 +84,7 @@ from termapy.plugins.capabilities import (
 from termapy.plugins.command import has_required_arg, interpolate_help
 from termapy.plugins.output_levels import RESULT_MIN_RANK
 from termapy.plugins.params import parse_params
+from termapy.plugins.registry import LiveMapping, LiveSequence, Registry, RegistryDraft
 from termapy.plugins.views import ERROR_COLOR, error_pieces
 from termapy.port_allow import NETWORK_SCHEMES, url_scheme
 from termapy.scripting import (
@@ -137,7 +138,7 @@ SETTING_NO_VALUE = "-"
 SETTING_CHANGED = "*"
 
 
-def _resolve_flag(raw: str, declared: dict[str, str]) -> str | None:
+def _resolve_flag(raw: str, declared: Mapping[str, str]) -> str | None:
     """Resolve a raw flag token (``-t``, ``--table``) to its canonical name.
 
     Aliases in ``declared`` point at their canonical form as a string value;
@@ -156,7 +157,7 @@ def _resolve_flag(raw: str, declared: dict[str, str]) -> str | None:
 
 def _parse_flags(
     args: str,
-    declared: dict[str, str],
+    declared: Mapping[str, str],
 ) -> tuple[str, set[str], str | None]:
     """Strip declared flags from ``args`` and return the normalized result.
 
@@ -429,19 +430,23 @@ class ReplEngine:
 
         self.ctx = PluginContext(io=IOHandle(_write=write))
 
-        # Unified plugin registry - all commands live here
-        self._plugins: dict[str, PluginInfo] = {}
+        # Everything registered -- commands, transforms, directives,
+        # lifecycle hooks, folder-loaded converters -- as one value,
+        # published whole (registry ``registry-published-whole``): a writer
+        # builds a draft under the lock and assigns the result once, so a
+        # reader on any thread sees one registry, never part of two, and
+        # takes no lock.  ``commands``, ``directives`` and ``converters`` are
+        # live read-only views for what outlives a config switch (a plugin
+        # context); the built-in converters are not here but in their own
+        # registries, which /sym.import and /dev.import consult too.
+        self._registry = Registry()
+        self._registry_lock = threading.RLock()
+        self.commands = LiveMapping(lambda: self._registry.commands)
+        self.directives = LiveSequence(lambda: self._registry.directives)
+        self.converters = LiveSequence(lambda: self._registry.converters)
 
         # Config change callback (set by app.py)
         self._after_cfg = None  # callback: (key, new_val) -> None (post-apply refresh)
-
-        # Transform chains - populated during plugin/transform registration
-        self._repl_transforms: list[Callable] = []
-        self._serial_transforms: list[Callable] = []
-        self._transform_infos: list[TransformInfo] = []
-
-        # Directive chain - pre-dispatch line rewriters
-        self._directives: list[DirectiveInfo] = []
 
         # Post-dispatch observers - fired with (line, result) after every
         # dispatch() call, including failed dispatches.  Consumers:
@@ -458,16 +463,6 @@ class ReplEngine:
         # switch, as the engine does.
         self.typed_lines = TypedLines()
 
-        # Lifecycle hooks - flat list in load order. fire_lifecycle() filters
-        # by name. See plugins.LIFECYCLE_HOOK_NAMES for supported hooks.
-        self._lifecycle_hooks: list[LifecycleHook] = []
-
-        # Symbol-map converters loaded from plugin folders, in load order.
-        # The BUILT-IN converters are not here -- they live in the
-        # symbols.converters registry, which /sym.import consults too.
-        # Only folder-loaded ones need dropping on a config switch.
-        self._converters: list[ConverterSpec] = []
-
         # What the last config load put in the session (fire_lifecycle).
         self.load_report = LoadReport()
         # Where an envelope goes when the host keeps stdout for envelopes alone
@@ -482,16 +477,14 @@ class ReplEngine:
         self._load_builtins()
 
     def _load_builtins(self) -> None:
-        """Load built-in command plugins from the builtins/ package directory."""
+        """Load the built-in command plugins from the builtins/ package directory, published at once."""
         result = load_plugins_from_dir(builtins_dir(), "built-in")
-        for info in result.plugins:
-            self.register_plugin(info)
-        for xform in result.transforms:
-            self.register_transform(xform)
-        for directive in result.directives:
-            self.register_directive(directive)
-        for hook in result.lifecycle_hooks:
-            self.register_lifecycle_hook(hook)
+        with self._editing_registry() as draft:
+            for info in result.plugins:
+                draft.commands[info.name] = info
+            draft.transforms.extend(result.transforms)
+            draft.directives.extend(result.directives)
+            draft.lifecycle_hooks.extend(result.lifecycle_hooks)
 
     # -- Expect / pattern matching ---------------------------------------------
 
@@ -813,7 +806,7 @@ class ReplEngine:
         for token in args.split():
             if token.startswith("--") and len(token) > 2:
                 subcommand = f"{name}.{token[2:]}"
-                if subcommand in self._plugins:
+                if subcommand in self.commands:
                     return f"Unknown flag: {token}{did_you_mean([subcommand], prefix=self.prefix)}"
         return ""
 
@@ -839,7 +832,7 @@ class ReplEngine:
         line = f"{self.prefix}{self._redirected(line.removeprefix(self.prefix).strip())}"
         word, _, args = line.removeprefix(self.prefix).strip().partition(" ")
         name, _, suffix_json = self.split_suffixes(word)
-        head, _ = _split_command_arg(self._plugins.get(name), args)
+        head, _ = _split_command_arg(self.commands.get(name), args)
         _, flag_json = _strip_json_flag(head)
         wants_json = suffix_json or flag_json
         lines: list[str] = []
@@ -1178,25 +1171,43 @@ class ReplEngine:
         """Set the plugin context (called by app.py after mount)."""
         self.ctx = ctx
 
+    @property
+    def registry(self) -> Registry:
+        """Everything registered now: one consistent value that no later change alters."""
+        return self._registry
+
+    @contextmanager
+    def _editing_registry(self) -> Generator[RegistryDraft]:
+        """Build the next registry from the current one, and publish it whole on a clean exit.
+
+        Writers take the lock, so two changes never start from the same
+        registry and lose one; readers never wait for it.  An exception
+        inside publishes nothing, so a failed change leaves no half of it.
+        """
+        with self._registry_lock:
+            draft = self._registry.draft()
+            yield draft
+            self._registry = draft.freeze()
+
     def register_plugin(self, info: PluginInfo) -> None:
         """Register a plugin. Replaces any existing plugin with the same name."""
-        self._plugins[info.name] = info
+        with self._editing_registry() as draft:
+            draft.commands[info.name] = info
 
     def register_transform(self, info: TransformInfo) -> None:
         """Register an input transform. Appended in load order."""
-        self._transform_infos.append(info)
-        if info.repl:
-            self._repl_transforms.append(info.repl)
-        if info.serial:
-            self._serial_transforms.append(info.serial)
+        with self._editing_registry() as draft:
+            draft.transforms.append(info)
 
     def register_directive(self, info: DirectiveInfo) -> None:
         """Register a pre-dispatch directive. Appended in load order."""
-        self._directives.append(info)
+        with self._editing_registry() as draft:
+            draft.directives.append(info)
 
     def register_lifecycle_hook(self, hook: LifecycleHook) -> None:
         """Register a plugin lifecycle hook. Appended in load order."""
-        self._lifecycle_hooks.append(hook)
+        with self._editing_registry() as draft:
+            draft.lifecycle_hooks.append(hook)
 
     def register_converter(self, spec: ConverterSpec) -> None:
         """Register a converter (any kind). Appended in load order.
@@ -1208,17 +1219,8 @@ class ReplEngine:
         ``find_converter`` searches its kind of this list before the
         built-ins, so a config folder can also override a built-in.
         """
-        self._converters[:] = [
-            existing
-            for existing in self._converters
-            if (existing.kind, existing.format) != (spec.kind, spec.format)
-        ]
-        self._converters.append(spec)
-
-    @property
-    def converters(self) -> list[ConverterSpec]:
-        """Folder-loaded converters of every kind, in load order."""
-        return self._converters
+        with self._editing_registry() as draft:
+            draft.add_converter(spec)
 
     def reload_devices(self) -> list[str]:
         """Re-scan the ``dev/`` folders and reinstall the device registers.
@@ -1244,7 +1246,7 @@ class ReplEngine:
     # -- External plugin resolution ------------------------------------------
 
     def resolve_plugins(self) -> list[Record]:
-        """Drop every folder-loaded plugin and load the folders again.
+        """Drop every folder-loaded plugin and load the folders again, published as one change.
 
         The one resolution step for every frontend, fired from
         :meth:`fire_lifecycle` on ``on_app_start`` and ``on_config_load``:
@@ -1268,10 +1270,20 @@ class ReplEngine:
         folder can notice what ran and review it before trusting the
         session.
 
+        The drop and every layer go into one draft, published at the end
+        (registry ``registry-published-whole``): a reader on another thread
+        sees the registry before the switch or after it, never the folder
+        plugins half gone or half loaded.
+
         Returns:
             One load-report row per plugin file (``load_report``).
         """
-        self._drop_external()
+        with self._editing_registry() as draft:
+            draft.keep_sources(_EXTERNAL_KEEP)
+            return self._load_folders(draft)
+
+    def _load_folders(self, draft: RegistryDraft) -> list[Record]:
+        """Load the global and per-config plugin folders into ``draft``; a load-report row per file."""
         if self.trusted_only:
             if not self._trusted_notice_shown:
                 self.write(
@@ -1297,36 +1309,14 @@ class ReplEngine:
                 )
         for folder, source in layers:
             records.extend(
-                self._install_layer(load_plugins_from_dir(folder, source), source, folder)
+                self._install_layer(draft, load_plugins_from_dir(folder, source), source, folder)
             )
         return records
 
-    def _drop_external(self) -> None:
-        """Remove every folder-loaded registration.
-
-        Filters IN PLACE: ``InternalHandle.plugins`` / ``.directives`` alias
-        these containers, so rebinding would strand every context.  The
-        bare transform callables are rebuilt from the surviving infos, which
-        is what makes a per-config transform go away on a config switch.
-        """
-        dropped = [
-            name for name, info in self._plugins.items() if info.source not in _EXTERNAL_KEEP
-        ]
-        for name in dropped:
-            del self._plugins[name]
-        self._transform_infos[:] = [
-            info for info in self._transform_infos if info.source in _EXTERNAL_KEEP
-        ]
-        self._repl_transforms[:] = [info.repl for info in self._transform_infos if info.repl]
-        self._serial_transforms[:] = [info.serial for info in self._transform_infos if info.serial]
-        self._directives[:] = [info for info in self._directives if info.source in _EXTERNAL_KEEP]
-        self._lifecycle_hooks[:] = [
-            hook for hook in self._lifecycle_hooks if hook.source in _EXTERNAL_KEEP
-        ]
-        self._converters[:] = [spec for spec in self._converters if spec.source in _EXTERNAL_KEEP]
-
-    def _install_layer(self, result: LoadResult, source: str, folder: Path) -> list[Record]:
-        """Register one folder's load result; return a load-report row per file.
+    def _install_layer(
+        self, draft: RegistryDraft, result: LoadResult, source: str, folder: Path
+    ) -> list[Record]:
+        """Register one folder's load result into ``draft``; return a load-report row per file.
 
         A plugin whose name the frontend already owns (source ``"app"``) is
         skipped with a warning: a config must not be able to replace the
@@ -1343,7 +1333,7 @@ class ReplEngine:
             commands: list[str] = []
             hooks: list[str] = []
             for info in module.plugins:
-                owner = self._plugins.get(info.name)
+                owner = draft.commands.get(info.name)
                 if owner is not None and owner.source == "app":
                     self.write(
                         f"Skipped {self.prefix}{info.name} from {source} - "
@@ -1351,12 +1341,10 @@ class ReplEngine:
                         "yellow",
                     )
                     continue
-                self.register_plugin(info)
+                draft.commands[info.name] = info
                 commands.append(info.name)
-            for transform in module.transforms:
-                self.register_transform(transform)
-            for directive in module.directives:
-                self.register_directive(directive)
+            draft.transforms.extend(module.transforms)
+            draft.directives.extend(module.directives)
             for hook in module.lifecycle_hooks:
                 if hook.name == "on_app_prestart":
                     self.write(
@@ -1365,10 +1353,10 @@ class ReplEngine:
                         "yellow",
                     )
                     continue
-                self.register_lifecycle_hook(hook)
+                draft.lifecycle_hooks.append(hook)
                 hooks.append(hook.name)
             for spec in module.converters:
-                self.register_converter(spec)
+                draft.add_converter(spec)
             if module.error:
                 self.write(
                     f"Plugin error: {module.file}: {module.error}{diag_log.traceback_note()}",
@@ -1464,7 +1452,7 @@ class ReplEngine:
                 else:
                     diag_log.info("  loaded %s", load_report.diag_line(record))
             self._show_load_report()
-        for hook in self._lifecycle_hooks:
+        for hook in self._registry.lifecycle_hooks:
             if hook.name != name:
                 continue
             # Plugin hook handlers are third-party code and can raise
@@ -1486,7 +1474,7 @@ class ReplEngine:
         Returns the first non-None DirectiveResult, or a "none" result
         if no directive matched.
         """
-        for directive in self._directives:
+        for directive in self._registry.directives:
             if directive.handler:
                 result = directive.handler(line)
                 if result is not None:
@@ -1556,49 +1544,47 @@ class ReplEngine:
             state: Its bare form reports current state (see ``Command.state``).
             intro: What this family is for (see ``Command.intro``).
         """
-        # Tree override: remove all children of this command from plugins.
-        # When a hook takes ownership of a command, it owns the full subtree.
-        prefix = name + "."
-        children_to_remove = [n for n in self._plugins if n.startswith(prefix)]
-        for child in children_to_remove:
-            del self._plugins[child]
-        # Also clean up the old entry's children list (if it existed)
-        old = self._plugins.get(name)
-        if old and old.children:
-            old.children.clear()
+        with self._editing_registry() as draft:
+            commands = draft.commands
+            # Tree override: remove all children of this command from plugins.
+            # When a hook takes ownership of a command, it owns the full subtree.
+            prefix = name + "."
+            for child in [n for n in commands if n.startswith(prefix)]:
+                del commands[child]
 
-        # A family belongs to one group: a dotted hook takes its parent's,
-        # as a loaded subcommand takes its root's (registry
-        # ``help-group-declared``).
-        if not group and "." in name:
-            parent = self._plugins.get(name.rsplit(".", 1)[0])
-            if parent is not None:
-                group = parent.group
+            # A family belongs to one group: a dotted hook takes its parent's,
+            # as a loaded subcommand takes its root's (registry
+            # ``help-group-declared``).
+            if not group and "." in name:
+                parent = commands.get(name.rsplit(".", 1)[0])
+                if parent is not None:
+                    group = parent.group
 
-        self._plugins[name] = PluginInfo(
-            name=name,
-            args=args,
-            help=help_text,
-            handler=handler,
-            long_help=long_help,
-            source=source,
-            raw_args=raw_args,
-            flags=dict(flags) if flags else {},
-            needs=needs if needs is not None else CapabilitySet(),
-            files=files,
-            picker=picker,
-            group=group or GROUP_DEFAULT,
-            shows=shows,
-            cfg=dict(cfg) if cfg else {},
-            state=state,
-            intro=intro,
-        )
-        # Auto-update parent's children list for dotted names
-        if "." in name:
-            parent_name = name.rsplit(".", 1)[0]
-            parent = self._plugins.get(parent_name)
-            if parent and name not in parent.children:
-                parent.children.append(name)
+            commands[name] = PluginInfo(
+                name=name,
+                args=args,
+                help=help_text,
+                handler=handler,
+                long_help=long_help,
+                source=source,
+                raw_args=raw_args,
+                flags=dict(flags) if flags else {},
+                needs=needs if needs is not None else CapabilitySet(),
+                files=files,
+                picker=picker,
+                group=group or GROUP_DEFAULT,
+                shows=shows,
+                cfg=dict(cfg) if cfg else {},
+                state=state,
+                intro=intro,
+            )
+            # A dotted name joins its parent's children: a new parent entry,
+            # since every entry is frozen.
+            if "." in name:
+                parent_name = name.rsplit(".", 1)[0]
+                parent = commands.get(parent_name)
+                if parent and name not in parent.children:
+                    commands[parent_name] = replace(parent, children=(*parent.children, name))
 
     def help_summary(self, name: str) -> str:
         """The line ``/help <name>`` opens with, in ``/help``'s lookup order, or ``""``.
@@ -1617,7 +1603,7 @@ class ReplEngine:
         """
         from termapy.profile import profile_command_view
 
-        plugin = self._plugins.get(name)
+        plugin = self.commands.get(name)
         device = profile_command_view(self.ctx.ns("active_profile")).get(name)
         path = cfg_key_path(name)
         idiom = idiom_for(name)
@@ -1696,7 +1682,7 @@ class ReplEngine:
             The PluginInfo, or None when nothing is registered by that name.
         """
         name = repl_cmd.split(None, 1)[0].lower() if repl_cmd.strip() else ""
-        return self._plugins.get(self.split_suffixes(name)[0])
+        return self.commands.get(self.split_suffixes(name)[0])
 
     def with_json(self, line: str) -> str:
         """``line`` asking for a JSON answer: ``.json`` on its command name, or ``--json`` on a device line.
@@ -1723,7 +1709,7 @@ class ReplEngine:
         name, _, already = self.split_suffixes(head[len(self.prefix) :].lower())
         if already:
             return stripped
-        if name not in self._plugins:
+        if name not in self.commands:
             return stripped if flagged else f"{stripped} --json"
         return f"{head}.json {rest}".rstrip()
 
@@ -1808,7 +1794,7 @@ class ReplEngine:
         Returns:
             ``(command name, level or None, json)``.
         """
-        if name in self._plugins:
+        if name in self.commands:
             return name, None, False
         bare, level, wants_json = name, None, False
         for _ in range(2):
@@ -1822,7 +1808,7 @@ class ReplEngine:
             else:
                 break
             bare = head
-            if bare in self._plugins:
+            if bare in self.commands:
                 return bare, level, wants_json
         return name, None, False
 
@@ -1871,7 +1857,7 @@ class ReplEngine:
                 text,
                 line,
                 prefix=self.prefix,
-                commands=self._plugins,
+                commands=self.commands,
                 click_runs=self._click_runs,
             )
             if pieces is not None:
@@ -1887,7 +1873,7 @@ class ReplEngine:
         error, so a reference to it fills the input line instead.
         """
         name, _, rest = command_line.partition(" ")
-        plugin = self._plugins.get(name.lower())
+        plugin = self.commands.get(name.lower())
         if plugin is None or not plugin.shows:
             return False
         return bool(rest) or not has_required_arg(plugin.args)
@@ -2113,7 +2099,7 @@ class ReplEngine:
         #    A bare "/term.raw " falls through, so dispatch renders the usage line.
         raw_opener = f"{prefix}{RAW_COMMAND} "
         raw_text = cmd[len(raw_opener) :] if cmd.startswith(raw_opener) else ""
-        raw_plugin = self._plugins.get(RAW_COMMAND)
+        raw_plugin = self.commands.get(RAW_COMMAND)
         if raw_text and raw_plugin is not None:
             _log(">", cmd)
             if echo_repl_on:
@@ -2363,7 +2349,7 @@ class ReplEngine:
             The key paths, empty when the line is no setting's toggle or cycle.
         """
         name = self.setting_command(line)
-        plugin = self._plugins.get(name) if name is not None else None
+        plugin = self.commands.get(name) if name is not None else None
         return frozenset(plugin.cfg) if plugin is not None else frozenset()
 
     def setting_text(self, line: str) -> str:
@@ -2435,7 +2421,7 @@ class ReplEngine:
         """
         parts = line.split(None, 1)
         if not parts:
-            plugin = self._plugins.get("help")
+            plugin = self.commands.get("help")
             if plugin:
                 plugin.handler(self.ctx, "")
             # Bare-empty dispatch: fell through to help; nothing
@@ -2456,7 +2442,7 @@ class ReplEngine:
         name, call_level, suffix_json = self.split_suffixes(name)
         # A command line given as cmd= keeps its own flags: every flag below
         # is read from the text before it, and the line rejoins at the params.
-        args, command_line = _split_command_arg(self._plugins.get(name), args)
+        args, command_line = _split_command_arg(self.commands.get(name), args)
         # Universal --json flag: stripped before the plugin check (unlike
         # the level flags) so an unknown command still answers with a JSON
         # envelope rather than leaking the flag into the error message.
@@ -2495,7 +2481,7 @@ class ReplEngine:
 
         # ``call_level`` came from a ``.<level>`` suffix (split_suffixes
         # above); a ``--<level>`` flag is read with the plugin below.
-        plugin = self._plugins.get(name)
+        plugin = self.commands.get(name)
 
         def _finish(result: CmdResult) -> CmdResult:
             """The single exit: envelope in JSON mode, red line otherwise.
@@ -2693,7 +2679,7 @@ class ReplEngine:
             from termapy.migration import renamed
 
             current = renamed(name)
-            meant = [current] if current else closest(name, list(self._plugins))
+            meant = [current] if current else closest(name, list(self.commands))
             hint = did_you_mean(meant, prefix=self.prefix)
             result = CmdResult.fail(msg=f"Unknown command: {name}{hint}")
         return _finish(result)
@@ -2779,22 +2765,22 @@ class ReplEngine:
     @property
     def has_repl_transforms(self) -> bool:
         """True if any plugin registered a REPL transform."""
-        return bool(self._repl_transforms)
+        return bool(self._registry.repl_transforms())
 
     @property
     def has_serial_transforms(self) -> bool:
         """True if any plugin registered a serial transform."""
-        return bool(self._serial_transforms)
+        return bool(self._registry.serial_transforms())
 
     def transform_repl(self, line: str) -> str:
         """Run all REPL transforms in load order."""
-        for repl_transform in self._repl_transforms:
+        for repl_transform in self._registry.repl_transforms():
             line = repl_transform(self.ctx, line)
         return line
 
     def transform_serial(self, line: str) -> str:
         """Run all serial transforms in load order."""
-        for serial_transform in self._serial_transforms:
+        for serial_transform in self._registry.serial_transforms():
             line = serial_transform(self.ctx, line)
         return line
 
@@ -2816,7 +2802,7 @@ class ReplEngine:
         if not filename:
             # Runs on the script thread (outside the dispatch try), so
             # format directly instead of raising UsageError.
-            run_cmd = self._plugins.get("run")
+            run_cmd = self.commands.get("run")
             msg = (
                 format_usage(self.prefix, "run", run_cmd)
                 if run_cmd
@@ -2905,7 +2891,7 @@ class ReplEngine:
         flags themselves are inherited from sctx.verbose for nested runs.
         """
         nested_profile = name == "run.profile"
-        plugin = self._plugins.get(name)
+        plugin = self.commands.get(name)
         run_args = args.strip()
         if plugin:
             run_args, _active, flag_error = _parse_flags(run_args, plugin.flags)

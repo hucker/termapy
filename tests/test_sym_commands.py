@@ -67,7 +67,7 @@ def _build(tmp_path: Path, *, unconfined: bool = True, oneshot: bool = False):
     # global_root: the checkout has a real termapy_cfg/plugin/; keep it out.
     engine = ReplEngine(cfg, str(config_path), write, global_root=tmp_path)
     internal_handle = InternalHandle(
-        plugins=engine._plugins,
+        plugins=engine.commands,
         # Aliases the engine's list, as TerminalHost does: converters a
         # plugin folder loads must reach /sym.import and /dev.import.
         converters=engine.converters,
@@ -1255,7 +1255,7 @@ class TestConverterPlugins:
         engine.fire_lifecycle("on_config_load")
 
         # Assert
-        assert engine.converters == [], "the converter went away with its folder"
+        assert list(engine.converters) == [], "the converter went away with its folder"
         result = engine.dispatch(f"sym.import {XC32_MAP} format=myboard")
         assert not result.success, "its format no longer resolves"
 

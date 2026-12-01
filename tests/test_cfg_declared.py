@@ -70,7 +70,7 @@ class TestTheDeclaration:
 
     def test_the_loader_copies_the_declaration_to_every_built_in(self, cli):
         """A loaded built-in carries its Command's cfg on its PluginInfo, path-keyed; one that declares none has an empty mapping."""
-        plugins = cli.repl._plugins
+        plugins = cli.repl.commands
         assert plugins["grep"].cfg == {"max_grep_lines": "caps the matches shown"}
         assert plugins["port.baud_rate"].cfg == {
             "serial.baud_rate": "set for the session; bare shows it",
@@ -84,12 +84,12 @@ class TestTheDeclaration:
         cli.repl.register_hook("probe", "", "A probe.", _handler, cfg={"title": "names the window"})
 
         # Assert
-        assert cli.repl._plugins["probe"].cfg == {"title": "names the window"}
+        assert cli.repl.commands["probe"].cfg == {"title": "names the window"}
 
     def test_cfg_users_turns_the_declarations_around(self, cli):
         """Key path -> the commands that declared it with their phrases, sorted."""
         # Act
-        users = cfg_users(cli.repl._plugins)
+        users = cfg_users(cli.repl.commands)
 
         # Assert
         assert users["max_grep_lines"] == [("grep", "caps the matches shown")]

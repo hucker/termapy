@@ -110,7 +110,7 @@ def test_example_dispatches_without_attribute_error(cmd_name, tmp_path):
     # Graft in examples' plugin set so eng.dispatch can find them.
     load = load_plugins_from_dir(_EXAMPLES_DIR, source="examples")
     for plugin in load.plugins:
-        eng._plugins[plugin.name] = plugin
+        eng.register_plugin(plugin)
 
     # Act -- dispatch with empty args.
     try:

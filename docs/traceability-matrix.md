@@ -568,7 +568,7 @@ Ids: 275: 260 registry rows (guarantees 223, assumptions 37), 15 spec sections i
 
 ### `help-group-declared` (guarantee, structure)
 
-- `test_architecture.py`: `test_a_user_plugin_joins_the_terminal_group` **guard**, `test_every_visible_root_declares_a_group` **guard**, `test_group_guard_fires_on_a_probe` **guard**, `test_subcommands_inherit_their_roots_group` **guard**, `test_the_landscape_never_groups_by_source` **guard**
+- `test_architecture.py`: `test_a_user_plugin_joins_the_terminal_group` **guard**, `test_every_built_in_root_declares_a_group` **guard**, `test_group_guard_fires_on_a_probe` **guard**, `test_subcommands_inherit_their_roots_group` **guard**, `test_the_landscape_never_groups_by_source` **guard**
 
 ### `help-page-specific` (guarantee, requirement)
 

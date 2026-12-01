@@ -320,7 +320,7 @@ The most common ones:
 | `/term.raw <text>`                        | Send text exactly as typed: no line ending, expansion or transforms           |
 | `/exit`                              | Exit termapy                                                                  |
 
-The protocol, device and advanced groups (`/proto`, `/mem`, `/sym`, `/dev`, `/var`, `/env`, `/edit`, `/os`, ...) are on the [REPL commands](src/termapy/help/commands.md) page; `/help` shows them folded under the terminal group.
+The protocol, devices, scripting, files and system groups (`/proto`, `/mem`, `/sym`, `/dev`, `/var`, `/env`, `/edit`, `/os`, ...) are on the [REPL commands](src/termapy/help/commands.md) page; `/help` shows them folded under the terminal group.
 
 </details>
 

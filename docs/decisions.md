@@ -3055,3 +3055,28 @@ one snapshot):
   `MappingProxyType`
 - `InternalHandle.plugins`, `.directives`, `.converters`: the engine's containers to its views,
   typed `Mapping` and `Sequence`
+
+## 2026-12-01 — A help group names a purpose; an undeclared command is a terminal command
+
+Chuck, reading `/help`: the groups were "advanced, devices, plugins, protocol", with a
+terminal group that was the default view, and "it feels odd, as if some commands don't live in
+a real group". `Command.group` was doing three jobs. `protocol` and `devices` named what their
+commands are for, as registry `help-group-declared` says a group does; `advanced` named a level
+(not everyday), over `/app`, `/credits`, `/edit`, `/env`, `/mcp`, `/os`, `/plugin`, `/seq`,
+`/show`, `/var`, `/confirm` and `/expect`; and `plugins`, `GROUP_DEFAULT`, held whatever
+declared nothing, named for where a command came from, which the rule itself rules out. On top
+of those, `/confirm` and `/expect` showed in a "Script Commands" section of their own, picked
+by a capability rather than their group, and `terminal` was the page's frame, never shown as a
+group. Now a group names a purpose: `advanced` became `scripting` (`/var`, `/env`, `/seq`,
+`/expect`, `/confirm`), `files` (`/edit`, `/show`, `/plugin`) and `system` (`/app`,
+`/credits`, `/mcp`, `/os`); the script-only commands sit in `scripting` and the separate
+section is gone; the terminal heading names `/help.group terminal`, as every folded row names
+its command. Prominence keeps its one rule (2026-11-19): `terminal` in full, every other group
+one row. `GROUP_DEFAULT` is `terminal`: a person who drops a plugin into their own folder wants
+it at hand, and a plugin that wants folding declares a group. Every built-in declares its group,
+and the guard now reads the `COMMAND` declarations (an `ast` walk over `builtins/commands/`),
+since an undeclared command and one that declared `terminal` look alike once loaded. The demo
+config's plugins (`/crcsend`, `/probe`, `/temp_plot`, `/traffic`) declare none, so they now
+show with the terminal commands. **Where:** `plugins/command.py` (`GROUPS`, `GROUP_DEFAULT`),
+the twelve built-ins' `group=`, `builtins/commands/help.py` (the landscape),
+`tests/test_architecture.py` (`test_every_built_in_root_declares_a_group`).

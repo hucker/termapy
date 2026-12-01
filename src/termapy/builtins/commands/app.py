@@ -416,7 +416,7 @@ def _handler_vt100(ctx: PluginContext, args: str) -> CmdResult:
 
 
 COMMAND = Command(
-    group="advanced",
+    group="system",
     name="app",
     help="App-wide state, config and running sessions.",
     intro=(

@@ -150,7 +150,7 @@ def _seq_long_help(ctx: PluginContext) -> str:
 
 # ── COMMAND (must be at end of file) ──────────────────────────────────────────
 COMMAND = Command(
-    group="advanced",
+    group="scripting",
     name="seq",
     help="Print sequence counters.",
     intro="Sequence counters are used in script templates for auto-numbering.",

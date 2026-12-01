@@ -195,34 +195,30 @@ demo> /help.idioms
   level       How much one call prints, from nothing to all its detail.
   capability  What a command needs from where it runs; a frontend that lacks it refuses the command.
 demo> /help.more
-  groups beyond the terminal - 25 commands
-  GROUP     COMMAND     LEVEL      DESCRIPTION
+  groups beyond the terminal - 21 commands
+  GROUP      COMMAND    LEVEL      DESCRIPTION
   -- -- -- --
-  advanced  /app        stable     App-wide state, config and running sessions.
-  advanced  /confirm    stable     Show Yes/Cancel dialog; Cancel stops a running script.
-  advanced  /credits    stable     Print acknowledgments / third-party attributions.
-  advanced  /edit       stable     Open a project file for editing (run/, proto/, plugin/, viz/ or firmware/).
-  advanced  /env        stable     Print environment variables for $(env.NAME) expansion (alias: /env.list).
-  advanced  /expect     stable     Wait for text in serial output (blocks until match or timeout).
-  advanced  /mcp        preview    MCP catalog and status (Model Context Protocol).
-  advanced  /os         stable     Run a shell command and show output (10s timeout). e.g. /os dir
-  advanced  /plugin     stable     Plugin-folder tools: list, explore, show, dump, edit, rename, delete.
-  advanced  /seq        stable     Print sequence counters.
-  advanced  /show       stable     Show a file.
-  advanced  /var        stable     List user variables, or show one by name.
-  devices   /board      prototype  Starter projects for real dev boards: list, new, firmware, update.
-  devices   /dev        preview    Device files: a part's registers as data (see /help devices).
-  devices   /firmware   prototype  Device-side sources: what termapy ships (.lib) and this config's firmware/ folder.
-  devices   /mem        preview    Device memory: dump, typed reads, writes and bit ops via /sym names.
-  devices   /profile    stable     Device profile commands (MCP profile schema, validator, loader).
-  devices   /sym        preview    Symbol table: name -> address, or address -> name+offset.
-  plugins   /crcsend    stable     Send text with XMODEM CRC-16 appended.
-  plugins   /probe      stable     Query the device and display the response.
-  plugins   /temp_plot  stable     Sample temperature and show ASCII sparkline.
-  plugins   /traffic    stable     Inspect serial-port byte traffic (count, hexdump, rate, snoop).
-  protocol  /ping       stable     Send a command and measure response time.
-  protocol  /proto      stable     Binary protocol tools: send, run, debug, hex, crc, info.
-  protocol  /xfer       stable     File transfer: settings and XMODEM / YMODEM / ZMODEM send and receive.
+  devices    /board     prototype  Starter projects for real dev boards: list, new, firmware, update.
+  devices    /dev       preview    Device files: a part's registers as data (see /help devices).
+  devices    /firmware  prototype  Device-side sources: what termapy ships (.lib) and this config's firmware/ folder.
+  devices    /mem       preview    Device memory: dump, typed reads, writes and bit ops via /sym names.
+  devices    /profile   stable     Device profile commands (MCP profile schema, validator, loader).
+  devices    /sym       preview    Symbol table: name -> address, or address -> name+offset.
+  files      /edit      stable     Open a project file for editing (run/, proto/, plugin/, viz/ or firmware/).
+  files      /plugin    stable     Plugin-folder tools: list, explore, show, dump, edit, rename, delete.
+  files      /show      stable     Show a file.
+  protocol   /ping      stable     Send a command and measure response time.
+  protocol   /proto     stable     Binary protocol tools: send, run, debug, hex, crc, info.
+  protocol   /xfer      stable     File transfer: settings and XMODEM / YMODEM / ZMODEM send and receive.
+  scripting  /confirm   stable     Show Yes/Cancel dialog; Cancel stops a running script.
+  scripting  /env       stable     Print environment variables for $(env.NAME) expansion (alias: /env.list).
+  scripting  /expect    stable     Wait for text in serial output (blocks until match or timeout).
+  scripting  /seq       stable     Print sequence counters.
+  scripting  /var       stable     List user variables, or show one by name.
+  system     /app       stable     App-wide state, config and running sessions.
+  system     /credits   stable     Print acknowledgments / third-party attributions.
+  system     /mcp       preview    MCP catalog and status (Model Context Protocol).
+  system     /os        stable     Run a shell command and show output (10s timeout). e.g. /os dir
 demo> /help capability
 NAME
   capability - What a command needs from where it runs; a frontend that lacks it refuses the command.
@@ -1882,14 +1878,15 @@ demo> /help.plugin
 demo> /print === section: help.group ===
   === section: help.group ===
 demo> /help.group
-  groups - 5 groups
-  GROUP     COMMANDS  NAMES                                          NOTE
+  groups - 6 groups
+  GROUP      COMMANDS  NAMES                                           NOTE
   -- -- -- --
-  advanced        12  app, confirm, credits, edit, env, expect, ...
-  devices          6  board, dev, firmware, mem, profile, sym
-  plugins          4  crcsend, probe, temp_plot, traffic
-  protocol         3  ping, proto, xfer
-  terminal        18  cap, cfg, cls, delay, demo, exit, find, ...
+  devices           6  board, dev, firmware, mem, profile, sym
+  files             3  edit, plugin, show
+  protocol          3  ping, proto, xfer
+  scripting         5  confirm, env, expect, seq, var
+  system            4  app, credits, mcp, os
+  terminal         22  cap, cfg, cls, crcsend, delay, demo, exit, ...
 demo> /help.group devices
   devices - 6 commands
   COMMAND    LEVEL      DESCRIPTION
@@ -1911,7 +1908,7 @@ demo> /help.group dev*
   /profile   stable     Device profile commands (MCP profile schema, validator, loader).
   /sym       preview    Symbol table: name -> address, or address -> name+offset.
 demo> /help.group nope
-  Error: Unknown group: nope (use advanced, devices, plugins, protocol, terminal)
+  Error: Unknown group: nope (use devices, files, protocol, scripting, system, terminal)
 demo> /print === section: cap.poll ===
   === section: cap.poll ===
 demo> /cap.poll count=3 delay=0 --notime cmd=AT+RAMP

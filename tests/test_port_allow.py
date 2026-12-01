@@ -24,6 +24,7 @@ from termapy.capture import CaptureEngine
 from termapy.config import open_serial
 from termapy.defaults import DEFAULT_CFG
 from termapy.port_allow import (
+    LOOPBACK_SCHEME,
     VARIABLE,
     PortAllowlist,
     PortNotAllowedError,
@@ -245,6 +246,32 @@ class TestWhoIsRefused:
         actual = [
             ports_title(policy=policy) for policy in (PortPolicy(), _listed("COM3"), MCP_UNSET)
         ]
+        assert actual == expected
+
+    def test_an_mcp_client_is_told_its_ports_when_it_connects(self):
+        """The startup note says an unset list opens no port under MCP, names a set one, and is silent outside MCP."""
+        # Arrange
+        expected = [
+            "No serial port will open: TERMAPY_ALLOWED_PORTS is not set, and under MCP that "
+            f"allows none (DEMO and {LOOPBACK_SCHEME}:// still open); the operator sets it in this server's "
+            "environment.",
+            "Ports this server may open: TERMAPY_ALLOWED_PORTS=COM[3-8].",
+            None,
+            None,
+        ]
+
+        # Act
+        actual = [
+            policy.startup_note()
+            for policy in (
+                MCP_UNSET,
+                _listed("COM[3-8]", under_mcp=True),
+                PortPolicy(),
+                _listed("COM3"),
+            )
+        ]
+
+        # Assert
         assert actual == expected
 
 

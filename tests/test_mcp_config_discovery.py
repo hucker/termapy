@@ -583,6 +583,23 @@ class TestTheAgentIsTold:
             "Active config: alpha. Skipped mcp_a: busy. Configs in this project:"
         )
 
+    def test_the_instructions_say_which_ports_may_open(self, root, tmp_path):
+        """An agent hears at the start that no port will open until the list is set, never only from a refused connect."""
+        # Arrange
+        from termapy.port_allow import PortPolicy
+
+        host = _bare_host(tmp_path)
+        host.start_note = "No configs in the folder."
+
+        # Act
+        actual = _start_instructions(host, policy=PortPolicy(under_mcp=True))
+
+        # Assert
+        assert actual.startswith(
+            "No config is loaded. No configs in the folder. No serial port will open: "
+            "TERMAPY_ALLOWED_PORTS is not set"
+        ), actual
+
     def test_the_instructions_say_when_there_is_none(self, root, tmp_path):
         """With no config, the first thing an agent hears says so, with the reason."""
         # Arrange

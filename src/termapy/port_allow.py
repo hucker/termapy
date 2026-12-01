@@ -215,6 +215,23 @@ class PortPolicy:
             )
         return None
 
+    def startup_note(self) -> str | None:
+        """What an MCP client is told when it connects about the ports it may open; None outside MCP.
+
+        Unset, the list allows no device under MCP, which an agent otherwise
+        learns only from a refused connect (bring-up 2026-11-29, finding 2);
+        set, it names what the operator allowed.
+        """
+        if not self.under_mcp:
+            return None
+        if self.allowlist is None:
+            return (
+                f"No serial port will open: {VARIABLE} is not set, and under MCP that "
+                "allows none (DEMO and loop:// still open); the operator sets it in "
+                "this server's environment."
+            )
+        return f"Ports this server may open: {VARIABLE}={self.allowlist.text}."
+
     def listing_note(self) -> str | None:
         """What a port listing says about the ports it leaves out; None when it leaves none out."""
         if not self.in_force:

@@ -1184,9 +1184,38 @@ class TerminalHost:
                 f"Try {self.repl.prefix}cfg.list to list available."
             )
         result = self._switch_to_cfg_path(path)
-        if result.success:
-            self.status(f"Loaded config: {Path(path).stem}", "green")
-        return result
+        if not result.success:
+            return result
+        self.status(f"Loaded config: {Path(path).stem}", "green")
+        return self._load_answer(path)
+
+    def _load_answer(self, path: str) -> CmdResult:
+        """``/cfg.load``'s answer: the config it loaded, and whether its port opened and why not.
+
+        The load succeeded, so the command did; a port that would not open is
+        in the answer's ``data`` (``connected``, ``connect_error``), never a
+        bare success an agent reads as connected (bring-up 2026-11-29,
+        finding 1; registry ``cfg-load-says-connected``).  Read after the
+        switch, which every frontend finishes, its connect included, before
+        it returns.
+        """
+        cfg = self.repl.cfg
+        wants_port = bool(cfg_value(cfg, "auto_connect"))
+        connected = self.engine.is_connected
+        refused = wants_port and not connected
+        return CmdResult.ok(
+            value=path,
+            data={
+                "config": Path(path).stem,
+                "path": path,
+                "port": str(cfg_value(cfg, "serial.port") or ""),
+                "auto_connect": wants_port,
+                "connected": connected,
+                "connect_error": (self.engine.last_error or "the port did not open")
+                if refused
+                else None,
+            },
+        )
 
     def _resolve_config_name(self, name: str) -> str | None:
         """The file ``/cfg.load`` takes ``name`` to mean, or None; a host may narrow it."""

@@ -15,7 +15,7 @@ rule's guard is marked **guard**, its probe **probe**; a whole module or a
 class that carries the marker is listed once with its test count. The first
 table is the ids no test pins. The process is [traceability.md](traceability.md).
 
-Ids: 273: 258 registry rows (guarantees 221, assumptions 37), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 269. Pinned by none: 4.
+Ids: 274: 259 registry rows (guarantees 222, assumptions 37), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 270. Pinned by none: 4.
 
 ## Pinned by no test
 
@@ -546,6 +546,10 @@ Ids: 273: 258 registry rows (guarantees 221, assumptions 37), 15 spec sections i
 - `test_app_pilot.py`: `TestEditHooks.test_edit_refuses_a_plugin_file_without_a_desktop`
 - `test_architecture.py`: `test_a_handler_calling_a_gated_method_declares_the_capability` **guard**, `test_gated_call_guard_fires_on_a_probe` **guard**
 - `test_cfg_info_report.py`: `TestDisplay.test_opens_the_report_through_the_gated_opener`, `TestDisplay.test_refused_without_a_desktop_before_writing`, `TestFileDisplay.test_opens_the_file_through_the_gated_opener`, `TestFileDisplay.test_refused_without_a_desktop`
+
+### `gil-stays-off` (guarantee, repository)
+
+- `test_free_threading.py`: the module (3 functions)
 
 ### `handler-docstring` (guarantee, structure)
 

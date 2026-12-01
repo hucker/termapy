@@ -2985,3 +2985,28 @@ switch found one type the records made honest: `--serve`'s entries are a tuple, 
 `port_server.parse_entries` takes any sequence. **Where:** `cli_modes.py` (the records,
 `Switch`), `entry._run_mode` and `_run_session`, the runners in `cli_flags.py`, `cli.py`,
 `app.py`, `vt100.py` and `mcp/server.py`.
+
+## 2026-12-01 — termapy runs free-threaded, and the suite fails when the GIL turns on
+
+Chuck intends termapy's default install to run only on the free-threaded builds of 3.14 and
+3.15, and wants a hard failure when new code turns the GIL back on. A free-threaded build
+starts with the GIL off and turns it on, for the rest of the process, when it imports a C
+extension that has not declared it can run without one; the only sign is one
+`RuntimeWarning` on stderr, easy to miss when the TUI owns the screen and when the import is
+one of termapy's function-local ones, made mid-session. The suite now holds it (registry
+`gil-stays-off`) in two layers, from `tests/gil_guard.py`. The warning is an error, through
+pytest's own `filterwarnings` (added in `pytest_configure`; a filter set from `conftest`
+directly is undone when the context pytest imports it in closes), so the import fails where it
+happens and names the module. And an autouse fixture fails the first test after which the GIL
+is on, in each process: the layer that holds, because a refused import has already turned the
+GIL on, so a refusal swallowed on a thread or under a silenced warning is still caught. The
+probe is CPython's own `_testmultiphase_null_slots`, a module with no slots, loaded in a child
+process. CI runs the suite on 3.14t and 3.15t on Linux with every extra; on Windows the `mcp`
+extra needs pywin32, which has no free-threaded build, so a Windows `t` job waits, and tox is
+unchanged for the same reason. The fix is upstream: python-sdk issue #2233 (open, `needs
+decision`, as of 2026-12-01), where replacing pywin32 with `ctypes` would keep the server's
+`SetStdHandle` rebind (python-sdk #3117), which a soft import would silently skip. On a build
+with a GIL the guard is inert and the pytest header says so. Not covered: a child process a
+test starts. **Where:** `tests/gil_guard.py`, `tests/conftest.py` (`pytest_configure`,
+`_gil_stays_off`, `pytest_report_header`), `tests/test_free_threading.py`,
+`.github/workflows/tests.yml`.

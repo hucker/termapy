@@ -24,6 +24,13 @@ jobs:
           - { os: macos-latest, python-version: "3.15" }
           - { os: windows-latest, python-version: "3.11" }
           - { os: windows-latest, python-version: "3.15" }
+          # The free-threaded builds termapy runs on (registry gil-stays-off):
+          # on them the suite fails the test after which the GIL is on, so a
+          # dependency or an import that turns it back on is red here.  Linux,
+          # where every extra installs from wheels; on Windows the mcp extra
+          # needs pywin32, which has no free-threaded build (decision 2026-12-01).
+          - { os: ubuntu-latest, python-version: "3.14t" }
+          - { os: ubuntu-latest, python-version: "3.15t" }
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v4

@@ -6,6 +6,11 @@ import os
 
 os.environ.pop("TERMAPY_ALLOWED_PORTS", None)
 
+# termapy runs free-threaded (registry gil-stays-off): pytest_configure makes
+# an import that turns the GIL on an error, and _gil_stays_off fails the test
+# after which the GIL is on.  Inert on a build with a GIL.
+import gil_guard
+
 # Register vendored pyserial before any test imports serial.
 # This mirrors what termapy/__init__.py does at app startup.
 import termapy.vendor  # noqa: F401
@@ -89,6 +94,29 @@ def _restore_store(store: dict[str, Any], saved: dict[str, Any]) -> None:
     """Put one store back to its saved contents in place; the module holds the dict, not a name to rebind."""
     store.clear()
     store.update(saved)
+
+
+_GIL_WATCH = gil_guard.GilWatch()
+
+
+@pytest.fixture(autouse=True)
+def _gil_stays_off():
+    """Fail the first test after which the GIL is on, on a free-threaded build (registry ``gil-stays-off``).
+
+    The GIL never turns off again, so this names the test whose code turned
+    it on, or the first test when an import at startup or collection did,
+    and stays quiet after that.  Inert on a build with a GIL.
+    """
+    was_on = gil_guard.gil_enabled()
+    yield
+    failure = _GIL_WATCH.failure(was_on)
+    if failure:
+        pytest.fail(failure, pytrace=False)
+
+
+def pytest_report_header(config) -> str:
+    """Say in the session header whether the GIL guard can fire in this run."""
+    return gil_guard.header()
 
 
 @pytest.fixture(autouse=True, scope="session")
@@ -294,7 +322,11 @@ def pytest_addoption(parser) -> None:
 
 
 def pytest_configure(config) -> None:
-    """Refuse both hardware flags on GitHub Actions, before anything is collected.
+    """Arm the GIL warning, then refuse both hardware flags on GitHub Actions, before anything is collected.
+
+    The warning CPython gives when an import turns the GIL on becomes an
+    error through pytest's own ``filterwarnings``, which pytest applies in
+    every context it opens (registry ``gil-stays-off``).
 
     The hw_loopback suite must never run there, not even far enough to
     enumerate a runner's serial ports: a refusal at configure time stops the
@@ -310,6 +342,7 @@ def pytest_configure(config) -> None:
 
     import pytest
 
+    config.addinivalue_line("filterwarnings", gil_guard.PYTEST_FILTER)
     if "GITHUB_ACTIONS" not in os.environ:
         return
     demanded = [

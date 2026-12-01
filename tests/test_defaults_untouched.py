@@ -22,9 +22,13 @@ _CONFTEST = Path(__file__).parent / "conftest.py"
 
 # The child's conftest: load this suite's conftest under another name (the
 # child's own module is ``conftest``) and bind only the fixture under test.
+# The suite's conftest imports its sibling helpers (gil_guard), so their
+# folder goes on the path, as pytest puts it there for the suite itself.
 _CHILD_CONFTEST = f"""\
 import importlib.util
+import sys
 
+sys.path.insert(0, {str(_CONFTEST.parent)!r})
 _spec = importlib.util.spec_from_file_location("termapy_suite_conftest", {str(_CONFTEST)!r})
 _suite = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_suite)

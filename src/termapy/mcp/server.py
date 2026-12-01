@@ -69,6 +69,7 @@ from termapy.terminal_host import TerminalHost
 
 if TYPE_CHECKING:
     from termapy.cli_modes import McpArgs
+    from termapy.port_allow import PortPolicy
 
 
 _INSTALL_HINT = (
@@ -576,6 +577,14 @@ class MCPHost(TerminalHost):
             return
         if not candidate.exists():
             self._log_line("!", f"auto-load profile: not found: {candidate}")
+            # Only a profile the config names can be missing here (the
+            # convention's is taken only when it exists), so its absence is
+            # news to the agent: a status line reaches the answer of whatever
+            # command connected (bring-up 2026-11-29, finding 3).
+            self.status(
+                f"Profile not found: {candidate} (the config's profile_path); no profile loaded.",
+                "yellow",
+            )
             return
         # The config's own profile goes by its name in the config's folder:
         # the command takes that, and refuses an absolute path as an escape.
@@ -873,11 +882,20 @@ class MCPHost(TerminalHost):
 # ── MCP server wiring (lazy, only when --mcp runs) ──────────────────────────
 
 
-def _start_instructions(host: MCPHost) -> str:
-    """What an agent is told on connecting: the config it has, what launch decided, the choices."""
+def _start_instructions(host: MCPHost, policy: PortPolicy | None = None) -> str:
+    """What an agent is told on connecting: the config it has, what launch decided, the ports it may open, the choices.
+
+    Args:
+        host: The server's host.
+        policy: The port policy to describe; None is this process's
+            (``env_flags.port_policy``), as every port function takes one.
+    """
+    from termapy.env_flags import port_policy
+
     name = Path(host.config_path).stem if host.config_path else ""
     state = f"Active config: {name}." if name else "No config is loaded."
-    parts = (state, host.start_note, host.available_configs_text())
+    ports = (policy or port_policy()).startup_note()
+    parts = (state, host.start_note, ports, host.available_configs_text())
     return " ".join(part for part in parts if part)
 
 

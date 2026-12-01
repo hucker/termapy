@@ -15,7 +15,7 @@ rule's guard is marked **guard**, its probe **probe**; a whole module or a
 class that carries the marker is listed once with its test count. The first
 table is the ids no test pins. The process is [traceability.md](traceability.md).
 
-Ids: 272: 257 registry rows (guarantees 220, assumptions 37), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 268. Pinned by none: 4.
+Ids: 273: 258 registry rows (guarantees 221, assumptions 37), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 269. Pinned by none: 4.
 
 ## Pinned by no test
 
@@ -166,6 +166,10 @@ Ids: 272: 257 registry rows (guarantees 220, assumptions 37), 15 spec sections i
 ### `cfg-keys-start-flags` (guarantee, data)
 
 - `test_config_load_state.py`: the module (29 functions) **guard**
+
+### `cfg-load-says-connected` (guarantee, contract)
+
+- `test_cfg_load_answer.py`: `TestTheAnswerSaysWhetherThePortOpened` (4 functions)
 
 ### `cfg-newer-refused` (guarantee, contract)
 
@@ -899,7 +903,7 @@ Ids: 272: 257 registry rows (guarantees 220, assumptions 37), 15 spec sections i
 
 - `test_architecture.py`: `test_only_open_serial_opens_a_port` **guard**, `test_port_open_allowlist_has_no_stale_entries`, `test_port_open_guard_fires_on_a_probe` **guard**
 - `test_hw_loopback.py`: `TestPortListOnTheRig` (2 functions)
-- `test_port_allow.py`: `TestIdentity` (11 functions), `TestReadingTheVariable` (5 functions), `TestTheEngine` (1 functions), `TestTheList` (5 functions), `TestTheOpener` (2 functions), `TestUnderMcp` (3 functions), `TestWhoIsRefused` (5 functions)
+- `test_port_allow.py`: `TestIdentity` (11 functions), `TestReadingTheVariable` (5 functions), `TestTheEngine` (1 functions), `TestTheList` (5 functions), `TestTheOpener` (2 functions), `TestUnderMcp` (3 functions), `TestWhoIsRefused` (6 functions)
 
 ### `port-present-one-decider` (assumption, contract)
 

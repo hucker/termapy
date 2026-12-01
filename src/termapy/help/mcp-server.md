@@ -32,7 +32,7 @@ One config is the simple case.  The rest of this section only matters once a pro
 | A server that starts on a config of your choice | `--mcp mydevice` | The server starts on it, and an agent can still load the others |
 | Two devices at once | Two servers | See [Two devices at once](#two-devices-at-once) |
 
-Starting with no config is not an error.  The agent is told on connecting which config it has or why it has none, and what it can load, and a `No config loaded.` reply lists the choices too.
+Starting with no config is not an error.  The agent is told on connecting which config it has or why it has none, which ports it may open (or that none will until `TERMAPY_ALLOWED_PORTS` is set), and what it can load, and a `No config loaded.` reply lists the choices too.
 
 ## How it finds its config
 
@@ -82,7 +82,7 @@ claude mcp add --scope user termapy-a -- termapy --mcp
 claude mcp add --scope user termapy-b -- termapy --mcp
 ```
 
-In a project with several configs and no `mcp_*`, each starts with no config and holds no port, so your TUI keeps its devices until an agent needs one.  Then tell the agent which goes where ("`demo` on termapy-a, `pico` on termapy-b"), and each loads its own with `/cfg.load`.  If one is told to load a config whose port the other holds, the load succeeds, the reply says `Cannot open ...`, and `/port.connect` works once the other lets go.  In a project with one config or one `mcp_*`, both start on it: the first gets the port, and the second is not connected until it loads another.
+In a project with several configs and no `mcp_*`, each starts with no config and holds no port, so your TUI keeps its devices until an agent needs one.  Then tell the agent which goes where ("`demo` on termapy-a, `pico` on termapy-b"), and each loads its own with `/cfg.load`.  If one is told to load a config whose port the other holds, the load succeeds, the reply says `Cannot open ...` and its `data` says `"connected": false` with the reason in `connect_error`, and `/port.connect` works once the other lets go.  A profile the config names but that isn't there is a `Profile not found` line in the same reply.  In a project with one config or one `mcp_*`, both start on it: the first gets the port, and the second is not connected until it loads another.
 
 **Named servers,** when each server normally means one device.  Name its config in a project `.mcp.json`, one entry per device, with no absolute paths:
 

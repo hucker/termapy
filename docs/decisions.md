@@ -2960,3 +2960,28 @@ JSON list. `--check` takes a config only, and makes no quick config for a port; 
 `--board` no longer go with it, so a config they make is checked in its own run. `--run ""`,
 `--cfg-dir ""`, `--stop ""` and `--term-width 0` are usage errors. **Where:** `cli_modes.py`,
 `entry._main` (`_prepare_config`, `_run_mode`, `_run_session`), `tests/test_cli_modes.py`.
+
+## 2026-11-30 — A mode's runner is given its record, never the parsed namespace
+
+The table of modes refused a combination at the door, but past the door every runner still
+took the whole `argparse.Namespace` and could read any option: about ninety reads in six
+modules, so a row could drift from what its code read and no test would say. Chuck: "We are
+currently allowing code to reach back into the args objects, ideally they would be passed a
+context that only has what they asked for, not unlike the context in the app." Two shapes were
+weighed: a namespace that exposes only the mode's options and raises on the rest, and a typed
+record per mode. Chuck chose the record. Each row of `cli_modes.MODES` now names a `NamedTuple`
+(`PortsArgs`, `ServeArgs`, `ExecArgs`) whose fields are the options its runner reads, under
+their dest names; the row's options are those fields plus what `entry` settles before the
+runner runs (`--cfg-dir`, `--new`, `--board`, and `--stop`'s answer). `entry._run_mode` builds
+the record and picks the runner by the record's class, so ty checks that each runner is given
+exactly its type and reads nothing else. A session's frontends take turns on one
+`SessionArgs`; the TUI and the passthrough are given narrower views (`TuiArgs`, `Vt100Args`),
+and a frontend hands the session on by returning a `Switch(to, config, vt100_demo)`, where it
+once wrote `args.config` and the smuggled `args._vt100_demo` and `args._vt100_return_to` onto
+the namespace. Only the edge takes the namespace: the parser's own action, `entry`,
+`cli_modes`, and `cli_flags.answer_startup_failure`, which answers before any mode exists; a
+test fails for any other function that takes one (registry `cli-modes-one-table`). Making the
+switch found one type the records made honest: `--serve`'s entries are a tuple, so
+`port_server.parse_entries` takes any sequence. **Where:** `cli_modes.py` (the records,
+`Switch`), `entry._run_mode` and `_run_session`, the runners in `cli_flags.py`, `cli.py`,
+`app.py`, `vt100.py` and `mcp/server.py`.

@@ -64,13 +64,12 @@ def _bom_config(tmp_path, cfg: dict):
 
 def _check(path, capsys) -> tuple[int, dict]:
     """``termapy --check <path>``'s exit code and JSON answer (``cli_flags.run_check``)."""
-    import argparse
-
     from termapy.cli_flags import run_check
+    from termapy.cli_modes import CheckArgs
 
     capsys.readouterr()
     with pytest.raises(SystemExit) as stop:
-        run_check(argparse.Namespace(config=str(path)))
+        run_check(CheckArgs(config=str(path)))
     return int(stop.value.code or 0), json.loads(capsys.readouterr().out)
 
 

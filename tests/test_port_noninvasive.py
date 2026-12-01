@@ -185,13 +185,13 @@ class TestEnrichmentIsSeparateFromProbing:
     def test_the_ports_table_enriches_without_probing(self, probed, enriched):
         """The --ports CLI table looks up its metadata columns but opens no port."""
         # Arrange
-        import argparse
         import io
         from contextlib import redirect_stdout
 
         from termapy import cli_flags
+        from termapy.cli_modes import PortsArgs
 
-        args = argparse.Namespace(ports="*", json=False)
+        args = PortsArgs(ports="*", json=False)
 
         # Act
         with pytest.raises(SystemExit), redirect_stdout(io.StringIO()):

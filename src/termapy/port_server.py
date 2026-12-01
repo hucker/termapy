@@ -37,7 +37,7 @@ import socket
 import struct
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -120,7 +120,7 @@ class ServeEntry:
     tcp_port: int
 
 
-def parse_entries(texts: list[str], first: int = FIRST_TCP_PORT) -> list[ServeEntry]:
+def parse_entries(texts: Sequence[str], first: int = FIRST_TCP_PORT) -> list[ServeEntry]:
     """``--serve``'s words as entries: ``PORT`` or ``PORT=TCPPORT`` each.
 
     An entry is split at its last ``=`` only when digits follow, so a name

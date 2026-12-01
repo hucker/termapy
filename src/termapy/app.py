@@ -8,7 +8,6 @@ Runs well in most terminals (Windows Terminal, iTerm2, etc).
 VS Code's integrated terminal can be jerky due to its rendering pipeline.
 """
 
-import argparse
 import os
 import sys
 import threading
@@ -42,6 +41,7 @@ from termapy.capture import (
     CaptureResult,
     format_capture_result,
 )
+from termapy.cli_modes import ProtoArgs, Switch, TuiArgs, WebArgs
 from termapy.config import (
     CONFIG_LOAD_ERRORS,
     CURRENT_CONFIG_VERSION,
@@ -4322,17 +4322,17 @@ def _reset_terminal() -> None:
         pass
 
 
-def _run_proto_headless(args: argparse.Namespace) -> None:
+def _run_proto_headless(opts: ProtoArgs) -> None:
     """Run a .pro test script headlessly (no TUI) and write JSON results."""
     from termapy.protocol import run_proto_tests
 
     # Resolve config
-    if args.demo:
+    if opts.demo:
         from termapy.config import setup_demo_config
 
         config_path = str(setup_demo_config(cfg_dir()))
-    elif args.config:
-        config_path = args.config
+    elif opts.config:
+        config_path = opts.config
     else:
         found, _ = _find_config()
         if not found:
@@ -4350,11 +4350,11 @@ def _run_proto_headless(args: argparse.Namespace) -> None:
     cfg["_config_path"] = config_path
 
     # Resolve .pro file from config's proto/ dir
-    pro_path = resolve_proto_path(args.proto, config_path)
+    pro_path = resolve_proto_path(opts.proto, config_path)
     if pro_path is None:
         proto_dir = proto_dir_for(config_path)
         print(
-            f"termapy: proto file not found: {Path(proto_script_name(args.proto)).resolve()}",
+            f"termapy: proto file not found: {Path(proto_script_name(opts.proto)).resolve()}",
             file=sys.stderr,
         )
         if proto_dir.exists():
@@ -4394,8 +4394,8 @@ def _run_proto_headless(args: argparse.Namespace) -> None:
     sys.exit(0 if failed == 0 else 1)
 
 
-def _run_web_mode(args: argparse.Namespace) -> None:
-    """Serve the TUI in a web browser via textual-serve, at ``args.web``'s ``(host, port)``."""
+def _run_web_mode(opts: WebArgs) -> None:
+    """Serve the TUI in a web browser via textual-serve, at ``opts.web``'s ``(host, port)``."""
     try:
         # No ty: ignore here -- the gate runs with all extras synced (see
         # CLAUDE.md), so textual_serve resolves and a suppression would be
@@ -4413,7 +4413,7 @@ def _run_web_mode(args: argparse.Namespace) -> None:
     from termapy import env_flags
     from termapy.plugins import hints_lacking
 
-    host, port = args.web
+    host, port = opts.web
     # The TUI this serves reads the address to know whether its browser is
     # on this machine (registries web-is-an-environment, web-network-confined):
     # on a loopback address the desktop it runs on is the viewer's, so a file
@@ -4436,12 +4436,12 @@ def _run_web_mode(args: argparse.Namespace) -> None:
 
     # Build the command to re-launch termapy in TUI mode
     cmd_parts = [sys.executable, "-m", "termapy"]
-    if args.demo:
+    if opts.demo:
         cmd_parts.append("--demo")
-    if args.config:
-        cmd_parts.append(args.config)
-    if args.cfg_dir:
-        cmd_parts.extend(["--cfg-dir", args.cfg_dir])
+    if opts.config:
+        cmd_parts.append(opts.config)
+    if opts.cfg_dir:
+        cmd_parts.extend(["--cfg-dir", opts.cfg_dir])
 
     # The child knows it is served (Textual's App.is_web) and publishes the
     # WEB row; the address above is the one thing it cannot see for itself.
@@ -4452,7 +4452,7 @@ def _run_web_mode(args: argparse.Namespace) -> None:
     # Where the server answers, for --alive: it listens there for its whole run.
     breadcrumbs.leave(
         "web",
-        config=args.config or "",
+        config=opts.config or "",
         address=[breadcrumbs.listen_url("http", host, port)],
         detailed=True,
     )
@@ -4476,9 +4476,16 @@ def _run_web_mode(args: argparse.Namespace) -> None:
     server.serve()
 
 
-def _run_tui_mode(args: argparse.Namespace) -> str | None:
-    """Run in TUI mode. Returns mode to switch to, or None for exit."""
-    if args.demo:
+def _run_switch_after(app: SerialTerminal) -> Switch | None:
+    """Where the session goes when the TUI exits: the frontend asked for, on the config it left on."""
+    if not app.switch_to:
+        return None
+    return Switch(app.switch_to, app.config_path, app._switch_vt100_demo)
+
+
+def _run_tui_mode(opts: TuiArgs) -> Switch | None:
+    """Run in TUI mode: the config it starts on, or the demo's.  Returns where the session goes next, or None to exit."""
+    if opts.demo:
         from termapy.config import setup_demo_config
 
         # The demo as the user left it, as /demo keeps it; /demo.force resets it.
@@ -4491,20 +4498,17 @@ def _run_tui_mode(args: argparse.Namespace) -> str | None:
         app = SerialTerminal(
             cfg,
             config_path=str(config_path),
-            output_level=getattr(args, "output_level", None),
+            output_level=opts.output_level,
         )
         app.run()
         _reset_terminal()
-        if app.switch_to:
-            args.config = app.config_path
-            args._vt100_demo = app._switch_vt100_demo
-        return app.switch_to
+        return _run_switch_after(app)
 
-    if args.config:
-        config_path = _resolve_config(args.config)
+    if opts.config:
+        config_path = _resolve_config(opts.config)
         if config_path is None:
             print(
-                f"termapy: config not found: {Path(args.config).resolve()}",
+                f"termapy: config not found: {Path(opts.config).resolve()}",
                 file=sys.stderr,
             )
             print(
@@ -4520,14 +4524,11 @@ def _run_tui_mode(args: argparse.Namespace) -> str | None:
         app = SerialTerminal(
             cfg,
             config_path=config_path,
-            output_level=getattr(args, "output_level", None),
+            output_level=opts.output_level,
         )
         app.run()
         _reset_terminal()
-        if app.switch_to:
-            args.config = app.config_path
-            args._vt100_demo = app._switch_vt100_demo
-        return app.switch_to
+        return _run_switch_after(app)
 
     config_path, show_picker = _find_config()
 
@@ -4540,28 +4541,22 @@ def _run_tui_mode(args: argparse.Namespace) -> str | None:
         app = SerialTerminal(
             cfg,
             config_path=config_path,
-            output_level=getattr(args, "output_level", None),
+            output_level=opts.output_level,
         )
         app.run()
         _reset_terminal()
-        if app.switch_to:
-            args.config = app.config_path
-            args._vt100_demo = app._switch_vt100_demo
-        return app.switch_to
+        return _run_switch_after(app)
     elif show_picker:
         cfg = default_cfg()
         app = SerialTerminal(
             cfg,
             config_path="",
             show_picker=True,
-            output_level=getattr(args, "output_level", None),
+            output_level=opts.output_level,
         )
         app.run()
         _reset_terminal()
-        if app.switch_to:
-            args.config = app.config_path
-            args._vt100_demo = app._switch_vt100_demo
-        return app.switch_to
+        return _run_switch_after(app)
     else:
         from termapy.config import setup_demo_config
 
@@ -4575,14 +4570,11 @@ def _run_tui_mode(args: argparse.Namespace) -> str | None:
             cfg,
             config_path=config_path,
             first_run=True,
-            output_level=getattr(args, "output_level", None),
+            output_level=opts.output_level,
         )
         app.run()
         _reset_terminal()
-        if app.switch_to:
-            args.config = app.config_path
-            args._vt100_demo = app._switch_vt100_demo
-        return app.switch_to
+        return _run_switch_after(app)
 
 
 if __name__ == "__main__":

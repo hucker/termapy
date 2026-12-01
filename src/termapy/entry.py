@@ -28,7 +28,7 @@ from typing import TYPE_CHECKING, Any, NoReturn
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
-    from termapy.cli_modes import Mode
+    from termapy.cli_modes import Mode, SessionArgs
 
 
 class _ExecCommand(argparse.Action):
@@ -785,143 +785,171 @@ def _prepare_config(args: argparse.Namespace, parser: argparse.ArgumentParser, m
 
 
 def _run_mode(mode: Mode, args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
-    """Run the mode ``choose_mode`` chose: one branch per row of ``cli_modes.MODES``.
+    """Run the mode ``choose_mode`` chose, giving its runner its record and nothing else.
 
+    The record is built from the parsed line by the row's record type, and
+    the runner is picked by that type, so ty checks that each runner is
+    given exactly what its mode takes (registry ``cli-modes-one-table``).
     A print-and-exit mode exits inside its runner.  The rest import what
     they run here, so a flag that only prints never loads a frontend
     (registry ``flag-paths-light``).
     """
     from termapy import cli_flags
+    from termapy.cli_modes import (
+        AliveArgs,
+        CheckArgs,
+        CliArgs,
+        ExecArgs,
+        InfoArgs,
+        McpArgs,
+        PortsArgs,
+        ProtoArgs,
+        RunArgs,
+        ServeArgs,
+        SessionArgs,
+        StopArgs,
+        UsbArgs,
+        ValidateProfileArgs,
+        VersionArgs,
+        Vt100Args,
+        WatchPortsArgs,
+        WatchSessionsArgs,
+        WebArgs,
+        values_for,
+    )
 
-    match mode.name:
-        case "version":
-            cli_flags.run_version(args)
-        case "info":
-            cli_flags.run_info(args)
-        case "ports":
-            cli_flags.run_ports(args)
-        case "watch ports":
-            cli_flags.run_watch(args)
-        case "watch sessions":
-            cli_flags.run_watch_sessions(args)
-        case "usb":
-            cli_flags.run_usb(args)
-        case "alive":
-            cli_flags.run_alive(args)
-        case "stop":
-            cli_flags.run_stop(args, confirm=_flag_confirm(args))
-        case "validate-profile":
-            _run_validate_profile(args.validate_profile, strict=args.strict)
-        case "serve":
+    record: object = mode.record(**values_for(mode.record, args))
+    match record:
+        case VersionArgs():
+            cli_flags.run_version(record)
+        case InfoArgs():
+            cli_flags.run_info(record)
+        case PortsArgs():
+            cli_flags.run_ports(record)
+        case WatchPortsArgs():
+            cli_flags.run_watch(record)
+        case WatchSessionsArgs():
+            cli_flags.run_watch_sessions(record)
+        case UsbArgs():
+            cli_flags.run_usb(record)
+        case AliveArgs():
+            cli_flags.run_alive(record)
+        case StopArgs():
+            cli_flags.run_stop(record, confirm=_flag_confirm(args))
+        case ValidateProfileArgs():
+            _run_validate_profile(record.validate_profile, strict=record.strict)
+        case ServeArgs():
             # Needs no config and none of the command system, so nothing
             # loads them (registry flag-paths-light).
-            cli_flags.run_serve(args, usage_error=parser.error)
-        case "check":
-            cli_flags.run_check(args)
-        case "proto":
+            cli_flags.run_serve(record, usage_error=parser.error)
+        case CheckArgs():
+            cli_flags.run_check(record)
+        case ProtoArgs():
             # The headless protocol runner: no TUI, but config and plugins.
             from termapy.app import _run_proto_headless
 
-            _run_proto_headless(args)
-        case "web":
+            _run_proto_headless(record)
+        case WebArgs():
             # Spawns a subprocess, so the server module loads, not Textual here.
             from termapy.app import _run_web_mode
 
-            _run_web_mode(args)
-        case "mcp":
+            _run_web_mode(record)
+        case McpArgs():
             # Lazy, so the mcp SDK (and pydantic) loads only for --mcp.
             from termapy.mcp.server import run_mcp_stdio
 
-            run_mcp_stdio(args)
-        case "exec":
+            run_mcp_stdio(record)
+        case ExecArgs():
             # --exec is for piping and scripting, where ANSI escapes pollute
             # captured stdout and break grep/awk/jq: it runs without color.
-            args.cli = True
-            args.no_color = True
-            _run_session(args)
-        case "run":
-            args.cli = True
-            _run_session(args)
-        case "cli" | "vt100" | "session":
-            _run_session(args)
+            session = SessionArgs(**record._asdict())._replace(no_color=True)
+            _run_session(session, start="cli")
+        case RunArgs():
+            _run_session(SessionArgs(**record._asdict()), start="cli")
+        case CliArgs():
+            # --cli starts the CLI; a session no flag chose starts what its
+            # config's default_ui names.
+            start = "cli" if mode.name == "cli" else None
+            _run_session(SessionArgs(**record._asdict()), start=start)
+        case Vt100Args():
+            _run_session(SessionArgs(config=record.config, demo=record.demo), start="vt100")
         case _:
             raise AssertionError(f"no runner for mode {mode.name}")
 
 
-def _run_session(args: argparse.Namespace) -> None:
-    """Run a session's frontends: the CLI, the VT100 passthrough or the TUI, switching as asked.
+def _first_frontend(session: SessionArgs) -> str:
+    """The frontend a session no flag chose starts in: its config's ``default_ui``, else the TUI.
 
-    ``--cli`` (implied by ``-e`` and ``--run``) starts the CLI, ``--vt100``
-    the passthrough, anything else the TUI or what the config's
-    ``default_ui`` names; ``/app.cli``, ``/app.tui`` and ``/app.vt100``
-    switch between them with the same options.
+    A best-effort peek at the config: any failure is the TUI, whose own load
+    of the same config then says what is wrong.
     """
-    # Mode switching loop -- CLI or TUI.  ``_run_cli_mode`` lives in
-    # ``cli.py`` (Textual-free); ``_run_tui_mode`` lives in ``app.py``
-    # and is imported lazily below so CLI-only invocations never pay
-    # the Textual import cost.
-    from termapy.cli import _run_cli_mode
     from termapy.config import load_config
     from termapy.config_resolve import find_config, resolve_config
+    from termapy.defaults import UI_MODES
 
-    # CLI flag from command line overrides config.  Otherwise check
-    # default_ui.
-    if args.cli:
-        mode = "cli"
-    elif args.vt100:
-        mode = "vt100"
-    else:
-        _peek_cfg = None
-        # Best-effort peek at the config to choose initial UI mode.
-        # Any failure falls through to the default TUI -- the user will
-        # see the real error (and full traceback) when the actual TUI
-        # load tries the same config right after this.
-        try:
-            if args.demo:
-                pass  # demo defaults to tui
-            elif args.config:
-                _peek_path = resolve_config(args.config)
-                if _peek_path:
-                    _peek_cfg = load_config(_peek_path)
-            else:
-                _peek_path, _ = find_config()
-                if _peek_path:
-                    _peek_cfg = load_config(_peek_path)
-        except (OSError, ValueError):
-            # OSError: config file missing / permission denied.
-            # ValueError: json.JSONDecodeError is a ValueError subclass.
-            pass
-        from termapy.defaults import UI_MODES
+    peeked = None
+    try:
+        if session.demo:
+            pass  # the demo starts in the TUI
+        elif session.config:
+            path = resolve_config(session.config)
+            if path:
+                peeked = load_config(path)
+        else:
+            path, _ = find_config()
+            if path:
+                peeked = load_config(path)
+    except (OSError, ValueError):
+        # OSError: config file missing / permission denied.
+        # ValueError: json.JSONDecodeError is a ValueError subclass.
+        pass
+    frontend = (peeked or {}).get("default_ui", "tui")
+    return frontend if frontend in UI_MODES else "tui"
 
-        mode = (_peek_cfg or {}).get("default_ui", "tui")
-        if mode not in UI_MODES:
-            mode = "tui"
 
-    prev_mode = None
-    while mode:
-        if mode == "cli":
-            result = _run_cli_mode(args)
-        elif mode == "vt100":
+def _run_session(session: SessionArgs, *, start: str | None) -> None:
+    """Run a session's frontends: the CLI, the VT100 passthrough or the TUI, switching as asked.
+
+    ``start`` is the frontend the mode names (``-e``, ``--run`` and ``--cli``
+    the CLI, ``--vt100`` the passthrough); None reads the config's
+    ``default_ui``.  ``/app.cli``, ``/app.tui`` and ``/app.vt100`` switch
+    between them: a frontend that hands the session on returns a ``Switch``,
+    and the next one starts on the config it names.  ``_run_cli_mode`` is
+    Textual-free; ``_run_tui_mode`` is imported only when the TUI runs.
+    """
+    from termapy.cli_modes import TuiArgs, Vt100Args
+
+    frontend = start or _first_frontend(session)
+    previous: str | None = None
+    vt100_demo = False
+    while True:
+        if frontend == "cli":
+            from termapy.cli import _run_cli_mode
+
+            switch = _run_cli_mode(session)
+        elif frontend == "vt100":
             from termapy.vt100 import run_vt100_mode
 
-            # Entered from the TUI (/app.vt100, /demo.vt100) -> Ctrl-] returns to
-            # the TUI (reversible toggle).  Launched via --vt100 -> quits.
-            args._vt100_return_to = "tui" if prev_mode == "tui" else None
-            result = run_vt100_mode(args)
-        elif mode == "tui":
+            # Entered from the TUI (/app.vt100, /demo.vt100), Ctrl-] returns
+            # to the TUI; launched with --vt100, it quits.
+            switch = run_vt100_mode(
+                Vt100Args(config=session.config, demo=session.demo),
+                return_to="tui" if previous == "tui" else None,
+                vt100_demo=vt100_demo,
+            )
+        elif frontend == "tui":
             from termapy.app import _run_tui_mode
 
-            result = _run_tui_mode(args)
+            switch = _run_tui_mode(
+                TuiArgs(config=session.config, demo=session.demo, output_level=session.output_level)
+            )
         else:
-            break
-        if result is None:
-            break
-        prev_mode = mode
-        mode = result
+            return
+        if switch is None:
+            return
         from termapy import diag_log
 
-        diag_log.info("frontend switch: %s -> %s", prev_mode, mode)
-        args.cli = mode == "cli"
-        args.run = None  # don't re-run a script on switch
-        args.exec_cmd = None  # don't re-run an exec command on switch
-        args.demo = False  # don't re-setup demo on switch
+        diag_log.info("frontend switch: %s -> %s", frontend, switch.to)
+        previous, frontend, vt100_demo = frontend, switch.to, switch.vt100_demo
+        # The config goes on; a script, a one-shot and the demo's setup do not run again.
+        session = session._replace(config=switch.config, exec_cmd=None, run=None, demo=False)

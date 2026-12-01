@@ -11,7 +11,6 @@ Covers:
 
 from __future__ import annotations
 
-import argparse
 import io
 import json
 import subprocess
@@ -22,6 +21,7 @@ from typing import Any
 import pytest
 
 from termapy import cli_flags, port_control
+from termapy.cli_modes import InfoArgs, PortsArgs
 from termapy.port_control import ChipFacts
 
 pytestmark = pytest.mark.slow  # subprocess-spawning CLI flag tests
@@ -96,11 +96,9 @@ class TestCliFlagsImportDiscipline:
 # ── JSON output: --ports --json ───────────────────────────────────────────────
 
 
-def _ports_args(**overrides) -> argparse.Namespace:
-    """Build an argparse.Namespace mirroring entry.py defaults."""
-    base = dict(ports="*", json=False)
-    base.update(overrides)
-    return argparse.Namespace(**base)
+def _ports_args(**overrides: Any) -> PortsArgs:
+    """Build --ports' record with the parser's defaults, any field replaced."""
+    return PortsArgs()._replace(**overrides)
 
 
 def _make_facts(**kw) -> ChipFacts:
@@ -169,7 +167,7 @@ class TestChipRows:
 
         # Act
         with pytest.raises(SystemExit), redirect_stdout(buf):
-            cli_flags.run_info(argparse.Namespace(info="COM4"), source=lambda: [_make_facts()])
+            cli_flags.run_info(InfoArgs(info="COM4"), source=lambda: [_make_facts()])
 
         # Assert
         out = buf.getvalue()

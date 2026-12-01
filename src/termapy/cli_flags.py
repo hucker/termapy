@@ -24,8 +24,11 @@ Available flags:
     --check            validate config, print JSON status
     --new NAME PORT .. create a config, then hand it back to main()
 
-Signatures are intentionally uniform: ``_run_*(args) -> None`` where
-``args`` is the ``argparse.Namespace``.  Each calls ``sys.exit(...)``
+Signatures are intentionally uniform: ``run_*(opts) -> None`` where
+``opts`` is the mode's record from ``cli_modes`` (``PortsArgs``), holding
+exactly the options the mode takes, never the parsed namespace, which
+only ``entry``, ``cli_modes`` and ``answer_startup_failure`` see.  Each
+calls ``sys.exit(...)``
 directly rather than returning a status code so callers never have to
 remember to propagate the exit.  A run that cannot start, here or in
 ``entry`` and ``cli``, ends through ``fail_startup``: a ``StartupFailure``
@@ -49,13 +52,25 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     import argparse
-    from collections.abc import Callable, Iterable
+    from collections.abc import Callable, Iterable, Sequence
     from pathlib import Path
     from typing import NoReturn
 
     from rich.console import Console
 
     from termapy.breadcrumbs import Crumb
+    from termapy.cli_modes import (
+        AliveArgs,
+        CheckArgs,
+        InfoArgs,
+        PortsArgs,
+        ServeArgs,
+        StopArgs,
+        UsbArgs,
+        VersionArgs,
+        WatchPortsArgs,
+        WatchSessionsArgs,
+    )
     from termapy.plugins.views import Piece
     from termapy.port_control import ChipFacts, PortSource
     from termapy.usb_tree import UsbSource
@@ -66,7 +81,7 @@ if TYPE_CHECKING:
 # ─────────────────────────────────────────────────────────────────────────────
 
 
-def run_info(args: argparse.Namespace, *, source: PortSource | None = None) -> None:
+def run_info(opts: InfoArgs, *, source: PortSource | None = None) -> None:
     """Print serial port chip info to stdout and exit.
 
     Calls ``port_control.chip_info()`` directly -- the underlying
@@ -87,12 +102,12 @@ def run_info(args: argparse.Namespace, *, source: PortSource | None = None) -> N
     from termapy.markup import markup_to_plain
     from termapy.plugins import RecordView
 
-    report = port_control.chip_info(args.info, current_port="", source=source)
+    report = port_control.chip_info(opts.info, current_port="", source=source)
     if report.problem is not None:
-        wants_json = getattr(args, "json", False)
+        wants_json = opts.json
         print(report.problem[0], file=sys.stderr if wants_json else sys.stdout)
         sys.exit(1)
-    if getattr(args, "json", False):
+    if opts.json:
         print(json.dumps(report.data, indent=2))
         sys.exit(0)
     for line in RecordView(report.items).lines():
@@ -136,7 +151,7 @@ def _table_row_width() -> int:
         return 80
 
 
-def run_ports(args: argparse.Namespace, *, source: PortSource | None = None) -> None:
+def run_ports(opts: PortsArgs, *, source: PortSource | None = None) -> None:
     """List serial ports one line per port and exit.
 
     ``/port.list``'s twin (review 2026-11-26, E12): the same ports
@@ -158,14 +173,14 @@ def run_ports(args: argparse.Namespace, *, source: PortSource | None = None) -> 
     from termapy import port_control
     from termapy.port_format import facts_to_json_record, port_table_lines
 
-    pattern = "" if args.ports in (None, "*") else args.ports
+    pattern = "" if opts.ports in (None, "*") else opts.ports
     facts_list = port_control.list_port_facts(pattern, source=source)
     # On stderr, so --json stays one JSON document.
     note = port_control.ports_note()
     if note:
         print(f"termapy: ports {note}", file=sys.stderr)
 
-    if args.json:
+    if opts.json:
         print(json.dumps([facts_to_json_record(fact) for fact in facts_list], indent=2))
         sys.exit(0)
 
@@ -173,7 +188,7 @@ def run_ports(args: argparse.Namespace, *, source: PortSource | None = None) -> 
         print("(no ports found)")
         sys.exit(0)
     lines = port_table_lines(facts_list, _table_row_width())
-    if sys.stdout.isatty() and not getattr(args, "no_color", False):
+    if sys.stdout.isatty() and not opts.no_color:
         # A piece with no style of its own takes its line's (the dim header).
         print_styled(
             [piece._replace(style=piece.style or color) for piece in pieces]
@@ -285,7 +300,7 @@ def _watch_widths(
     return widths
 
 
-def run_usb(args: argparse.Namespace, *, source: UsbSource | None = None) -> None:
+def run_usb(opts: UsbArgs, *, source: UsbSource | None = None) -> None:
     """Print the whole USB tree to stdout and exit.
 
     Every hub, device and interface as physically connected, with the
@@ -302,7 +317,7 @@ def run_usb(args: argparse.Namespace, *, source: UsbSource | None = None) -> Non
     or the platform has no backend.
 
     Args:
-        args: Parsed CLI namespace; ``json`` and ``no_color`` are read.
+        opts: ``--usb``'s options: ``json`` and ``no_color``.
         source: Callable returning UsbRecords, used instead of
             enumerating.  Nothing on the command line sets it.
     """
@@ -320,11 +335,11 @@ def run_usb(args: argparse.Namespace, *, source: UsbSource | None = None) -> Non
         print(f"termapy: {exc}", file=sys.stderr)
         sys.exit(1)
 
-    if getattr(args, "json", False):
+    if opts.json:
         print(json.dumps(to_json_records(roots), indent=2))
         sys.exit(0 if roots else 1)
 
-    if sys.stdout.isatty() and not getattr(args, "no_color", False):
+    if sys.stdout.isatty() and not opts.no_color:
         print_styled(render_tree_pieces(roots))
     else:
         for line in render_tree(roots):
@@ -356,7 +371,7 @@ def print_styled(lines: Iterable[list[Piece]], console: Console | None = None) -
         console.print(pieces_markup(pieces), highlight=False)
 
 
-def run_watch(args: argparse.Namespace, *, source: PortSource | None = None) -> None:
+def run_watch(opts: WatchPortsArgs, *, source: PortSource | None = None) -> None:
     """Monitor serial ports and print changes as log lines.  Ctrl+C to exit.
 
     Output is a uniform log: every line begins with ``[HH:MM:SS]`` and
@@ -546,7 +561,7 @@ def _emit_diff(
 # ─────────────────────────────────────────────────────────────────────────────
 
 
-def run_check(args: argparse.Namespace) -> None:
+def run_check(opts: CheckArgs) -> None:
     """Validate config and print JSON result to stdout (no TUI).
 
     Read as a load reads it and upgraded in memory (``config.check_config``),
@@ -557,12 +572,12 @@ def run_check(args: argparse.Namespace) -> None:
 
     # Resolve config: a name, a folder or a path, as every launch reads one
     # (review 2026-11-26, E18: --check opened the name as a path).
-    if args.config:
-        resolved = resolve_config(args.config)
+    if opts.config:
+        resolved = resolve_config(opts.config)
         if resolved is None:
             print(
                 json.dumps(
-                    {"status": "error", "message": f"Config not found: {args.config}"}, indent=2
+                    {"status": "error", "message": f"Config not found: {opts.config}"}, indent=2
                 )
             )
             sys.exit(1)
@@ -611,7 +626,7 @@ def _print_sessions(crumbs: Iterable[Crumb]) -> None:
         print(text)
 
 
-def run_version(args: argparse.Namespace) -> NoReturn:
+def run_version(opts: VersionArgs) -> NoReturn:
     """``--version``: print the installed version and exit 0; ``{\"version\": ...}`` with ``--json``.
 
     ``importlib.metadata`` costs about 50 ms to import and is read only
@@ -624,14 +639,14 @@ def run_version(args: argparse.Namespace) -> NoReturn:
         installed = version("termapy")
     except PackageNotFoundError:
         installed = "unknown"
-    if getattr(args, "json", False):
+    if opts.json:
         print(json.dumps({"version": installed}))
     else:
         print(f"termapy {installed}")
     sys.exit(0)
 
 
-def run_alive(args: argparse.Namespace) -> NoReturn:
+def run_alive(opts: AliveArgs) -> NoReturn:
     """``--alive``: list the termapys running on this machine, as ``/app.alive`` does, and exit 0.
 
     A running termapy is found by the breadcrumb it leaves, so one started
@@ -642,7 +657,7 @@ def run_alive(args: argparse.Namespace) -> NoReturn:
     from termapy import breadcrumbs
 
     running = breadcrumbs.read_running()
-    if getattr(args, "json", False):
+    if opts.json:
         print(json.dumps([breadcrumbs.session_record(crumb) for crumb in running], indent=2))
         sys.exit(0)
     if not running:
@@ -652,7 +667,7 @@ def run_alive(args: argparse.Namespace) -> NoReturn:
     sys.exit(0)
 
 
-def run_watch_sessions(args: argparse.Namespace) -> None:
+def run_watch_sessions(opts: WatchSessionsArgs) -> None:
     """``--watch sessions``: print what the running termapys do as log lines.  Ctrl+C to exit.
 
     A row for each session at the start, then one for each start, change
@@ -663,7 +678,7 @@ def run_watch_sessions(args: argparse.Namespace) -> None:
     from termapy import breadcrumbs
     from termapy.session_watch import SessionWatch
 
-    watch = SessionWatch(getattr(args, "output_level", None) or "normal")
+    watch = SessionWatch(opts.output_level or "normal")
     try:
         for line in watch.baseline(breadcrumbs.read_running()):
             print(line, flush=True)
@@ -676,7 +691,7 @@ def run_watch_sessions(args: argparse.Namespace) -> None:
         sys.exit(0)
 
 
-def run_stop(args: argparse.Namespace, *, confirm: Callable[[str], bool]) -> None:
+def run_stop(opts: StopArgs, *, confirm: Callable[[str], bool]) -> None:
     """``--stop``: stop the termapys a target picks, or, bare, list them as ``--alive`` does.
 
     Bare ``--stop`` lists them and changes nothing.  ``--stop all``, a PID, a
@@ -694,14 +709,14 @@ def run_stop(args: argparse.Namespace, *, confirm: Callable[[str], bool]) -> Non
     sessions to leave, as on ``/app.stop`` (default ``STOP_GRACE_S``).
 
     Args:
-        args: Parsed CLI namespace; ``stop`` is the words after the flag,
-            ``[]`` when bare.
+        opts: ``--stop``'s options: ``stop``, the words after the flag,
+            ``()`` when bare.
         confirm: Asks the yes/no question (``confirm_on_stdin`` at a terminal).
     """
     from termapy import breadcrumbs
     from termapy.scripting import parse_duration
 
-    words = list(args.stop)
+    words = list(opts.stop)
     timeout = breadcrumbs.STOP_GRACE_S
     for word in [word for word in words if word.casefold().startswith("timeout=")]:
         words.remove(word)
@@ -715,7 +730,9 @@ def run_stop(args: argparse.Namespace, *, confirm: Callable[[str], bool]) -> Non
         sys.exit(1)
     target = words[0] if words else ""
     if not target:
-        run_alive(args)
+        from termapy.cli_modes import AliveArgs
+
+        run_alive(AliveArgs())
     if target.casefold() == "me":
         print(
             "termapy: --stop me means the session it is typed in, and a command line is "
@@ -763,7 +780,7 @@ def _serve_needs_ports() -> str:
     )
 
 
-def _serve_needs_listen(entries: list[str]) -> str:
+def _serve_needs_listen(entries: Sequence[str]) -> str:
     """``--serve``'s usage error with no ``--listen``: this machine's addresses to pick from.
 
     termapy never guesses the address (``port_server.listen_choices``): the
@@ -785,7 +802,7 @@ def _serve_needs_listen(entries: list[str]) -> str:
     )
 
 
-def run_serve(args: argparse.Namespace, *, usage_error: Callable[[str], NoReturn]) -> NoReturn:
+def run_serve(opts: ServeArgs, *, usage_error: Callable[[str], NoReturn]) -> NoReturn:
     """``--serve``: share serial ports on the network over RFC 2217 until stopped, then exit.
 
     With ``--detach`` it starts the same server as a process of its own
@@ -801,7 +818,7 @@ def run_serve(args: argparse.Namespace, *, usage_error: Callable[[str], NoReturn
     system (registry ``flag-paths-light``).
 
     Args:
-        args: Parsed CLI namespace: ``serve`` (the entries) and ``listen``.
+        opts: ``--serve``'s options: ``serve`` (the entries), ``listen`` and ``detach``.
         usage_error: Reports a bad entry the way argparse reports a bad flag.
     """
     import threading
@@ -811,16 +828,16 @@ def run_serve(args: argparse.Namespace, *, usage_error: Callable[[str], NoReturn
     from termapy.env_flags import is_loopback_host
     from termapy.port_control import same_port
 
-    if not args.serve:
+    if not opts.serve:
         usage_error(_serve_needs_ports())
     try:
-        entries = port_server.parse_entries(args.serve)
+        entries = port_server.parse_entries(opts.serve)
     except ValueError as e:
         usage_error(f"--serve: {e}")
-    if args.listen is None:
-        usage_error(_serve_needs_listen(args.serve))
-    host = args.listen
-    if args.detach:
+    if opts.listen is None:
+        usage_error(_serve_needs_listen(opts.serve))
+    host = opts.listen
+    if opts.detach:
         _serve_detached(entries, host)
     diag_path = diag_log.start("serve", "")
     write_lock = threading.Lock()
@@ -1101,7 +1118,7 @@ def fail_startup(reason: str, *, code: int = 1, hint: str = "") -> NoReturn:
     raise StartupFailure(code, reason)
 
 
-def oneshot_json(args: argparse.Namespace) -> bool:
+def oneshot_json(exec_cmd: str | None, json_flag: bool) -> bool:
     """Whether the ``-e`` one-shot answers in JSON: ``--json`` before ``-e``, or its command asks itself.
 
     The command asks with a ``--json`` word or a ``.json`` name, as typed
@@ -1111,15 +1128,11 @@ def oneshot_json(args: argparse.Namespace) -> bool:
     inside a ``cmd=`` line counts too: the one-shot still prints one
     envelope, the outermost command's.
     """
-    command = getattr(args, "exec_cmd", None)
+    command = exec_cmd
     if command is None:
         return False
     words = command.split()
-    return bool(
-        getattr(args, "json", False)
-        or "--json" in words
-        or (words and words[0].lower().endswith(".json"))
-    )
+    return bool(json_flag or "--json" in words or (words and words[0].lower().endswith(".json")))
 
 
 def answer_startup_failure(args: argparse.Namespace, reason: str) -> None:
@@ -1131,7 +1144,9 @@ def answer_startup_failure(args: argparse.Namespace, reason: str) -> None:
     prints nothing, as it does for an envelope (registry
     ``json-oneshot-always-answers``).
     """
-    if not oneshot_json(args) or getattr(args, "output_level", None) == "silent":
+    if not oneshot_json(getattr(args, "exec_cmd", None), getattr(args, "json", False)) or (
+        getattr(args, "output_level", None) == "silent"
+    ):
         return
     from termapy.plugins import CmdResult
 

@@ -12,7 +12,7 @@ import json
 import pytest
 
 from termapy.cli import CLITerminal
-from termapy.defaults import DEFAULT_CFG
+from termapy.defaults import default_cfg
 
 # The software loopback needs no hardware: it runs anywhere, CI included.
 pytestmark = pytest.mark.sw_loopback
@@ -27,10 +27,10 @@ _TRAILER = b"_\n"
 @pytest.fixture
 def loop_cli(tmp_path):
     """A CLI on pyserial's loop:// port with an LF line ending, so cmd= text comes back as sent."""
-    default_serial = DEFAULT_CFG["serial"]
+    default_serial = default_cfg()["serial"]
     assert isinstance(default_serial, dict), "DEFAULT_CFG['serial'] is a dict"
     cfg = {
-        **DEFAULT_CFG,
+        **default_cfg(),
         "serial": {**default_serial, "port": "loop://", "baud_rate": 115200},
         "eol": "\n",
     }

@@ -14,6 +14,8 @@ from pathlib import Path
 
 import pytest
 
+from termapy.defaults import default_cfg
+
 pytestmark = pytest.mark.rule("session-changes-one-diff")
 
 
@@ -116,15 +118,13 @@ def test_a_load_ends_the_changes(cli):
 @pytest.mark.rule("quick-config-port-is-name")
 def test_a_quick_sessions_port_is_never_a_change(tmp_path):
     """In a quick session the port is the config's name: a port set for the session is not offered for saving, another setting is."""
-    import copy
 
     from termapy.cli import CLITerminal
-    from termapy.defaults import DEFAULT_CFG
 
     # Arrange
-    default_serial = DEFAULT_CFG["serial"]
+    default_serial = default_cfg()["serial"]
     assert isinstance(default_serial, dict), "DEFAULT_CFG['serial'] is a dict"
-    cfg = {**copy.deepcopy(DEFAULT_CFG), "serial": {**default_serial, "port": "DEMO"}}
+    cfg = {**default_cfg(), "serial": {**default_serial, "port": "DEMO"}}
     config_path = tmp_path / "quick-DEMO" / "quick-DEMO.cfg"
     config_path.parent.mkdir()
     config_path.write_text(json.dumps(cfg))

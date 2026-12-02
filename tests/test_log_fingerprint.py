@@ -15,15 +15,15 @@ import json
 import pytest
 
 from termapy.cli import CLITerminal
-from termapy.defaults import DEFAULT_CFG
+from termapy.defaults import default_cfg
 from termapy.plugins import CapabilitySet
 
 
 def _make(tmp_path, connect: bool) -> CLITerminal:
     """A CLI on the DEMO port, connected or not, its cfg folder under tmp_path."""
-    default_serial = DEFAULT_CFG["serial"]
+    default_serial = default_cfg()["serial"]
     assert isinstance(default_serial, dict), "DEFAULT_CFG['serial'] is a dict"
-    cfg = {**DEFAULT_CFG, "serial": {**default_serial, "port": "DEMO", "baud_rate": 115200}}
+    cfg = {**default_cfg(), "serial": {**default_serial, "port": "DEMO", "baud_rate": 115200}}
     config_path = tmp_path / "rig" / "rig.cfg"
     config_path.parent.mkdir()
     config_path.write_text(json.dumps(cfg))

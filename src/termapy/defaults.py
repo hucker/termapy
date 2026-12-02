@@ -11,6 +11,7 @@ Pure data - no logic, no I/O, no dependencies beyond migration version.
 import copy
 from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass
+from types import MappingProxyType
 from typing import Any
 
 from termapy.migration import CURRENT_CONFIG_VERSION, VERSION_KEY
@@ -764,7 +765,7 @@ def _leaf(record: CfgKey) -> str:
 
 
 def _default_cfg_view() -> dict[str, Any]:
-    """The defaults as a config holds them, nested by path."""
+    """The defaults as a config holds them, nested by path: a new dict every call, the caller's to change."""
     cfg: dict[str, Any] = {}
     for record in CFG_KEYS:
         section, _, leaf = record.path.rpartition(".")
@@ -775,6 +776,24 @@ def _default_cfg_view() -> dict[str, Any]:
     return cfg
 
 
+def _read_only(value: Any) -> Any:
+    """``value`` with every dict a read-only view and every list a tuple, all the way down."""
+    if isinstance(value, dict):
+        return MappingProxyType({key: _read_only(item) for key, item in value.items()})
+    if isinstance(value, list):
+        return tuple(_read_only(item) for item in value)
+    return value
+
+
+def _writable(value: Any) -> Any:
+    """A changeable copy of a ``_read_only`` value: views become dicts and tuples lists, all the way down."""
+    if isinstance(value, Mapping):
+        return {key: _writable(item) for key, item in value.items()}
+    if isinstance(value, tuple):
+        return [_writable(item) for item in value]
+    return value
+
+
 def _help_row(record: CfgKey) -> tuple:
     """A record as ``CFG_HELP`` holds it: help, hint, and a preview if it has one."""
     if record.preview is None:
@@ -783,7 +802,11 @@ def _help_row(record: CfgKey) -> tuple:
 
 
 # The views.  Each key's name in the file is its leaf, so these are by leaf.
-DEFAULT_CFG: dict[str, Any] = _default_cfg_view()
+# DEFAULT_CFG is read-only at every depth (a section is a read-only view, the
+# button list a tuple): every thread reads the one copy, so a write anywhere
+# raises at once instead of changing the defaults for the whole process
+# (registry defaults-untouched).  A config to change is default_cfg()'s copy.
+DEFAULT_CFG: Mapping[str, Any] = _read_only(_default_cfg_view())
 CFG_HELP: dict[str, tuple] = {
     _leaf(record): _help_row(record) for record in (*CFG_KEYS, *CUSTOM_BUTTON_FIELDS)
 }
@@ -803,14 +826,12 @@ _BUTTON_FIELD_BY_NAME = {record.path: record for record in CUSTOM_BUTTON_FIELDS}
 
 
 def default_cfg() -> dict:
-    """Return a fresh deep copy of ``DEFAULT_CFG``, for any cfg that will be mutated.
+    """The defaults as a new config to change: dicts and lists all the way down, none of them shared.
 
-    ``dict(DEFAULT_CFG)`` shares the nested dicts (``serial``, ...), so
-    ``cfg["serial"]["port"] = "COM3"`` would change the global default.
+    ``DEFAULT_CFG`` is read-only at every depth, so this is the one way to a
+    config built from the defaults (``{**default_cfg(), "echo": True}``).
     """
-    import copy
-
-    return copy.deepcopy(DEFAULT_CFG)
+    return _default_cfg_view()
 
 
 def cfg_key_paths() -> tuple[str, ...]:
@@ -864,9 +885,9 @@ def cfg_value(cfg: Mapping, path: str) -> Any:
     node: Any = cfg
     for part in parts:
         if not isinstance(node, Mapping) or part not in node:
-            # A container default is copied, as default_cfg copies: a
-            # caller must never hold the table's own list or dict.
-            return copy.deepcopy(default) if isinstance(default, (dict, list)) else default
+            # A container default comes as a changeable copy, as default_cfg's
+            # does: the caller gets a dict or list, never the table's view.
+            return _writable(default)
         node = node[part]
     return node
 

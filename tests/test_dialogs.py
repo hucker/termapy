@@ -21,7 +21,7 @@ from textual.app import App
 from textual.widgets import Button, Input, OptionList, Static
 
 from termapy.config import file_manager_name
-from termapy.defaults import DEFAULT_CFG
+from termapy.defaults import default_cfg
 from termapy.dialogs import ConfirmDialog, FilenameDialog, ScriptPicker
 from termapy.dialogs._common import (
     _NO_DISPLAY_TIP,
@@ -747,7 +747,7 @@ class TestConfigPickerExplore:
         monkeypatch.setenv("TERMAPY_CFG_DIR", str(tmp_path))
         folder = tmp_path / name
         folder.mkdir()
-        (folder / f"{name}.cfg").write_text(json.dumps(DEFAULT_CFG), encoding="utf-8")
+        (folder / f"{name}.cfg").write_text(json.dumps(default_cfg()), encoding="utf-8")
         return folder
 
     def test_press_opens_the_selected_folder_and_keeps_the_dialog(self, tmp_path, monkeypatch):

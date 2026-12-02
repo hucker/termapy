@@ -18,7 +18,7 @@ from pilot_wait import until
 from textual.app import App
 from textual.widgets import Button, Input, Label, Static, TextArea
 
-from termapy.defaults import CFG_HELP, DEFAULT_CFG, DEFAULT_CMD_PREFIX
+from termapy.defaults import CFG_HELP, DEFAULT_CFG, DEFAULT_CMD_PREFIX, default_cfg
 from termapy.dialogs._common import find_occurrences, pick_occurrence
 from termapy.dialogs.config_editor import ConfigEditor
 from termapy.dialogs.confirm_dialog import ConfirmDialog
@@ -873,9 +873,9 @@ class TestCreatingOverAConfig:
 
         async def scenario():
             target, _ = _existing_target(tmp_path)
-            serial = DEFAULT_CFG["serial"]
+            serial = default_cfg()["serial"]
             assert isinstance(serial, dict), "DEFAULT_CFG['serial'] is a dict"
-            cfg = {**DEFAULT_CFG, "serial": {**serial, "port": "DEMO"}, "title": "other"}
+            cfg = {**default_cfg(), "serial": {**serial, "port": "DEMO"}, "title": "other"}
             app = _Host()
             async with app.run_test() as pilot:
                 app.push_screen(ConfigEditor(cfg, str(target), is_new=True))

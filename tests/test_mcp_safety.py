@@ -15,12 +15,12 @@ import textwrap
 
 import pytest
 
-from termapy.defaults import DEFAULT_CFG
 from termapy.plugins import CmdResult, Command, PluginInfo
 from termapy.plugins.loader import load_plugins_from_dir
 
 pytest.importorskip("mcp", reason="mcp SDK not installed; install with [mcp] extra")
 
+from termapy.defaults import default_cfg
 from termapy.mcp.catalog import build_catalog  # noqa: E402
 from termapy.mcp.server import MCPHost  # noqa: E402
 
@@ -32,7 +32,7 @@ def _zap(ctx, args) -> CmdResult:
 @pytest.fixture
 def host(tmp_path):
     """An MCPHost with no port plus one destructive termapy command, /zap."""
-    cfg = dict(DEFAULT_CFG)
+    cfg = default_cfg()
     cfg["port"] = ""
     config_path = tmp_path / "cfg" / "test.cfg"
     config_path.parent.mkdir()

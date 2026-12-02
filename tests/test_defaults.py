@@ -20,6 +20,7 @@ from termapy.defaults import (
     cfg_key_path,
     cfg_key_paths,
     cfg_value,
+    default_cfg,
 )
 from termapy.migration import VERSION_KEY
 from termapy.plugins.command import interpolate_help
@@ -81,7 +82,7 @@ def _landable_cfg_keys() -> set[str]:
             for item in obj:
                 walk(item)
 
-    walk(DEFAULT_CFG)
+    walk(default_cfg())
     return keys
 
 
@@ -177,7 +178,7 @@ class TestDefaultCfg:
     def test_default_baud_rate(self):
         """A fresh config defaults to 115200 baud, nested under the serial section."""
         # Assert -- nested under cfg["serial"] post-v22.
-        serial = DEFAULT_CFG["serial"]
+        serial = default_cfg()["serial"]
         assert isinstance(serial, dict), "serial is a section"
         assert serial["baud_rate"] == 115200, "standard default"
 
@@ -194,10 +195,11 @@ class TestDefaultCfg:
     def test_custom_buttons_is_list(self):
         """A fresh config ships Info and a button for each setting a newcomer changes most, as a list."""
         # Act
-        names = [button["name"] for button in DEFAULT_CFG["custom_buttons"]]
+        buttons = default_cfg()["custom_buttons"]
+        names = [button["name"] for button in buttons]
 
         # Assert
-        assert isinstance(DEFAULT_CFG["custom_buttons"], list), "buttons array"
+        assert isinstance(buttons, list), "buttons array"
         assert names == ["Info", "Baud {value}", "EOL {value}", "Echo {value}", "Color {value}"], (
             "Info, then baud, line ending, echo and color, each showing its value"
         )
@@ -253,7 +255,7 @@ class TestCfgKeyPaths:
 
         # Assert
         assert len(cfg_value({}, "custom_buttons")) == before, "the table is untouched"
-        assert cfg_value({}, "custom_buttons") == DEFAULT_CFG["custom_buttons"], (
+        assert cfg_value({}, "custom_buttons") == default_cfg()["custom_buttons"], (
             "a fresh copy each time"
         )
 

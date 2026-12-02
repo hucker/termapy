@@ -19,7 +19,7 @@ import tempfile
 from pathlib import Path
 
 from termapy.cli import CLITerminal
-from termapy.defaults import DEFAULT_CFG
+from termapy.defaults import default_cfg
 
 _COMMANDS_MD = Path(__file__).parent.parent / "src" / "termapy" / "help" / "commands.md"
 # A command token in a code-span: `/name` -- dotted segments, no trailing dot
@@ -47,10 +47,10 @@ def _registered_commands() -> set[str]:
     tmp = Path(tempfile.mkdtemp())
     cp = tmp / "c" / "c.cfg"
     cp.parent.mkdir()
-    serial = DEFAULT_CFG["serial"]
+    serial = default_cfg()["serial"]
     assert isinstance(serial, dict), "serial is a section"
     cfg = {
-        **DEFAULT_CFG,
+        **default_cfg(),
         "serial": {**serial, "port": "", "baud_rate": 115200},
     }
     cp.write_text(json.dumps(cfg))

@@ -33,17 +33,17 @@ from pathlib import Path
 
 import pytest
 
-from termapy.defaults import DEFAULT_CFG
+from termapy.defaults import default_cfg
 
 
 def _run_cli(tmp_path: Path, script_lines: list[str]) -> subprocess.CompletedProcess[str]:
     """Invoke termapy --cli against a throwaway config and script."""
     proj_dir = tmp_path / "proj"
     proj_dir.mkdir(parents=True, exist_ok=True)
-    default_serial = DEFAULT_CFG["serial"]
+    default_serial = default_cfg()["serial"]
     assert isinstance(default_serial, dict), "DEFAULT_CFG['serial'] is a dict"
     cfg = {
-        **DEFAULT_CFG,
+        **default_cfg(),
         "serial": {**default_serial, "port": "DEMO"},
         "auto_connect": True,
     }

@@ -15,6 +15,7 @@ from termapy.config_resolve import (
     resolve_config as _resolve_config,
     resolve_proto_path,
 )
+from termapy.defaults import default_cfg
 
 
 def _make_cfg(base: Path, name: str) -> Path:
@@ -487,11 +488,10 @@ class TestProtoScriptName:
 
         from termapy.app import _run_proto_headless
         from termapy.cli_modes import ProtoArgs
-        from termapy.defaults import DEFAULT_CFG
 
         config_path = tmp_path / "proj" / "proj.cfg"
         config_path.parent.mkdir()
-        config_path.write_text(json.dumps(DEFAULT_CFG), encoding="utf-8")
+        config_path.write_text(json.dumps(default_cfg()), encoding="utf-8")
         args = ProtoArgs(proto="smoke", config=str(config_path))
 
         # Act

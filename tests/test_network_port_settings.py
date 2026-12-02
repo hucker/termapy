@@ -9,7 +9,6 @@ inline ``~Nms`` delay, so ``/proto.send`` refuses one there.
 
 from __future__ import annotations
 
-import copy
 import json
 import socket
 import threading
@@ -20,7 +19,7 @@ import pytest
 
 from termapy.cli import CLITerminal
 from termapy.config import hardware_signals
-from termapy.defaults import DEFAULT_CFG
+from termapy.defaults import default_cfg
 from termapy.plugins.capabilities import STATE_MESSAGES
 from termapy.port_server import Bridge, ServeEntry
 from termapy.repl import SETTING_NO_VALUE
@@ -80,7 +79,7 @@ def rig(tmp_path) -> Iterator[Callable[..., CLITerminal]]:
     terminals: list[CLITerminal] = []
 
     def make(port: str, *, connect: bool = True) -> CLITerminal:
-        cfg = copy.deepcopy(DEFAULT_CFG)
+        cfg = default_cfg()
         cfg["serial"]["port"] = port
         config_path = tmp_path / "rig" / "rig.cfg"
         config_path.parent.mkdir(exist_ok=True)

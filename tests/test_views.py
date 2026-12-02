@@ -14,6 +14,7 @@ import os
 import pytest
 
 from termapy.config import config_summary, listed_title
+from termapy.defaults import default_cfg
 from termapy.folder_ops import FILE_COLUMNS
 from termapy.migration import CURRENT_CONFIG_VERSION, VERSION_KEY
 from termapy.plugins import CmdResult, Column, PluginInfo, RecordView, TableView
@@ -377,13 +378,12 @@ def _cli_engine(tmp_path):
     import json as _json
 
     from termapy.cli import CLITerminal
-    from termapy.defaults import DEFAULT_CFG
 
     config_path = tmp_path / "c" / "c.cfg"
     config_path.parent.mkdir()
-    serial = DEFAULT_CFG["serial"]
+    serial = default_cfg()["serial"]
     assert isinstance(serial, dict), "serial is a section"
-    cfg = {**DEFAULT_CFG, "serial": {**serial, "port": "", "baud_rate": 115200}}
+    cfg = {**default_cfg(), "serial": {**serial, "port": "", "baud_rate": 115200}}
     config_path.write_text(_json.dumps(cfg))
     eng = CLITerminal(cfg, str(config_path), no_color=True, term_width=80).repl
     # Declare a desktop so a GUI-gated list (/cfg.icon.list) runs on a

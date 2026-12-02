@@ -1,6 +1,5 @@
 """Tests for SerialEngine - connection lifecycle and reader loop."""
 
-import copy
 import socket
 import threading
 import time
@@ -8,6 +7,7 @@ import time
 import pytest
 
 from termapy.capture import CaptureEngine
+from termapy.defaults import default_cfg
 from termapy.demo import FakeSerial
 from termapy.serial_engine import RX_QUEUE_MAX_CHUNKS, SerialEngine
 
@@ -928,9 +928,8 @@ class TestANetworkPortWithoutAnEndpoint:
         """Each spelling fails to connect with the same message both times, naming the form."""
         # Arrange
         from termapy.config import open_serial
-        from termapy.defaults import DEFAULT_CFG
 
-        cfg = copy.deepcopy(DEFAULT_CFG)
+        cfg = default_cfg()
         cfg["serial"]["port"] = url
         engine = SerialEngine(cfg=cfg, capture=CaptureEngine(), open_fn=open_serial)
         expected = (False, f"Invalid port: {url} (a network port is scheme://host:port)")
@@ -1062,7 +1061,6 @@ class TestNetworkPortWording:
         """A socket:// server's clean close is the closed connection, not "[Errno None] read failed"."""
         # Arrange -- a real local server, since pyserial's own wrap of the empty read is the case.
         from termapy.config import open_serial
-        from termapy.defaults import DEFAULT_CFG
 
         listener = socket.create_server(("127.0.0.1", 0))
         listener.settimeout(5.0)
@@ -1077,7 +1075,7 @@ class TestNetworkPortWording:
 
         server = threading.Thread(target=close_once_connected, daemon=True)
         server.start()
-        cfg = copy.deepcopy(DEFAULT_CFG)
+        cfg = default_cfg()
         cfg["serial"]["port"] = f"socket://127.0.0.1:{port}"
         engine = SerialEngine(cfg=cfg, capture=CaptureEngine(), open_fn=open_serial)
         assert engine.connect(), engine.last_error

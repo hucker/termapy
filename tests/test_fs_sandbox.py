@@ -20,6 +20,7 @@ from pathlib import Path
 
 import pytest
 
+from termapy.defaults import default_cfg
 from termapy.plugins.capabilities import CapabilitySet, MissingCapability
 from termapy.plugins.handles.fs import FilesystemHandle
 
@@ -116,13 +117,12 @@ class TestGuardExternalPath:
 
 pytest.importorskip("mcp", reason="mcp SDK not installed; install with [mcp] extra")
 
-from termapy.defaults import DEFAULT_CFG  # noqa: E402
 from termapy.mcp.server import MCPHost  # noqa: E402
 
 
 def _mcp_host(tmp_path):
     """A sandboxed MCP host (no opt-in flags set)."""
-    cfg = dict(DEFAULT_CFG)
+    cfg = default_cfg()
     cfg["port"] = ""
     config_path = tmp_path / "cfg" / "test.cfg"
     config_path.parent.mkdir()

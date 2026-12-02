@@ -38,7 +38,7 @@ import pytest
 
 from termapy.capture import CaptureEngine
 from termapy.config import SERIAL_READ_TIMEOUT_S, SERIAL_RX_BUFFER_BYTES, open_serial
-from termapy.defaults import DEFAULT_CFG
+from termapy.defaults import DEFAULT_CFG, default_cfg
 from termapy.port_control import resolve_port
 from termapy.serial_engine import READER_JOIN_TIMEOUT_S, SerialEngine
 
@@ -493,7 +493,7 @@ class TestPortListOnTheRig:
         from termapy.port_allow import PortAllowlist, PortPolicy
 
         policy = PortPolicy(allowlist=PortAllowlist.parse(HW_LOOPBACK_SN))
-        cfg = {**DEFAULT_CFG, "serial": {**DEFAULT_CFG["serial"], "port": loopback_device}}
+        cfg = {**default_cfg(), "serial": {**DEFAULT_CFG["serial"], "port": loopback_device}}
 
         # Act
         port = open_serial(cfg, policy=policy)
@@ -515,7 +515,7 @@ class TestPortListOnTheRig:
         )
 
         policy = PortPolicy(allowlist=PortAllowlist.parse("COM254"))
-        cfg = {**DEFAULT_CFG, "serial": {**DEFAULT_CFG["serial"], "port": HW_LOOPBACK_SN}}
+        cfg = {**default_cfg(), "serial": {**DEFAULT_CFG["serial"], "port": HW_LOOPBACK_SN}}
         expected = not_allowed_message(HW_LOOPBACK_SN, policy, present=loopback_device)
 
         # Act

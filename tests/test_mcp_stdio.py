@@ -25,11 +25,12 @@ from pathlib import Path
 
 import pytest
 
+from termapy.defaults import default_cfg
+
 pytest.importorskip("mcp", reason="mcp SDK not installed; install with [mcp] extra")
 
 pytestmark = pytest.mark.slow  # subprocess spawn + real stdio round-trips
 
-from termapy.defaults import DEFAULT_CFG  # noqa: E402
 
 # The first reply waits for a fresh server process to start: a second or two
 # on an idle machine, past 20 s under tox's parallel load on Python 3.11.
@@ -149,7 +150,7 @@ class TestMcpStdioEndToEnd:
     def test_full_agent_conversation(self, tmp_path):
         """A real client over stdio can handshake, discover, run commands and read state."""
         # Arrange -- a demo-device cfg the server can auto-connect to.
-        cfg = json.loads(json.dumps(DEFAULT_CFG))
+        cfg = json.loads(json.dumps(default_cfg()))
         cfg["serial"]["port"] = "DEMO"
         cfg["auto_connect"] = True
         cfg["tui_on_connect_cmd"] = ""
@@ -221,7 +222,7 @@ class TestMcpStdioEndToEnd:
 
 def _write_config(root: Path, name: str, port: str) -> None:
     """A config on disk: ``root/<name>/<name>.cfg``."""
-    cfg = json.loads(json.dumps(DEFAULT_CFG))
+    cfg = json.loads(json.dumps(default_cfg()))
     cfg["serial"]["port"] = port
     path = root / name / f"{name}.cfg"
     path.parent.mkdir(parents=True)

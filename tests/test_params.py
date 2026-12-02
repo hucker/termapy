@@ -10,6 +10,7 @@ import json
 
 import pytest
 
+from termapy.defaults import default_cfg
 from termapy.plugins import CmdResult, Command, PluginInfo
 from termapy.plugins.params import (
     EnumValue,
@@ -868,12 +869,11 @@ def test_parameter_help_fills_in_the_live_prefix(tmp_path, capsys):
     """/help and the MCP catalog show a parameter's {prefix} as the live prefix."""
     # Arrange: every built-in, under a prefix that is not the default
     from termapy.cli import CLITerminal
-    from termapy.defaults import DEFAULT_CFG
     from termapy.mcp.catalog import build_catalog
 
-    serial = DEFAULT_CFG["serial"]
+    serial = default_cfg()["serial"]
     assert isinstance(serial, dict), "DEFAULT_CFG['serial'] is a dict"
-    cfg = {**DEFAULT_CFG, "serial": {**serial, "port": ""}, "cmd_prefix": "!"}
+    cfg = {**default_cfg(), "serial": {**serial, "port": ""}, "cmd_prefix": "!"}
     path = tmp_path / "c" / "c.cfg"
     path.parent.mkdir()
     path.write_text(json.dumps(cfg))

@@ -17,7 +17,7 @@ import pytest
 from pilot_wait import until
 
 from termapy.cli import CLITerminal
-from termapy.defaults import DEFAULT_CFG
+from termapy.defaults import default_cfg
 from termapy.plugins import CmdResult
 
 pytestmark = pytest.mark.rule("ctrl-c-copies-first")
@@ -25,9 +25,14 @@ pytestmark = pytest.mark.rule("ctrl-c-copies-first")
 
 def _demo_cfg(tmp_path, name: str, **overrides) -> tuple[dict, str]:
     """A DEMO-port config on disk, not auto-connecting; returns it and its path."""
-    serial = DEFAULT_CFG["serial"]
+    serial = default_cfg()["serial"]
     assert isinstance(serial, dict), "DEFAULT_CFG['serial'] is a dict"
-    cfg = {**DEFAULT_CFG, "serial": {**serial, "port": "DEMO"}, "auto_connect": False, **overrides}
+    cfg = {
+        **default_cfg(),
+        "serial": {**serial, "port": "DEMO"},
+        "auto_connect": False,
+        **overrides,
+    }
     path = tmp_path / name / f"{name}.cfg"
     path.parent.mkdir(parents=True)
     path.write_text(json.dumps(cfg), encoding="utf-8")

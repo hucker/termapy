@@ -16,6 +16,7 @@ import pytest
 from termapy import breadcrumbs
 from termapy.breadcrumbs import Breadcrumb, Crumb
 from termapy.cli_modes import AliveArgs, StopArgs
+from termapy.defaults import default_cfg
 
 
 @pytest.fixture
@@ -1259,11 +1260,10 @@ class TestAppCommands:
         """A CLI started with -y answers /app.stop's question itself and leaves through /exit."""
         # Arrange
         from termapy.cli import CLITerminal
-        from termapy.defaults import DEFAULT_CFG
 
-        serial = DEFAULT_CFG["serial"]
+        serial = default_cfg()["serial"]
         assert isinstance(serial, dict)
-        cfg = {**DEFAULT_CFG, "serial": {**serial, "port": "DEMO"}, "auto_connect": False}
+        cfg = {**default_cfg(), "serial": {**serial, "port": "DEMO"}, "auto_connect": False}
         config_path = tmp_path / "rig" / "rig.cfg"
         config_path.parent.mkdir()
         config_path.write_text(json.dumps(cfg), encoding="utf-8")
@@ -1458,11 +1458,10 @@ def cli_demo(tmp_path):
     test answers it through a patched ``input``.
     """
     from termapy.cli import CLITerminal
-    from termapy.defaults import DEFAULT_CFG
 
-    serial = DEFAULT_CFG["serial"]
+    serial = default_cfg()["serial"]
     assert isinstance(serial, dict)
-    cfg = {**DEFAULT_CFG, "serial": {**serial, "port": "DEMO"}, "auto_connect": False}
+    cfg = {**default_cfg(), "serial": {**serial, "port": "DEMO"}, "auto_connect": False}
     config_path = tmp_path / "rig" / "rig.cfg"
     config_path.parent.mkdir()
     config_path.write_text(json.dumps(cfg), encoding="utf-8")

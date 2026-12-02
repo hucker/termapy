@@ -27,10 +27,9 @@ import threading
 
 import pytest
 
-from termapy.defaults import DEFAULT_CFG
-
 pytest.importorskip("mcp", reason="mcp SDK not installed; install with [mcp] extra")
 
+from termapy.defaults import default_cfg
 from termapy.mcp.server import MCPHost  # noqa: E402
 
 # ── Fixtures ────────────────────────────────────────────────────────────────
@@ -45,7 +44,7 @@ def host(tmp_path, monkeypatch):
     ``serial.write`` -- what ``ctx.serial.send`` writes through -- is
     captured so tests can assert on outbound bytes.
     """
-    cfg = dict(DEFAULT_CFG)
+    cfg = default_cfg()
     cfg["port"] = ""
     cfg["echo"] = False
     # Wire-level settings live in cfg now (profile.transport retired).

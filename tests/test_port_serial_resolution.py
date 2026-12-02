@@ -19,7 +19,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from termapy.capture import CaptureEngine
-from termapy.defaults import DEFAULT_CFG
+from termapy.defaults import default_cfg
 from termapy.port_control import AmbiguousSerialNumberError
 from termapy.serial_engine import SerialEngine
 
@@ -58,10 +58,10 @@ def _run_cli(
     )
     serial_overrides = {k: cfg_overrides[k] for k in cfg_overrides if k in _serial_keys}
     top_overrides = {k: v for k, v in cfg_overrides.items() if k not in _serial_keys}
-    default_serial = DEFAULT_CFG["serial"]
+    default_serial = default_cfg()["serial"]
     assert isinstance(default_serial, dict), "DEFAULT_CFG['serial'] is a dict"
     cfg = {
-        **DEFAULT_CFG,
+        **default_cfg(),
         "serial": {**default_serial, "port": "DEMO", **serial_overrides},
         "auto_connect": True,
         **top_overrides,
@@ -249,9 +249,9 @@ class TestPortCommandDoesNotWriteDisk:
         # the disk content doesn't change.
         proj_dir = tmp_path / "proj"
         proj_dir.mkdir(parents=True, exist_ok=True)
-        serial_cfg = DEFAULT_CFG["serial"]
+        serial_cfg = default_cfg()["serial"]
         assert isinstance(serial_cfg, dict), "DEFAULT_CFG['serial'] is a dict"
-        cfg = {**DEFAULT_CFG, "serial": {**serial_cfg, "port": "DEMO"}, "auto_connect": True}
+        cfg = {**default_cfg(), "serial": {**serial_cfg, "port": "DEMO"}, "auto_connect": True}
         cfg_file = proj_dir / "proj.cfg"
         cfg_file.write_text(json.dumps(cfg, indent=4))
         disk_before = cfg_file.read_text()
@@ -296,7 +296,7 @@ class TestAmbiguousSerialNumberViaEngine:
     def test_ambiguity_produces_user_facing_message(self, tmp_path):
         """Duplicate-SN connect fails naming the SN, both COM ports, and how to disambiguate."""
         # Arrange
-        cfg = {**DEFAULT_CFG, "port": "0001"}
+        cfg = {**default_cfg(), "port": "0001"}
 
         def _raise_ambiguous(_cfg):
             raise AmbiguousSerialNumberError("0001", ["COM3", "COM7"])

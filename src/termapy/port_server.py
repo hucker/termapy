@@ -30,7 +30,6 @@ Nothing here imports the command system, Textual or Rich: a server reaches
 
 from __future__ import annotations
 
-import copy
 import errno
 import select
 import socket
@@ -234,9 +233,9 @@ def port_cfg(port: str) -> dict[str, Any]:
     A client sets the baud rate and frame over RFC 2217 as it connects, so
     the defaults only last until then.
     """
-    from termapy.defaults import DEFAULT_CFG
+    from termapy.defaults import default_cfg
 
-    cfg = copy.deepcopy(DEFAULT_CFG)
+    cfg = default_cfg()
     cfg["serial"]["port"] = port
     return cfg
 

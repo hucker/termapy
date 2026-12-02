@@ -320,7 +320,7 @@ Ids: 276: 261 registry rows (guarantees 224, assumptions 37), 15 spec sections i
 
 ### `defaults-untouched` (guarantee, contract)
 
-- `test_defaults_untouched.py`: the module (1 functions)
+- `test_defaults_untouched.py`: the module (4 functions)
 
 ### `demo-cfg-mirrors-defaults` (assumption, repository)
 

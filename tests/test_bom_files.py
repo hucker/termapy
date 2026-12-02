@@ -11,13 +11,12 @@ when it is not.
 
 from __future__ import annotations
 
-import copy
 import json
 
 import pytest
 
 from termapy.config import load_config
-from termapy.defaults import DEFAULT_CFG
+from termapy.defaults import default_cfg
 from termapy.migration import VERSION_KEY
 
 _BOM = b"\xef\xbb\xbf"
@@ -42,7 +41,7 @@ def test_a_scripts_first_line_runs(cli, tmp_path, capsys):
 def test_a_config_loads(tmp_path):
     """A .cfg saved with a byte-order mark loads, its values intact."""
     # Arrange
-    cfg = copy.deepcopy(DEFAULT_CFG)
+    cfg = default_cfg()
     cfg["title"] = "Gerät"  # a non-ASCII value: read as UTF-8, not the platform's code page
     path = tmp_path / "bom" / "bom.cfg"
     path.parent.mkdir()
@@ -80,7 +79,7 @@ def test_every_reader_of_a_config_reads_the_mark_the_same(tmp_path, capsys):
     # Arrange
     from termapy.dialogs.config_editor import ConfigEditor
 
-    cfg = copy.deepcopy(DEFAULT_CFG)
+    cfg = default_cfg()
     cfg["serial"] = {**cfg["serial"], "port": "COM3"}
     cfg["title"] = "$(env.TERMAPY_BOM_TITLE)"
     path = _bom_config(tmp_path, cfg)

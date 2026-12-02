@@ -22,7 +22,7 @@ import pytest
 from termapy import env_flags, port_control
 from termapy.capture import CaptureEngine
 from termapy.config import open_serial
-from termapy.defaults import DEFAULT_CFG
+from termapy.defaults import DEFAULT_CFG, default_cfg
 from termapy.port_allow import (
     LOOPBACK_SCHEME,
     VARIABLE,
@@ -66,7 +66,7 @@ MCP_UNSET = PortPolicy(under_mcp=True, network_egress=False)
 
 def _cfg(port: str) -> dict:
     """A config whose port is ``port``."""
-    return {**DEFAULT_CFG, "serial": {**DEFAULT_CFG["serial"], "port": port}}
+    return {**default_cfg(), "serial": {**DEFAULT_CFG["serial"], "port": port}}
 
 
 def _refusal(spec: str, policy: PortPolicy) -> str:
@@ -692,11 +692,11 @@ class TestARealStart:
 _MCP_PROBE = r"""
 import asyncio, json, sys
 from termapy import env_flags
-from termapy.defaults import DEFAULT_CFG
+from termapy.defaults import DEFAULT_CFG, default_cfg
 from termapy.mcp.server import MCPHost
 
 env_flags.mark_under_mcp()
-cfg = {**DEFAULT_CFG, "serial": {**DEFAULT_CFG["serial"], "port": ""}, "echo": False}
+cfg = {**default_cfg(), "serial": {**DEFAULT_CFG["serial"], "port": ""}, "echo": False}
 host = MCPHost(cfg, "", verbose=False)
 host._fire_app_start()
 answers = {}

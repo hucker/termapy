@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
-import copy
 import json
 import os
 import queue
@@ -30,7 +29,7 @@ from yesterwind_xyzmodem.zmodem import ZABORT, ZRINIT, _build_hex_header
 
 from termapy.builtins.commands._xmodem_handlers import QueueByteReader
 from termapy.cli import CLITerminal
-from termapy.defaults import DEFAULT_CFG
+from termapy.defaults import default_cfg
 from termapy.demo import FakeSerial
 from termapy.folder_ops import staged_receive
 from termapy.folders import ensure_folder
@@ -266,10 +265,10 @@ def far_end() -> Iterator[FarEnd]:
 @pytest.fixture
 def far_cli(tmp_path, far_end: FarEnd) -> Iterator[CLITerminal]:
     """The CLI rig connected to the far end over pyserial's ``socket://`` port, its config at ``tmp_path/rig/rig.cfg``."""
-    default_serial = DEFAULT_CFG["serial"]
+    default_serial = default_cfg()["serial"]
     assert isinstance(default_serial, dict), "DEFAULT_CFG['serial'] is a dict"
     cfg = {
-        **copy.deepcopy(DEFAULT_CFG),
+        **default_cfg(),
         "serial": {
             **default_serial,
             "port": f"socket://127.0.0.1:{far_end.port}",

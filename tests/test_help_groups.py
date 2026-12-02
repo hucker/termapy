@@ -17,6 +17,7 @@ import json
 
 import pytest
 
+from termapy.defaults import default_cfg
 from termapy.markup import markup_to_plain
 from termapy.plugins import GROUP_TERMINAL, CmdResult, Command, PluginInfo
 from termapy.plugins.views import Piece
@@ -25,13 +26,12 @@ from termapy.plugins.views import Piece
 def _engine(tmp_path):
     """A real CLI host's engine over a throwaway config, with every built-in registered."""
     from termapy.cli import CLITerminal
-    from termapy.defaults import DEFAULT_CFG
 
     config_path = tmp_path / "c" / "c.cfg"
     config_path.parent.mkdir()
-    serial = DEFAULT_CFG["serial"]
+    serial = default_cfg()["serial"]
     assert isinstance(serial, dict), "serial is a section"
-    cfg = {**DEFAULT_CFG, "serial": {**serial, "port": ""}}
+    cfg = {**default_cfg(), "serial": {**serial, "port": ""}}
     config_path.write_text(json.dumps(cfg))
     return CLITerminal(cfg, str(config_path), no_color=True, term_width=120).repl
 

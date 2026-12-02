@@ -17,7 +17,7 @@ import pytest
 
 pytest.importorskip("mcp", reason="mcp SDK not installed; install with [mcp] extra")
 
-from termapy.defaults import DEFAULT_CFG  # noqa: E402
+from termapy.defaults import default_cfg
 from termapy.mcp.server import MCPHost  # noqa: E402
 from termapy.plugins.capabilities import STATE_MESSAGES  # noqa: E402
 
@@ -34,7 +34,7 @@ def env(tmp_path, monkeypatch):
     tested separately in test_fs_sandbox.py.
     """
     monkeypatch.setattr("termapy.env_flags.MCP_FS_UNCONFINED", True)
-    cfg = dict(DEFAULT_CFG)
+    cfg = default_cfg()
     cfg["port"] = ""
     config_path = tmp_path / "cfg" / "test.cfg"
     config_path.parent.mkdir()

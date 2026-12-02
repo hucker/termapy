@@ -103,13 +103,13 @@ def test_the_server_outlives_the_termapy_that_started_it(state_dir):
         env={**os.environ, "TERMAPY_STATE_DIR": str(state_dir)},
         check=False,
     )
+    assert starter.returncode == 0, f"the starter failed: {starter.stderr}"
     url = starter.stdout.strip()
 
     # Act
     status = _status(f"{url}/cli.html")
 
     # Assert
-    assert starter.returncode == 0, starter.stderr
     assert status == 200, "the page loads with the process that started the server gone"
 
 

@@ -18,6 +18,7 @@ command system, so it starts fast.
 
 from __future__ import annotations
 
+import socketserver
 import sys
 import threading
 import time
@@ -114,6 +115,21 @@ def ensure(html_dir: Path, *, idle_s: float = IDLE_S) -> str:
     )
 
 
+class _Server(ThreadingHTTPServer):
+    """A ``ThreadingHTTPServer`` that binds without asking DNS for its own name.
+
+    ``HTTPServer.server_bind`` looks up 127.0.0.1's full host name for
+    ``server_name``, which nothing here reads.  On a macOS CI runner that
+    lookup took 35 s, longer than ``ensure`` waits (found 2026-12-02).
+    """
+
+    def server_bind(self) -> None:
+        socketserver.TCPServer.server_bind(self)
+        host, port = self.server_address[:2]
+        self.server_name = str(host)
+        self.server_port = port
+
+
 class _Activity:
     """When the server last answered a request, for its idle stop."""
 
@@ -158,7 +174,7 @@ def serve(html_dir: Path, idle_s: float) -> int:
 
     # A thread per connection: a browser opens spare connections that send
     # nothing until a link is clicked, and must never hold up the next page.
-    server = ThreadingHTTPServer(("127.0.0.1", 0), _Handler)
+    server = _Server(("127.0.0.1", 0), _Handler)
     url = breadcrumbs.listen_url("http", "127.0.0.1", server.server_address[1])
     stop = threading.Event()
 

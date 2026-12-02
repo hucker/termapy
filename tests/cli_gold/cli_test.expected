@@ -349,13 +349,13 @@ demo> /cfg encoding nope
   Error: Invalid encoding: nope (must name a codec Python knows)
 demo> /cfg eol_rx nope
   Error: Invalid eol_rx: nope (use auto/cr/crlf/lf)
-demo> /cfg config_version 99
-  Error: Managed key: config_version (termapy writes it)
+demo> /cfg termapy_cfg_ver 99
+  Error: Managed key: termapy_cfg_ver (termapy writes it)
 demo> /print === section: config dump ===
   === section: config dump ===
 demo> /cfg.dump
   {
-      "config_version": 43,
+      "termapy_cfg_ver": 44,
       "title": "Demo Device",
       "border_color": "",
       "serial": {

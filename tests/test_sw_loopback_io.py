@@ -27,6 +27,8 @@ from pathlib import Path
 
 import pytest
 
+from termapy.migration import CURRENT_CONFIG_VERSION, VERSION_KEY
+
 # The software loopback needs no hardware: it runs anywhere, CI included.
 pytestmark = [
     pytest.mark.slow,
@@ -43,8 +45,8 @@ def _run_cli(
 ) -> subprocess.CompletedProcess[str]:
     """Launch termapy --cli against a throwaway config + script.
 
-    ``cfg`` is merged onto a minimal baseline (port, baud_rate,
-    auto_connect).  The script is written to the config's run/
+    ``cfg`` is merged onto a minimal current config (version, port,
+    baud_rate, auto_connect).  The script is written to the config's run/
     directory and invoked via ``--run``.
     """
     proj_dir = tmp_path / "proj"
@@ -53,8 +55,8 @@ def _run_cli(
     run_dir.mkdir(parents=True, exist_ok=True)
 
     baseline = {
-        "port": "loop://",
-        "baud_rate": 115200,
+        VERSION_KEY: CURRENT_CONFIG_VERSION,
+        "serial": {"port": "loop://", "baud_rate": 115200},
         "auto_connect": True,
     }
     baseline.update(cfg)

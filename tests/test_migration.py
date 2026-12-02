@@ -5,22 +5,21 @@ import pytest
 from termapy.migration import (
     CURRENT_CONFIG_VERSION,
     MIGRATIONS,
+    VERSION_KEY,
     migrate_config,
 )
 
 
 def test_legacy_config_gets_version():
-    """Config with no config_version gets stamped to current."""
+    """Config with no version gets stamped to current."""
     cfg = {"port": "COM4", "baud_rate": 115200}
     result = migrate_config(cfg)
-    assert result["config_version"] == CURRENT_CONFIG_VERSION, (
-        "legacy config stamped to current version"
-    )
+    assert result[VERSION_KEY] == CURRENT_CONFIG_VERSION, "legacy config stamped to current version"
 
 
 def test_current_version_unchanged():
     """Config already at current version passes through unchanged."""
-    cfg = {"config_version": CURRENT_CONFIG_VERSION, "port": "COM4"}
+    cfg = {VERSION_KEY: CURRENT_CONFIG_VERSION, "port": "COM4"}
     result = migrate_config(cfg)
     assert result == cfg, "current-version config passes through unchanged"
 
@@ -54,7 +53,7 @@ def test_migration_chain_runs_in_order():
         assert call_log == [1, 2], "migrations ran in order"
         assert result["added_by_v1"] is True, "v1 migration applied"
         assert result["added_by_v2"] is True, "v2 migration applied"
-        assert result["config_version"] == 3, "version advanced to current"
+        assert result[VERSION_KEY] == 3, "version advanced to current"
     finally:
         app_mod.CURRENT_CONFIG_VERSION = orig_version
         app_mod.MIGRATIONS = orig_migrations
@@ -64,7 +63,7 @@ def test_migration_skips_when_no_function():
     """Version gaps without migration functions still advance the version."""
     cfg = {"config_version": 0}
     result = migrate_config(cfg)
-    assert result["config_version"] == CURRENT_CONFIG_VERSION, (
+    assert result[VERSION_KEY] == CURRENT_CONFIG_VERSION, (
         "version advanced despite missing migration functions"
     )
 
@@ -78,7 +77,7 @@ def test_v1_to_v2_renames_add_date_to_cmd():
         "renamed key has old value (v28: show_timestamps -> timestamps)"
     )
     assert "add_date_to_cmd" not in result, "old key removed"
-    assert result["config_version"] == CURRENT_CONFIG_VERSION, "version advanced to current"
+    assert result[VERSION_KEY] == CURRENT_CONFIG_VERSION, "version advanced to current"
 
 
 def test_v1_to_v2_without_old_key():
@@ -88,7 +87,7 @@ def test_v1_to_v2_without_old_key():
 
     assert "add_date_to_cmd" not in result, "old key not introduced"
     assert "show_timestamps" not in result, "new key not added by migration"
-    assert result["config_version"] == CURRENT_CONFIG_VERSION, "version advanced to current"
+    assert result[VERSION_KEY] == CURRENT_CONFIG_VERSION, "version advanced to current"
 
 
 def test_v2_to_v3_adds_then_v4_removes_command_history_items():
@@ -97,7 +96,7 @@ def test_v2_to_v3_adds_then_v4_removes_command_history_items():
     result = migrate_config(cfg)
 
     assert "command_history_items" not in result, "removed by v4"
-    assert result["config_version"] == CURRENT_CONFIG_VERSION, "version advanced to current"
+    assert result[VERSION_KEY] == CURRENT_CONFIG_VERSION, "version advanced to current"
 
 
 def test_v3_to_v4_removes_command_history_items():
@@ -107,7 +106,7 @@ def test_v3_to_v4_removes_command_history_items():
 
     assert "command_history_items" not in result, "key removed"
     assert result["config_read_only"] is False, "config_read_only added (via v4+v6)"
-    assert result["config_version"] == CURRENT_CONFIG_VERSION, "version advanced to current"
+    assert result[VERSION_KEY] == CURRENT_CONFIG_VERSION, "version advanced to current"
 
 
 def test_v3_to_v4_handles_missing_key():
@@ -117,7 +116,7 @@ def test_v3_to_v4_handles_missing_key():
 
     assert "command_history_items" not in result, "no error on missing key"
     assert result["config_read_only"] is False, "config_read_only added (via v4+v6)"
-    assert result["config_version"] == CURRENT_CONFIG_VERSION, "version advanced to current"
+    assert result[VERSION_KEY] == CURRENT_CONFIG_VERSION, "version advanced to current"
 
 
 def test_v3_to_v4_preserves_existing_read_only():
@@ -126,7 +125,7 @@ def test_v3_to_v4_preserves_existing_read_only():
     result = migrate_config(cfg)
 
     assert result["config_read_only"] is True, "existing value preserved (via v6 rename)"
-    assert result["config_version"] == CURRENT_CONFIG_VERSION, "version advanced to current"
+    assert result[VERSION_KEY] == CURRENT_CONFIG_VERSION, "version advanced to current"
 
 
 def test_v3_to_v4_changes_repl_prefix_bang_to_slash():
@@ -135,7 +134,7 @@ def test_v3_to_v4_changes_repl_prefix_bang_to_slash():
     result = migrate_config(cfg)
 
     assert result["cmd_prefix"] == "/", "prefix migrated (via v6 rename)"
-    assert result["config_version"] == CURRENT_CONFIG_VERSION, "version advanced to current"
+    assert result[VERSION_KEY] == CURRENT_CONFIG_VERSION, "version advanced to current"
 
 
 def test_v3_to_v4_preserves_custom_repl_prefix():
@@ -144,7 +143,7 @@ def test_v3_to_v4_preserves_custom_repl_prefix():
     result = migrate_config(cfg)
 
     assert result["cmd_prefix"] == ">>", "custom prefix unchanged (via v6 rename)"
-    assert result["config_version"] == CURRENT_CONFIG_VERSION, "version advanced to current"
+    assert result[VERSION_KEY] == CURRENT_CONFIG_VERSION, "version advanced to current"
 
 
 def test_v3_to_v4_renames_config_keys():
@@ -241,7 +240,7 @@ def test_v5_to_v6_renames_config_keys():
     ):
         assert old_key not in result, f"old key {old_key} removed"
 
-    assert result["config_version"] == CURRENT_CONFIG_VERSION, "version advanced to current"
+    assert result[VERSION_KEY] == CURRENT_CONFIG_VERSION, "version advanced to current"
 
 
 def test_v5_to_v6_handles_missing_keys():
@@ -252,7 +251,7 @@ def test_v5_to_v6_handles_missing_keys():
     # Assert - no old or new keys introduced
     assert "echo_cmd" not in result, "old key not introduced"
     assert "echo_input" not in result, "new key not added by migration"
-    assert result["config_version"] == CURRENT_CONFIG_VERSION, "version advanced to current"
+    assert result[VERSION_KEY] == CURRENT_CONFIG_VERSION, "version advanced to current"
 
 
 def test_v6_to_v7_adds_send_bare_enter():
@@ -265,7 +264,7 @@ def test_v6_to_v7_adds_send_bare_enter():
 
     # Assert
     assert result["send_bare_enter"] is False, "default added"
-    assert result["config_version"] == CURRENT_CONFIG_VERSION, "version advanced to current"
+    assert result[VERSION_KEY] == CURRENT_CONFIG_VERSION, "version advanced to current"
 
 
 def test_v6_to_v7_preserves_existing_send_bare_enter():
@@ -278,7 +277,7 @@ def test_v6_to_v7_preserves_existing_send_bare_enter():
 
     # Assert
     assert result["send_bare_enter"] is True, "existing value preserved"
-    assert result["config_version"] == CURRENT_CONFIG_VERSION, "version advanced to current"
+    assert result[VERSION_KEY] == CURRENT_CONFIG_VERSION, "version advanced to current"
 
 
 def test_v7_to_v8_removes_cap_endian():
@@ -291,7 +290,7 @@ def test_v7_to_v8_removes_cap_endian():
 
     # Assert
     assert "cap_endian" not in result, "key removed"
-    assert result["config_version"] == CURRENT_CONFIG_VERSION, "version advanced to current"
+    assert result[VERSION_KEY] == CURRENT_CONFIG_VERSION, "version advanced to current"
 
 
 def test_v7_to_v8_handles_missing_cap_endian():
@@ -304,7 +303,7 @@ def test_v7_to_v8_handles_missing_cap_endian():
 
     # Assert
     assert "cap_endian" not in result, "no error on missing key"
-    assert result["config_version"] == CURRENT_CONFIG_VERSION, "version advanced to current"
+    assert result[VERSION_KEY] == CURRENT_CONFIG_VERSION, "version advanced to current"
 
 
 def test_v10_to_v11_adds_file_xfer_root():
@@ -317,7 +316,7 @@ def test_v10_to_v11_adds_file_xfer_root():
 
     # Assert
     assert result["file_xfer_root"] == "", "file_xfer_root defaults to empty string"
-    assert result["config_version"] == CURRENT_CONFIG_VERSION, "version advanced to current"
+    assert result[VERSION_KEY] == CURRENT_CONFIG_VERSION, "version advanced to current"
 
 
 def test_v10_to_v11_preserves_existing_file_xfer_root():
@@ -330,7 +329,7 @@ def test_v10_to_v11_preserves_existing_file_xfer_root():
 
     # Assert
     assert result["file_xfer_root"] == "C:\\builds", "existing file_xfer_root preserved"
-    assert result["config_version"] == CURRENT_CONFIG_VERSION, "version advanced to current"
+    assert result[VERSION_KEY] == CURRENT_CONFIG_VERSION, "version advanced to current"
 
 
 def test_v11_to_v12_adds_custom_baud():
@@ -345,7 +344,7 @@ def test_v11_to_v12_adds_custom_baud():
     assert result["serial"]["custom_baud"] is False, (
         "custom_baud defaults to False (nested under serial after v22)"
     )
-    assert result["config_version"] == CURRENT_CONFIG_VERSION, "version advanced to current"
+    assert result[VERSION_KEY] == CURRENT_CONFIG_VERSION, "version advanced to current"
 
 
 def test_v11_to_v12_preserves_existing_custom_baud():
@@ -360,7 +359,7 @@ def test_v11_to_v12_preserves_existing_custom_baud():
     assert result["serial"]["custom_baud"] is True, (
         "existing custom_baud preserved (nested under serial after v22)"
     )
-    assert result["config_version"] == CURRENT_CONFIG_VERSION, "version advanced to current"
+    assert result[VERSION_KEY] == CURRENT_CONFIG_VERSION, "version advanced to current"
 
 
 def test_v14_to_v15_moves_on_connect_cmd_to_per_mode_keys():
@@ -378,7 +377,7 @@ def test_v14_to_v15_moves_on_connect_cmd_to_per_mode_keys():
     assert result["tui_on_connect_cmd"] == "AT+VER", "TUI keeps the old behavior"
     assert result["cli_on_connect_cmd"] == "AT+VER", "CLI keeps the old behavior"
     assert result["mcp_on_connect_cmd"] == "", "MCP gets a clean slate"
-    assert result["config_version"] == CURRENT_CONFIG_VERSION, "version advanced to current"
+    assert result[VERSION_KEY] == CURRENT_CONFIG_VERSION, "version advanced to current"
 
 
 def test_v14_to_v15_empty_on_connect_cmd():
@@ -430,7 +429,7 @@ def test_v15_to_v16_adds_request_err_pattern():
     actual = result["request_err_pattern"]
     expected = r"(?i)^(ERROR|ERR|FAULT)\b"
     assert actual == expected, "default matches ERROR/ERR/FAULT, case-insensitive"
-    assert result["config_version"] == CURRENT_CONFIG_VERSION, "version advanced to current"
+    assert result[VERSION_KEY] == CURRENT_CONFIG_VERSION, "version advanced to current"
 
 
 def test_v15_to_v16_preserves_explicit_request_err_pattern():
@@ -671,7 +670,7 @@ def test_v24_to_v25_drops_cli_echo_input():
     # Assert
     assert "cli_echo_input" not in result, "dead cli_echo_input removed"
     assert "echo_repl" not in result, "echo_repl is a session flag, not a cfg key"
-    assert result["config_version"] == CURRENT_CONFIG_VERSION, "version advanced to current"
+    assert result[VERSION_KEY] == CURRENT_CONFIG_VERSION, "version advanced to current"
 
 
 def test_v25_to_v26_adds_rx_newline():
@@ -684,7 +683,7 @@ def test_v25_to_v26_adds_rx_newline():
 
     # Assert -- v26 adds rx_newline; v28 then renames it to eol_rx.
     assert result["eol_rx"] == "auto", "rx_newline default added (v28: -> eol_rx)"
-    assert result["config_version"] == CURRENT_CONFIG_VERSION, "version advanced to current"
+    assert result[VERSION_KEY] == CURRENT_CONFIG_VERSION, "version advanced to current"
 
 
 def test_v25_to_v26_preserves_existing_rx_newline():
@@ -709,7 +708,7 @@ def test_v26_to_v27_adds_strip_device_echo():
 
     # Assert
     assert result["strip_device_echo"] is False, "strip_device_echo default added"
-    assert result["config_version"] == CURRENT_CONFIG_VERSION, "version advanced to current"
+    assert result[VERSION_KEY] == CURRENT_CONFIG_VERSION, "version advanced to current"
 
 
 def test_v26_to_v27_preserves_existing_strip_device_echo():
@@ -762,7 +761,7 @@ def test_v27_to_v28_renames_keys_to_command_names():
         "show_timestamps",
     ):
         assert old not in result, f"old key {old} removed"
-    assert result["config_version"] == CURRENT_CONFIG_VERSION, "version advanced to current"
+    assert result[VERSION_KEY] == CURRENT_CONFIG_VERSION, "version advanced to current"
 
 
 def test_v27_to_v28_new_name_wins_when_both_present():
@@ -789,7 +788,7 @@ def test_v28_to_v29_renames_line_endings_to_eol_markers():
     # Assert
     assert result["eol_markers"] is True, "value carried across the rename"
     assert "line_endings" not in result, "old key dropped"
-    assert result["config_version"] == CURRENT_CONFIG_VERSION, "version advanced to current"
+    assert result[VERSION_KEY] == CURRENT_CONFIG_VERSION, "version advanced to current"
 
 
 def test_v29_to_v30_moves_a_chain_into_a_run_file():
@@ -872,7 +871,7 @@ def test_v30_to_v31_adds_custom_buttons_side():
 
     # Assert
     assert result["custom_buttons_side"] == "bottom", "default added"
-    assert result["config_version"] == CURRENT_CONFIG_VERSION, "version advanced to current"
+    assert result[VERSION_KEY] == CURRENT_CONFIG_VERSION, "version advanced to current"
 
 
 def test_v30_to_v31_preserves_existing_custom_buttons_side():
@@ -1266,7 +1265,7 @@ def test_v21_to_v22_nests_pyserial_keys():
     assert result["cmd_delay_ms"] == 100, "cmd_delay_ms stays flat top-level"
 
     # Assert -- version advanced.
-    assert result["config_version"] == CURRENT_CONFIG_VERSION, "version advanced to current"
+    assert result[VERSION_KEY] == CURRENT_CONFIG_VERSION, "version advanced to current"
 
 
 def test_v21_to_v22_idempotent_for_partial_v22_shape():

@@ -88,7 +88,7 @@ script that changes a setting and loads a config runs unattended. What you asked
 **One check.** A value is judged the same way wherever it comes from: a load
 warns about a bad one, the editor shows it red and its Save refuses, and `/cfg`
 refuses it (`Invalid max_lines: 0 (must be a positive integer)`).
-`config_version` is termapy's to write, so `/cfg` refuses that too. A non-standard
+`termapy_cfg_ver` is termapy's to write, so `/cfg` refuses that too. A non-standard
 baud rate is flagged everywhere and allowed, since some hardware needs one.
 
 **Notes and versions.** A key that starts with `_` is yours, a note such as
@@ -97,12 +97,18 @@ save keeps it. A config a newer termapy wrote is refused at load with the comman
 that upgrades this one, and its file is left as written, so an older termapy
 never drops what it does not know.
 
+**What makes a file a config.** A `.cfg` file holding a JSON object with an
+integer `termapy_cfg_ver`. Anything else named as a config is refused before
+termapy changes anything, with the reason (`Not a termapy config: package.json
+(a config is a .cfg file)`), so a JSON file named by mistake is never rewritten.
+The key was `config_version` until v44; a load renames it.
+
 Here is an example config for a device called `iot_device`:
 
 <!-- validate-config-keys -->
 ```json
 {
-    "config_version": 43,
+    "termapy_cfg_ver": 44,
     "title": "IoT Device",
     "border_color": "blue",
     "serial": {

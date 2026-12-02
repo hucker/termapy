@@ -3080,3 +3080,26 @@ config's plugins (`/crcsend`, `/probe`, `/temp_plot`, `/traffic`) declare none, 
 show with the terminal commands. **Where:** `plugins/command.py` (`GROUPS`, `GROUP_DEFAULT`),
 the twelve built-ins' `group=`, `builtins/commands/help.py` (the landscape),
 `tests/test_architecture.py` (`test_every_built_in_root_declares_a_group`).
+
+## 2026-12-01 — A config is a .cfg file carrying termapy_cfg_ver, checked before anything writes
+
+Chuck: "cfg files should ONLY be allowed to be .cfg files, never .json", and "the .cfg
+extension is a small safety that gives us hope that the file is valid". The listing, the picker
+and MCP already took only `<name>/<name>.cfg`, but a config named by path was any existing file,
+and `load_config` checked only that it was a JSON object before it prepared the folder,
+migrated (a missing `config_version` read as version 0), backfilled every default and wrote the
+file back; `validate_config`, which runs last, only warns. A probe: `termapy package.json -e
+/app.ver` exited 0 and turned an 87-byte `package.json` into a 3103-byte termapy config with a
+`.gitignore` beside it (fuzz 2026-11-30, finding 5). Now `config.read_config_file`, the one
+reader every load, listing, check, editor and write-back goes through, refuses anything that is
+not a `.cfg` file holding a JSON object with an integer version, with the reason, before any
+caller changes anything (registry `cfg-identity-before-write`). Identity is one marker, not a
+minimum set of keys: every other key has a default, the set moves with each version, and a
+count is a guess, while extra keys stay what they were (kept on a save, warned about when
+unknown). The marker is renamed `termapy_cfg_ver`, a name no other program's file carries
+(Chuck: "That has zero chance of collision"), by the v43 to v44 migration; `config_version` is
+read only as that migration's input. What an older termapy does with a renamed config was
+weighed and set aside: "we are still in the user base of 1 phase". The `<name>/<name>.cfg`
+shape is not checked at load: 101 test files load configs from loose paths, so it waits on its
+own decision. **Where:** `migration.VERSION_KEY`, `migration.config_version`,
+`_migrate_v43_to_v44`, `config.read_config_file`, `defaults.CFG_KEYS`.

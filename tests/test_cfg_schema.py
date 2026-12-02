@@ -38,6 +38,7 @@ from termapy.defaults import (
     cfg_value,
 )
 from termapy.dialogs.config_editor import ConfigEditor
+from termapy.migration import VERSION_KEY
 
 pytestmark = pytest.mark.rule("cfg-schema-one-table")
 
@@ -133,7 +134,7 @@ class TestTheTable:
         assert set(CFG_CHOICES) == {
             record.path.rpartition(".")[2] for record in CFG_KEYS if record.kind == "enum"
         }
-        assert MANAGED_CFG_KEYS == {"config_version"}, "the one key termapy writes itself"
+        assert MANAGED_CFG_KEYS == {VERSION_KEY}, "the one key termapy writes itself"
         assert BOOL_CFG_PATHS == {
             tuple(record.path.split(".")) for record in CFG_KEYS if record.kind == "bool"
         }
@@ -221,18 +222,18 @@ class TestOneAnswer:
 
 
 class TestSetting:
-    @pytest.mark.parametrize("line", ["cfg config_version 99"])
+    @pytest.mark.parametrize("line", [f"cfg {VERSION_KEY} 99"])
     def test_a_managed_key_is_refused(self, cli, line):
-        """config_version is termapy's to write: /cfg refuses it by name and leaves it."""
-        before = cli.repl.cfg["config_version"]
+        """termapy_cfg_ver is termapy's to write: /cfg refuses it by name and leaves it."""
+        before = cli.repl.cfg[VERSION_KEY]
         result = cli.repl.dispatch(line)
-        assert result.error == "Managed key: config_version (termapy writes it)"
-        assert cli.repl.cfg["config_version"] == before
+        assert result.error == "Managed key: termapy_cfg_ver (termapy writes it)"
+        assert cli.repl.cfg[VERSION_KEY] == before
 
     def test_a_managed_key_can_still_be_read(self, cli):
-        """Refusing the write leaves the query: bare /cfg config_version answers."""
-        result = cli.repl.dispatch("cfg config_version")
-        assert result.value == cli.repl.cfg["config_version"]
+        """Refusing the write leaves the query: bare /cfg termapy_cfg_ver answers."""
+        result = cli.repl.dispatch(f"cfg {VERSION_KEY}")
+        assert result.value == cli.repl.cfg[VERSION_KEY]
 
     def test_a_numeric_choice_takes_a_fraction_whatever_the_key_holds(self, cli):
         """/cfg stop_bits 1.5 used to fail: the type came from the 1 the key held, so 1.5 was not an int."""

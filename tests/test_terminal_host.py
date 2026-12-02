@@ -564,44 +564,38 @@ class TestHookHelpOpen:
         assert result.success is False, "fails for unknown topic"
         assert "Unknown help topic" in result.error, "error mentions topic"
 
-    def test_empty_topic_resolves_to_index(self, host):
-        """No topic opens index.html from the local help server in the browser."""
-        # Arrange - patch _ensure_help_server and webbrowser.open
-        host._ensure_help_server = MagicMock(return_value=8080)
-
-        with patch("webbrowser.open") as mock_open:
+    def test_empty_topic_opens_the_index_from_the_help_server(self, host):
+        """No topic opens index.html at the help server's address, and the answer is that URL."""
+        # Arrange -- the help server's address stands in, so no process starts here
+        # (tests/test_help_server.py starts real ones); webbrowser.open opens nothing
+        with (
+            patch("termapy.help_server.ensure", return_value="http://127.0.0.1:8080"),
+            patch("webbrowser.open") as mock_open,
+        ):
             # Act
             result = host._hook_help_open(None, "")
 
         # Assert
         assert result.success is True, "succeeds for empty topic (index)"
-        # opens index.html
         mock_open.assert_called_once_with("http://127.0.0.1:8080/index.html")
+        assert result.value == "http://127.0.0.1:8080/index.html", "the answer is the URL opened"
 
+    def test_a_help_server_that_will_not_start_fails_with_its_reason(self, host):
+        """A help server that stops as it starts is the command's failure, and no browser opens."""
+        from termapy.help_server import HelpServerError
 
-# -- _ensure_help_server -----------------------------------------------------
-
-
-class TestEnsureHelpServer:
-    def test_starts_server(self, host):
-        """The first call starts a local help server and caches its bound port."""
-        # Act
-        port = host._ensure_help_server()
-
-        # Assert
-        assert port > 0, "returns a valid port number"
-        assert host._help_server_port == port, "caches the port"
-
-    def test_returns_cached_port(self, host):
-        """A second call reuses the running server rather than starting another."""
         # Arrange
-        first_port = host._ensure_help_server()
-
-        # Act
-        second_port = host._ensure_help_server()
+        failure = HelpServerError("The help server stopped as it started (exit 1)")
+        with (
+            patch("termapy.help_server.ensure", side_effect=failure),
+            patch("webbrowser.open") as mock_open,
+        ):
+            # Act
+            result = host._hook_help_open(None, "cli")
 
         # Assert
-        assert first_port == second_port, "returns same port on second call"
+        assert result.error == "The help server stopped as it started (exit 1)"
+        mock_open.assert_not_called()
 
 
 # -- _hook_log_delete ---------------------------------------------------------

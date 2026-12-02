@@ -319,6 +319,7 @@
     "nostdlib",
     "nosuch",
     "nosuchport",
+    "notabreadcrumb",
     "notacommand",
     "notaduration",
     "notime",

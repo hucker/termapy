@@ -16,6 +16,11 @@ The top bar has the title-bar buttons plus a centered config name:
 | **Status**      | Far-right   | Click to connect or disconnect                  |
 | **X**           | Corner (OS) | Red — close the connection and quit             |
 
+**Help** (and `/help.open`) opens this guide in your browser from a small
+help server on this machine, which keeps running after termapy exits so
+an open help tab goes on working. One server serves every termapy that
+asks; it stops by itself after an hour unused, or with `/app.stop help`.
+
 The **X** sits top-left on macOS/Linux and top-right on Windows, matching
 each platform's window-control convention.  Cfg, Run, and Proto can be
 hidden per config via `cfg_enabled`, `run_enabled`, and `proto_enabled`.

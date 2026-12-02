@@ -11,7 +11,6 @@ No Textual or Rich imports - those stay in the subclasses.
 from __future__ import annotations
 
 import copy
-import threading
 from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
@@ -141,7 +140,6 @@ class TerminalHost:
     """
 
     _HISTORY_LIMIT: int = 30
-    _help_server_port: int = 0
     # /log.stop's state: the log stays closed, through a config switch, until /log.start.
     _log_stopped: bool = False
     # Set when ctx.internal.typed_lines is read; see _dispatch_typed.
@@ -1351,58 +1349,15 @@ class TerminalHost:
         self.engine.serial_claimed = False
         return result
 
-    # -- Help server ----------------------------------------------------------
-
-    def _ensure_help_server(self) -> int:
-        """Start a local HTTP server for help docs if not already running.
-
-        Returns the port number.  The server runs as a daemon thread and
-        stops automatically when the process exits.
-
-        After spawning the thread, this method blocks briefly on a
-        localhost GET so the accept loop is definitely running before
-        the browser is handed the URL.  Without the warm-up, the
-        browser's request could land while ``serve_forever`` hasn't
-        yet started -- the connection would sit in the TCP backlog
-        until a page reload (F5) kicked the request through.
-        """
-        if self._help_server_port:
-            return self._help_server_port
-        import urllib.error
-        import urllib.request
-        from http.server import HTTPServer, SimpleHTTPRequestHandler
-        from importlib.resources import files as pkg_files
-
-        html_dir = str(Path(str(pkg_files("termapy").joinpath("html"))).resolve())
-
-        class _QuietHandler(SimpleHTTPRequestHandler):
-            def __init__(self, *a: Any, **kw: Any) -> None:
-                super().__init__(*a, directory=html_dir, **kw)
-
-            def log_message(self, format: str, *args: object) -> None:
-                pass
-
-        server = HTTPServer(("127.0.0.1", 0), _QuietHandler)
-        port = server.server_address[1]
-        t = threading.Thread(target=server.serve_forever, daemon=True)
-        t.start()
-        # Warm-up GET: returns when the server has actually serviced one
-        # request, confirming the accept loop is live.  URLError / OSError
-        # ignored because the subsequent ``webbrowser.open`` will surface
-        # any real failure to the user directly.
-        try:
-            with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=2):
-                pass
-        except (urllib.error.URLError, OSError):
-            pass
-        self._help_server_port = port
-        return port
+    # -- Help ------------------------------------------------------------------
 
     def _hook_help_open(self, ctx: PluginContext | None, args: str) -> CmdResult:
-        """Open a help topic in the local docs server (the one /help.open, TUI and CLI).
+        """Open a help topic in the browser, served by the help server (the one /help.open, TUI and CLI).
 
-        An unknown topic lists the pages that exist, read from the built
-        help itself rather than a list kept beside it.
+        The help server is a process of its own (``help_server.ensure``), so a
+        help tab keeps working after termapy exits.  An unknown topic lists
+        the pages that exist, read from the built help itself rather than a
+        list kept beside it.
         """
         from importlib.resources import files as pkg_files
 
@@ -1420,10 +1375,14 @@ class TerminalHost:
             return CmdResult.fail(
                 msg=f"Unknown help topic: {topic} (use one of: {', '.join(topics)})"
             )
-        port = self._ensure_help_server()
         import webbrowser
 
-        url = f"http://127.0.0.1:{port}/{page}"
+        from termapy.help_server import HelpServerError, ensure
+
+        try:
+            url = f"{ensure(html_dir)}/{page}"
+        except HelpServerError as e:
+            return CmdResult.fail(msg=str(e))
         webbrowser.open(url)
         return CmdResult.ok(value=url)
 

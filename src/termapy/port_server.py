@@ -191,8 +191,10 @@ def _detach_flags() -> int:
     return subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP
 
 
-def start_detached(argv: list[str], output: Path) -> subprocess.Popen[bytes]:
-    """Start ``termapy <argv>`` as a process of its own, its output appended to ``output``.
+def start_detached(
+    argv: list[str], output: Path, *, module: str = "termapy", cwd: Path | None = None
+) -> subprocess.Popen[bytes]:
+    """Start ``python -m <module> <argv>`` as a process of its own, its output appended to ``output``.
 
     No window and no controlling terminal: on Windows a console never shown,
     in a group of its own (``_detach_flags``), so closing the window it was
@@ -204,8 +206,12 @@ def start_detached(argv: list[str], output: Path) -> subprocess.Popen[bytes]:
     ``serve-detaches``).
 
     Args:
-        argv: The arguments after ``termapy``, without ``--detach``.
+        argv: The arguments after the module, for ``--serve`` the command
+            line without ``--detach``.
         output: The file its output goes to, created if missing.
+        module: What it runs: ``termapy`` (``--serve``), or another module
+            with a ``__main__`` (``termapy.help_server``).
+        cwd: The folder it starts in; None is this process's.
 
     Returns:
         The started process; on Windows a venv's ``python.exe`` is a
@@ -217,7 +223,8 @@ def start_detached(argv: list[str], output: Path) -> subprocess.Popen[bytes]:
     windows = sys.platform == "win32"
     with output.open("ab") as sink:
         return subprocess.Popen(
-            [sys.executable, "-m", "termapy", *argv],
+            [sys.executable, "-m", module, *argv],
+            cwd=cwd,
             stdin=subprocess.DEVNULL,
             stdout=sink,
             stderr=subprocess.STDOUT,

@@ -5547,6 +5547,7 @@ RAW_NAME_HOMES: dict[str, frozenset[str]] = {
             "breadcrumbs.py",  # defined
             "builtins/commands/app.py",  # /app.alive, /app.stop (host_info), /app.list's count
             "cli_flags.py",  # --alive, --stop: the operator at the command line
+            "help_server.py",  # a running help server for this install's help, to reuse; shown to no one
             "port_control.py",  # which session holds a port, behind env_flags.port_policy
             "serial_engine.py",  # which session holds a port a connect found busy, as its lsof does
         }

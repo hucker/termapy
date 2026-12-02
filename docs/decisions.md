@@ -3103,3 +3103,22 @@ weighed and set aside: "we are still in the user base of 1 phase". The `<name>/<
 shape is not checked at load: 101 test files load configs from loose paths, so it waits on its
 own decision. **Where:** `migration.VERSION_KEY`, `migration.config_version`,
 `_migrate_v43_to_v44`, `config.read_config_file`, `defaults.CFG_KEYS`.
+
+## 2026-12-02 — The HTML help is served by a process of its own
+
+Help and `/help.open` served the built help from a thread inside termapy (since 2026-04-05,
+8257d04a, because Zensical's search does not run from `file://`). Chuck found the two costs: a
+help tab stopped working when termapy exited, and its links stalled until the browser
+restarted. The stall was the server answering one connection at a time while Chrome and Edge
+open spare connections that send nothing until a click. Asked whether the help needs a process
+of its own: yes. Opening the files instead, with Zensical's offline build and its bundled
+`iframe-worker` shim for search, was built and dropped: Ubuntu's default Firefox and Chromium
+are snaps that cannot read files under a top-level hidden home folder (`~/.local`, where
+`uv tool` and `pipx` install termapy) or outside home, and a `127.0.0.1` server works in every
+browser. So `help_server` is a process started by `port_server.start_detached` in the help
+folder it serves; any termapy reuses a live one whose breadcrumb's `cwd` is its own help
+folder. It answers each connection on its own thread, leaves a `help` breadcrumb (`/app.alive`,
+`/app.stop help`) and stops by itself after an hour with no request, so one left behind costs
+nothing for long; Help starts another on demand (registry `help-server-outlives-session`).
+**Where:** `help_server.ensure`, `help_server.serve`, `TerminalHost._hook_help_open`,
+`breadcrumbs.SESSION_KINDS`.

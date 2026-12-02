@@ -218,8 +218,8 @@ CREDITS: tuple[Credit, ...] = (
     Credit(
         "zensical",
         "docs build",
-        "Chuck Bass",
-        "https://github.com/hucker/zensical",
+        "the Zensical team",
+        "https://zensical.org",
         note="generates the HTML help site from the same Markdown files shipped with the app.",
         kind="tooling",
     ),

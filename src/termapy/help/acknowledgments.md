@@ -119,7 +119,7 @@ and licenses:
 
 ## Docs and demo
 
-- [**zensical**](https://github.com/hucker/zensical) generates the
-  HTML help site from the same Markdown files shipped with the app.
+- [**zensical**](https://zensical.org) by **the Zensical team** generates
+  the HTML help site from the same Markdown files shipped with the app.
 - The demo device nickname [BASSOMATIC-77](https://en.wikipedia.org/wiki/Bass-O-Matic)
   is Dan Aykroyd's, not ours.

@@ -26,7 +26,7 @@ from pathlib import Path
 
 import pytest
 
-from termapy.defaults import DEFAULT_CFG
+from termapy.defaults import default_cfg
 
 pytestmark = pytest.mark.slow  # subprocess CLI tests for codegen error branches
 
@@ -40,7 +40,7 @@ def _run_cli(tmp_path: Path, script_lines: list[str]) -> subprocess.CompletedPro
     # ``"port": "DEMO"`` here is a no-op against current termapy and
     # makes the startup connect fail with ``Cannot open ?:`` -- the
     # script never runs.
-    cfg = {**DEFAULT_CFG, "auto_connect": True}
+    cfg = {**default_cfg(), "auto_connect": True}
     cfg["serial"] = {**cfg["serial"], "port": "DEMO"}
     (proj_dir / "proj.cfg").write_text(json.dumps(cfg, indent=4))
 

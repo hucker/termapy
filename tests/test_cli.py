@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import copy
 import json
 import os
 import re
@@ -15,7 +14,7 @@ import pytest
 from termapy.cli import CLITerminal
 from termapy.cli_modes import PortsArgs, WatchPortsArgs
 from termapy.cli_prompt import PlainFileHistory
-from termapy.defaults import DEFAULT_CFG
+from termapy.defaults import default_cfg
 from termapy.migration import CURRENT_CONFIG_VERSION, VERSION_KEY
 from termapy.plugins import CapabilitySet, CmdResult
 from termapy.plugins.capabilities import STATE_MESSAGES, environment_capabilities
@@ -39,10 +38,10 @@ def cli(tmp_path):
     # post-v22; the merge into DEFAULT_CFG must target the sub-dict
     # explicitly or those keys get silently created at the top level
     # where pyserial / open_serial won't find them.
-    default_serial = DEFAULT_CFG["serial"]
+    default_serial = default_cfg()["serial"]
     assert isinstance(default_serial, dict), "DEFAULT_CFG['serial'] is a dict"
     cfg = {
-        **copy.deepcopy(DEFAULT_CFG),
+        **default_cfg(),
         "serial": {**default_serial, "port": "DEMO", "baud_rate": 115200},
         "eol": "\r",
     }

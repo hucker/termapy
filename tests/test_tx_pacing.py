@@ -16,7 +16,7 @@ import time
 import pytest
 
 from termapy.cli import CLITerminal
-from termapy.defaults import DEFAULT_CFG
+from termapy.defaults import default_cfg
 from termapy.plugins.handles.serial import SerialHandle
 
 pytestmark = pytest.mark.rule("tx-text-one-path")
@@ -127,9 +127,9 @@ class TestSend:
 @pytest.fixture
 def cli(tmp_path):
     """A started CLITerminal connected to the DEMO port."""
-    default_serial = DEFAULT_CFG["serial"]
+    default_serial = default_cfg()["serial"]
     assert isinstance(default_serial, dict), "DEFAULT_CFG['serial'] is a dict"
-    cfg = {**DEFAULT_CFG, "serial": {**default_serial, "port": "DEMO"}, "eol": "\r"}
+    cfg = {**default_cfg(), "serial": {**default_serial, "port": "DEMO"}, "eol": "\r"}
     path = tmp_path / "pace" / "pace.cfg"
     path.parent.mkdir()
     path.write_text(json.dumps(cfg), encoding="utf-8")

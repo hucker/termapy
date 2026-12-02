@@ -44,7 +44,7 @@ def _make_config(root: Path, name: str, port: str = "DEMO") -> Path:
     serial = {**DEFAULT_CFG["serial"], "port": port}
     path = root / name / f"{name}.cfg"
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({**DEFAULT_CFG, "serial": serial}), encoding="utf-8")
+    path.write_text(json.dumps({**default_cfg(), "serial": serial}), encoding="utf-8")
     return path
 
 
@@ -398,7 +398,7 @@ class TestLoadingByName:
         marker = tmp_path / "plugin_ran.txt"
         elsewhere = tmp_path / "elsewhere"
         (elsewhere / "plugin").mkdir(parents=True)
-        (elsewhere / "elsewhere.cfg").write_text(json.dumps(DEFAULT_CFG), encoding="utf-8")
+        (elsewhere / "elsewhere.cfg").write_text(json.dumps(default_cfg()), encoding="utf-8")
         (elsewhere / "plugin" / "loaded.py").write_text(
             f"from pathlib import Path\nPath(r'{marker}').write_text('ran')\n", encoding="utf-8"
         )

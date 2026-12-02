@@ -25,7 +25,7 @@ from textual.widgets import Button
 import termapy.builtins
 from termapy import variables
 from termapy.config import load_config
-from termapy.defaults import DEFAULT_CFG
+from termapy.defaults import DEFAULT_CFG, default_cfg
 from termapy.pickers import on_config_result, on_script_picked
 
 pytestmark = [
@@ -70,7 +70,7 @@ def _write_configs(root: Path) -> None:
     serial = dict(DEFAULT_CFG["serial"], port="DEMO")
     settings = {
         "a": dict(
-            DEFAULT_CFG,
+            default_cfg(),
             title="A",
             serial=dict(serial, baud_rate=9600),
             auto_connect=False,
@@ -81,7 +81,7 @@ def _write_configs(root: Path) -> None:
             output_level="verbose",
             timestamps=True,
         ),
-        "b": dict(DEFAULT_CFG, title="B", serial=serial, auto_connect=False),
+        "b": dict(default_cfg(), title="B", serial=serial, auto_connect=False),
     }
     for name, path in _config_paths(root).items():
         path.parent.mkdir(parents=True)

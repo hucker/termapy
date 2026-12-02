@@ -6,7 +6,6 @@ Pure functions with no UI dependency. Used by app.py and tests.
 from __future__ import annotations
 
 import codecs
-import copy
 import json
 import os
 import re
@@ -655,7 +654,7 @@ def ordered_cfg(cfg: Mapping) -> dict:
     for key in known + unknown:
         value = cfg[key]
         default = DEFAULT_CFG.get(key)
-        if isinstance(default, dict) and isinstance(value, dict):
+        if isinstance(default, Mapping) and isinstance(value, dict):
             # The default's keys first, in its order; the merge keeps those
             # places and appends any sub-key the default does not have.
             value = {**{sub: value[sub] for sub in default if sub in value}, **value}
@@ -1814,13 +1813,11 @@ def _as_loaded(cfg: dict) -> tuple[dict, int, bool]:
         raise ValueError(newer_config_text(old_version))
     cfg = migrate_config(cfg)
     changed = old_version != CURRENT_CONFIG_VERSION
-    for key, val in DEFAULT_CFG.items():
+    # Backfilled from a new copy of the defaults, so the config owns what it
+    # gains (the custom_buttons list) and an in-session edit changes only it.
+    for key, val in default_cfg().items():
         if key not in cfg:
-            # deepcopy so a mutable default (e.g. the custom_buttons list)
-            # backfilled into a user config isn't an alias of the module-
-            # global DEFAULT_CFG -- otherwise an in-session edit to the
-            # user's buttons would mutate the process-wide default.
-            cfg[key] = copy.deepcopy(val)
+            cfg[key] = val
             changed = True
         elif isinstance(val, dict) and isinstance(cfg[key], dict):
             # One-level recursive backfill for nested-dict defaults
@@ -1829,7 +1826,7 @@ def _as_loaded(cfg: dict) -> tuple[dict, int, bool]:
             # siblings to "key missing" surprises at access sites.
             for sub_key, sub_val in val.items():
                 if sub_key not in cfg[key]:
-                    cfg[key][sub_key] = copy.deepcopy(sub_val)
+                    cfg[key][sub_key] = sub_val
                     changed = True
     return cfg, old_version, changed
 

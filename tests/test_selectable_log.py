@@ -26,7 +26,7 @@ from rich.text import Text
 from textual.app import App, ComposeResult
 from textual.widgets import Input
 
-from termapy.defaults import DEFAULT_CFG
+from termapy.defaults import default_cfg
 from termapy.widgets import LinkLog, SelectableRichLog, without_color
 
 
@@ -500,9 +500,9 @@ def _terminal(tmp_path):
 
     proj = tmp_path / "proj"
     proj.mkdir()
-    serial = DEFAULT_CFG["serial"]
+    serial = default_cfg()["serial"]
     assert isinstance(serial, dict), "DEFAULT_CFG['serial'] is a dict"
-    cfg = {**DEFAULT_CFG, "serial": {**serial, "port": "DEMO"}, "auto_connect": False}
+    cfg = {**default_cfg(), "serial": {**serial, "port": "DEMO"}, "auto_connect": False}
     path = proj / "proj.cfg"
     path.write_text(json.dumps(cfg, indent=4), encoding="utf-8")
     cfg = {**cfg, "_config_path": str(path)}
@@ -612,9 +612,9 @@ class TestOutputPane:
             # Arrange: a DEMO config that does not connect
             proj = tmp_path / "proj"
             proj.mkdir()
-            serial = DEFAULT_CFG["serial"]
+            serial = default_cfg()["serial"]
             assert isinstance(serial, dict), "DEFAULT_CFG['serial'] is a dict"
-            cfg = {**DEFAULT_CFG, "serial": {**serial, "port": "DEMO"}, "auto_connect": False}
+            cfg = {**default_cfg(), "serial": {**serial, "port": "DEMO"}, "auto_connect": False}
             path = proj / "proj.cfg"
             path.write_text(json.dumps(cfg, indent=4), encoding="utf-8")
             cfg = {**cfg, "_config_path": str(path)}

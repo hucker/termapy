@@ -14,7 +14,7 @@ import pytest
 
 from termapy import diag_log
 from termapy.cli import CLITerminal
-from termapy.defaults import DEFAULT_CFG
+from termapy.defaults import default_cfg
 
 pytestmark = pytest.mark.rule("diag-log-folder")
 
@@ -283,9 +283,9 @@ def test_the_file_takes_termapy_events_and_vendored_warnings(name, level, expect
 @pytest.fixture
 def cli(tmp_path) -> CLITerminal:
     """A CLI host on the DEMO device, not connected, every built-in registered."""
-    serial = DEFAULT_CFG["serial"]
+    serial = default_cfg()["serial"]
     assert isinstance(serial, dict), "DEFAULT_CFG['serial'] is a dict"
-    cfg = {**DEFAULT_CFG, "serial": {**serial, "port": "DEMO"}}
+    cfg = {**default_cfg(), "serial": {**serial, "port": "DEMO"}}
     path = tmp_path / "c" / "c.cfg"
     path.parent.mkdir()
     path.write_text(json.dumps(cfg))

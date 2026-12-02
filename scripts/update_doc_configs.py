@@ -62,10 +62,11 @@ def _extract_json(lines: list[str], tag_line: int) -> tuple[dict, int, int] | No
 def update_doc_configs() -> list[str]:
     """Update all tagged config examples. Returns list of updated file descriptions."""
     from termapy.config import ordered_cfg
-    from termapy.defaults import DEFAULT_CFG
+    from termapy.defaults import default_cfg
     from termapy.migration import CURRENT_CONFIG_VERSION, VERSION_KEY, config_version
 
-    expected_keys = set(DEFAULT_CFG.keys())
+    defaults = default_cfg()
+    expected_keys = set(defaults.keys())
     updated = []
 
     for file_path, tag_line in _find_tagged_blocks():
@@ -91,13 +92,13 @@ def update_doc_configs() -> list[str]:
 
         # Build updated config in DEFAULT_CFG key order
         new_cfg = {}
-        for key in DEFAULT_CFG:
+        for key in defaults:
             if key == "custom_buttons":
-                new_cfg[key] = example_cfg.get(key, DEFAULT_CFG[key])
+                new_cfg[key] = example_cfg.get(key, defaults[key])
             elif key in example_cfg:
                 new_cfg[key] = example_cfg[key]
             else:
-                new_cfg[key] = DEFAULT_CFG[key]
+                new_cfg[key] = defaults[key]
         new_cfg[VERSION_KEY] = CURRENT_CONFIG_VERSION
 
         # Unknown keys were left out above; nested keys take their order here.
@@ -166,10 +167,10 @@ _REF_EXPANDED = {"serial", "json_fmt"}
 
 def _flat_default_map() -> dict:
     """Display-key -> default value.  An expanded section's keys are dotted keys."""
-    from termapy.defaults import DEFAULT_CFG
+    from termapy.defaults import default_cfg
 
     out: dict = {}
-    for k, v in DEFAULT_CFG.items():
+    for k, v in default_cfg().items():
         if k in _REF_SKIP:
             continue
         if k in _REF_EXPANDED and isinstance(v, dict):

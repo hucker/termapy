@@ -23,7 +23,7 @@ import pytest
 import termapy
 from termapy.builtins.commands.proto import _write_crc_codegen_files
 from termapy.cli import CLITerminal
-from termapy.defaults import CFG_KEYS, DEFAULT_CFG, CfgKey
+from termapy.defaults import CFG_KEYS, DEFAULT_CFG, CfgKey, default_cfg
 from termapy.mcp.server import MCPHost
 from termapy.plugins.capabilities import (
     ENVIRONMENTS,
@@ -57,7 +57,7 @@ import asyncio, json, sys
 from pathlib import Path
 from termapy import env_flags
 from termapy.cli import CLITerminal
-from termapy.defaults import DEFAULT_CFG
+from termapy.defaults import DEFAULT_CFG, default_cfg
 from termapy.mcp.server import MCPHost
 
 root, routes = Path(sys.argv[1]), json.loads(sys.argv[2])
@@ -74,7 +74,7 @@ def shell(tag):
 def make(name, **keys):
     path = root / "termapy_cfg" / name / f"{name}.cfg"
     path.parent.mkdir(parents=True)
-    path.write_text(json.dumps({**DEFAULT_CFG, "serial": serial, "echo": False, **keys}))
+    path.write_text(json.dumps({**default_cfg(), "serial": serial, "echo": False, **keys}))
     return path
 
 
@@ -143,7 +143,7 @@ _TRAFFIC_PLUGIN = Path(termapy.__file__).parent / "builtins" / "demo" / "plugin"
 def host(tmp_path) -> Iterator[MCPHost]:
     """An MCP host over a config holding a plugin, a script, a capture and a sibling config."""
     serial = {**DEFAULT_CFG["serial"], "port": "DEMO"}
-    cfg = {**DEFAULT_CFG, "serial": serial, "echo": False}
+    cfg = {**default_cfg(), "serial": serial, "echo": False}
     root = tmp_path / "termapy_cfg"
     path = root / "p" / "p.cfg"
     (root / "other").mkdir(parents=True)
@@ -394,8 +394,8 @@ class TestNoCodeWritten:
         path = tmp_path / "c" / "c.cfg"
         path.parent.mkdir()
         (path.parent / "plugin").mkdir()
-        path.write_text(json.dumps(DEFAULT_CFG))
-        cli = CLITerminal(dict(DEFAULT_CFG), str(path), no_color=True, term_width=120)
+        path.write_text(json.dumps(default_cfg()))
+        cli = CLITerminal(default_cfg(), str(path), no_color=True, term_width=120)
         cli.repl.global_root = tmp_path
 
         # Act
@@ -608,8 +608,8 @@ class TestNoAutoRun:
         # Arrange
         path = tmp_path / "c" / "c.cfg"
         path.parent.mkdir()
-        path.write_text(json.dumps(DEFAULT_CFG))
-        cli = CLITerminal(dict(DEFAULT_CFG), str(path), no_color=True, term_width=120)
+        path.write_text(json.dumps(default_cfg()))
+        cli = CLITerminal(default_cfg(), str(path), no_color=True, term_width=120)
         cli.repl.global_root = tmp_path
 
         # Act
@@ -991,13 +991,13 @@ class TestTheGuards:
 _HOST_INFO_PROBE = r"""
 import asyncio, json, sys
 from pathlib import Path
-from termapy.defaults import DEFAULT_CFG
+from termapy.defaults import DEFAULT_CFG, default_cfg
 from termapy.mcp.server import MCPHost
 
 root = Path(sys.argv[1])
 path = root / "termapy_cfg" / "c" / "c.cfg"
 path.parent.mkdir(parents=True)
-cfg = {**DEFAULT_CFG, "serial": {**DEFAULT_CFG["serial"], "port": "DEMO"}, "echo": False}
+cfg = {**default_cfg(), "serial": {**DEFAULT_CFG["serial"], "port": "DEMO"}, "echo": False}
 path.write_text(json.dumps(cfg))
 host = MCPHost(cfg, str(path), verbose=False)
 host.repl.global_root = root

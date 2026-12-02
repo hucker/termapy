@@ -1,7 +1,6 @@
 """Tests for app.py config utilities, custom buttons, and script editor."""
 
 import contextlib
-import copy
 import json
 import os
 from pathlib import Path
@@ -31,7 +30,7 @@ from termapy.config import (
     spy_log_url,
     validate_config,
 )
-from termapy.defaults import CFG_CHOICES, DEFAULT_CFG, SCRIPT_TEMPLATE
+from termapy.defaults import CFG_CHOICES, DEFAULT_CFG, SCRIPT_TEMPLATE, default_cfg
 from termapy.migration import CURRENT_CONFIG_VERSION, VERSION_KEY
 
 pytestmark = pytest.mark.slow  # subprocess-based config-load tests
@@ -69,9 +68,9 @@ _SERIAL_KEYS = frozenset(
 def _cfg_with(**overrides) -> dict:
     """Build a test cfg, routing serial keys into ``cfg['serial']``."""
     serial_overrides = {k: overrides.pop(k) for k in list(overrides) if k in _SERIAL_KEYS}
-    default_serial = DEFAULT_CFG["serial"]
+    default_serial = default_cfg()["serial"]
     assert isinstance(default_serial, dict), "DEFAULT_CFG['serial'] is a dict"
-    defaults = {**DEFAULT_CFG}
+    defaults = {**default_cfg()}
     if "config_version" in overrides:
         del defaults[VERSION_KEY]
     return {
@@ -317,14 +316,13 @@ class TestCfgHelpers:
 
 
 def _custom_buttons() -> list[dict]:
-    """Return the custom_buttons list with a narrowed type for ty.
+    """The buttons a config starts with, as the list a config holds.
 
-    DEFAULT_CFG is a mixed-value-type dict literal (int, str, bool, list),
-    so subscripting returns a union and ty can't prove it's a list.  This
-    helper asserts the type once and hands back a plain list[dict] so the
-    tests below read naturally without scattering isinstance narrows.
+    ``DEFAULT_CFG`` keeps them read-only (a tuple), so they are read from
+    ``default_cfg()``; the type is asserted once so the tests below read
+    naturally without scattering isinstance narrows.
     """
-    buttons = DEFAULT_CFG["custom_buttons"]
+    buttons = default_cfg()["custom_buttons"]
     assert isinstance(buttons, list), "custom_buttons is a list"
     return buttons
 
@@ -364,7 +362,7 @@ class TestDefaultCfg:
         for key in ("eol", "cmd_prefix"):
             assert key in DEFAULT_CFG, f"essential top-level key present: {key}"
         assert "serial" in DEFAULT_CFG, "serial sub-dict present"
-        serial = DEFAULT_CFG["serial"]
+        serial = default_cfg()["serial"]
         assert isinstance(serial, dict), "serial is a dict"
         for key in ("port", "baud_rate"):
             assert key in serial, f"essential serial key present: {key}"
@@ -451,7 +449,7 @@ class TestLoadConfig:
         assert list(written) == [*DEFAULT_CFG, "my_note"], (
             "every key in its group, the backfilled ones too, the unknown one last"
         )
-        default_serial = DEFAULT_CFG["serial"]
+        default_serial = default_cfg()["serial"]
         assert isinstance(default_serial, dict), "DEFAULT_CFG['serial'] is a dict"
         assert list(written["serial"]) == list(default_serial), "serial in its own order"
 
@@ -473,13 +471,11 @@ class TestLoadConfig:
         assert actual["custom_buttons"] is not DEFAULT_CFG["custom_buttons"], (
             "backfilled list is a copy, not the module-global default"
         )
-        default_buttons = DEFAULT_CFG["custom_buttons"]
-        assert isinstance(default_buttons, list), "custom_buttons is a list"
-        expected_default_len = len(default_buttons)
+        expected_default_len = len(DEFAULT_CFG["custom_buttons"])
         actual["custom_buttons"].append(
             {"enabled": True, "name": "X", "command": "X", "tooltip": ""}
         )
-        actual_default_len = len(default_buttons)
+        actual_default_len = len(DEFAULT_CFG["custom_buttons"])
         assert actual_default_len == expected_default_len, (
             "mutating the loaded config must not change DEFAULT_CFG"
         )
@@ -745,7 +741,7 @@ class TestBoolKeysAreTyped:
     def test_a_non_bool_in_a_bool_key_warns_by_path(self, path, value, expected):
         """Every DEFAULT_CFG boolean path is checked, nested serial keys included; the warning names the path and the type."""
         # Arrange
-        cfg = copy.deepcopy(DEFAULT_CFG)
+        cfg = default_cfg()
         node: Any = cfg
         for part in path[:-1]:
             node = node[part]
@@ -1277,7 +1273,7 @@ class TestValidateConfig:
         # override) has port="".  A config actually persisted to disk
         # with an empty port is invalid -- the user needs to name a
         # device, USB serial number, or reserved token.
-        cfg = dict(DEFAULT_CFG)
+        cfg = default_cfg()
 
         # Act
         actual = validate_config(cfg)

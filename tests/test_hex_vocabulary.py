@@ -20,7 +20,7 @@ import json
 import pytest
 
 from termapy.cli import CLITerminal
-from termapy.defaults import DEFAULT_CFG
+from termapy.defaults import default_cfg
 from termapy.protocol import parse_data, parse_hex, parse_pattern
 from termapy.symbols import parse_number
 
@@ -44,8 +44,8 @@ def cli(tmp_path):
     """A CLI with no port open, its cfg folder under tmp_path."""
     config_path = tmp_path / "rig" / "rig.cfg"
     config_path.parent.mkdir()
-    config_path.write_text(json.dumps(DEFAULT_CFG))
-    terminal = CLITerminal(dict(DEFAULT_CFG), str(config_path), no_color=True, term_width=120)
+    config_path.write_text(json.dumps(default_cfg()))
+    terminal = CLITerminal(default_cfg(), str(config_path), no_color=True, term_width=120)
     # The checkout has a real termapy_cfg/plugin/; keep it out of the lifecycle.
     terminal.repl.global_root = tmp_path
     return terminal

@@ -19,12 +19,12 @@ from pathlib import Path
 
 import pytest
 
-from termapy.defaults import DEFAULT_CFG
 from termapy.plugins.capabilities import STATE_MESSAGES
 
 # Skip the entire module when the optional mcp extra isn't installed.
 pytest.importorskip("mcp", reason="mcp SDK not installed; install with [mcp] extra")
 
+from termapy.defaults import default_cfg
 from termapy.mcp.catalog import build_catalog, catalog_json  # noqa: E402
 from termapy.mcp.server import MCPHost  # noqa: E402
 
@@ -34,7 +34,7 @@ from termapy.mcp.server import MCPHost  # noqa: E402
 @pytest.fixture
 def host(tmp_path):
     """Build an MCPHost with no port, no auto-connect."""
-    cfg = dict(DEFAULT_CFG)
+    cfg = default_cfg()
     cfg["port"] = ""
     cfg["echo"] = False
     config_path = tmp_path / "cfg" / "test.cfg"
@@ -1234,7 +1234,7 @@ class TestBareSlotCaptureExposure:
         (secret_dir / ".secrets").write_text("API_KEY=hunter2", encoding="utf-8")
         (secret_dir / ".pypirc").write_text("[pypi]", encoding="utf-8")
         monkeypatch.chdir(secret_dir)
-        cfg = dict(DEFAULT_CFG)
+        cfg = default_cfg()
         cfg["port"] = ""
         return MCPHost(cfg, "", verbose=False)
 

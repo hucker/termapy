@@ -18,7 +18,7 @@ import pytest
 from pilot_wait import dispatch_on_worker
 from textual.widgets import Button, Input, RichLog, Static
 
-from termapy.defaults import DEFAULT_CFG
+from termapy.defaults import default_cfg
 from termapy.dialogs import ProtoPicker
 from termapy.proto_debug import OPTIONS, ProtoDebugScreen
 from termapy.widgets import SelectableRichLog, StrongSelectionList
@@ -52,9 +52,9 @@ def _make_app(tmp_path: Path, script_text: str):
     (proj / "proto").mkdir(parents=True)
     script = proj / "proto" / "probe.pro"
     script.write_text(script_text, encoding="utf-8")
-    serial = DEFAULT_CFG["serial"]
+    serial = default_cfg()["serial"]
     assert isinstance(serial, dict), "DEFAULT_CFG['serial'] is a dict"
-    cfg = {**DEFAULT_CFG, "serial": {**serial, "port": "DEMO"}}
+    cfg = {**default_cfg(), "serial": {**serial, "port": "DEMO"}}
     path = proj / "proj.cfg"
     path.write_text(json.dumps(cfg, indent=4), encoding="utf-8")
     cfg = dict(cfg)

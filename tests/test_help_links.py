@@ -22,6 +22,7 @@ from rich.console import Console
 from rich.text import Text
 
 from termapy.builtins.commands.help import _landscape_row, _pad_markup
+from termapy.defaults import default_cfg
 from termapy.idioms import ANY_COMMAND_FLAGS
 from termapy.markup import markup_to_plain
 from termapy.plugins import (
@@ -48,13 +49,12 @@ def _styles(markup: str) -> list[tuple[str, str]]:
 def _engine(tmp_path):
     """A real CLI host's engine over a throwaway config, with every built-in registered."""
     from termapy.cli import CLITerminal
-    from termapy.defaults import DEFAULT_CFG
 
     config_path = tmp_path / "c" / "c.cfg"
     config_path.parent.mkdir()
-    serial = DEFAULT_CFG["serial"]
+    serial = default_cfg()["serial"]
     assert isinstance(serial, dict), "serial is a section"
-    cfg = {**DEFAULT_CFG, "serial": {**serial, "port": ""}}
+    cfg = {**default_cfg(), "serial": {**serial, "port": ""}}
     config_path.write_text(json.dumps(cfg))
     return CLITerminal(cfg, str(config_path), no_color=True, term_width=120).repl
 
@@ -463,13 +463,12 @@ def test_help_cfg_ends_with_the_configs_indented_each_loading_on_a_click(tmp_pat
 def test_the_list_is_left_off_when_it_cannot_run_or_is_empty(tmp_path):
     """/help run shows SCRIPTS only with a config loaded and a script in its folder."""
     # Arrange
-    from termapy.defaults import DEFAULT_CFG
     from termapy.repl import ReplEngine
 
     eng = _engine(tmp_path)
     shown: list[str] = []
     eng.ctx.io._write_markup = lambda markup: shown.append(markup_to_plain(markup))
-    no_config = ReplEngine(dict(DEFAULT_CFG), "", lambda text, color=None: None)
+    no_config = ReplEngine(default_cfg(), "", lambda text, color=None: None)
     unconfigured: list[str] = []
     no_config.ctx.io._write_markup = lambda markup: unconfigured.append(markup_to_plain(markup))
 

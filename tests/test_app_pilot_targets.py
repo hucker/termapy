@@ -20,7 +20,7 @@ from pilot_wait import dispatch_on_worker, has_link, steady, until
 from textual.widgets import Button, Input, OptionList, RichLog, Static
 
 from termapy.cli_modes import ProtoArgs
-from termapy.defaults import DEFAULT_CFG
+from termapy.defaults import default_cfg
 from termapy.dialogs import ConfirmDialog, FilenameDialog, PortPicker, ProtoPicker, ScriptPicker
 from termapy.dialogs.config_editor import ConfigEditor
 from termapy.dialogs.quick_setup import QuickSetup
@@ -383,7 +383,7 @@ class TestConfigPicked:
         async def scenario():
             # Arrange: DEMO answers to its own serial number, so no hardware is needed
             app, _, _ = app_factory()
-            serial = DEFAULT_CFG["serial"]
+            serial = default_cfg()["serial"]
             assert isinstance(serial, dict), "DEFAULT_CFG['serial'] is a dict"
             port = reserved_serial("DEMO")
             _, other = _write_cfg(
@@ -413,7 +413,7 @@ class TestConfigPicked:
 
         async def scenario():
             # Arrange: DEMO answers to its own serial number, so no hardware is needed
-            serial = DEFAULT_CFG["serial"]
+            serial = default_cfg()["serial"]
             assert isinstance(serial, dict), "DEFAULT_CFG['serial'] is a dict"
             number = reserved_serial("DEMO")
             app, _, _ = app_factory(serial={**serial, "port": number}, auto_connect=True)
@@ -458,7 +458,7 @@ class TestConfigPicked:
 
         async def scenario():
             # Arrange: DEMO answers to its own serial number, so no hardware is needed
-            serial = DEFAULT_CFG["serial"]
+            serial = default_cfg()["serial"]
             assert isinstance(serial, dict), "DEFAULT_CFG['serial'] is a dict"
             number = reserved_serial("DEMO")
             app, _, _ = app_factory(serial={**serial, "port": number}, auto_connect=False)
@@ -488,7 +488,7 @@ class TestConfigPicked:
         async def scenario():
             # Arrange
             app, _, path = app_factory()
-            serial = DEFAULT_CFG["serial"]
+            serial = default_cfg()["serial"]
             assert isinstance(serial, dict), "DEFAULT_CFG['serial'] is a dict"
             _, other = _write_cfg(tmp_path, name="gone", serial={**serial, "port": "NO-SUCH-SN"})
             async with app.run_test() as pilot:

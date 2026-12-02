@@ -13,7 +13,7 @@ import json
 import pytest
 
 from termapy.cli import CLITerminal
-from termapy.defaults import DEFAULT_CFG
+from termapy.defaults import default_cfg
 from termapy.idioms import IDIOMS
 from termapy.plugins.capabilities import (
     ATTAINABLE,
@@ -33,8 +33,8 @@ pytestmark = [
 @pytest.fixture
 def cli(tmp_path) -> CLITerminal:
     """A CLI host over a throwaway config, every built-in registered, no port open."""
-    serial = DEFAULT_CFG["serial"]
-    cfg = {**DEFAULT_CFG, "serial": {**serial, "port": "DEMO"}}
+    serial = default_cfg()["serial"]
+    cfg = {**default_cfg(), "serial": {**serial, "port": "DEMO"}}
     path = tmp_path / "c" / "c.cfg"
     path.parent.mkdir()
     path.write_text(json.dumps(cfg))

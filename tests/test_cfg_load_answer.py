@@ -9,13 +9,13 @@ from pathlib import Path
 import pytest
 
 from termapy.cli import CLITerminal
-from termapy.defaults import DEFAULT_CFG
+from termapy.defaults import DEFAULT_CFG, default_cfg
 
 
 def _config(root: Path, name: str, **settings: object) -> Path:
     """A config on disk, ``root/<name>/<name>.cfg``, port and keys as given."""
     port = str(settings.pop("port", "DEMO"))
-    cfg = {**DEFAULT_CFG, "serial": {**DEFAULT_CFG["serial"], "port": port}, **settings}
+    cfg = {**default_cfg(), "serial": {**DEFAULT_CFG["serial"], "port": port}, **settings}
     path = root / name / f"{name}.cfg"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(cfg), encoding="utf-8")

@@ -16,6 +16,7 @@ from pathlib import Path
 import pytest
 
 from termapy.config import open_serial
+from termapy.defaults import default_cfg
 from termapy.demo_ndjson import FakeSerialNDJSON
 
 # ── Direct simulator tests ──────────────────────────────────────────────────
@@ -205,7 +206,6 @@ pytest_mcp = pytest.importorskip("mcp", reason="mcp SDK not installed; install w
 class TestMcpHostAgainstDemoJson:
     @pytest.fixture
     def host(self, tmp_path):
-        from termapy.defaults import default_cfg
         from termapy.mcp.server import MCPHost
 
         cfg = default_cfg()
@@ -255,7 +255,6 @@ class TestJsonModeIdsAgainstDemoJson:
 
     @pytest.fixture
     def host(self, tmp_path):
-        from termapy.defaults import default_cfg
         from termapy.mcp.server import MCPHost
 
         cfg = default_cfg()

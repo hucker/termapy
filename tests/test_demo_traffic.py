@@ -25,7 +25,7 @@ from pathlib import Path
 import pytest
 
 from termapy.cli import CLITerminal
-from termapy.defaults import DEFAULT_CFG
+from termapy.defaults import default_cfg
 from termapy.demo import FakeSerial
 
 _TRAFFIC = (
@@ -42,9 +42,9 @@ _TRAFFIC = (
 @pytest.fixture
 def cli(tmp_path):
     """A connected CLI on the DEMO port whose config folder holds the demo traffic plugin."""
-    default_serial = DEFAULT_CFG["serial"]
+    default_serial = default_cfg()["serial"]
     assert isinstance(default_serial, dict), "DEFAULT_CFG['serial'] is a dict"
-    cfg = {**DEFAULT_CFG, "serial": {**default_serial, "port": "DEMO", "baud_rate": 115200}}
+    cfg = {**default_cfg(), "serial": {**default_serial, "port": "DEMO", "baud_rate": 115200}}
     config_path = tmp_path / "rig" / "rig.cfg"
     (config_path.parent / "plugin").mkdir(parents=True)
     shutil.copy(_TRAFFIC, config_path.parent / "plugin" / "traffic.py")

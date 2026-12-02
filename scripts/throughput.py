@@ -81,7 +81,7 @@ from typing import Any
 
 from termapy.capture import CaptureEngine
 from termapy.config import SERIAL_RX_BUFFER_BYTES, check_baud, open_serial
-from termapy.defaults import DEFAULT_CFG
+from termapy.defaults import default_cfg
 from termapy.port_control import AmbiguousSerialNumberError, resolve_port
 from termapy.serial_engine import SerialEngine
 
@@ -239,10 +239,10 @@ def _writer_of(port: Any) -> Callable[[bytes], object]:
 
 def _cfg(device: str, baud: int, folder: Path) -> tuple[dict, str]:
     """A config on disk for ``device``, flow control off, written in a temporary folder."""
-    serial = DEFAULT_CFG["serial"]
+    serial = default_cfg()["serial"]
     assert isinstance(serial, dict), "DEFAULT_CFG['serial'] is a dict"
     cfg = {
-        **DEFAULT_CFG,
+        **default_cfg(),
         "serial": {**serial, "port": device, "baud_rate": baud, "flow_control": "none"},
         "auto_connect": False,
     }

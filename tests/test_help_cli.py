@@ -9,14 +9,14 @@ import json
 import pytest
 
 from termapy.cli import CLITerminal
-from termapy.defaults import DEFAULT_CFG
+from termapy.defaults import default_cfg
 from termapy.entry import FLAG_TWINS, build_parser
 
 
 def _cli(tmp_path, term_width: int) -> CLITerminal:
     """A CLI host over a throwaway config, every built-in registered, at ``term_width`` columns."""
-    serial = DEFAULT_CFG["serial"]
-    cfg = {**DEFAULT_CFG, "serial": {**serial, "port": "DEMO"}}
+    serial = default_cfg()["serial"]
+    cfg = {**default_cfg(), "serial": {**serial, "port": "DEMO"}}
     path = tmp_path / "c" / "c.cfg"
     path.parent.mkdir(exist_ok=True)
     path.write_text(json.dumps(cfg))
@@ -183,7 +183,7 @@ def test_an_agent_at_its_quiet_default_gets_the_page(tmp_path):
     pytest.importorskip("mcp", reason="mcp SDK not installed; install with [mcp] extra")
     from termapy.mcp.server import MCPHost
 
-    cfg = dict(DEFAULT_CFG)
+    cfg = default_cfg()
     path = tmp_path / "cfg" / "test.cfg"
     path.parent.mkdir()
     path.write_text(json.dumps(cfg))

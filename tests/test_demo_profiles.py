@@ -16,6 +16,7 @@ from pathlib import Path
 
 import pytest
 
+from termapy.defaults import default_cfg
 from termapy.profile import Profile, load_profile, validate_profile
 
 DEMO_DIR = Path(__file__).parent.parent / "src" / "termapy" / "builtins" / "demo"
@@ -132,14 +133,13 @@ pytest_mcp = pytest.importorskip("mcp", reason="mcp SDK not installed; install w
 class TestProfileLoadAcceptsBundled:
     @pytest.fixture
     def host(self, tmp_path, monkeypatch):
-        from termapy.defaults import DEFAULT_CFG
         from termapy.mcp.server import MCPHost
 
         # Loading a bundled profile by its absolute path is the feature
         # under test; run unconfined so the MCP filesystem sandbox (tested
         # in test_fs_sandbox.py) doesn't refuse the fixture path.
         monkeypatch.setattr("termapy.env_flags.MCP_FS_UNCONFINED", True)
-        cfg = dict(DEFAULT_CFG)
+        cfg = default_cfg()
         cfg["port"] = ""
         config_path = tmp_path / "cfg" / "test.cfg"
         config_path.parent.mkdir()

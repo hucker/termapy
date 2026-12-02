@@ -17,7 +17,7 @@ from pathlib import Path
 import pytest
 
 from termapy.cli import CLITerminal
-from termapy.defaults import DEFAULT_CFG
+from termapy.defaults import default_cfg
 from termapy.folders import SYMBOLS_SUFFIX
 from termapy.plugins.capabilities import STATE_MESSAGES
 
@@ -33,10 +33,10 @@ def cli(tmp_path):
     The session-log callback is wired to a list (the CLI itself keeps no
     log file) so the audit line is observable.
     """
-    default_serial = DEFAULT_CFG["serial"]
+    default_serial = default_cfg()["serial"]
     assert isinstance(default_serial, dict), "DEFAULT_CFG['serial'] is a dict"
     cfg = {
-        **DEFAULT_CFG,
+        **default_cfg(),
         "serial": {**default_serial, "port": "DEMO", "baud_rate": 115200},
         "eol": "\r",
     }

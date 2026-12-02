@@ -28,7 +28,7 @@ from cfg_on_disk import write_config
 from pilot_wait import dispatch_on_worker, start_on_worker, until
 from textual.widgets import Button
 
-from termapy.defaults import DEFAULT_CFG
+from termapy.defaults import DEFAULT_CFG, default_cfg
 from termapy.folders import SYMBOLS_SUFFIX
 from termapy.plugins.capabilities import STATE_MESSAGES
 from termapy.plugins.command import CmdResult, LifecycleHook
@@ -305,7 +305,7 @@ class TestCustomButtons:
         buttons = [
             {"enabled": True, "name": "Rate {value}", "command": "{prefix}port.baud_rate cycle"}
         ]
-        serial = DEFAULT_CFG["serial"]
+        serial = default_cfg()["serial"]
         assert isinstance(serial, dict), "DEFAULT_CFG['serial'] is a dict"
         serial_cfg = {**serial, "port": "DEMO", "baud_rate": 9600}
         app, _, _ = app_factory(
@@ -4601,7 +4601,7 @@ class TestQuickSessionPortPick:
 
 def _manual_flow_serial() -> dict:
     """The DEMO port's serial settings with manual flow control, which shows the DTR/RTS/Break buttons."""
-    serial_cfg = DEFAULT_CFG["serial"]
+    serial_cfg = default_cfg()["serial"]
     assert isinstance(serial_cfg, dict), "DEFAULT_CFG['serial'] is a dict"
     return {**serial_cfg, "port": "DEMO", "flow_control": "manual"}
 

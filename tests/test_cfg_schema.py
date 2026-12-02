@@ -36,6 +36,7 @@ from termapy.defaults import (
     cfg_key,
     cfg_key_paths,
     cfg_value,
+    default_cfg,
 )
 from termapy.dialogs.config_editor import ConfigEditor
 from termapy.migration import VERSION_KEY
@@ -65,8 +66,8 @@ BAD_VALUES = [
 @pytest.fixture
 def cli(tmp_path) -> CLITerminal:
     """A CLI host over a throwaway config, every built-in registered."""
-    serial = DEFAULT_CFG["serial"]
-    cfg = {**DEFAULT_CFG, "serial": {**serial, "port": "DEMO"}}
+    serial = default_cfg()["serial"]
+    cfg = {**default_cfg(), "serial": {**serial, "port": "DEMO"}}
     path = tmp_path / "c" / "c.cfg"
     path.parent.mkdir()
     path.write_text(json.dumps(cfg))
@@ -77,8 +78,8 @@ def cli(tmp_path) -> CLITerminal:
 
 def _editor_answer(tmp_path, key: str, raw: str) -> tuple[str, str]:
     """What the config editor's live check says about ``raw`` on ``key``'s line."""
-    serial = DEFAULT_CFG["serial"]
-    cfg = {**DEFAULT_CFG, "serial": {**serial, "port": "DEMO"}}
+    serial = default_cfg()["serial"]
+    cfg = {**default_cfg(), "serial": {**serial, "port": "DEMO"}}
     path = tmp_path / "e" / "e.cfg"
     path.parent.mkdir(exist_ok=True)
     path.write_text(json.dumps(cfg))

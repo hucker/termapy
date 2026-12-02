@@ -26,7 +26,7 @@ from pathlib import Path
 
 import pytest
 
-from termapy.defaults import DEFAULT_CFG
+from termapy.defaults import default_cfg
 
 pytestmark = [pytest.mark.slow, pytest.mark.rule("prefix-never-hardcoded")]
 
@@ -61,7 +61,7 @@ def _run_cli(
         "stop_bits",
         "flow_control",
     }
-    cfg = {**DEFAULT_CFG, "auto_connect": True}
+    cfg = {**default_cfg(), "auto_connect": True}
     cfg["serial"] = {**cfg["serial"], "port": "DEMO"}
     for k, v in cfg_overrides.items():
         if k in serial_keys:

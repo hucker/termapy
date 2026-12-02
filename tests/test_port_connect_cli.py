@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 
-from termapy.defaults import DEFAULT_CFG
+from termapy.defaults import default_cfg
 
 pytestmark = pytest.mark.slow  # subprocess CLI /port.connect end-to-end
 
@@ -44,7 +44,7 @@ def _run_cli(
         "stop_bits",
         "flow_control",
     }
-    cfg = {**DEFAULT_CFG, "auto_connect": False}
+    cfg = {**default_cfg(), "auto_connect": False}
     cfg["serial"] = {**cfg["serial"], "port": "DEMO"}
     for k, v in cfg_overrides.items():
         if k in serial_keys:

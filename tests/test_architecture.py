@@ -36,7 +36,7 @@ from traceability import (
 )
 
 import termapy
-from termapy.defaults import cfg_key_path, cfg_key_paths, cfg_value
+from termapy.defaults import cfg_key_path, cfg_key_paths, cfg_value, default_cfg
 from termapy.plugins.capabilities import STATE_MESSAGES
 
 SRC = Path(termapy.__file__).parent
@@ -2160,11 +2160,10 @@ def _state_read_problems(cli: Any, capsys: Any, names: Iterable[str]) -> list[st
 def _connected_demo(tmp_path: Path) -> Any:
     """A CLI host on a connected DEMO over a throwaway config, started as run() starts it."""
     from termapy.cli import CLITerminal
-    from termapy.defaults import DEFAULT_CFG
 
-    default_serial = DEFAULT_CFG["serial"]
+    default_serial = default_cfg()["serial"]
     assert isinstance(default_serial, dict), "DEFAULT_CFG['serial'] is a dict"
-    cfg = {**DEFAULT_CFG, "serial": {**default_serial, "port": "DEMO"}}
+    cfg = {**default_cfg(), "serial": {**default_serial, "port": "DEMO"}}
     path = tmp_path / "state" / "state.cfg"
     path.parent.mkdir()
     path.write_text(json.dumps(cfg))
@@ -5115,12 +5114,11 @@ def _frontend_plugins(tmp_path: Path) -> dict[str, dict[str, Any]]:
     import json
 
     from termapy.cli import CLITerminal
-    from termapy.defaults import DEFAULT_CFG
 
     def make_cfg(name: str) -> tuple[dict, str]:
-        default_serial = DEFAULT_CFG["serial"]
+        default_serial = default_cfg()["serial"]
         assert isinstance(default_serial, dict), "DEFAULT_CFG['serial'] is a dict"
-        cfg = {**DEFAULT_CFG, "serial": {**default_serial, "port": ""}}
+        cfg = {**default_cfg(), "serial": {**default_serial, "port": ""}}
         path = tmp_path / name / f"{name}.cfg"
         path.parent.mkdir()
         path.write_text(json.dumps(cfg))

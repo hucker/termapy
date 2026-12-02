@@ -20,7 +20,7 @@ from textual.widgets import Button, Input
 
 import termapy
 from termapy.cli import CLITerminal
-from termapy.defaults import CFG_HELP, DEFAULT_CFG, cfg_key_paths
+from termapy.defaults import CFG_HELP, cfg_key_paths, default_cfg
 from termapy.idioms import ANY_COMMAND_FLAGS, IDIOM_TOKENS, IDIOMS, idiom_for
 from termapy.plugins import CmdResult, PluginInfo
 from termapy.plugins.output_levels import LEVEL_FLAGS
@@ -35,8 +35,8 @@ IDIOMS_BY_NAME = {idiom.name: idiom for idiom in IDIOMS}
 @pytest.fixture
 def cli(tmp_path) -> CLITerminal:
     """A CLI host over a throwaway config, every built-in registered."""
-    serial = DEFAULT_CFG["serial"]
-    cfg = {**DEFAULT_CFG, "serial": {**serial, "port": "DEMO"}}
+    serial = default_cfg()["serial"]
+    cfg = {**default_cfg(), "serial": {**serial, "port": "DEMO"}}
     path = tmp_path / "c" / "c.cfg"
     path.parent.mkdir()
     path.write_text(json.dumps(cfg))
@@ -279,8 +279,8 @@ class TestTheLinks:
         from termapy.app import SerialTerminal
 
         # Arrange
-        serial = DEFAULT_CFG["serial"]
-        cfg = {**DEFAULT_CFG, "serial": {**serial, "port": "DEMO"}, "quiet_start": True}
+        serial = default_cfg()["serial"]
+        cfg = {**default_cfg(), "serial": {**serial, "port": "DEMO"}, "quiet_start": True}
         path = tmp_path / "c" / "c.cfg"
         path.parent.mkdir()
         path.write_text(json.dumps(cfg))
@@ -339,9 +339,9 @@ class TestOnACustomButton:
             {"enabled": True, "name": "Hex", "command": "/term.hex toggle", "tooltip": ""},
             {"enabled": True, "name": "Lvl", "command": "/term.output cycle", "tooltip": ""},
         ]
-        serial = DEFAULT_CFG["serial"]
+        serial = default_cfg()["serial"]
         cfg = {
-            **DEFAULT_CFG,
+            **default_cfg(),
             "serial": {**serial, "port": "DEMO"},
             "quiet_start": True,
             "custom_buttons": buttons,
@@ -464,8 +464,8 @@ class TestALinkExplainsItself:
         from termapy.app import SerialTerminal
 
         # Arrange
-        serial = DEFAULT_CFG["serial"]
-        cfg = {**DEFAULT_CFG, "serial": {**serial, "port": "DEMO"}, "quiet_start": True}
+        serial = default_cfg()["serial"]
+        cfg = {**default_cfg(), "serial": {**serial, "port": "DEMO"}, "quiet_start": True}
         path = tmp_path / "c" / "c.cfg"
         path.parent.mkdir()
         path.write_text(json.dumps(cfg))

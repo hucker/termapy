@@ -15,16 +15,16 @@ import time
 import pytest
 
 from termapy.cli import CLITerminal
-from termapy.defaults import DEFAULT_CFG
+from termapy.defaults import default_cfg
 
 pytestmark = pytest.mark.sw_loopback
 
 
 def _cli(tmp_path, port: str) -> CLITerminal:
     """A CLI host on ``port``, its cfg folder under tmp_path, not yet connected."""
-    serial = DEFAULT_CFG["serial"]
+    serial = default_cfg()["serial"]
     assert isinstance(serial, dict), "DEFAULT_CFG['serial'] is a dict"
-    cfg = {**DEFAULT_CFG, "serial": {**serial, "port": port, "baud_rate": 115200}}
+    cfg = {**default_cfg(), "serial": {**serial, "port": port, "baud_rate": 115200}}
     path = tmp_path / "rig" / "rig.cfg"
     path.parent.mkdir()
     path.write_text(json.dumps(cfg))

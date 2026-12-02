@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from termapy.cli import CLITerminal
-from termapy.defaults import DEFAULT_CFG
+from termapy.defaults import default_cfg
 from termapy.mcp.server import MCPHost
 from termapy.scripting import split_redirect
 
@@ -20,7 +20,7 @@ def _config(tmp_path: Path) -> Path:
     """A config file of its own under a fresh termapy_cfg/."""
     path = tmp_path / "termapy_cfg" / "c" / "c.cfg"
     path.parent.mkdir(parents=True)
-    path.write_text(json.dumps(DEFAULT_CFG), encoding="utf-8")
+    path.write_text(json.dumps(default_cfg()), encoding="utf-8")
     return path
 
 
@@ -28,7 +28,7 @@ def _config(tmp_path: Path) -> Path:
 def cli(tmp_path) -> CLITerminal:
     """A CLI session on a config of its own, no port open."""
     path = _config(tmp_path)
-    made = CLITerminal(dict(DEFAULT_CFG), str(path), no_color=True, term_width=120)
+    made = CLITerminal(default_cfg(), str(path), no_color=True, term_width=120)
     made.repl.global_root = tmp_path / "termapy_cfg"
     return made
 
@@ -37,7 +37,7 @@ def cli(tmp_path) -> CLITerminal:
 def host(tmp_path) -> Iterator[MCPHost]:
     """An MCP host on a config of its own."""
     path = _config(tmp_path)
-    made = MCPHost(dict(DEFAULT_CFG), str(path), verbose=False)
+    made = MCPHost(default_cfg(), str(path), verbose=False)
     made.repl.global_root = tmp_path / "termapy_cfg"
     made._fire_app_start()
     yield made

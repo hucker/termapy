@@ -23,6 +23,7 @@ import time
 
 import pytest
 
+from termapy.defaults import default_cfg
 from termapy.plugins import CapabilitySet, PluginContext
 from termapy.repl import ReplEngine
 
@@ -442,12 +443,11 @@ class TestFail:
 def _connected_cli(tmp_path, **overrides):
     """A CLI connected to the DEMO port, its cfg folder under tmp_path, ``overrides`` over the defaults."""
     from termapy.cli import CLITerminal
-    from termapy.defaults import DEFAULT_CFG
 
-    default_serial = DEFAULT_CFG["serial"]
+    default_serial = default_cfg()["serial"]
     assert isinstance(default_serial, dict), "DEFAULT_CFG['serial'] is a dict"
     cfg = {
-        **DEFAULT_CFG,
+        **default_cfg(),
         "serial": {**default_serial, "port": "DEMO", "baud_rate": 115200},
         **overrides,
     }

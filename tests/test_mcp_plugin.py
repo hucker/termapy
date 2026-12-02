@@ -20,7 +20,7 @@ import pytest
 # the MCPHost fixture used here pulls in mcp.server at import.
 pytest.importorskip("mcp", reason="mcp SDK not installed; install with [mcp] extra")
 
-from termapy.defaults import DEFAULT_CFG  # noqa: E402
+from termapy.defaults import default_cfg
 from termapy.markup import markup_to_plain  # noqa: E402
 from termapy.mcp.catalog import catalog_json  # noqa: E402
 from termapy.mcp.server import MCPHost  # noqa: E402
@@ -29,7 +29,7 @@ from termapy.mcp.server import MCPHost  # noqa: E402
 @pytest.fixture
 def env(tmp_path):
     """Build an MCPHost (wires engine + ctx + plugins).  Verbose output."""
-    cfg = dict(DEFAULT_CFG)
+    cfg = default_cfg()
     cfg["port"] = ""
     config_path = tmp_path / "cfg" / "test.cfg"
     config_path.parent.mkdir()

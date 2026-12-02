@@ -32,6 +32,8 @@ from pathlib import Path
 
 from doc_shots import IMG_DIR, SIZE, staged_cfg_root
 
+from termapy.defaults import default_cfg
+
 # Config picker rows: (name, port, baud, title, age in seconds).  A blank
 # title shows the "name-only config" case; the macOS port shows the PORT
 # column padding.
@@ -58,7 +60,6 @@ def _backdate(path: Path, age_s: float) -> None:
 def _stage(cfg_root: Path) -> str:
     """Populate ``cfg_root`` and return the demo config path to boot from."""
     from termapy.config import setup_demo_config
-    from termapy.defaults import default_cfg
 
     demo_path = setup_demo_config(cfg_root)
     for name, age_s in SCRIPT_AGES.items():

@@ -21,7 +21,7 @@ from pathlib import Path
 
 import pytest
 
-from termapy.defaults import DEFAULT_CFG
+from termapy.defaults import default_cfg
 
 # ---------------------------------------------------------------------------
 # End-to-end CLI integration (bin= and asc= modes)
@@ -36,10 +36,10 @@ def _run_cli(tmp_path: Path, script_lines: list[str]) -> subprocess.CompletedPro
     # ``{**DEFAULT_CFG, "port": "DEMO"}`` would silently ignore the
     # port (the loader reads ``cfg["serial"]["port"]``) and the demo
     # connect would fail with "Cannot open ?: Port not found".
-    default_serial = DEFAULT_CFG["serial"]
+    default_serial = default_cfg()["serial"]
     assert isinstance(default_serial, dict), "DEFAULT_CFG['serial'] is a dict"
     cfg = {
-        **DEFAULT_CFG,
+        **default_cfg(),
         "serial": {**default_serial, "port": "DEMO"},
         "auto_connect": True,
     }

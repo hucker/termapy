@@ -50,6 +50,7 @@ from termapy.config import ConfigExistsError
 from termapy.defaults import DEFAULT_CFG, default_cfg
 from termapy.firmware import find_target, source_path
 from termapy.folders import PROFILE_SUFFIX
+from termapy.migration import CURRENT_CONFIG_VERSION, VERSION_KEY
 from termapy.plugins import CapabilitySet
 from termapy.port_control import ChipFacts
 from termapy.profile import TypeRegistry, load_profile, match_profile_command, validate_profile
@@ -441,7 +442,7 @@ class TestCreateConfig:
         assert data["serial"]["port"] == "E66548545710822C", "found by serial number, not COM5"
         assert data["auto_connect"] is True, "the config connects when it loads"
         assert data["title"] == "Raspberry Pi Pico", "the board's settings are over the defaults"
-        assert data["config_version"] == DEFAULT_CFG["config_version"], "a current config"
+        assert data[VERSION_KEY] == DEFAULT_CFG[VERSION_KEY], "a current config"
         profile = created.path.parent / f"pico{PROFILE_SUFFIX}"
         assert profile.read_bytes() == (BOARDS_DIR / "pico" / "profile.json").read_bytes()
         assert data["profile_path"] == f"pico{PROFILE_SUFFIX}", "it loads at every connect"
@@ -540,7 +541,10 @@ class TestCreateConfig:
         cfg_path = tmp_path / "rig" / "rig.cfg"
         cfg_path.parent.mkdir()
         cfg_path.write_text(
-            json.dumps({"serial": {"port": "COM3|e66548545710822c"}}), encoding="utf-8"
+            json.dumps(
+                {VERSION_KEY: CURRENT_CONFIG_VERSION, "serial": {"port": "COM3|e66548545710822c"}}
+            ),
+            encoding="utf-8",
         )
         before = cfg_path.read_text(encoding="utf-8")
         assert configs_for_serial(tmp_path, "E66548545710822C") == [cfg_path]
@@ -584,7 +588,7 @@ def env(tmp_path, monkeypatch) -> Env:
     monkeypatch.setenv("TERMAPY_DEMO_FLEET", "1")
     (tmp_path / "termapy_cfg").mkdir()
     monkeypatch.setenv("TERMAPY_CFG_DIR", str(tmp_path / "termapy_cfg"))
-    cfg = {"port": "COM4", "baud_rate": 115200}
+    cfg = {VERSION_KEY: CURRENT_CONFIG_VERSION, "port": "COM4", "baud_rate": 115200}
     config_path = tmp_path / "cfg" / "test.cfg"
     config_path.parent.mkdir()
     config_path.write_text(json.dumps(cfg))

@@ -100,7 +100,7 @@ $(BE) <- /port.baud_rate --json
 /cfg max_lines 0
 /cfg encoding nope
 /cfg eol_rx nope
-/cfg config_version 99
+/cfg termapy_cfg_ver 99
 
 # ── REPL: config dump (full JSON) ───────────────────────────────────────────
 /print === section: config dump ===

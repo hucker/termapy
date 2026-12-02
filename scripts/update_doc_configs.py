@@ -63,7 +63,7 @@ def update_doc_configs() -> list[str]:
     """Update all tagged config examples. Returns list of updated file descriptions."""
     from termapy.config import ordered_cfg
     from termapy.defaults import DEFAULT_CFG
-    from termapy.migration import CURRENT_CONFIG_VERSION
+    from termapy.migration import CURRENT_CONFIG_VERSION, VERSION_KEY, config_version
 
     expected_keys = set(DEFAULT_CFG.keys())
     updated = []
@@ -81,7 +81,7 @@ def update_doc_configs() -> list[str]:
         actual_keys = set(example_cfg.keys())
         missing = expected_keys - actual_keys
         unknown = actual_keys - expected_keys
-        version_stale = example_cfg.get("config_version") != CURRENT_CONFIG_VERSION
+        version_stale = config_version(example_cfg) != CURRENT_CONFIG_VERSION
         # json.dumps keeps key order, so this compares nested keys' order too.
         out_of_order = json.dumps(example_cfg) != json.dumps(ordered_cfg(example_cfg))
 
@@ -98,7 +98,7 @@ def update_doc_configs() -> list[str]:
                 new_cfg[key] = example_cfg[key]
             else:
                 new_cfg[key] = DEFAULT_CFG[key]
-        new_cfg["config_version"] = CURRENT_CONFIG_VERSION
+        new_cfg[VERSION_KEY] = CURRENT_CONFIG_VERSION
 
         # Unknown keys were left out above; nested keys take their order here.
         json_text = json.dumps(ordered_cfg(new_cfg), indent=4)
@@ -126,9 +126,7 @@ def update_doc_configs() -> list[str]:
         if unknown:
             changes.append(f"removed {sorted(unknown)}")
         if version_stale:
-            changes.append(
-                f"version {example_cfg.get('config_version')} -> {CURRENT_CONFIG_VERSION}"
-            )
+            changes.append(f"version {config_version(example_cfg)} -> {CURRENT_CONFIG_VERSION}")
         if out_of_order:
             changes.append("reordered")
         desc = f"{file_path.name}:{tag_line + 1} - {', '.join(changes)}"
@@ -149,14 +147,16 @@ def update_doc_configs() -> list[str]:
 
 import re  # noqa: E402 -- local to the table-sync section
 
+from termapy.migration import VERSION_KEY  # noqa: E402 -- after the sys.path insert
+
 REF_FILES = [HELP_DIR / "config.md"]  # config.md is the single canonical table
 REF_START_RE = re.compile(r"<!-- config-reference:start.*?-->", re.DOTALL)
 REF_END = "<!-- config-reference:end -->"
 _ROW_SPLIT = re.compile(r"(?<!\\)\|")  # split on unescaped pipes
 
-# config_version is auto-managed by the migration system, not a user setting;
+# The version key is auto-managed by the migration system, not a user setting;
 # the reference table omits it by convention.
-_REF_SKIP = {"config_version"}
+_REF_SKIP = {VERSION_KEY}
 
 
 # Sections whose keys are set one at a time (/cfg baud_rate, /term.json_fmt.indent)

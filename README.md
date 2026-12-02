@@ -572,7 +572,7 @@ Set `serial.flow_control` to `"manual"` to get DTR, RTS, and Break buttons in th
 <!-- validate-config-keys -->
 ```json
 {
-    "config_version": 43,
+    "termapy_cfg_ver": 44,
     "title": "",
     "border_color": "",
     "serial": {

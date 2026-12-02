@@ -66,6 +66,8 @@ from termapy.matching import matches
 from termapy.migration import (
     CURRENT_CONFIG_VERSION,
     DEPRECATED_CFG,
+    VERSION_KEY,
+    config_version,
     migrate_config,
 )
 from termapy.port_allow import PortPolicy, url_scheme
@@ -1332,7 +1334,7 @@ def validate_config(cfg: dict) -> list[str]:
     warnings: list[str] = []
 
     # Config version
-    ver = cfg.get("config_version")
+    ver = config_version(cfg)
     from_future = False
     if ver is not None and ver != CURRENT_CONFIG_VERSION:
         if ver > CURRENT_CONFIG_VERSION:
@@ -1347,7 +1349,7 @@ def validate_config(cfg: dict) -> list[str]:
         else:
             # Older cfg -- migrate_config() will bring it forward
             # automatically; the warning is just informational.
-            warnings.append(f"config_version: {ver} (current is {CURRENT_CONFIG_VERSION})")
+            warnings.append(f"{VERSION_KEY}: {ver} (current is {CURRENT_CONFIG_VERSION})")
 
     # Unknown / deprecated keys (skip internal keys starting with _).
     # Skipped entirely when the cfg is from a newer termapy: the
@@ -1748,14 +1750,14 @@ def newer_config_text(version: int) -> str:
 
     return (
         f"cfg was created by a newer termapy "
-        f"(config_version {version} > {CURRENT_CONFIG_VERSION}).  "
+        f"({VERSION_KEY} {version} > {CURRENT_CONFIG_VERSION}).  "
         # No period after the command, which may end in one (``-e .``).
         f"Upgrade with: {upgrade_command()} -- then restart termapy."
     )
 
 
 def read_config_file(path: str | Path) -> dict:
-    """A config file as written: UTF-8 whatever the platform's default, a byte-order mark skipped.
+    """A config file as written, refused unless it is one: UTF-8 whatever the platform's default, a BOM skipped.
 
     The one reader of a ``.cfg`` (review 2026-11-26, D4): a load, a listing,
     ``--check``, the config editor, a quick open, a save of session settings
@@ -1764,11 +1766,22 @@ def read_config_file(path: str | Path) -> dict:
     expanded or backfilled: that is ``load_config``'s, in memory
     ``check_config``'s.
 
+    It is also where a file proves it is a config, before any caller
+    migrates or writes it (registry ``cfg-identity-before-write``): a
+    ``.cfg`` file holding a JSON object with an integer ``termapy_cfg_ver``
+    (``config_version`` before v44).  Any JSON object once passed, so a
+    ``package.json`` named by mistake was migrated, backfilled and written
+    back as a termapy config, with a ``.gitignore`` beside it (fuzz
+    2026-11-30, finding 5).
+
     Raises:
         OSError: The file cannot be read (``FileNotFoundError`` included).
-        ValueError: It is not JSON, at the line and column the parse
-            stopped, or not a JSON object.
+        ValueError: It is not a ``.cfg`` file, not JSON (at the line and
+            column the parse stopped), not a JSON object, or carries no
+            version: ``Not a termapy config: <path> (<why>)``.
     """
+    if Path(path).suffix.lower() != ".cfg":
+        raise ValueError(f"Not a termapy config: {path} (a config is a .cfg file)")
     with open(path, encoding="utf-8-sig") as f:
         try:
             cfg = json.load(f)
@@ -1776,6 +1789,8 @@ def read_config_file(path: str | Path) -> dict:
             raise ValueError(f"Invalid JSON at line {e.lineno}, column {e.colno}: {e.msg}") from e
     if not isinstance(cfg, dict):
         raise ValueError(f"Not a JSON object: {path}")
+    if config_version(cfg) is None:
+        raise ValueError(f"Not a termapy config: {path} (it has no {VERSION_KEY})")
     return cfg
 
 
@@ -1794,8 +1809,8 @@ def _as_loaded(cfg: dict) -> tuple[dict, int, bool]:
     Raises:
         ValueError: A newer termapy wrote it (``newer_config_text``).
     """
-    old_version = cfg.get("config_version", 0)
-    if isinstance(old_version, int) and old_version > CURRENT_CONFIG_VERSION:
+    old_version = config_version(cfg) or 0
+    if old_version > CURRENT_CONFIG_VERSION:
         raise ValueError(newer_config_text(old_version))
     cfg = migrate_config(cfg)
     changed = old_version != CURRENT_CONFIG_VERSION

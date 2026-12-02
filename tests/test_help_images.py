@@ -77,7 +77,7 @@ class TestHelpConfigExamples:
     def test_config_example_keys(self, file_path, tag_line, json_text):
         """Tagged config examples must have all keys from DEFAULT_CFG."""
         from termapy.defaults import DEFAULT_CFG
-        from termapy.migration import CURRENT_CONFIG_VERSION
+        from termapy.migration import CURRENT_CONFIG_VERSION, VERSION_KEY
 
         # Arrange
         example_cfg = json.loads(json_text)
@@ -87,7 +87,7 @@ class TestHelpConfigExamples:
         # Act
         missing_keys = expected_keys - actual_keys
         unknown_keys = actual_keys - expected_keys
-        version_ok = example_cfg.get("config_version") == CURRENT_CONFIG_VERSION
+        version_ok = example_cfg.get(VERSION_KEY) == CURRENT_CONFIG_VERSION
 
         # Assert
         assert not unknown_keys, (
@@ -99,8 +99,8 @@ class TestHelpConfigExamples:
             f"Run: python scripts/update_doc_configs.py"
         )
         assert version_ok, (
-            f"{file_path.name}:{tag_line} has config_version "
-            f"{example_cfg.get('config_version')} but current is "
+            f"{file_path.name}:{tag_line} has {VERSION_KEY} "
+            f"{example_cfg.get(VERSION_KEY)} but current is "
             f"{CURRENT_CONFIG_VERSION}. "
             f"Run: python scripts/update_doc_configs.py"
         )

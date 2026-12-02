@@ -1,6 +1,8 @@
 """Config schema versioning and migration chain.
 
-Each config has a "config_version" integer. Migration functions transform
+Each config has a ``termapy_cfg_ver`` integer (``config_version`` before
+v44), which says both that the file is a termapy config and which format it
+is in.  Migration functions transform
 configs from one version to the next. On load, migrate_config() runs all
 needed migrations sequentially to bring the config up to date.
 
@@ -15,10 +17,34 @@ lands in its group, not at the end of the user's file.
 """
 
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from typing import Any
 
-CURRENT_CONFIG_VERSION = 43
+CURRENT_CONFIG_VERSION = 44
+
+# The key every termapy config carries: its format version, and the mark that
+# the file is termapy's.  A name no other program's file carries, so a JSON
+# file named by mistake (a package.json) is refused rather than rewritten
+# (``config.read_config_file``, registry ``cfg-identity-before-write``).
+VERSION_KEY = "termapy_cfg_ver"
+
+# Its name before v44, read only as a migration's input.
+_OLD_VERSION_KEY = "config_version"
+
+
+def config_version(cfg: Mapping[str, Any]) -> int | None:
+    """The format version a config carries, or None when it carries none, so is no termapy config.
+
+    ``termapy_cfg_ver``, or before v44 ``config_version``; an integer only (a
+    ``bool`` is not one), so a ``"version": "1.0.0"`` or a flag never passes.
+    """
+    for key in (VERSION_KEY, _OLD_VERSION_KEY):
+        value = cfg.get(key)
+        if isinstance(value, int) and not isinstance(value, bool):
+            return value
+    return None
+
 
 # Keys that used to be valid config fields but have been removed or
 # renamed by a migration.  Maps deprecated key -> a short message
@@ -958,6 +984,15 @@ def _migrate_v42_to_v43(cfg: dict) -> dict:
 MIGRATIONS[42] = _migrate_v42_to_v43
 
 
+def _migrate_v43_to_v44(cfg: dict) -> dict:
+    """config_version is termapy_cfg_ver: a version key no other program's file carries."""
+    cfg.pop(_OLD_VERSION_KEY, None)
+    return cfg
+
+
+MIGRATIONS[43] = _migrate_v43_to_v44
+
+
 def migrate_config(cfg: dict) -> dict:
     """Run config through the migration chain to bring it up to date.
 
@@ -979,10 +1014,11 @@ def migrate_config(cfg: dict) -> dict:
         cfg: Config dict to migrate (modified in place).
 
     Returns:
-        The migrated config dict with config_version set to current.
+        The migrated config dict with ``termapy_cfg_ver`` set to current; a
+        dict carrying no version is taken as version 0.
     """
     cfg.pop("_migration_steps", None)
-    v = cfg.get("config_version", 0)
+    v = config_version(cfg) or 0
     steps: list[str] = []
     while v < CURRENT_CONFIG_VERSION:
         if v in MIGRATIONS:
@@ -997,7 +1033,7 @@ def migrate_config(cfg: dict) -> dict:
             label = f"v{v} -> v{v + 1}: {summary}" if summary else f"v{v} -> v{v + 1}"
             steps.append(label)
         v += 1
-    cfg["config_version"] = CURRENT_CONFIG_VERSION
+    cfg[VERSION_KEY] = CURRENT_CONFIG_VERSION
     if steps:
         cfg["_migration_steps"] = steps
     return cfg

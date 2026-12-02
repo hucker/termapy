@@ -22,6 +22,7 @@ from termapy.defaults import CFG_HELP, DEFAULT_CFG, DEFAULT_CMD_PREFIX
 from termapy.dialogs._common import find_occurrences, pick_occurrence
 from termapy.dialogs.config_editor import ConfigEditor
 from termapy.dialogs.confirm_dialog import ConfirmDialog
+from termapy.migration import VERSION_KEY
 from termapy.plugins import PluginContext
 from termapy.plugins.command import interpolate_help
 from termapy.port_control import reserved_serial
@@ -182,20 +183,20 @@ class TestHelpLine:
         _run(scenario)
 
     def test_a_managed_key_is_headed_do_not_edit_in_red(self, tmp_path):
-        """config_version's help opens with a red DO NOT EDIT, rendered: no markup tag shows as text."""
+        """termapy_cfg_ver's help opens with a red DO NOT EDIT, rendered: no markup tag shows as text."""
 
         async def scenario():
             cfg, path = _write_cfg(tmp_path)
             app = _Host()
             async with app.run_test() as pilot:
                 # Act
-                screen, _ = await _open(app, pilot, cfg, path, highlight_key="config_version")
+                screen, _ = await _open(app, pilot, cfg, path, highlight_key=VERSION_KEY)
                 await pilot.pause()
 
                 # Assert
                 content = screen.query_one("#config-help", Static).render()
                 help_text = str(content)
-                expected = f": DO NOT EDIT - {CFG_HELP['config_version'][0]}"
+                expected = f": DO NOT EDIT - {CFG_HELP[VERSION_KEY][0]}"
                 assert expected in help_text, help_text
                 assert "[" not in help_text, f"no markup tag shows as text: {help_text!r}"
                 start = help_text.index("DO NOT EDIT")

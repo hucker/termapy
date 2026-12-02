@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from termapy.migration import CURRENT_CONFIG_VERSION, VERSION_KEY
 from termapy.plugins import CapabilitySet, InternalHandle, PluginContext
 from termapy.plugins.capabilities import STATE_MESSAGES
 from termapy.repl import ReplEngine
@@ -3318,7 +3319,9 @@ class TestCfgHandlerValues:
         # Arrange -- one config named by serial number, the demo fleet attached
         cfgs = tmp_path / "cfgs"
         (cfgs / "bench").mkdir(parents=True)
-        (cfgs / "bench" / "bench.cfg").write_text(json.dumps({"serial": {"port": "A1B2C3D4"}}))
+        (cfgs / "bench" / "bench.cfg").write_text(
+            json.dumps({VERSION_KEY: CURRENT_CONFIG_VERSION, "serial": {"port": "A1B2C3D4"}})
+        )
         monkeypatch.setenv("TERMAPY_CFG_DIR", str(cfgs))
         monkeypatch.setenv("TERMAPY_DEMO_FLEET", "1")
         cfg = {"port": "COM4", "baud_rate": 115200, "echo": False, "eol": "\r"}
@@ -3353,7 +3356,9 @@ class TestCfgHandlerValues:
         # Arrange
         cfgs = tmp_path / "cfgs"
         (cfgs / "lab").mkdir(parents=True)
-        (cfgs / "lab" / "lab.cfg").write_text(json.dumps({"title": "Lab"}))
+        (cfgs / "lab" / "lab.cfg").write_text(
+            json.dumps({VERSION_KEY: CURRENT_CONFIG_VERSION, "title": "Lab"})
+        )
         monkeypatch.setenv("TERMAPY_CFG_DIR", str(cfgs))
         cfg = {"port": "COM4", "baud_rate": 115200, "echo": False, "eol": "\r"}
         config_path = tmp_path / "test.cfg"

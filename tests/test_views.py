@@ -15,6 +15,7 @@ import pytest
 
 from termapy.config import config_summary, listed_title
 from termapy.folder_ops import FILE_COLUMNS
+from termapy.migration import CURRENT_CONFIG_VERSION, VERSION_KEY
 from termapy.plugins import CmdResult, Column, PluginInfo, RecordView, TableView
 from termapy.plugins.handles.io import IOHandle
 from termapy.plugins.views import Link, Piece, counted, pieces_markup
@@ -302,10 +303,11 @@ def test_a_record_session_that_wants_data_prints_nothing():
 
 
 def _cfg(tmp_path, name: str, cfg: dict):
-    """Write ``<name>/<name>.cfg`` holding ``cfg``."""
+    """Write ``<name>/<name>.cfg`` holding ``cfg``, at this version unless ``cfg`` names an older one."""
     path = tmp_path / name / f"{name}.cfg"
     path.parent.mkdir()
-    path.write_text(json.dumps(cfg), encoding="utf-8")
+    versioned = cfg if "config_version" in cfg else {VERSION_KEY: CURRENT_CONFIG_VERSION, **cfg}
+    path.write_text(json.dumps(versioned), encoding="utf-8")
     return path
 
 
@@ -360,7 +362,7 @@ def test_config_summary_never_writes_the_file(tmp_path):
 
 def test_config_summary_reads_a_pre_migration_layout(tmp_path):
     """An old flat cfg (port at the top level) is migrated in memory, so its port still shows."""
-    path = _cfg(tmp_path, "flat", {"port": "COM6", "baud_rate": 57600})
+    path = _cfg(tmp_path, "flat", {"config_version": 21, "port": "COM6", "baud_rate": 57600})
     actual = config_summary(path)
     assert (actual["port"], actual["baud_rate"]) == ("COM6", 57600), (
         "migrated before reading, not after"

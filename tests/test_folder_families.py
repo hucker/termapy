@@ -16,7 +16,7 @@ import pytest
 from termapy.firmware import find_target, source_text
 from termapy.folder_ops import build_folder_subcommands, edit_command
 from termapy.folders import FOLDERS
-from termapy.migration import CURRENT_CONFIG_VERSION, migrate_config
+from termapy.migration import CURRENT_CONFIG_VERSION, VERSION_KEY, migrate_config
 
 pytestmark = pytest.mark.rule("folder-family-from-table")
 
@@ -221,4 +221,4 @@ class TestMigration:
             "/firmware.copy mem",
         ]
         assert actual == expected
-        assert migrated["config_version"] == CURRENT_CONFIG_VERSION
+        assert migrated[VERSION_KEY] == CURRENT_CONFIG_VERSION

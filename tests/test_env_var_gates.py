@@ -36,6 +36,7 @@ from termapy import env_flags
 from termapy.migration import (
     CURRENT_CONFIG_VERSION,
     DEPRECATED_CFG,
+    VERSION_KEY,
     migrate_config,
 )
 
@@ -284,7 +285,7 @@ class TestMigrationV18ToV19:
         out = migrate_config(cfg)
         # Assert
         assert "os_cmd_enabled" not in out, "key retired from cfg"
-        assert out["config_version"] == CURRENT_CONFIG_VERSION, "version advanced"
+        assert out[VERSION_KEY] == CURRENT_CONFIG_VERSION, "version advanced"
 
     def test_warning_when_was_true(self):
         """A cfg that had /os enabled is told the switch moved to TERMAPY_OS_CMD_ENABLED."""

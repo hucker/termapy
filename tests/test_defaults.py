@@ -21,6 +21,7 @@ from termapy.defaults import (
     cfg_key_paths,
     cfg_value,
 )
+from termapy.migration import VERSION_KEY
 from termapy.plugins.command import interpolate_help
 
 # -- Validation constants ----------------------------------------------------
@@ -168,10 +169,10 @@ class TestCfgHelpCoverage:
 
 
 class TestDefaultCfg:
-    def test_has_config_version(self):
-        """A default cfg carries config_version so later loads know what to migrate."""
+    def test_has_the_version_key(self):
+        """A default cfg carries termapy_cfg_ver so later loads know what to migrate."""
         # Assert
-        assert "config_version" in DEFAULT_CFG, "version key present"
+        assert VERSION_KEY in DEFAULT_CFG, "version key present"
 
     def test_default_baud_rate(self):
         """A fresh config defaults to 115200 baud, nested under the serial section."""
@@ -216,7 +217,7 @@ class TestCfgKeyPaths:
         paths = cfg_key_paths()
 
         # Assert
-        assert paths[:2] == ("config_version", "title"), "DEFAULT_CFG order"
+        assert paths[:2] == (VERSION_KEY, "title"), "DEFAULT_CFG order"
         serial_at = paths.index("serial")
         assert paths[serial_at + 1 : serial_at + 3] == ("serial.port", "serial.baud_rate"), (
             "a dict's leaves follow it as dotted paths"

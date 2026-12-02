@@ -32,6 +32,7 @@ from termapy.config import (
     validate_config,
 )
 from termapy.defaults import CFG_CHOICES, DEFAULT_CFG, SCRIPT_TEMPLATE
+from termapy.migration import CURRENT_CONFIG_VERSION, VERSION_KEY
 
 pytestmark = pytest.mark.slow  # subprocess-based config-load tests
 
@@ -48,8 +49,10 @@ pytestmark = pytest.mark.slow  # subprocess-based config-load tests
 # stop_bits, flow_control, custom_baud) live nested under
 # ``cfg["serial"]``.  The helper below routes serial-key overrides
 # into the sub-dict and leaves other overrides (encoding, cmd_delay_ms,
-# config_version, etc.) at the top level, so tests can write
-# ``_cfg_with(byte_size=9)`` without thinking about the nesting.
+# etc.) at the top level, so tests can write
+# ``_cfg_with(byte_size=9)`` without thinking about the nesting.  A
+# ``config_version=`` override is a file from before v44, so it replaces
+# termapy_cfg_ver rather than sitting beside it.
 _SERIAL_KEYS = frozenset(
     {
         "port",
@@ -68,8 +71,11 @@ def _cfg_with(**overrides) -> dict:
     serial_overrides = {k: overrides.pop(k) for k in list(overrides) if k in _SERIAL_KEYS}
     default_serial = DEFAULT_CFG["serial"]
     assert isinstance(default_serial, dict), "DEFAULT_CFG['serial'] is a dict"
+    defaults = {**DEFAULT_CFG}
+    if "config_version" in overrides:
+        del defaults[VERSION_KEY]
     return {
-        **DEFAULT_CFG,
+        **defaults,
         "serial": {**default_serial, "port": "DEMO", **serial_overrides},
         **overrides,
     }
@@ -385,7 +391,7 @@ class TestLoadConfig:
         # should migrate it forward so port lives at cfg["serial"]["port"].
         config_path = tmp_path / "dev" / "dev.cfg"
         config_path.parent.mkdir()
-        minimal = {"port": "COM3", "baud_rate": 9600}
+        minimal = {"config_version": 21, "port": "COM3", "baud_rate": 9600}
         config_path.write_text(json.dumps(minimal))
 
         # Act
@@ -404,6 +410,7 @@ class TestLoadConfig:
         config_path = tmp_path / "dev" / "dev.cfg"
         config_path.parent.mkdir()
         custom = {
+            "config_version": 21,
             "port": "COM7",
             "baud_rate": 9600,
             "custom_buttons": [
@@ -455,7 +462,9 @@ class TestLoadConfig:
         # (otherwise an in-session edit would corrupt the process-wide default).
         config_path = tmp_path / "dev" / "dev.cfg"
         config_path.parent.mkdir()
-        config_path.write_text(json.dumps({"port": "COM3", "baud_rate": 9600}))
+        config_path.write_text(
+            json.dumps({"config_version": 21, "port": "COM3", "baud_rate": 9600})
+        )
 
         # Act
         actual = load_config(str(config_path))
@@ -486,7 +495,7 @@ class TestLoadConfig:
         config_path = tmp_path / "dev" / "dev.cfg"
         config_path.parent.mkdir()
         config_path.write_text(
-            json.dumps({"_comment": "mine", "config_version": newer, "a_later_key": 1}, indent=4),
+            json.dumps({"_comment": "mine", VERSION_KEY: newer, "a_later_key": 1}, indent=4),
             encoding="utf-8",
         )
         before = config_path.read_bytes()
@@ -530,7 +539,11 @@ class TestLoadConfig:
         config_path = tmp_path / "dev" / "dev.cfg"
         config_path.parent.mkdir()
         config_path.write_text(
-            json.dumps({"_comment": "bench rig", "title": "Dev"}, indent=4), encoding="utf-8"
+            json.dumps(
+                {"_comment": "bench rig", VERSION_KEY: CURRENT_CONFIG_VERSION, "title": "Dev"},
+                indent=4,
+            ),
+            encoding="utf-8",
         )
 
         # Act
@@ -755,7 +768,13 @@ class TestLoadConfigEnvExpansion:
         config_path = tmp_path / "dev" / "dev.cfg"
         config_path.parent.mkdir()
         config_path.write_text(
-            json.dumps({"echo": "$(env.LC_BOOL_ON)", "timestamps": "$(env.LC_BOOL_NOPE)"})
+            json.dumps(
+                {
+                    VERSION_KEY: CURRENT_CONFIG_VERSION,
+                    "echo": "$(env.LC_BOOL_ON)",
+                    "timestamps": "$(env.LC_BOOL_NOPE)",
+                }
+            )
         )
 
         # Act
@@ -776,7 +795,7 @@ class TestLoadConfigEnvExpansion:
         monkeypatch.setenv("LC_TEST_PORT", "COM8")
         config_path = tmp_path / "dev" / "dev.cfg"
         config_path.parent.mkdir()
-        raw = {"port": "$(env.LC_TEST_PORT|COM1)", "baud_rate": 9600}
+        raw = {"config_version": 21, "port": "$(env.LC_TEST_PORT|COM1)", "baud_rate": 9600}
         config_path.write_text(json.dumps(raw))
 
         # Act
@@ -792,7 +811,7 @@ class TestLoadConfigEnvExpansion:
         config_path = tmp_path / "dev" / "dev.cfg"
         config_path.parent.mkdir()
         template = "$(env.LC_TEST_PORT2|COM1)"
-        raw = {"port": template, "baud_rate": 9600}
+        raw = {"config_version": 21, "port": template, "baud_rate": 9600}
         config_path.write_text(json.dumps(raw))
 
         # Act
@@ -1162,13 +1181,13 @@ class TestValidateConfig:
         # to bring it forward; the warning here is informational).
         from termapy.migration import CURRENT_CONFIG_VERSION
 
-        cfg = _cfg_with(config_version=CURRENT_CONFIG_VERSION - 1)
+        cfg = _cfg_with(**{VERSION_KEY: CURRENT_CONFIG_VERSION - 1})
 
         # Act
         actual = validate_config(cfg)
 
-        # Assert -- exactly the existing "config_version: X" warning.
-        assert any("config_version:" in w for w in actual), (
+        # Assert -- exactly the existing "termapy_cfg_ver: X" warning.
+        assert any(f"{VERSION_KEY}:" in w for w in actual), (
             "older cfg gets the informational version warning"
         )
         assert not any("upgrade" in w.lower() for w in actual), (
@@ -1182,7 +1201,7 @@ class TestValidateConfig:
         # (typo?)" scenario the change fixes.
         from termapy.migration import CURRENT_CONFIG_VERSION
 
-        cfg = _cfg_with(config_version=CURRENT_CONFIG_VERSION + 1)
+        cfg = _cfg_with(**{VERSION_KEY: CURRENT_CONFIG_VERSION + 1})
 
         # Act
         actual = validate_config(cfg)
@@ -1204,7 +1223,7 @@ class TestValidateConfig:
         from termapy.migration import CURRENT_CONFIG_VERSION
 
         cfg = _cfg_with(
-            config_version=CURRENT_CONFIG_VERSION + 1,
+            **{VERSION_KEY: CURRENT_CONFIG_VERSION + 1},
             some_future_field="future-value",
             another_future_field=42,
         )
@@ -1229,20 +1248,20 @@ class TestValidateConfig:
         assert len(actual) == 3, "one warning per bad field"
 
     def test_old_config_version_warns(self):
-        """A very old config_version (3) is flagged with its version number."""
+        """A very old config (version 3) is flagged with its version number."""
         # Arrange
-        cfg = _cfg_with(config_version=3)
+        cfg = _cfg_with(**{VERSION_KEY: 3})
 
         # Act
         actual = validate_config(cfg)
 
         # Assert
         assert len(actual) == 1, "exactly one warning"
-        assert "config_version" in actual[0], "identifies the field"
+        assert VERSION_KEY in actual[0], "identifies the field"
         assert "3" in actual[0], "shows the old version"
 
     def test_current_config_version_ok(self):
-        """The current config_version draws no version warning."""
+        """The current version draws no version warning."""
         # Arrange
         cfg = _cfg_with()  # uses CURRENT_CONFIG_VERSION
 
@@ -1894,7 +1913,7 @@ class TestOnConnectCommands:
     def test_an_old_config_is_not_warned(self):
         """--check reads an older config as it is on disk; its chain is the migration's job, not a warning."""
         # Arrange
-        cfg = _cfg_with(config_version=29, mcp_on_connect_cmd="echo off\n/term.request on")
+        cfg = _cfg_with(**{VERSION_KEY: 29}, mcp_on_connect_cmd="echo off\n/term.request on")
 
         # Act
         warnings = validate_config(cfg)

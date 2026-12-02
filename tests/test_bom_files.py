@@ -18,6 +18,7 @@ import pytest
 
 from termapy.config import load_config
 from termapy.defaults import DEFAULT_CFG
+from termapy.migration import VERSION_KEY
 
 _BOM = b"\xef\xbb\xbf"
 
@@ -102,10 +103,10 @@ def test_check_answers_for_the_config_a_load_sees(tmp_path, capsys):
     from termapy.config import CURRENT_CONFIG_VERSION
 
     newer = tmp_path / "newer.cfg"
-    newer.write_text(json.dumps({"config_version": CURRENT_CONFIG_VERSION + 1}), encoding="utf-8")
+    newer.write_text(json.dumps({VERSION_KEY: CURRENT_CONFIG_VERSION + 1}), encoding="utf-8")
     sparse = tmp_path / "sparse.cfg"
     sparse.write_text(
-        json.dumps({"config_version": CURRENT_CONFIG_VERSION, "serial": {"port": "COM3"}}),
+        json.dumps({VERSION_KEY: CURRENT_CONFIG_VERSION, "serial": {"port": "COM3"}}),
         encoding="utf-8",
     )
     before = sparse.read_bytes()

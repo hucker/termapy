@@ -15,7 +15,7 @@ rule's guard is marked **guard**, its probe **probe**; a whole module or a
 class that carries the marker is listed once with its test count. The first
 table is the ids no test pins. The process is [traceability.md](traceability.md).
 
-Ids: 275: 260 registry rows (guarantees 223, assumptions 37), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 271. Pinned by none: 4.
+Ids: 276: 261 registry rows (guarantees 224, assumptions 37), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 272. Pinned by none: 4.
 
 ## Pinned by no test
 
@@ -162,6 +162,10 @@ Ids: 275: 260 registry rows (guarantees 223, assumptions 37), 15 spec sections i
 ### `cfg-declared-read` (assumption, contract)
 
 - `test_cfg_declared.py`: `TestTheDeclaration.test_an_empty_phrase_fails_at_construction`, `TestTheDeclaration.test_an_unknown_cfg_key_fails_at_construction`
+
+### `cfg-identity-before-write` (guarantee, contract)
+
+- `test_cfg_identity.py`: the module (5 functions) **guard**
 
 ### `cfg-keys-start-flags` (guarantee, data)
 

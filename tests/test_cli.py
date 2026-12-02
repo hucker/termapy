@@ -16,6 +16,7 @@ from termapy.cli import CLITerminal
 from termapy.cli_modes import PortsArgs, WatchPortsArgs
 from termapy.cli_prompt import PlainFileHistory
 from termapy.defaults import DEFAULT_CFG
+from termapy.migration import CURRENT_CONFIG_VERSION, VERSION_KEY
 from termapy.plugins import CapabilitySet, CmdResult
 from termapy.plugins.capabilities import STATE_MESSAGES, environment_capabilities
 
@@ -2558,7 +2559,7 @@ class TestPathsStayLight:
         # Arrange
         cfg_path = tmp_path / "probe" / "probe.cfg"
         cfg_path.parent.mkdir()
-        cfg_path.write_text("{}", encoding="utf-8")
+        cfg_path.write_text(json.dumps({VERSION_KEY: CURRENT_CONFIG_VERSION}), encoding="utf-8")
 
         # Act
         actual = _loaded_after("--check", str(cfg_path), cwd=tmp_path)

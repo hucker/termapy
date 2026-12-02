@@ -13,7 +13,7 @@ from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from termapy.migration import CURRENT_CONFIG_VERSION
+from termapy.migration import CURRENT_CONFIG_VERSION, VERSION_KEY
 
 # ── Validation constants ────────────────────────────────────────────────────────
 
@@ -144,10 +144,10 @@ class CfgKey:
 # arguments sit in a dict of their own.  A new key goes in its group here.
 CFG_KEYS: tuple[CfgKey, ...] = (
     CfgKey(
-        "config_version",
+        VERSION_KEY,
         CURRENT_CONFIG_VERSION,
         "int",
-        help="Config format version; termapy updates it when it migrates the file.",
+        help="Format version, marking the file as termapy's; termapy updates it.",
         hint="Current version: " + str(CURRENT_CONFIG_VERSION),
         managed=True,
     ),

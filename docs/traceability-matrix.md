@@ -15,7 +15,7 @@ rule's guard is marked **guard**, its probe **probe**; a whole module or a
 class that carries the marker is listed once with its test count. The first
 table is the ids no test pins. The process is [traceability.md](traceability.md).
 
-Ids: 276: 261 registry rows (guarantees 224, assumptions 37), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 272. Pinned by none: 4.
+Ids: 277: 262 registry rows (guarantees 225, assumptions 37), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 273. Pinned by none: 4.
 
 ## Pinned by no test
 
@@ -274,6 +274,7 @@ Ids: 276: 261 registry rows (guarantees 224, assumptions 37), 15 spec sections i
 - `test_app_pilot.py`: `TestSaveBeforeLoad.test_save_at_the_load_question_keeps_the_saved_setting`, `TestTrafficCounts.test_a_config_load_hides_the_counts`
 - `test_architecture.py`: `test_module_state_allowlist_has_no_stale_entries`, `test_module_state_finder_sees_what_a_function_writes` **probe**, `test_module_state_is_in_ns_or_says_why` **guard**
 - `test_config_load_state.py`: the module (29 functions) **guard**
+- `test_expect.py`: `TestStaleAcrossTheSession` (2 functions)
 - `test_title_bar.py`: `test_update_port_is_not_a_config_load`
 
 ### `confirm-off-main` (guarantee, concurrency)
@@ -435,7 +436,7 @@ Ids: 276: 261 registry rows (guarantees 224, assumptions 37), 15 spec sections i
 
 ### `expect-consumes-to-match` (guarantee, contract)
 
-- `test_expect.py`: `TestExpectConsumes` (3 functions), `TestInAScript.test_output_from_before_the_script_never_answers_it` **guard**, `TestRecentLinesBuffer.test_lines_after_a_terminator_stay_buffered` **guard**
+- `test_expect.py`: `TestExpectConsumes` (3 functions), `TestStaleAcrossTheSession` (2 functions), `TestInAScript.test_output_from_before_the_script_never_answers_it` **guard**, `TestRecentLinesBuffer.test_lines_after_a_terminator_stay_buffered` **guard**
 
 ### `failure-is-failure` (assumption, contract)
 
@@ -733,6 +734,11 @@ Ids: 276: 261 registry rows (guarantees 224, assumptions 37), 15 spec sections i
 - `test_mcp_boundary.py`: `TestHostView` (6 functions)
 - `test_mcp_server.py`: `TestLogCommandsAvailableInMCP.test_log_fingerprint_registered_but_gated_on_host_info`
 - `test_port_state.py`: `TestWhoHoldsIt.test_the_holder_is_shown_only_with_the_host_view`
+
+### `mcp-line-reported-once` (guarantee, contract)
+
+- `test_expect.py`: `TestRecentLinesBuffer.test_a_drain_after_a_number_returns_only_the_lines_past_it` **guard**, `TestRecentLinesBuffer.test_the_numbers_hold_when_lines_leave_the_front`, `TestRecentLinesBuffer.test_twice_in_a_row_the_second_drain_returns_only_new_lines`
+- `test_mcp_profile_executor.py`: `TestReportedOnce` (5 functions)
 
 ### `mcp-no-auto-run` (guarantee, contract)
 

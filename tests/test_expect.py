@@ -286,6 +286,53 @@ class TestRecentLinesBuffer:
         # Assert
         assert actual == expected, "a snapshot-then-clear would drop lines appended in between"
 
+    @pytest.mark.rule("mcp-line-reported-once")
+    def test_a_drain_after_a_number_returns_only_the_lines_past_it(self, env):
+        """drain_recent_lines(after=) empties the buffer and returns only the lines numbered above it."""
+        # Arrange
+        eng, _ctx, _output = env
+        eng.feed_lines(["a", "b", "c"])
+
+        # Act
+        actual = eng.drain_recent_lines(after=2)
+
+        # Assert
+        assert actual == ["c"], "lines 1 and 2 were reported already"
+        assert eng.drain_recent_lines() == [], "and the buffer is empty"
+
+    @pytest.mark.rule("mcp-line-reported-once")
+    def test_the_numbers_hold_when_lines_leave_the_front(self, env):
+        """A match consuming the front and the ring dropping its oldest leave the newest lines numbered right."""
+        # Arrange -- an expect consumes x and OK; then 150 lines overflow the ring
+        eng, _ctx, _output = env
+        eng.feed_lines(["x", "OK"])
+        assert eng.wait_for_match(lambda line: line == "OK", timeout=0.1) == "OK"
+        eng.feed_lines([f"line {number}" for number in range(3, 153)])
+
+        # Act
+        actual = eng.drain_recent_lines(after=140)
+
+        # Assert
+        expected = [f"line {number}" for number in range(141, 153)]
+        assert eng.received_count == 152, "every line fed is counted"
+        assert actual == expected, "line 141 onward, by the numbers they arrived with"
+
+    @pytest.mark.rule("mcp-line-reported-once")
+    def test_twice_in_a_row_the_second_drain_returns_only_new_lines(self, env):
+        """Drained through the count, a second drain after one more line returns just that line."""
+        # Arrange
+        eng, _ctx, _output = env
+        eng.feed_lines(["a"])
+        eng.drain_recent_lines(after=eng.received_count)
+        through = eng.received_count
+        eng.feed_lines(["b"])
+
+        # Act
+        actual = eng.drain_recent_lines(after=through)
+
+        # Assert
+        assert actual == ["b"]
+
     def test_buffer_stays_bounded_with_no_waiter(self, env):
         """With nobody expecting, a long run keeps only the newest 100 lines."""
         # Arrange / Act
@@ -475,6 +522,35 @@ def marked_cli(tmp_path):
     terminal = _connected_cli(tmp_path, eol_markers=True)
     yield terminal
     terminal._disconnect()
+
+
+@pytest.mark.rule("config-load-deterministic")
+@pytest.mark.rule("expect-consumes-to-match")
+class TestStaleAcrossTheSession:
+    """A line from before a load or a disconnect never answers an /expect after it (bring-up finding 4)."""
+
+    def test_a_load_forgets_the_lines_before_it(self, cli):
+        """After /cfg.load nothing received before it is left for an /expect to match."""
+        # Arrange -- a reply nothing consumed, as the 11-29 json on reply was
+        cli.repl.feed_lines(["stale-reply-4"])
+
+        # Act
+        result = cli.repl.dispatch_full(f"/cfg.load {cli.config_path}")
+
+        # Assert
+        assert result.success, result.error
+        assert cli.repl.drain_recent_lines() == [], "the line from before the load is gone"
+
+    def test_a_disconnect_forgets_the_lines_before_it(self, cli):
+        """A disconnect empties the expect buffer with the rest of the device's state."""
+        # Arrange
+        cli.repl.feed_lines(["stale-reply-4"])
+
+        # Act
+        cli._disconnect()
+
+        # Assert
+        assert cli.repl.drain_recent_lines() == [], "nothing from the last device is left"
 
 
 def _script(tmp_path, *lines: str):

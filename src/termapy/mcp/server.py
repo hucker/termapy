@@ -193,6 +193,14 @@ class MCPHost(TerminalHost):
         # _buffer contextvar isn't sufficient because the reader
         # thread runs in a different context that pre-dates the call.
         self._call_active: threading.Event = threading.Event()
+        # The repl's received_count through which lines have been recorded as
+        # between_calls events, so a profile command's pre-send drain skips
+        # them (repl.drain_recent_lines(after=)): each line is reported once
+        # (bring-up finding 4).  _report_lock makes the reader's "is a call
+        # active? then record and mark" one step against a call's start, or
+        # a line recorded just as a call began would be drained by it too.
+        self._reported_through = 0
+        self._report_lock = threading.Lock()
 
         # Engines (mirroring CLITerminal construction).
         self._capture = CaptureEngine(
@@ -436,10 +444,12 @@ class MCPHost(TerminalHost):
         self._feed_rx_consumers(lines)
         texts = [self._rx_text(line) for line in lines]
         self._log_lines("<", texts)
-        if self._call_active.is_set():
-            return
-        for text in texts if rows is None else rows:
-            self._record_async_event(text, source="between_calls")
+        with self._report_lock:
+            if self._call_active.is_set():
+                return
+            for text in texts if rows is None else rows:
+                self._record_async_event(text, source="between_calls")
+            self._reported_through = self.repl.received_count
 
     def _confirm(self, message: str) -> bool:
         """No interactive UI in MCP mode -- destructive commands fail-fast."""
@@ -724,7 +734,8 @@ class MCPHost(TerminalHost):
             # be consumed by the synchronous request_response read.  Without
             # it, profile-mapped responses would duplicate: once as
             # ``value.<group>``, once as an entry in ``async_events``.
-            self._call_active.set()
+            with self._report_lock:
+                self._call_active.set()
             # Artifact diffing only when a cfg is loaded; a bare slot's
             # cap dir is CWD and must not be snapshotted (see
             # _active_cap_dir).  None => no before/after, no artifacts.
@@ -1320,7 +1331,8 @@ def _dispatch_via_profile(
     request_id = host.repl.next_request_id() if field else 0
     rr = request_response(
         send=host.ctx.serial.send,
-        drain_recent_lines=host.repl.drain_recent_lines,
+        # Lines already reported between calls are emptied, not reported again.
+        drain_recent_lines=lambda: host.repl.drain_recent_lines(after=host._reported_through),
         wait_for_lines=host.repl.wait_for_lines,
         command=json_request(command_text, request_id, field) if field else command_text,
         timeout_s=timeout_s,

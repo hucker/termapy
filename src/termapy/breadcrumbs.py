@@ -50,6 +50,7 @@ SESSION_KINDS: dict[str, str] = {
     "web": "a --web server for browsers",
     "vt100": "a VT100 passthrough session",
     "serve": "a --serve port server, sharing serial ports on the network",
+    "help": "the help server, serving the HTML help to a browser on this machine",
 }
 
 # Between the ports in one breadcrumb's open_port: a --serve process holds

@@ -15,7 +15,7 @@ rule's guard is marked **guard**, its probe **probe**; a whole module or a
 class that carries the marker is listed once with its test count. The first
 table is the ids no test pins. The process is [traceability.md](traceability.md).
 
-Ids: 277: 262 registry rows (guarantees 225, assumptions 37), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 273. Pinned by none: 4.
+Ids: 278: 263 registry rows (guarantees 226, assumptions 37), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 274. Pinned by none: 4.
 
 ## Pinned by no test
 
@@ -578,6 +578,10 @@ Ids: 277: 262 registry rows (guarantees 225, assumptions 37), 15 spec sections i
 ### `help-page-specific` (guarantee, requirement)
 
 - `test_help_page.py`: the module (14 functions) **guard**
+
+### `help-server-outlives-session` (guarantee, contract)
+
+- `test_help_server.py`: the module (8 functions)
 
 ### `help-text-not-behavior` (guarantee, structure)
 

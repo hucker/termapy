@@ -1187,7 +1187,9 @@ class SerialTerminal(TerminalHost, App):
 
         def _on_result(action: str | None) -> None:
             if action == "info":
-                self._hook_help_open(None, "installation")
+                # Dispatched, as every affordance is: starting the help server
+                # waits for it, which a dialog callback on main must not.
+                self._dispatch_on_thread(self._repl_line("help.open installation"))
 
         self.push_screen(
             UpdateAvailableDialog(current, latest),

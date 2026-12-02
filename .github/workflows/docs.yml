@@ -14,11 +14,12 @@ concurrency:
   group: pages
   cancel-in-progress: false
 
+# Two jobs, as GitHub's Pages starter workflows have them. In one job the
+# deploy looked up the artifact a fraction of a second after the upload and
+# sometimes found none (2026-11-24 to 2026-12-02); a job of its own starts
+# later, and a failed deploy re-runs alone against the artifact stored.
 jobs:
-  build-and-deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -31,6 +32,14 @@ jobs:
         uses: actions/upload-pages-artifact@v5
         with:
           path: src/termapy/html
+
+  deploy:
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5

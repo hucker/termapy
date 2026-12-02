@@ -276,7 +276,9 @@ means the command has no contract (literal write, no shaped value).
 - Before every profile-governed send, stale buffered lines are drained
   and archived as `pre_send_drain` async events — late output from a
   previous command is preserved, attributed, and kept out of this
-  command's parse.
+  command's parse. A line already reported as a `between_calls` event is
+  drained without being reported again, so each line reaches the agent
+  once.
 - When the config says the device takes JSON lines (`protocol: "ndjson"`),
   each command goes out as `{"cmd":"<name>","args":"<rest>","id":<n>}`
   and the reply is the one line carrying that id; collection goes on past

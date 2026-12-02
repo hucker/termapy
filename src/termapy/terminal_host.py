@@ -607,10 +607,14 @@ class TerminalHost:
 
         Subclasses with frontend-specific device state (e.g. MCPHost's
         banner-watch attrs) should extend this rather than override it.
-        The load report's profile row goes with the profile.
+        The load report's profile row goes with the profile.  So do the
+        lines buffered for ``/expect``: a reply from before a disconnect or
+        a load must not answer an ``/expect`` typed after it (bring-up
+        finding 4: an ``OK`` 16 minutes old survived a ``/cfg.load``).
         """
         self.ctx.ns("active_profile").clear()
         self.repl.load_report.put(load_report.PROFILE, [])
+        self.repl.clear_recent_lines()
 
     def _on_disconnected(self) -> None:
         """Called after disconnection.  Override for UI updates."""

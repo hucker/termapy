@@ -839,6 +839,95 @@ class TestStaleArchival:
         )
 
 
+_PING = {"PING": {"help": "x", "response": {"format": "none", "timeout_ms": 0}}}
+
+
+def _reported(results: list[dict], line: str) -> list[str]:
+    """The source of every async event that reported ``line``, across ``results``."""
+    return [
+        event["source"]
+        for result in results
+        for event in result["async_events"]
+        if event["line"] == line
+    ]
+
+
+@pytest.mark.rule("mcp-line-reported-once")
+class TestReportedOnce:
+    """A line is reported once: between calls, or by a profile command's pre-send drain, never both."""
+
+    def test_a_line_between_calls_is_reported_once(self, host):
+        """Reported between calls by one call, the next profile command's drain does not report it again."""
+        # Arrange -- the 10-27 shape: a line, a slash command, then a profile command
+        _load_profile(host, _profile_with(_PING))
+        host._on_lines(["boot banner"])
+
+        # Act
+        first = asyncio.run(host.run_command_async("/print hi", "normal", 5.0))
+        second = asyncio.run(host.run_command_async("PING", "normal", 5.0))
+
+        # Assert
+        assert _reported([first, second], "boot banner") == ["between_calls"]
+
+    def test_two_lines_in_one_batch_are_each_reported_once(self, host):
+        """Both lines of one batch are reported once each, in one call's events."""
+        # Arrange
+        _load_profile(host, _profile_with(_PING))
+        host._on_lines(["line a", "line b"])
+
+        # Act
+        result = asyncio.run(host.run_command_async("PING", "normal", 5.0))
+
+        # Assert
+        assert _reported([result], "line a") == ["between_calls"]
+        assert _reported([result], "line b") == ["between_calls"]
+
+    def test_twice_in_a_row_each_line_is_reported_once(self, host):
+        """A second line between the next pair of calls is reported once, and the first is not reported again."""
+        # Arrange
+        _load_profile(host, _profile_with(_PING))
+        host._on_lines(["first"])
+        first = asyncio.run(host.run_command_async("PING", "normal", 5.0))
+        host._on_lines(["second"])
+
+        # Act
+        second = asyncio.run(host.run_command_async("PING", "normal", 5.0))
+
+        # Assert
+        assert _reported([first, second], "first") == ["between_calls"]
+        assert _reported([first, second], "second") == ["between_calls"]
+
+    def test_a_long_run_between_calls_is_never_drained_again(self, host):
+        """Hundreds of lines with no call: the buffer stays bounded and the drain reports none of them."""
+        # Arrange
+        _load_profile(host, _profile_with(_PING))
+        for start in range(0, 300, 3):
+            host._on_lines([f"line {number}" for number in range(start, start + 3)])
+        held = len(host.repl._recent_lines)
+
+        # Act
+        result = asyncio.run(host.run_command_async("PING", "normal", 5.0))
+
+        # Assert
+        drained = [event for event in result["async_events"] if event["source"] == "pre_send_drain"]
+        assert held <= 100, "the expect buffer keeps only the newest lines"
+        assert drained == [], "every line was reported between calls already"
+
+    def test_a_line_during_a_call_is_reported_by_the_next_drain(self, host):
+        """A line that lands while a call runs is not a between-calls event; the next profile command reports it once."""
+        # Arrange -- a reply that arrived during a call nothing read
+        _load_profile(host, _profile_with(_PING))
+        host._call_active.set()
+        host._on_lines(["late reply"])
+        host._call_active.clear()
+
+        # Act
+        result = asyncio.run(host.run_command_async("PING", "normal", 5.0))
+
+        # Assert
+        assert _reported([result], "late reply") == ["pre_send_drain"]
+
+
 # ── Send-template binding ───────────────────────────────────────────────────
 
 

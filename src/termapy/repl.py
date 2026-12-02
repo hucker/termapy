@@ -416,6 +416,12 @@ class ReplEngine:
         from collections import deque
 
         self._recent_lines: deque[str] = deque(maxlen=100)
+        # Lines fed since the engine started, so the newest buffered line is
+        # number _received_count.  Every removal takes lines from the front or
+        # all of them, so the buffer is always the newest lines, numbered
+        # through _received_count: a caller that has reported lines up to a
+        # number is answered by drain_recent_lines(after=) without them.
+        self._received_count = 0
         # One lock over the buffer and the predicate.  feed_lines() runs on
         # the reader thread (CLI, MCP) or main (TUI) while the waiters run on
         # a worker; every scan-then-consume and read-then-clear is one step
@@ -571,18 +577,39 @@ class ReplEngine:
             self._request_id += 1
             return self._request_id
 
-    def drain_recent_lines(self) -> list[str]:
-        """Snapshot and clear the recent-lines ring buffer.
+    @property
+    def received_count(self) -> int:
+        """The number of the newest line fed, counting from 1 since the engine started; 0 before any."""
+        return self._received_count
 
-        Returns the lines that had been buffered for retroactive
-        wait_for_match() scans.  Callers (e.g. profile-aware request/
-        response in the MCP host) drain before sending so the next
-        wait cycle starts from a clean slate -- stale lines are
-        archived as async events instead of leaking into the next
-        response parse.
+    def drain_recent_lines(self, after: int = 0) -> list[str]:
+        """Empty the recent-lines buffer and return the lines numbered above ``after``.
+
+        Callers (the MCP host's profile request/response) drain before
+        sending so the next wait starts from a clean slate, and report
+        what was waiting as async events instead of parsing it as the
+        reply.
+
+        Args:
+            after: The ``received_count`` the caller has already reported
+                through.  Those lines are emptied but not returned, so a line
+                the MCP host reported between calls is not reported again by
+                the drain (bring-up finding 4).
         """
-        lines, _ = self._take_recent_lines()
-        return lines
+        with self._expect_lock:
+            first = self._received_count - len(self._recent_lines) + 1
+            lines = list(self._recent_lines)
+            self._recent_lines.clear()
+        return lines[max(0, after - first + 1) :]
+
+    def clear_recent_lines(self) -> None:
+        """Forget every buffered line: what came before cannot answer an ``/expect`` after.
+
+        A script's start, a disconnect and a config load each call it
+        (registries ``script-start-one-way``, ``config-load-deterministic``).
+        """
+        with self._expect_lock:
+            self._recent_lines.clear()
 
     def wait_for_lines(
         self,
@@ -1158,6 +1185,7 @@ class ReplEngine:
             for line in lines:
                 clean = strip_ansi(line)
                 self._recent_lines.append(clean)
+                self._received_count += 1
                 predicate = self._expect_predicate
                 if predicate is not None and predicate(clean):
                     self._recent_lines.clear()
@@ -2866,8 +2894,7 @@ class ReplEngine:
             # before it -- a reply nothing consumed, minutes old -- would
             # satisfy its first /expect and shift every match after it by
             # one (found 2026-10-31, when a stale OK passed a fail=ERROR).
-            with self._expect_lock:
-                self._recent_lines.clear()
+            self.clear_recent_lines()
             # A script's slash-commands live in a file, so echoing each
             # back (echo_repl) is noise -- default it off for the run.  A
             # script that WANTS to show its commands re-enables it with

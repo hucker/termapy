@@ -589,6 +589,7 @@ Hard gates (`release_prep` aborts):
 - ruff and ty must both report zero issues and `ruff format --check` must find nothing to reformat -- checked before the branch is cut and again after the lock upgrade, because the upgraded environment can move ty's count
 - `uv.lock` must audit clean (`scripts/audit_lock.py`: pip-audit over the exported lock, every extra and group, nothing installed). A finding reviewed as unreachable is passed explicitly, `--ignore-vuln <ID>`, so the decision sits on the release command line
 - the hw_loopback suite must pass on the attached jumpered adapter (`--require-hw-loopback`, so an unplugged bench fails rather than skips). Releasing without it is `--skip-hw-loopback`, on the release command line for the same reason
+- `src/termapy/` must hold only files git tracks (registry `release-ships-tracked-files`): `uv build` bundles the package folder whole, ignored files included, and `release_publish` checks again before it merges. Found 2026-12-02: two empty `.coverage` databases rode in the 0.83.0 wheel
 - `main` must be in sync with `origin/main`
 - tag `v<version>` must not already exist
 

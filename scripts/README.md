@@ -19,7 +19,7 @@ python scripts/release_prep.py 0.53.2
 
 This will:
 
-1. Sanity-check git state (on main, clean tree, in sync with origin, tag doesn't exist) and the gates: ruff and ty at zero, nothing for `ruff format` to reformat, no undisciplined suppression added since the last tag
+1. Sanity-check git state (on main, clean tree, no file git does not track in `src/termapy/`, in sync with origin, tag doesn't exist) and the gates: ruff and ty at zero, nothing for `ruff format` to reformat, no undisciplined suppression added since the last tag
 2. Cut `release/v0.53.2` from main
 3. Bump version in `pyproject.toml` and `mkdocs.yml`; `uv lock --upgrade` so every dependency the manifest does not pin moves to its newest allowed version; re-run the ruff/ty gate against that environment
 4. Audit `uv.lock` for known vulnerabilities (`audit_lock.py`); a finding reviewed as unreachable is passed with `--ignore-vuln <ID>`
@@ -52,13 +52,14 @@ python scripts/release_publish.py --yes
 This will:
 
 1. Verify you're on `release/vN.N.N` (parses version from branch name)
-2. Verify the tree is clean and CHANGELOG has no TODO markers left
+2. Verify the tree is clean, `src/termapy/` holds no file git does not track, and CHANGELOG has no TODO markers left
 3. Verify `HEAD` subject is `Release v<version>`
 4. Verify the tag does not yet exist on origin
 5. Checkout main, merge release branch with `--no-ff`
 6. Tag `v<version>`
 7. Push main, tag, and release branch to origin
-8. Create the GitHub release with notes pulled from the CHANGELOG section
+8. Build the sdist and wheel (`uv build`, from the working tree) and publish them to PyPI
+9. Create the GitHub release with notes pulled from the CHANGELOG section
 
 The `--yes` flag is required. There is no interactive prompt - review the diff first, then re-run with `--yes`.
 

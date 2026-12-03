@@ -120,6 +120,64 @@ def assert_clean_tree() -> None:
         die("working tree is dirty. Commit or stash before running this script.")
 
 
+# The package folder ``uv build`` bundles whole: every file in it goes into the
+# wheel and the sdist, tracked by git or not, bytecode caches aside.
+PACKAGE_DIR = "src/termapy/"
+
+
+def stray_package_files(cwd: Path | None = None) -> list[str]:
+    """The files in ``PACKAGE_DIR`` that git does not track, ignored ones included.
+
+    Bytecode caches are left out: uv_build drops them from the wheel and the
+    sdist itself.
+
+    Args:
+        cwd: The repository to ask; None is this one.
+
+    Returns:
+        Each stray file's path as git spells it, in git's order.
+    """
+    status = run(
+        [
+            "git",
+            "status",
+            "--porcelain=v1",
+            "-z",
+            "--ignored=traditional",
+            "--untracked-files=all",
+            "--",
+            PACKAGE_DIR,
+        ],
+        capture=True,
+        cwd=cwd,
+    ).stdout
+    strays = []
+    for entry in status.split("\0"):
+        code, path = entry[:2], entry[3:]
+        if code not in ("??", "!!"):
+            continue
+        if "__pycache__" in Path(path).parts or path.endswith(".pyc"):
+            continue
+        strays.append(path)
+    return strays
+
+
+def assert_package_holds_only_tracked_files() -> None:
+    """Refuse while the package folder holds a file git does not track: the release would ship it.
+
+    Found 2026-12-02: two empty ``.coverage`` databases, ignored by git in
+    src/termapy/help and src/termapy/html since 2026-08-28, were in the
+    0.83.0 wheel and sdist on PyPI (registry ``release-ships-tracked-files``).
+    """
+    strays = stray_package_files()
+    if strays:
+        die(
+            f"{PACKAGE_DIR} holds {len(strays)} file(s) git does not track, which uv build "
+            f"would ship: {', '.join(strays)}.  Delete them, or commit the ones that belong."
+        )
+    ok(f"{PACKAGE_DIR} holds only files git tracks")
+
+
 def assert_on_main() -> None:
     branch = current_branch()
     if branch != "main":

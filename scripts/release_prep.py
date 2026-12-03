@@ -47,6 +47,7 @@ from release_common import (  # noqa: E402
     assert_clean_tree,
     assert_main_in_sync_with_origin,
     assert_on_main,
+    assert_package_holds_only_tracked_files,
     assert_tag_does_not_exist,
     assert_tool_available,
     die,
@@ -823,6 +824,7 @@ def main() -> None:
     assert_tool_available("uvx")
     assert_on_main()
     assert_clean_tree()
+    assert_package_holds_only_tracked_files()
     assert_main_in_sync_with_origin()
     assert_tag_does_not_exist(version)
     assert_zero_lint()

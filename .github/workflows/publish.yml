@@ -19,6 +19,10 @@ on:
   release:
     types: [published]
 
+# Read the code, nothing more: the upload uses the PyPI token secret.
+permissions:
+  contents: read
+
 jobs:
   publish:
     runs-on: ubuntu-latest

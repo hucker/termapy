@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
 
+# Read the code, nothing more: Codecov takes its own token, and no job
+# writes to the repository.
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ${{ matrix.os }}

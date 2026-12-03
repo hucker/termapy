@@ -7,7 +7,8 @@ Usage:
 
 What it does:
     1. Verify on release/v<version> branch (parses version from branch name)
-    2. Verify working tree is clean
+    2. Verify working tree is clean, and src/termapy/ holds no file git
+       does not track (the build bundles the folder whole)
     3. Verify CHANGELOG has no TODO markers left from the stub
     4. Verify the v<version> tag does not yet exist
     5. Require --yes to proceed (no interactive prompt)
@@ -37,6 +38,7 @@ from release_common import (  # noqa: E402
     REPO_ROOT,
     assert_clean_tree,
     assert_gh_authenticated,
+    assert_package_holds_only_tracked_files,
     assert_tag_does_not_exist,
     assert_tool_available,
     current_branch,
@@ -225,6 +227,10 @@ def main() -> None:
     info(f"Publishing v{version} from {release_branch}")
 
     assert_clean_tree()
+    # Again here, before anything is merged or pushed: release_prep's own
+    # pytest and tox runs come after its check and could leave a file
+    # behind, and the build below bundles the package folder whole.
+    assert_package_holds_only_tracked_files()
     assert_tag_does_not_exist(version)
     assert_no_changelog_todos()
     assert_release_commit_present(version)

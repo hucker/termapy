@@ -15,7 +15,7 @@ rule's guard is marked **guard**, its probe **probe**; a whole module or a
 class that carries the marker is listed once with its test count. The first
 table is the ids no test pins. The process is [traceability.md](traceability.md).
 
-Ids: 278: 263 registry rows (guarantees 226, assumptions 37), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 274. Pinned by none: 4.
+Ids: 279: 264 registry rows (guarantees 227, assumptions 37), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 275. Pinned by none: 4.
 
 ## Pinned by no test
 
@@ -1036,6 +1036,10 @@ Ids: 278: 263 registry rows (guarantees 226, assumptions 37), 15 spec sections i
 
 - `test_plugin_resolve.py`: `TestConfigSwitch.test_a_reader_on_another_thread_sees_each_switch_whole` **guard**, `TestConfigSwitch.test_a_resolution_publishes_a_new_registry_the_views_follow` **guard**
 - `test_registry.py`: the module (6 functions)
+
+### `release-ships-tracked-files` (guarantee, repository)
+
+- `test_release_common.py`: the module (3 functions)
 
 ### `request-drains-first` (assumption, contract)
 

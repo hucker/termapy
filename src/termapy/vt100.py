@@ -22,7 +22,7 @@ nothing on this side holds a line: each key goes as typed, and the
 device's echo is the record of what it accepted (decision 2026-11-09).
 
 No Textual import: dropping the TUI layer is the whole point (it avoids a
-third key-interception layer; see docs/vt100-build-plan.md sections 3/6).
+third key-interception layer; see docs/history/vt100-build-plan.md sections 3/6).
 """
 
 from __future__ import annotations

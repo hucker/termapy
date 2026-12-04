@@ -73,5 +73,5 @@ passthrough, so none of the above applies inside it, and today it keeps no
 session log.
 
 A screen emulator that runs with no display, for an agent to read (Phase 2 of
-[vt100-build-plan.md](vt100-build-plan.md)), is still open. Nobody types into
+[vt100-build-plan.md](history/vt100-build-plan.md)), is still open. Nobody types into
 it, so it does not conflict with this design.

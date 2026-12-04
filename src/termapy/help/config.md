@@ -106,7 +106,7 @@ never drops what it does not know.
 integer `termapy_cfg_ver`. Anything else named as a config is refused before
 termapy changes anything, with the reason (`Not a termapy config: package.json
 (a config is a .cfg file)`), so a JSON file named by mistake is never rewritten.
-The key was `config_version` until v44; a load renames it.
+A load renames a `config_version` key to `termapy_cfg_ver`.
 
 Here is an example config for a device called `iot_device`:
 
@@ -253,7 +253,7 @@ reported as a type warning.
 | `max_lines`                   | `10000`                       | Scrollback buffer size |
 | `max_grep_lines`              | `100`                         | Maximum lines shown by `/grep` |
 | `protocol`                    | `text`                        | Wire format the device speaks: `"text"` (lines as typed) or `"ndjson"` (one JSON per line). With `"ndjson"`, each device command in JSON mode (`/term.request on`, `--json`, MCP) is sent as `{"cmd":...,"args":...,"id":N}` and answered by the line carrying that id |
-| `ndjson_field_routing`        | `{...}`                       | NDJSON field names. `response_id` (default `id`) is the field a JSON-mode request's id goes in and its reply echoes; `error_field` and `event_field` are not read yet |
+| `ndjson_field_routing`        | `{...}`                       | NDJSON field names. `response_id` (default `id`) is the field a JSON-mode request's id goes in and its reply echoes; `error_field` and `event_field` are not read |
 | `request_mode`                | `false`                       | Turn bare device commands into synchronous request/response (see `/term.request`) |
 | `request_err_pattern`         | `(?i)^(ERROR\|ERR\|FAULT)\\b` | Regex detecting device-side errors in `request_mode` responses. Empty disables. Override per-session via `/term.request on err=<regex>` |
 | `strip_device_echo`           | `false`                       | Drop a half-duplex device's echoed command from `request_mode` responses (opt in per device) |

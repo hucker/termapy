@@ -93,7 +93,7 @@ marker and into code by a reference still to be chosen:
 - **Architectural requirements**: the shape the code keeps, most of which the
   registry's `structure` and `concurrency` rows already state.
 - **Performance requirements**: what termapy keeps up with and how fast it
-  answers (the throughput numbers in `help/ports.md` are the first measurements).
+  answers (the throughput numbers in `docs/measurements/serial-throughput.md` are the first measurements).
 - **Security requirements**: what an MCP client can never reach, which the
   registry's `mcp-*` and `os-never-under-mcp` rows state today.
 

@@ -445,8 +445,9 @@ class TestChunkedWrites:
     The send is 16 KB, termapy's ceiling for a test: a serial session is
     commands and replies, most under 64 bytes, with now and then a transfer
     of a kilobyte or so one way (Chuck, 2026-11-24).  Until then this test
-    sent 2 MB, the stream help/ports.md measured, and it lost lines at
-    921600 on the bench rig with bare pyserial too, so it measured the
+    sent 2 MB, the stream docs/measurements/serial-throughput.md records,
+    and it lost lines at 921600 on the bench rig with bare pyserial too, so
+    it measured the
     adapter and the PC rather than termapy.  Megabyte streams are not
     something termapy is for; a link where they must arrive whole needs flow
     control or a block protocol that retransmits (``/xfer.xmodem``).

@@ -24,22 +24,20 @@ connected:
 termapy --new my_device COM4 115200 8N1
 ```
 
-It creates `termapy_cfg/my_device/my_device.cfg` in the current folder (or
-your `--cfg-dir`), titled `my_device`. The settings are
-[`/port.connect`](commands.md)'s: the port, which is required, then baud,
-frame (`8N1` or `N81`), `cr|lf|crlf` and `echo|noecho`; anything left off
-is 115200 8N1. A port that is plugged in is stored as the system names it,
-so `com4` is saved as `COM4` and `ttyUSB0` as `/dev/ttyUSB0`. The baud rate must be a standard one, so a mistyped rate is
-refused; add `custom=true` for one off the list, as the dialog's custom box
-does (`termapy --new my_device COM4 250000 custom=true`). Naming a config that already exists, here or in the dialog,
-asks before its `.cfg` is replaced; the scripts and data in its folder are
-kept. Inside a session, `/cfg.new my_device COM4 115200 8N1` creates the
-same config where `/cfg.list` looks, and `/cfg.load my_device` switches to
-it. The dialog, the flag and the command make the same config: it connects
-when it loads, and EOL, Echo and Color buttons sit beside the output, each
-showing its setting. Only the place can differ: `--new` starts a
-`termapy_cfg/` in the current folder when there is none, a project of its
-own, while the dialog and `/cfg.new` write where `/cfg.list` looks.
+- It writes `termapy_cfg/my_device/my_device.cfg` in the current folder (or
+  your `--cfg-dir`), starting a `termapy_cfg/` there if there is none.
+- The port is required; after it come [`/port.connect`](commands.md)'s
+  settings: baud, frame (`8N1` or `N81`), `cr|lf|crlf` and `echo|noecho`.
+  Anything left off is 115200 8N1.
+- A baud rate off the standard list is refused unless you add `custom=true`
+  (`termapy --new my_device COM4 250000 custom=true`), as the dialog's custom
+  box does.
+- A config that already exists is replaced only after you say yes, and only
+  its `.cfg`: the scripts and data in its folder stay.
+
+Inside a session, `/cfg.new my_device COM4 115200 8N1` makes the same config
+where `/cfg.list` looks, and `/cfg.load my_device` switches to it. The
+dialog, `--new` and `/cfg.new` all make a config that connects when it loads.
 
 ## Quick open: just a port
 
@@ -54,33 +52,26 @@ termapy ttyUSB0                  # Linux and macOS: /dev/ttyUSB0 by its short na
 termapy --vt100 COM5 115200      # a U-Boot or Linux console
 ```
 
-The first open gives the port a config of its own, named for the port's
-short name (`quick-COM3`, `quick-ttyUSB0`), beside your other configs: in
-your project's `termapy_cfg/` when you launch inside one, else in your user
-folder (`%APPDATA%\termapy` on Windows, `~/Library/Application
-Support/termapy` on macOS, `~/.config/termapy` on Linux). So its log,
-history and screenshots have a home, and the config picker lists it like any
-other. The settings you type are saved there, so the next `termapy COM3`
-opens with them, and a port you have opened before still opens while it is
-unplugged, as any config whose port is missing does. Each port has its own
-config, and the port is its name: pick another port in the title bar and
-termapy opens that port's config, made on the spot if it is new, so
-`termapy COM3` always opens COM3. A serial number follows the board whatever
-COM number it gets. A bare `termapy` never opens a quick config; type the
-port. When a port earns a name, rename its config (`/cfg.rename quick-COM3
-pico`, or the picker's Rename): the log, history and settings come along, and
-it is an ordinary config from then on. Like every new config it puts EOL, Echo and Color buttons beside the output, each
-showing its setting; a click steps it
-([Custom buttons](custom-buttons.md#showing-a-setting)). The one difference is the Proto button, which is
-off: a session is a terminal, and the rest waits until asked for.
+- The first open makes the port a config of its own, named for its short
+  name (`quick-COM3`, `quick-ttyUSB0`), in the folder where your other
+  configs live ([Config directory](config.md#config-directory)). Its log,
+  history and screenshots have a home, and the config picker lists it.
+- The settings you type are saved in it, so the next `termapy COM3` opens
+  with them. It opens while the board is unplugged too, as any config whose
+  port is missing does.
+- Each port has its own config: pick another port in the title bar and
+  termapy opens that port's config, made on the spot if it is new. A serial
+  number follows the board whatever COM number it gets.
+- When a port earns a name, rename its config (`/cfg.rename quick-COM3 pico`,
+  or the picker's Rename): the log, history and settings come along.
+- Its Proto button is off: a quick session is a terminal.
 
-A device name is always the port: no config is named `COM3` (see
-[Config](config.md)), so `termapy COM3` opens COM3. Settings follow a port
-only, and flags may go anywhere on the line
+A device name is always the port, since no config is named `COM3`
+([Config](config.md#creating-a-new-config)), and a bare `termapy` never opens
+a quick config. Settings follow the port; flags may go anywhere on the line
 (`termapy COM3 9600 --quiet 8N1`). A name that is neither a config nor a
-port that is here fails, naming the closest of both. `--cfg-dir` or
-`TERMAPY_CFG_DIR` puts quick configs in that folder instead; `--mcp` takes
-a config only.
+port that is here fails, naming the closest of both. `--mcp` takes a config
+only.
 
 ## Launching with a config
 
@@ -194,6 +185,7 @@ termapy_cfg/
 │   ├── cap/                   # data capture output files
 │   ├── prof/                  # script profiling CSVs (/run.profile)
 │   ├── viz/                   # per-config packet visualizers
+│   ├── firmware/              # device code for this board (/firmware.copy)
 │   └── plugin/                # per-config plugins
 ├── plugin/                    # global plugins (all configs)
 ├── dev/                       # parts loaded by every config
@@ -213,33 +205,15 @@ Only the `.cfg`, log and history are there to begin with. Each data
 folder appears the first time something is written into it, or when you
 open it from termapy (`/ss.explore`, `/cap.explore`, ...) to drop a file
 in, and a folder you empty is removed at the next load. `termapy --demo`
-is the exception: it ships `run/`, `proto/`, `plugin/` and `sym/` with
-content.
+is the exception: it ships `run/`, `proto/`, `plugin/`, `sym/` and `dev/`
+with content.
 
 ## Title bar
 
-The title bar buttons (left to right):
-
-- **Help** opens this help guide.
-- **Cfg** opens the config picker (Load / Edit / Explorer / New / Rename / Delete / Cancel; the Explorer button reads Finder on macOS and Files on Linux), listed newest first with size, age, port, baud, and title.
-- **Run** opens the script picker (Run / Edit / New / Rename / Delete / Cancel) with each script's title.
-- **Proto** opens the protocol test picker (Run / Debug / Edit / New / Rename / Delete / Cancel) with each script's `name` as its title.
-  In the Run and Proto pickers the highlighted file's full path shows at
-  the top right; click it to show the file in Explorer (Finder on macOS,
-  the folder on Linux). The Cfg picker's path there opens the config folder.
-- **Update** appears only when a newer termapy is available on PyPI.
-- **Title** shows the config name (or custom title). Click to edit the config.
-- **Port** shows the port name and baud rate. Click to pick a different serial port.
-- **Status** shows connection status: green **Connected** or red **Disconnected**. Click to toggle the connection.
-- **X** closes the connection and quits — top-left on macOS/Linux, top-right on Windows.
-
-Cfg, Run, and Proto can be hidden per config via `cfg_enabled`,
-`run_enabled`, and `proto_enabled`.  Each title-bar button has a
-function-key shortcut (**F1**–**F4**) and a `Ctrl+Shift+1`–**5**
-alias that survives VS Code's terminal capture.  See
-[Toolbar and shortcuts](toolbar.md) for the full list.
-
-The title bar color can be set per config with `border_color` to visually distinguish multiple sessions. A title-bar button whose color would blend into it, such as the red Disconnected on a red bar, is drawn a shade darker or lighter, so the connection state still reads.
+The title bar holds the Help, Cfg, Run and Proto pickers, the config name,
+the port and the connection status; [Toolbar and
+shortcuts](toolbar.md#title-bar-buttons) describes each button and its
+shortcut, and `border_color` ([Configuration](config.md)) sets its color.
 
 ## Terminal output
 

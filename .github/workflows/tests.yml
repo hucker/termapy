@@ -60,7 +60,7 @@ jobs:
         # every other extra because tests/test_hygiene.py runs `ty check`,
         # whose count depends on what is installed: a missing extra reads
         # as an unresolved import.  The gate names the all-extras
-        # environment (CLAUDE.md Precommit), so CI checks in it too.
+        # environment (CLAUDE.md, Before every commit), so CI checks in it too.
         run: uv run --python ${{ matrix.python-version }} --all-extras pytest -m "not timing"
       - name: Run the timing tests alone
         # Their result depends on wall-clock time, so they run after the

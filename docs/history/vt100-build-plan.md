@@ -57,6 +57,7 @@ solves the OS-specific hard parts — directly serving the cross-platform constr
   already-open pyserial instance.
 
 **Reuse for Phase 1:**
+
 - Config resolution: mirror `_run_cli_mode` (`cli.py:973`) — demo / infer-from-run-file /
   resolve / find / default-in-memory. Consider extracting a shared helper.
 - Port open: `SerialEngine.connect()` (`serial_engine.py:331`) opens via
@@ -83,7 +84,8 @@ Tier 2 is the highest-ROI, broadest win and is *independent* of VT100 work.
 
 Non-TUI raw pipe; the host terminal does VT100 emulation.
 
-**Steps**
+### Steps
+
 1. **Flag:** add `--vt100` where `--cli`/`--web`/`--mcp` are defined in `entry.py`
    (~lines 75/99/214); store `args.vt100`.
 2. **Mode selection — cfg *and* CLI both pick it.** vt100 is a *terminal-interaction
@@ -96,11 +98,13 @@ Non-TUI raw pipe; the host terminal does VT100 emulation.
    - **CLI:** `--vt100` overrides cfg — add `if args.vt100: mode = "vt100"` alongside the
      `args.cli` check at `entry.py:378`.
    - **loop branch** (`entry.py:405-413`):
+
      ```python
      elif mode == "vt100":
          from termapy.vt100 import run_vt100_mode   # new, Textual-free module
          result = run_vt100_mode(args)
      ```
+
    Precedence is then identical to today: **`--vt100` flag > cfg `default_ui` > "tui"
    default.** Bonus: the loop already switches modes via the return value, so "exit vt100 →
    drop into the TUI" (Open Decision §8.2) is just `run_vt100_mode` returning `"tui"`.

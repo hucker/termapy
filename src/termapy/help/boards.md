@@ -188,9 +188,8 @@ or not the sketch is on it yet.
 Both boards answer the MEM commands that `/mem.*` speaks ([Memory](memory.md)),
 from `termapy_mem.py`: `MEM.R`, `MEM.W`, `MEM.M` and `MEM.INFO`. The board
 reads and writes whatever address it is given and knows nothing about its
-memory; checking the address is termapy's job, from the JSON that
-describes the part. termapy does not check yet, so for now an address the
-chip cannot reach resets it. A board that must fence memory off passes a
+memory, and termapy does not check the address against the part either,
+so an address the chip cannot reach resets it. A board that must fence memory off passes a
 guard to `direct()` in `main.py`: `guard(addr, count, write)` sees every
 access first, and returning False refuses it with `ERR range`. The MEM
 replies are the wire spec's text even when the board answers MCP in JSON,
@@ -234,7 +233,7 @@ a number in decimal or `0x` hex, a quoted string with no spaces
 (`machine.Pin.value "LED" 1`), a path such as `machine.Pin.OUT`, or
 `name=value` for a keyword (`machine.Pin.init 2 mode=machine.Pin.OUT`). A
 bare word is refused, never taken as text. Bytes cannot be given as a
-value yet, so `I2C.writeto` is out of reach.
+value, so `I2C.writeto` is out of reach.
 
 A number, a string or a list answers as itself, bytes as uppercase hex, and
 anything else as Python prints it. A name that is not there is

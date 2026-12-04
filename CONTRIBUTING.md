@@ -15,7 +15,23 @@ uv run pytest              # run tests
 
 ## Tooling
 
-termapy uses [Astral](https://astral.sh)'s tools and nothing else for Python: **uv** (Python versions, environments, dependencies), **ruff** (lint, format, import order) and **ty** (type checking, and the editor's language server). Please don't add pylint, black, isort, mypy, flake8 or Pylance: they read their own defaults instead of `pyproject.toml` and report problems the project doesn't hold. In VS Code, accept the recommended extensions (`.vscode/extensions.json`); `CLAUDE.md` (Development) has the editor settings.
+termapy uses [Astral](https://astral.sh)'s tools and nothing else for Python: **uv** (Python versions, environments, dependencies), **ruff** (lint, format, import order) and **ty** (type checking, and the editor's language server). Please don't add pylint, black, isort, mypy, flake8 or Pylance: they read their own defaults instead of `pyproject.toml` and report problems the project doesn't hold.
+
+In VS Code, accept the recommended extensions (`.vscode/extensions.json`: `charliermarsh.ruff`, `astral-sh.ty`), disable pylint, black, isort, mypy and flake8 for the workspace, and add to `.vscode/settings.json` (gitignored, so it stays personal):
+
+```json
+"python.languageServer": "None",
+"[python]": {
+  "editor.defaultFormatter": "charliermarsh.ruff",
+  "editor.formatOnSave": true,
+  "editor.codeActionsOnSave": {
+    "source.fixAll.ruff": "explicit",
+    "source.organizeImports.ruff": "explicit"
+  }
+}
+```
+
+`"python.languageServer": "None"` turns Pylance off, so ty is the one language server; the Python extension stays for the debugger and the interpreter picker. The editor then shows what the commit gate enforces, no more and no less.
 
 ## Writing plugins
 
@@ -41,7 +57,7 @@ If your plugin is generally useful, open a PR to include it in `builtins/command
 
 ### Conventions
 
-The project's engineering rulebook is `CLAUDE.md` at the repo root. The filename is the AI tooling's convention; the content is for every contributor: the architecture rules and the rule registry they point at (`docs/rules.md`), code style, error-message style, the testing conventions (test headers, AAA comments, assert order, the CLI gold test), the threading rules and the release process. Read it before a non-trivial change; `ARCHITECTURE.md` explains the structure those rules protect.
+Every rule the code relies on is a row of `docs/rules.md`, stated in full, with the tests that enforce it. `CLAUDE.md` at the repo root (the filename is the AI tooling's convention; the content is for every contributor) indexes those rules in one line each and holds the conventions no test checks: code style, error-message style, the testing conventions (test headers, AAA comments, assert order, the CLI gold test). `ARCHITECTURE.md` explains the structure the rules protect, `tests/README.md` the test suite, and `scripts/README.md` the release. Read `CLAUDE.md` before a non-trivial change.
 
 ## Reporting issues
 

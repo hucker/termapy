@@ -194,3 +194,20 @@ Each step is independently useful and independently shippable.
 
 Stop after any step. A and B together already give both listings, which is
 what was actually asked for; C is what removes the duplication.
+
+## Figures from the PIC32CM5164LE00100
+
+The numbers behind three choices, measured on that part; ARCHITECTURE.md
+"Device files" states the choices themselves.
+
+- **Spans, not entries.** SVD emits mode aliases: a SERCOM's `CTRLA` is six
+  definitions at one address, and the part has 410 such addresses. Counting
+  entries rather than distinct spans wrongly refused a single-register read
+  on 47% of it, which is why `/mem.dump` refuses only a span covering two or
+  more distinct registers (`distinct_spans`).
+- **A reference, not a copy.** `/dev.import` writes the converted part to the
+  library and drops a reference into `dev/`: importing the 2 MB MCU leaves 61
+  bytes in `dev/`.
+- **One library file per chip.** The library part keeps the registers and the
+  reference only this board's placement, so one 2517-register MCU file serves
+  every config that uses the chip.

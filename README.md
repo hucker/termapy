@@ -12,7 +12,7 @@ Runs on Windows, macOS, and Linux. A serial interface terminal like PuTTY or Ter
 
 Low time commitment: about 1 minute from scratch, or under 10 seconds if you already have [uv](https://docs.astral.sh/uv/) installed.
 
-![termapy screenshot](src/termapy/help/img/doc_01_main_tui.svg)
+![termapy screenshot](https://raw.githubusercontent.com/hucker/termapy/main/src/termapy/help/img/doc_01_main_tui.svg)
 
 ## Install
 
@@ -123,17 +123,17 @@ Everything works through the UI. No config files to edit unless you want to.
 PuTTY works. So does minicom, screen, and CoolTerm. Use them if they do what you need. Here's where termapy goes further:
 
 - **Runs anywhere Python does.** Same tool on Windows, macOS, Linux. No GUI installer, no system dependencies.
-- **Session logging and screenshots.** Every session is logged. Ctrl+S saves an SVG screenshot you can paste into a report or email.
+- **Session logging and screenshots.** Every TUI session is logged. Ctrl+S saves an SVG screenshot you can paste into a report or email.
 - **Scripting.** Record a sequence of commands in a text file and replay it with one click, or rerun the last few commands you typed with `/run.last`. Add delays, prompts, and REPL commands.
-- **Paste to run, no script file needed.** Paste a block of commands into the prompt and every line runs as if you typed it: device lines go to the device, `/` lines run as termapy commands, Escape stops the rest. Paste a copied session, prompts, replies and all, and only its commands run again; the replies are skipped, never sent to the device. Copy what you did, paste it, and it happens again. See [Pasting several lines](src/termapy/help/toolbar.md#pasting-several-lines).
+- **Paste to run, no script file needed.** Paste a block of commands into the prompt and every line runs as if you typed it: device lines go to the device, `/` lines run as termapy commands, Escape stops the rest. Paste a copied session, prompts, replies and all, and only its commands run again; the replies are skipped, never sent to the device. Copy what you did, paste it, and it happens again. See [Pasting several lines](https://github.com/hucker/termapy/blob/main/src/termapy/help/toolbar.md#pasting-several-lines).
 - **Data capture.** Capture serial text (timed) or binary data (by byte/record count) to files. Binary captures use the same format spec language as protocol testing to decode mixed-type records into CSV/TSV.
 - **Binary protocol testing.** Send raw hex, run scripted send/expect tests with pass/fail, decode Modbus and custom protocols with pluggable visualizers.
 - **File transfer.** XMODEM, YMODEM and ZMODEM send and receive from the prompt, into the config's own folder: a bootloader's `loadx`, a device's `sz`, or `rz` on a Linux console.
 - **Plugin system.** Add custom commands with a simple Python API. Drop a file in a folder, define a handler, done. Includes examples to get started.
 - **Everything in one folder.** Each device config gets its own subfolder with logs, screenshots, scripts, and plugins. Check it into git so the whole team has the same config.
-- **Line-based, so device code stays small.** Editing, history and type-ahead happen in termapy, and a line goes out only when you press Enter, so the device needs a line buffer and nothing more: no backspace, cursor or completion code. Name a C variable or a register and termapy sends the address. The same lines replay from a log or a paste and are what an MCP agent sends. See [Why termapy is line-based](docs/why-line-based.md).
+- **Line-based, so device code stays small.** Editing, history and type-ahead happen in termapy, and a line goes out only when you press Enter, so the device needs a line buffer and nothing more: no backspace, cursor or completion code. Name a C variable or a register and termapy sends the address. The same lines replay from a log or a paste and are what an MCP agent sends. See [Why termapy is line-based](https://github.com/hucker/termapy/blob/main/docs/why-line-based.md).
 
-See the [detailed feature comparison](docs/comparison.md) against RealTerm, CoolTerm, Tera Term, Docklight, and HTerm.
+See the [detailed feature comparison](https://github.com/hucker/termapy/blob/main/docs/comparison.md) against RealTerm, CoolTerm, Tera Term, Docklight, and HTerm.
 
 </details>
 
@@ -166,7 +166,7 @@ Termapy is in beta: everything not listed here is stable and ready for public te
 
 ## Security
 
-Termapy runs with your privileges and does whatever you — or a connected MCP client — tell it, so point it at devices, profiles, and MCP clients you trust. The MCP server is a preview, and its limits on host access are not complete yet: by default it refuses the access below on the main routes, but known gaps remain (listed in the [MCP server](src/termapy/help/mcp-server.md) help), so the MCP client's own permissions are the real boundary.
+Termapy runs with your privileges and does whatever you — or a connected MCP client — tell it, so point it at devices, profiles, and MCP clients you trust. The MCP server is a preview, and its limits on host access are not complete yet: by default it refuses the access below on the main routes, but known gaps remain (listed in the [MCP server](https://github.com/hucker/termapy/blob/main/src/termapy/help/mcp-server.md) help), so the MCP client's own permissions are the real boundary.
 
 | Host access (refused by default on the main routes) | Opt in with |
 | --- | --- |
@@ -180,9 +180,9 @@ Each `TERMAPY_MCP_*` flag takes any boolean token (`1`, `on`, `true`, `yes`, ...
 
 `termapy --web` served on a network address is confined the same way for files: a browser on another computer reaches the port with no login, so a path outside the config folder is refused unless `TERMAPY_WEB_FS_UNCONFINED=1` is set in the server's shell. Served on `localhost`, the viewer is you, and nothing is confined.
 
-`termapy --serve` shares serial ports on the network over RFC 2217 with no login: with `--listen` set to this machine's address, anyone who can reach it can drive the ports it names. `--listen` is required, so termapy never guesses which address to open: `--listen localhost` serves this machine only, and leaving it out lists the choices. See [Network ports](src/termapy/help/network-ports.md#sharing-this-machines-ports).
+`termapy --serve` shares serial ports on the network over RFC 2217 with no login: with `--listen` set to this machine's address, anyone who can reach it can drive the ports it names. `--listen` is required, so termapy never guesses which address to open: `--listen localhost` serves this machine only, and leaving it out lists the choices. See [Network ports](https://github.com/hucker/termapy/blob/main/src/termapy/help/network-ports.md#sharing-this-machines-ports).
 
-`TERMAPY_ALLOWED_PORTS` limits the ports termapy opens and lists in every frontend: one regular expression over port names and USB serial numbers (`COM7|BG03U7VTA`). Unset, the TUI and CLI may open any port and an MCP server none. Keep it where an agent can't edit it; see [Serial ports](src/termapy/help/ports.md#limiting-which-ports-termapy-may-open) and [MCP server](src/termapy/help/mcp-server.md#which-ports-it-may-open).
+`TERMAPY_ALLOWED_PORTS` limits the ports termapy opens and lists in every frontend: one regular expression over port names and USB serial numbers (`COM7|BG03U7VTA`). Unset, the TUI and CLI may open any port and an MCP server none. Keep it where an agent can't edit it; see [Serial ports](https://github.com/hucker/termapy/blob/main/src/termapy/help/ports.md#limiting-which-ports-termapy-may-open) and [MCP server](https://github.com/hucker/termapy/blob/main/src/termapy/help/mcp-server.md#which-ports-it-may-open).
 
 No flag opens the rest to an MCP client: a shell (`/os`), renaming or deleting files, writing into `plugin/` or `viz/`, replacing or adding to a file outside the config's folder, and setting a command your own sessions run at connect. These limit termapy's own commands; a client that can write files some other way is outside them.
 
@@ -203,12 +203,12 @@ No flag opens the rest to an MCP client: a shell (`/os`), renaming or deleting f
 | Ctrl+A  | Select all output (click it first)  |
 | Ctrl+F  | Find in the config editor (Alt+F in VS Code) |
 | Shift+Up | Select output lines from the prompt; then Shift+arrows grow it |
-| F1–F4   | Help / Cfg / Run / Proto buttons (Ctrl+Shift+1–4 in VS Code); F10 edits the config |
+| F1–F4   | Help / Cfg / Run / Proto buttons; F10 edits the config (Ctrl+Shift+1–5 for all five in VS Code) |
 | Up/Down | Cycle through command history       |
 | Escape  | Stop what is running; otherwise clear the prompt, or, when it is empty, send Esc to the device |
 | Right   | Accept type-ahead suggestion        |
 
-See [Environment and compatibility](src/termapy/help/environment.md)
+See [Environment and compatibility](https://github.com/hucker/termapy/blob/main/src/termapy/help/environment.md)
 for OS / terminal quirks (VS Code integrated terminal key capture,
 macOS Option-as-Meta, KVM cross-platform keyboards, etc.).
 
@@ -233,9 +233,9 @@ The most common ones:
 
 | Command                              | Description                                         |
 | ------------------------------------ | --------------------------------------------------- |
-| `/help {cmd}`                        | List commands or show help for one                  |
-| `/port.list`                         | List available serial ports                         |
-| `/port.connect {name} {baud} {mode}` | Connect with optional baud rate and mode (e.g. N81) |
+| `/help {term}`                       | List commands, or show help for a command, config key or idiom |
+| `/port.list {<pattern>}`             | List available serial ports, or those matching a pattern |
+| `/port.connect {name} {baud} {mode} {cr\|lf\|crlf} {echo\|noecho} {custom=<bool>} {timeout=<dur>} {msg=<text>}` | Connect with optional baud rate and mode (e.g. N81) |
 | `/port.info`                         | Show port status and parameters                     |
 | `/cfg {key {value}}`                 | Open Cfg picker (bare TUI), or get/set values       |
 | `/ss.svg {name}`                     | Save SVG screenshot                                 |
@@ -250,12 +250,12 @@ The most common ones:
 
 | Command                              | Description                                                                   |
 | ------------------------------------ | ----------------------------------------------------------------------------- |
-| `/help {cmd}`                        | List commands or show extended help for one                                   |
+| `/help {term}`                       | List commands, or show help for a command, config key or idiom                |
 | `/help.dev <cmd>`                    | Show a command handler's Python docstring                                     |
 | `/port {name}`                       | Open Port picker (bare TUI), list ports (bare CLI), or open by name           |
 | `/port.help`                         | Same as `/help port`                                                          |
-| `/port.list`                         | List available serial ports                                                   |
-| `/port.connect {name} {baud} {mode} {cr\|lf\|crlf} {echo\|noecho} {custom=<bool>}` | Connect with optional baud and mode (e.g. /port.connect COM3 9600 N81); a non-standard rate needs `custom=true` |
+| `/port.list {<pattern>}`             | List available serial ports, or those matching a pattern                      |
+| `/port.connect {name} {baud} {mode} {cr\|lf\|crlf} {echo\|noecho} {custom=<bool>} {timeout=<dur>} {msg=<text>}` | Connect with optional baud and mode (e.g. /port.connect COM3 9600 N81); a non-standard rate needs `custom=true`; `timeout=` keeps trying until the port opens, and `msg=` says what the wait is for |
 | `/port.mode {baud} {mode} {custom=<bool>}` | Show or set serial mode (e.g. /port.mode 9600 N81); a non-standard rate needs `custom=true` |
 | `/port.disconnect`                   | Disconnect from the serial port                                               |
 | `/port.test <port>`                  | Open a port and close it again, to see that it answers                        |
@@ -271,7 +271,7 @@ The most common ones:
 | `/port.dsr`                          | Show DSR state (read-only)                                                    |
 | `/port.ri`                           | Show RI state (read-only)                                                     |
 | `/port.cd`                           | Show CD state (read-only)                                                     |
-| `/port.break {ms}`                   | Send break signal (default 250ms)                                             |
+| `/port.break {duration_ms}`          | Send break signal (default 250ms)                                             |
 | `/cfg {key {value}}`                 | Open Cfg picker (bare TUI), list configs (bare CLI), or get/set with args     |
 | `/cfg.save`                          | Write the settings this session changed into the config file                  |
 | `/cfg.list`                          | List all config files                                                         |
@@ -281,16 +281,16 @@ The most common ones:
 | `/cfg.help`                          | Same as `/help cfg`                                                           |
 | `/ss.svg {name}`                     | Save SVG screenshot                                                           |
 | `/ss.txt {name} {N}`                 | Save text screenshot (all, or an N-line slice)                                |
-| `/ss.list`                           | List screenshots, newest first, with size and age                             |
+| `/ss.list {<pattern>}`               | List screenshots, newest first, with size and age                             |
 | `/ss.explore`                        | Open the screenshot folder in the system file explorer                        |
-| `/log {start\|stop\|print\|...}`     | Session log: start, stop, print, fingerprint, or open it                     |
+| `/log`                               | Open the session log, as the Log button does; `/log.start`, `/log.stop`, `/log.dump` (print), `/log.fingerprint` and the rest manage it |
 | `/cls`                               | Clear the terminal screen                                                     |
 | `/run {filename}`                    | Open Run picker (bare TUI), list scripts (bare CLI), or run; nests 5 deep; `--echo` shows each command line as it runs |
-| `/run.list`                          | List .run files in run/, newest first, with size, age and title; a name runs, its edit cell opens the editor |
+| `/run.list {<pattern>}`              | List .run files in run/, newest first, with size, age and title; a name runs, its edit cell opens the editor |
 | `/run.rename <old> <new>`            | Rename a script (`.run` kept; never overwrites)                               |
-| `/run.help`                          | Same as `/help run`                                                           |
-| `/delay <duration>`                  | Wait for a duration (e.g. `500ms`, `1.5s`); Escape or Ctrl+C cancels          |
-| `/repeat <N> <cmd>`                  | Repeat a command N times with optional delay (Escape cancels)                 |
+| `/run.help {script}`                 | Same as `/help run`; with a script, print its leading comment block           |
+| `/delay <duration> {msg=<text>}`     | Wait for a duration (e.g. `500ms`, `1.5s`), saying what for with `msg=`; Escape or Ctrl+C cancels |
+| `/repeat count=<N> {delay=<dur>} {var=<name>} cmd=<command>` | Repeat a command N times with optional delay (Escape cancels)  |
 | `/stop`                              | Abort a running script                                                        |
 | `/print <text>`                      | Print a message to the terminal                                               |
 | `/print.r <text>`                    | Print Rich markup text (e.g. `[bold red]Warning![/]`)                         |
@@ -300,12 +300,12 @@ The most common ones:
 | `/term.echo_repl {on\|off\|toggle}`   | Local echo of REPL (slash) commands, session only; off inside scripts         |
 | `/term.line_no {on\|off\|toggle}`     | Toggle line numbers in serial output (TUI only)                               |
 | `/term.eol.markers {on\|off\|toggle}` | Toggle visible `\r` `\n` markers for line-ending troubleshooting              |
-| `/term.output {level\|cycle}`        | Show or set output level (silent/quiet/normal/verbose)                        |
+| `/term.output {silent\|quiet\|normal\|verbose\|cycle}` | Show or set output level                                   |
 | `/term.timestamps {on\|off\|toggle}`  | Toggle `[HH:MM:SS.mmm]` timestamp prefix                                      |
 | `/term.traffic {on\|off\|toggle}`     | Show live TX/RX byte counts in the bottom bar (TUI only)                      |
 | `/term.hex {on\|off\|toggle}`         | Toggle hex display of incoming bytes                                          |
 | `/term.encoding {name}`              | Show or set byte-decoding encoding (utf-8, latin-1, ...)                      |
-| `/term.json_fmt {compact\|indent\|color\|cycle}` | How JSON answers print: one line, indented, or indented and colored |
+| `/term.json_fmt`                     | Show how JSON prints on screen; `/term.json_fmt.highlight {on\|off\|toggle}` and `/term.json_fmt.indent {0\|2\|4\|cycle}` set it |
 | `/term.send_bare_enter {on\|off\|toggle}` | Send line ending on empty Enter                                          |
 | `/grep <pattern>`                    | Search scrollback for regex matches (case-insensitive, skips own output)      |
 | `/find {pattern}`                    | Navigate scrollback matches with an interactive find bar                      |
@@ -315,12 +315,12 @@ The most common ones:
 | `/cap.bin <f> ...`                   | Capture raw binary bytes to a file                                            |
 | `/cap.struct <f> ...`                | Capture binary data, decode with format spec to CSV                           |
 | `/cap.hex <f> ...`                   | Capture hex text lines, decode with format spec to CSV                        |
-| `/cap.out <f> cmd=<command>`         | Write what a termapy command prints to a file; `> f` or `>> f` on a line says the same |
+| `/cap.out <f> {mode=new\|append} cmd=<command>` | Write what a termapy command prints to a file; `> f` or `>> f` on a line says the same |
 | `/cap.stop`                          | Stop the capture; report its bytes and lines                                  |
 | `/term.raw <text>`                        | Send text exactly as typed: no line ending, expansion or transforms           |
 | `/exit`                              | Exit termapy                                                                  |
 
-The protocol, devices, scripting, files and system groups (`/proto`, `/mem`, `/sym`, `/dev`, `/var`, `/env`, `/edit`, `/os`, ...) are on the [REPL commands](src/termapy/help/commands.md) page; `/help` shows them folded under the terminal group.
+The protocol, devices, scripting, files and system groups (`/proto`, `/mem`, `/sym`, `/dev`, `/var`, `/env`, `/edit`, `/os`, ...) are on the [REPL commands](https://github.com/hucker/termapy/blob/main/src/termapy/help/commands.md) page; `/help` shows them folded under the terminal group.
 
 </details>
 
@@ -341,6 +341,7 @@ termapy_cfg/
 ├── log/                                # diagnostic log, one file per run: what went wrong, with tracebacks
 └── demo/
     ├── demo.cfg                        # config file
+    ├── demo.profile.json               # the device's commands, loaded at connect
     ├── demo_legacy.profile.json        # /mem.* through the device's own `mem` grammar
     ├── demo.log                        # session log
     ├── demo.history                    # command history
@@ -401,7 +402,7 @@ You can also manage environment variables at runtime with REPL commands:
 | Command                 | Description                                        |
 | ----------------------- | -------------------------------------------------- |
 | `/env.list {pattern}`   | List variables (all, or a name pattern: `COM*`)    |
-| `/env.set <name> <val>` | Set a session-scoped variable (in-memory only)     |
+| `/env.set <name> <value>` | Set a variable until the next config load (in-memory only) |
 | `/env.reload`           | Re-snapshot variables from the OS environment      |
 
 Variables set with `/env.set` are available immediately for `$(env.NAME)` expansion in REPL commands but do not modify the OS environment or the config file.
@@ -449,8 +450,8 @@ Run `/run setup_modbus.run` then `/run test_registers.run`. The variables persis
 | ------------------- | -------------------------------------- |
 | `$(NAME) = value`   | Set a variable (no `/` prefix needed)  |
 | `/var`              | List all defined variables             |
-| `/var NAME`         | Show one variable's value (or $(NAME)) |
-| `/var.set NAME val` | Set a variable (explicit command form) |
+| `/var <name>`       | Show one variable's value (or $(NAME)) |
+| `/var.set <NAME> <value>` | Set a variable (explicit command form) |
 | `/var.clear`        | Clear all variables                    |
 
 **Scope:** Variables persist until a config loads, which starts clean. A script is not a load: it sees them however it was launched, and what it sets stays after it ends. This lets you run a setup script to define variables, then run a test script that uses them. Use `/var.clear` to reset manually.
@@ -496,7 +497,7 @@ termapy --cfg-dir /path/to/configs
 
 ### Config validation
 
-Termapy checks every key the same way on load, in the config editor and at `/cfg`. A bad value (a parity that does not exist, `max_lines` of 0, a regex that does not compile) produces a yellow warning on load, turns red in the editor and blocks its Save, and is refused by `/cfg`. Unknown keys (typos) warn too. Non-standard baud rates are flagged but allowed, since some hardware uses custom rates.
+Termapy checks every key the same way on load, in the config editor and at `/cfg`. A bad value (a parity that does not exist, `max_lines` of 0, a regex that does not compile) produces a yellow warning on load, turns red in the editor and blocks its Save, and is refused by `/cfg`. Unknown keys (typos) warn too. A baud rate off the standard list is a bad value unless `serial.custom_baud` is true, so a typo (`11520`) is caught while hardware with a custom rate still gets it.
 
 To validate a config from the command line without launching the UI:
 
@@ -507,11 +508,18 @@ termapy --check my_device.cfg
 This prints a JSON result to stdout and exits:
 
 ```json
-{"status": "ok"}
+{
+  "status": "ok"
+}
 ```
 
 ```json
-{"status": "warn", "warnings": ["baud_rate: 115201 is not a standard rate (110, 300, ...)"]}
+{
+  "status": "warn",
+  "warnings": [
+    "serial.baud_rate: not a standard rate: set custom_baud to true to allow it, got 115201"
+  ]
+}
 ```
 
 The `--check` flag reads the config as a load would see it, so a config it
@@ -541,7 +549,7 @@ The demo project's "Info" button runs the `/cfg.info` command via a custom butto
 {"enabled": true, "name": "Info", "command": "/cfg.info", "tooltip": "Project info"}
 ```
 
-![Custom Info button in the toolbar](img/custom_info_button.png)
+![Custom Info button in the toolbar](https://raw.githubusercontent.com/hucker/termapy/main/img/custom_info_button.png)
 
 Add toolbar buttons that send commands, run scripts, or chain multiple actions. Use `\n` to separate multiple commands:
 
@@ -647,7 +655,7 @@ Set `serial.flow_control` to `"manual"` to get DTR, RTS, and Break buttons in th
 }
 ```
 
-See the **[config field reference](src/termapy/help/config.md#config-field-reference)** for every key, its default, and a one-line description (also in-app under **Help -> Configuration**, and per-key in the config editor).
+See the **[config field reference](https://github.com/hucker/termapy/blob/main/src/termapy/help/config.md#config-field-reference)** for every key, its default, and a one-line description (also in-app under **Help -> Configuration**, and per-key in the config editor).
 
 **Note on `eol_markers`:** This is a debug mode for troubleshooting line-ending mismatches (`\r` vs `\n` vs `\r\n`). When enabled, dim `\r` and `\n` markers appear inline in serial output before the characters are consumed by line splitting. Sent commands also show the configured line ending. Since the markers use ANSI escape sequences, they may interfere with device ANSI color output, so turn `eol_markers` off when not actively debugging.
 
@@ -660,7 +668,7 @@ See the **[config field reference](src/termapy/help/config.md#config-field-refer
 <details>
 <summary><strong>Scripting</strong> - automate command sequences with text files</summary>
 
-![Run picker: newest first, with size, updated, and title](src/termapy/help/img/doc_21_script_picker.svg)
+![Run picker: newest first, with size, updated, and title](https://raw.githubusercontent.com/hucker/termapy/main/src/termapy/help/img/doc_21_script_picker.svg)
 
 Create text files with one command per line and run them from the **Run** button or with `/run`. In the file, lines starting with `/` are REPL commands, lines starting with `#` are comments and everything else is sent to the device. The first comment line is the script's title, which the Run picker and `/run.list` show beside its name; the comment lines after it describe it.
 
@@ -702,7 +710,7 @@ Capture serial data to files without interrupting normal terminal display.
 /port COM3                                             # reopens it again, and logging stops
 ```
 
-Or put the URL in the config's `port` key. [Logging the raw traffic](src/termapy/help/ports.md#logging-the-raw-traffic) shows the format and what to expect.
+Or put the URL in the config's `port` key. [Logging the raw traffic](https://github.com/hucker/termapy/blob/main/src/termapy/help/ports.md#logging-the-raw-traffic) shows the format and what to expect.
 
 **Structured capture** (binary data decoded via format spec to CSV):
 
@@ -755,8 +763,6 @@ The demo exists for two reasons: people can evaluate termapy without owning hard
 
 > **Note:** The demo command sets (AT, NMEA, Modbus) are not validated protocol implementations. They simulate familiar interfaces so you can explore termapy's features without hardware.
 
-<!-- TODO: screenshot - demo mode showing AT command output with the device responding -->
-
 #### ASCII commands
 
 The device supports a full AT command set. Type commands and get responses just like a real device:
@@ -808,7 +814,7 @@ The demo comes with everything wired up so you can try each feature:
 
 - **Scripts:** `at_demo.run`, `smoke_test.run`, `status_check.run`, `gps_demo.run`, `var_demo.run`, `expect_test.run`, `crc_tour.run`, `zmodem_demo.run`, and more. Run via the Run button or `/run`.
 - **Proto test files:** `at_test.pro`, `bitfield_inline.pro`, `modbus_inline.pro`. Run via the Proto button for pass/fail results.
-- **Plugins:** `/probe` sends a command sequence and reports results; `/cmd` adds a custom shortcut; `/temp_plot` draws a sparkline; `/traffic.*` taps RX/TX bytes.
+- **Plugins:** `/probe` sends a command sequence and reports results; `/crcsend` (in `cmd.py`) sends text with an XMODEM CRC-16 appended; `/temp_plot` draws a sparkline; `/traffic.*` taps RX/TX bytes.
 
 </details>
 
@@ -828,7 +834,7 @@ termapy --cli my_device --no-color   # strip ANSI color codes (REPL piping)
 `--cli` covers two shapes of non-TUI use:
 
 - **Interactive REPL** (the default): blocks on stdin, dispatches each line, exits on `/exit` or EOF.
-- **One-shot**: pair `--cli` with `--run <script>` (run a `.run` file and exit) or `-e "<command>"` (run one command and exit). Exit status reflects success (`0`) or failure (`1`); cfg-driven connect-time autorun (`on_connect_cmd`) is suppressed so piped/captured stdout contains only the user's output.
+- **One-shot**: `--run <script>` (run a `.run` file and exit) or `-e "<command>"` (run one command and exit), each of which implies `--cli`. Exit status reflects success (`0`) or failure (`1`); cfg-driven connect-time autorun (`on_connect_cmd`) is suppressed so piped/captured stdout contains only the user's output.
 
 Passing a `.run` file to `--cli` automatically infers the config from the file's location and runs it. Passing a config name or path opens an interactive session.
 
@@ -882,29 +888,29 @@ Each of these is there when you need it and otherwise out of the way: `/help` fo
 
 | Group | What it does | Page |
 | --- | --- | --- |
-| Protocol testing | `.pro` send/expect tests with pass/fail, the debug screen, packet visualizers, format specs that decode bytes into named columns | [Protocol testing](src/termapy/help/protocol-testing.md) |
-| Serial tools and CRC | `/proto.send` raw hex and text, hex display, every CRC in the reveng catalog (verified against its check value), code generation in eleven languages, identifying a CRC from a captured packet | [Serial tools](src/termapy/help/serial-tools.md) |
-| Symbols | `/sym.import` turns an ELF or a linker map into names, sizes and C types, so memory commands take a variable's name | [Symbols](src/termapy/help/symbols.md) |
-| Devices | A vendor's CMSIS-SVD becomes a device file: every register with its bit fields, placed per board | [Devices](src/termapy/help/devices.md) |
-| Memory | `/mem.*` reads and writes a target by name or address, typed, with the silicon's hazards respected | [Memory](src/termapy/help/memory.md) |
-| Firmware and JSON | The device-side kit: a command monitor, the MEM wire spec and JSON replies for C and MicroPython | [Firmware](src/termapy/help/firmware.md), [JSON integration](src/termapy/help/firmware-json.md) |
-| Dev boards | A starter project for the Raspberry Pi Pico and the ESP32-S3: device code, a config and a profile on day one | [Dev boards](src/termapy/help/boards.md) |
-| File transfer | XMODEM, YMODEM and ZMODEM send and receive from the prompt | [File transfer](src/termapy/help/file-transfer.md) |
-| Network ports | Open a serial port on another machine over RFC 2217 or TCP, type and test it in the port dialog, or share this machine's ports with `termapy --serve` | [Network ports](src/termapy/help/network-ports.md) |
-| Plugins | Add a command by dropping a `.py` file in a folder; every built-in is one | [Writing plugins](src/termapy/help/writing-plugins.md) |
-| MCP server | Drive termapy from an LLM through a conservative, sandboxed tool surface | [MCP server](src/termapy/help/mcp-server.md) |
+| Protocol testing | `.pro` send/expect tests with pass/fail, the debug screen, packet visualizers, format specs that decode bytes into named columns | [Protocol testing](https://github.com/hucker/termapy/blob/main/src/termapy/help/protocol-testing.md) |
+| Serial tools and CRC | `/proto.send` raw hex and text, hex display, every CRC in the reveng catalog (verified against its check value), code generation in eleven languages, identifying a CRC from a captured packet | [Serial tools](https://github.com/hucker/termapy/blob/main/src/termapy/help/serial-tools.md) |
+| Symbols | `/sym.import` turns an ELF or a linker map into names, sizes and C types, so memory commands take a variable's name | [Symbols](https://github.com/hucker/termapy/blob/main/src/termapy/help/symbols.md) |
+| Devices | A vendor's CMSIS-SVD becomes a device file: every register with its bit fields, placed per board | [Devices](https://github.com/hucker/termapy/blob/main/src/termapy/help/devices.md) |
+| Memory | `/mem.*` reads and writes a target by name or address, typed, with the silicon's hazards respected | [Memory](https://github.com/hucker/termapy/blob/main/src/termapy/help/memory.md) |
+| Firmware and JSON | The device-side kit: a command monitor, the MEM wire spec and JSON replies for C and MicroPython | [Firmware](https://github.com/hucker/termapy/blob/main/src/termapy/help/firmware.md), [JSON integration](https://github.com/hucker/termapy/blob/main/src/termapy/help/firmware-json.md) |
+| Dev boards | A starter project for the Raspberry Pi Pico and the ESP32-S3: device code, a config and a profile on day one | [Dev boards](https://github.com/hucker/termapy/blob/main/src/termapy/help/boards.md) |
+| File transfer | XMODEM, YMODEM and ZMODEM send and receive from the prompt | [File transfer](https://github.com/hucker/termapy/blob/main/src/termapy/help/file-transfer.md) |
+| Network ports | Open a serial port on another machine over RFC 2217 or TCP, type and test it in the port dialog, or share this machine's ports with `termapy --serve` | [Network ports](https://github.com/hucker/termapy/blob/main/src/termapy/help/network-ports.md) |
+| Plugins | Add a command by dropping a `.py` file in a folder; every built-in is one | [Writing plugins](https://github.com/hucker/termapy/blob/main/src/termapy/help/writing-plugins.md) |
+| MCP server | Drive termapy from an LLM through a conservative, sandboxed tool surface | [MCP server](https://github.com/hucker/termapy/blob/main/src/termapy/help/mcp-server.md) |
 
 <details>
 <summary><strong>Portability</strong></summary>
 
-Developed and tested on **Windows**. Basic usage verified on **macOS** (serial, ANSI rendering, screenshots). macOS support is **alpha** until further testing. **Linux** is exercised by GitHub Actions CI on every push (the full test suite, including the CLI gold-standard integration test, runs on Ubuntu against Python 3.11 through 3.15), but interactive use on Linux has not been hand-verified by the author.
+Developed on Windows and fully supported on **Windows**, **macOS** and **Linux**; [Environment and compatibility](https://github.com/hucker/termapy/blob/main/src/termapy/help/environment.md) lists each one's quirks. GitHub Actions runs the full test suite, including the CLI gold-standard integration test, on every push to `main` and every pull request: on Ubuntu against Python 3.11 through 3.15 and the free-threaded 3.14t and 3.15t, and on macOS and Windows against 3.11 and 3.15. Interactive use on Linux has not been hand-verified by the author.
 
 </details>
 
 <details>
 <summary><strong>Architecture</strong> - threading model</summary>
 
-Every command runs on a worker thread, the serial reader is the only long-lived thread, and the UI thread never parks on a lock a worker holds. The one description of the threads, their hand-offs, and the rules each relies on is the [Threading model](ARCHITECTURE.md#threading-model) section of ARCHITECTURE.md.
+Every command runs on a worker thread, the serial reader is the only long-lived thread, and the UI thread never parks on a lock a worker holds. The one description of the threads, their hand-offs, and the rules each relies on is the [Threading model](https://github.com/hucker/termapy/blob/main/ARCHITECTURE.md#threading-model) section of ARCHITECTURE.md.
 
 </details>
 
@@ -939,14 +945,14 @@ All tests run automatically on push to `main` and on pull requests via GitHub Ac
 
 | Job          | What it does                                                                                      |
 | ------------ | ------------------------------------------------------------------------------------------------- |
-| **test**     | Runs `pytest` across Python 3.11, 3.12, 3.13, 3.14, and 3.15                                      |
-| **coverage** | Runs `pytest --cov` on Python 3.14 and uploads to [Codecov](https://codecov.io/gh/hucker/termapy) |
+| **test**     | Runs `pytest` on Ubuntu across Python 3.11, 3.12, 3.13, 3.14 and 3.15 and the free-threaded 3.14t and 3.15t, and on macOS and Windows across 3.11 and 3.15; the timing tests then run alone, on Ubuntu |
+| **coverage** | Runs `pytest --cov` on Python 3.14 (Ubuntu) and uploads to [Codecov](https://codecov.io/gh/hucker/termapy) |
 | **audit**    | Audits `uv.lock` with `pip-audit` (every extra and group; `scripts/audit_lock.py`)               |
 
-The CI badge at the top of this README reflects the current status of the test workflow. See [`.github/workflows/tests.yml`](.github/workflows/tests.yml) for the full configuration.
+The CI badge at the top of this README reflects the current status of the test workflow. See [`.github/workflows/tests.yml`](https://github.com/hucker/termapy/blob/main/.github/workflows/tests.yml) for the full configuration.
 
 </details>
 
 ---
 
-Built with heavy use of Claude. For how that worked out, see [On AI assistance](src/termapy/help/on-ai-assistance.md).
+Built with heavy use of Claude. For how that worked out, see [On AI assistance](https://github.com/hucker/termapy/blob/main/src/termapy/help/on-ai-assistance.md).

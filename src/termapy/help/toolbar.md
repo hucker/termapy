@@ -13,7 +13,7 @@ The top bar has the title-bar buttons plus a centered config name:
 | **Update**      | Top-left    | Appears only when a newer termapy is on PyPI    |
 | **Config name** | Center      | Click to edit the currently-loaded config       |
 | **Port name**   | Top-right   | Click to open the serial port picker            |
-| **Status**      | Far-right   | Click to connect or disconnect                  |
+| **Status**      | Far-right   | Green Connected or red Disconnected; click to connect or disconnect |
 | **X**           | Corner (OS) | Red — close the connection and quit             |
 
 **Help** (and `/help.open`) opens this guide in your browser from a small
@@ -28,8 +28,10 @@ Typing the bare command (`/cfg`, `/run`, `/proto`, or `/port` for the
 port name) is equivalent to clicking the button; in the CLI, which has
 no pickers, it runs the matching `.list` instead.  The Cfg, Run, and
 Proto pickers list files newest first with size and age columns under a
-header row; Run adds the script's title, Cfg the port,
-baud, and title.
+header row; Run adds the script's title, Proto the test's `name`, Cfg the
+port, baud, and title. The highlighted file's full path shows at the top
+right: click it to show the file in Explorer (Finder on macOS, the folder
+on Linux), or in the Cfg picker to open the config folder.
 
 Hover over any of the config, port, or status buttons to see a detailed
 tooltip with current settings and chip information.
@@ -116,7 +118,7 @@ pasted into a closed port are refused one by one.  A pasted line that connects
 the port holds the lines after it until the on-connect commands finish, so
 they never reach the device ahead of that setup.  A one-line paste lands in
 the prompt for you to edit.  Set `multiline_paste` to `false` to paste
-only the first line, as before.
+only the first line.
 
 Paste a **transcript**, text copied from the output pane, and only its
 commands run: termapy knows the prompt it puts before each command it

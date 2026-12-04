@@ -199,7 +199,7 @@ error     {"error":{"code":<int>,"message":"<msg>"},"id":<int>}
 
 Exactly one of `result` and `error` is present; a host checks for `error`
 first. `result` is any JSON value: string, number, `null`, array or object.
-`error.data` is reserved for structured detail (nothing emits it yet). Fields
+`error.data` is reserved for structured detail (nothing emits it). Fields
 are compact (no spaces after `:` or `,`) and `id` is last. JSON lines end in
 `\n`; text lines end in `\r\n`.
 

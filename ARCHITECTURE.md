@@ -1,6 +1,6 @@
 # Termapy architecture
 
-For how termapy was built (and the role LLM tooling played), see [On AI assistance](src/termapy/help/on-ai-assistance.md).
+This document explains how termapy is put together, for anyone changing it: the engines every frontend shares, the plugin system, the session lifecycle, threading, the config folder and the tests. Writing a plugin is covered by the [plugin guide](src/termapy/help/writing-plugins.md), and using termapy by the [help pages](src/termapy/help/index.md).
 
 ## Core idea
 
@@ -229,7 +229,8 @@ expands on the dispatch path, while `builtins/commands/var.py` is just `/var` an
 the symbol table, its file format, the address grammar and the auto-load rule are core
 (`ReplEngine.fire_lifecycle` loads the sidecar), and `/sym.*` is the thin command surface.
 `memory.py` <- `builtins/commands/mem.py` is the fourth: the wire dialect, chunking and
-continuity are core, `/mem.*` wires them to `ctx.serial` and renders.Infrastructure core needs does not live under `builtins/`, however natural the matching
+continuity are core, `/mem.*` wires them to `ctx.serial` and renders.
+Infrastructure core needs does not live under `builtins/`, however natural the matching
 command feels.
 
 `usb/` is a different kind of thing: a dependency-free table package kept separable for a
@@ -269,7 +270,7 @@ The subcommand tree is flattened at registration into dotted names (`cfg.save`, 
 
 ### Hooks
 
-A **hook** is a command the host (`app.py` / `cli.py` / `mcp/server.py`) registers directly via `repl.register_hook(...)` instead of shipping as a plugin file. Hooks exist for the small set of commands that need *live frontend internals* a plugin can't reach through `PluginContext` — mounting a Textual overlay, grabbing the screenshot surface, driving a modal dialog. Examples: `ss.svg`, `vt100`, `help.open`. A frontend never registers a second handler for a command another frontend has: it changes how a command works through a host method or a handle field (`_switch_to_cfg_path`, `ctx.internal.edit_file`), so `/cfg.load` and the `/edit` family are one builtin each (registry `one-handler-per-command`).
+A **hook** is a command a host registers directly via `repl.register_hook(...)` instead of shipping as a plugin file: the TUI in `app_hooks.py`, the CLI in `cli.py`; the MCP server registers none. Hooks exist for the small set of commands that need *live frontend internals* a plugin can't reach through `PluginContext` — mounting a Textual overlay, grabbing the screenshot surface, driving a modal dialog. Examples: `ss.svg`, `demo.vt100`, `help.open`. A frontend never registers a second handler for a command another frontend has: it changes how a command works through a host method or a handle field (`_switch_to_cfg_path`, `ctx.internal.edit_file`), so `/cfg.load` and the `/edit` family are one builtin each (registry `one-handler-per-command`).
 
 Hooks and plugins share one registry and one dispatch path; a hook is just a late, host-supplied entry that can override a plugin of the same name (see [Loading order](#loading-order-later-overrides-earlier)). The rule of thumb: if a command can be expressed through `PluginContext`, it's a plugin (large, portable set); if it genuinely needs Textual/host state, it's a hook (small, frontend-bound set).
 
@@ -278,16 +279,25 @@ Hooks and plugins share one registry and one dispatch path; a hook is just a lat
 Every handler receives a `PluginContext`, the stable API boundary between plugins and the app. The context is a thin shell over five **handles** — four capability domains, plus `internal`, the engine and host services, which deliberately isn't a domain:
 
 - **`ctx.io`** — text in/out: the level-gated `result` / `output` / `status` channels (and their Rich-markup variants, where any text interpolated into the markup goes through `escape_markup`) plus the always-works `notify` / `status_bar` / `log` fallbacks.
-- **`ctx.serial`** — the serial connection: state (`is_connected`), lifecycle (`connect`, `disconnect`, `update_port`, `apply_port_effects`), I/O primitives (`write`, `read_raw`, `drain`, `wait_idle`, `rx_queue`), and passive `rx` / `tx` byte observers.
-- **`ctx.fs`** — the filesystem layer: the config-dir folders (`ss_dir`, `scripts_dir`, `proto_dir`, `cap_dir`) and `open_file()`.
-- **`ctx.ui`** — TUI-strict actions (`confirm`, `notify`, `clear_screen`, `exit_app`, `screenshot`); these raise `MissingCapability` in non-TUI frontends (CLI, MCP).
+- **`ctx.serial`** — the serial connection: state (`is_connected`), lifecycle (`connect`, `disconnect`, `update_port`, `apply_port_effects`), I/O primitives (`write`, `read_raw`, `drain`, `wait_idle`, `rx_queue`), and passive byte observers (`rx_observer`, `tx_observer`).
+- **`ctx.fs`** — the filesystem layer: the config's folders (`ss_dir`, `scripts_dir`, `proto_dir`, `cap_dir`, `prof_dir`), `open_file()` and `reveal_file()`, and the guards a write passes (`guard_file_write`, `guard_code_folder`, `guard_external_path`).
+- **`ctx.ui`** — actions that need a frontend's own surface (`confirm`, `notify`, `status_bar`, `clear_screen`, `screenshot`, `exit_app`, `switch_ui`); a gated one raises `MissingCapability` where the frontend lacks its capability: the TUI has them all, the CLI's `confirm` is a y/n prompt, and MCP has none.
 - **`ctx.internal`** — the engine and host services (`InternalHandle`): the command table, config apply, the script engine, capture, the editor, and the frontend's own screens, which a plugin cannot import (the engine imports the plugin package; the screens are Textual) and so are injected here.
 
 The remaining members (`ctx.cfg`, `ctx.config_path`, `ctx.prefix`, `ctx.dispatch`, `ctx.ns`, `ctx.plugin_cfg`, `ctx.arg`, `ctx.flag`, `ctx.wait_for_match`) sit directly on the context. The member-by-member reference is the [PluginContext API reference](src/termapy/help/writing-plugins.md#plugincontext-api-reference) in the plugin-writing guide, which ships in the app and is the one home for it; this document stops at the shape.
 
-**A small, fixed set of visible names** on `ctx`, replacing the earlier sprawl of flat fields. The split is by responsibility, not by syntax: four handles each own one capability domain a reader can hold in their head; the fifth, `internal`, is the deliberate exception — the engine and host services, which are not a domain.
+**Capability gating.** Some handle methods are gated on `CapabilitySet` flags: `ctx.ui.confirm()` requires `confirm_dialog`; `ctx.fs.open_file()` and `ctx.fs.reveal_file()` require `gui_apps`; `ctx.internal.edit_file()` requires `file_editor`; `ctx.wait_for_match()` requires `block_until`. Calling one in an environment that did not grant the capability raises `MissingCapability`, which the dispatcher turns into `CmdResult.fail`. These are the only doors to the desktop, the shell and the host's facts: the raw primitives behind them (`open_with_system`, `webbrowser`, `subprocess`, `input()`) live in the homes `tests/test_architecture.py` lists, and a handler that calls a door declares the capability (registries `raw-primitive-one-home`, `gated-call-declares-need`).
 
-**Capability gating.** Some handle methods are gated on `CapabilitySet` flags. `ctx.ui.confirm()` requires `confirm_dialog`; `ctx.fs.open_file()` and `ctx.fs.reveal_file()` require `gui_apps`; `ctx.internal.edit_file()` requires `file_editor`; `ctx.wait_for_match()` requires `block_until`. These are the only doors to the desktop, the shell and the host's facts: the raw primitives behind them (`open_with_system`, `webbrowser`, `subprocess`, `input()`) live in the homes `tests/test_architecture.py` lists, and a handler that calls a door declares the capability (registries `raw-primitive-one-home`, `gated-call-declares-need`). A capability explains itself: `/help capability` lists them from the fields, `/help <name>` explains one with the commands needing it, and a REQUIRED CAPABILITIES row links there (registry `capability-declared-once`). Calling a gated method in an environment that didn't grant the capability raises `MissingCapability`, which the dispatcher converts to `CmdResult.fail`. Commands declare what they need with `Command(needs=CapabilitySet(...))`; the dispatcher refuses to invoke a handler whose `needs` aren't satisfied, so most capability mismatches fail loudly *before* the handler runs. Eight capabilities are dynamic, set per dispatch by the engine rather than by the environment: `config_loaded` while a config is loaded, `serial_connected` while a port is open, `port_settings` unless the open port is `socket://` (which carries no settings or lines), `local_timing` unless it is a network port, `profile_loaded` while a device profile is loaded, `symbols_loaded` while a symbol table has entries, `capture_idle` while no capture runs, and `block_until` inside a script. A command missing only session state gets the state as its answer (`No config loaded.`, `Not connected.`, `No profile loaded.`, ..., from `capabilities.STATE_MESSAGES`, the one place each is spelled) rather than an environment refusal, on every route to a handler, typed `/term.raw` included, and whatever asks whether a command can ever run somewhere (`/help`'s AVAILABLE row, the MCP catalog) treats the dynamic ones as attainable (`capabilities.attainable`).
+Commands declare what they need with `Command(needs=CapabilitySet(...))`, and the dispatcher refuses a handler whose `needs` are not met, so most mismatches fail *before* the handler runs. A capability explains itself: `/help capability` lists them from the fields, `/help <name>` explains one with the commands needing it, and a REQUIRED CAPABILITIES row links there (registry `capability-declared-once`).
+
+Nine capabilities are dynamic, set per dispatch by the engine (`ReplEngine._effective_capabilities`) rather than by the environment:
+
+- `config_loaded` while a config is loaded, `serial_connected` while a port is open;
+- `port_settings` unless the open port is `socket://` (which carries no settings or lines), `local_timing` unless it is a network port;
+- `profile_loaded` while a device profile is loaded, `symbols_loaded` while a symbol table has entries, `capture_idle` while no capture runs;
+- `block_until` inside a script, `script_idle` outside one.
+
+A command missing only session state gets the state as its answer (`No config loaded.`, `Not connected.`, `No profile loaded.`, ..., from `capabilities.STATE_MESSAGES`, the one place each is spelled) rather than an environment refusal, on every route to a handler, typed `/term.raw` included. Whatever asks whether a command can ever run somewhere (`/help`'s AVAILABLE row, the MCP catalog) treats the dynamic ones as attainable (`capabilities.attainable`).
 
 **Two-tier output.** `ctx.io.notify()` and `ctx.io.status_bar()` are the always-works fallbacks (toast in TUI, plain print in CLI). `ctx.ui.notify()` and `ctx.ui.status_bar()` are TUI-strict variants that require the matching capability. Plugin authors pick by intent: "just communicate" → `ctx.io`, "I need a real toast" → `ctx.ui`.
 
@@ -296,11 +306,9 @@ Every plugin has first-class access to the whole context, `ctx.internal` include
 1. **Frontend escape hatch** — slots that genuinely need Textual or threads. `delay_progress`, for instance, draws a wait in the TUI's ghost text and bar, prints a bar in the CLI and does nothing under MCP, so one `/delay` handler serves all three. Capture, proto-debug, the picker screens, and threaded script runs are here too.
 2. **Engine forwarders** — slots like `dispatch` / `apply_cfg` / `in_script` that just reach the live `ReplEngine`. They're *injected rather than imported* because `repl.py` imports the plugins package, so a plugin importing `repl` would be circular — there's no other way for a Textual-free, repl-free plugin to reach the running engine.
 
-The genuinely pure work (e.g. the JSON config write behind `save_session`) stays in pure modules like `config.py`; only the frontend-coupled and engine-reachable orchestration lives on the handle.
+**What a plugin may import.** Core's published names are a plugin's library — `scripting`, `folders`, `folder_ops`, `defaults`, `matching`, `protocol`, `symbols`, `help_dynamic`, `idioms`, `config`, `usb` and the rest — and a plugin imports them the way the built-ins do. A leading-underscore name is never imported, and a plugin never imports another plugin: two commands talk through `ctx.internal.dispatch` (`/run.help` runs `help run`), so the load-order override reaches every command, and a helper two plugins share is core (`edit_command` in `folder_ops`, `find_matches` in `scripting`). Registry `plugins-import-published-only`, the mirror of `core-imports-published-only`; both are `ast` walks in `tests/test_architecture.py`.
 
-**What a plugin may import.** Core's published functions are a plugin's library — `scripting`, `folders`, `folder_ops`, `matching`, `protocol`, `symbols`, `help_dynamic`, `config`, `usb` — and a plugin imports them the way the built-ins do. A leading-underscore name is never imported, and a plugin never imports another plugin: two commands talk through `ctx.internal.dispatch` (`/run.help` runs `help run`), so the load-order override reaches every command, and a helper two plugins share is core (`edit_command` in `folder_ops`, `find_matches` in `scripting`). Registry `plugins-import-published-only`, the mirror of `core-imports-published-only`; both are `ast` walks in `tests/test_architecture.py`.
-
-What remains on `ctx.internal` is the irreducible core, not the dregs of an unfinished cleanup. Members that had a real home already left: pure data (`prefix` → the `ctx.prefix` property, config-value coercion → `scripting`) and serial lifecycle (`connect` / `disconnect` / `update_port` / `apply_port_effects` / `rx_queue` → `ctx.serial`). The escape-hatch slots that stay are *per-command TUI screens* — `open_proto_debug`, `open_picker`, `update_find_bar`. Each is used by a single command and is a no-op outside the TUI; promoting them to `ctx.ui` would clutter that clean, general API with one-off methods, so they live on `internal`, the one handle that is not a domain, instead. The engine forwarders likewise can't move without breaking the `plugins ↔ repl` import cycle — the most they could become is one typed engine reference, which is a larger change than the cleanup warranted.
+What sits on `ctx.internal` is what has no other home. Pure work stays in pure modules (the JSON config write behind `save_session` is `config.py`'s), pure data elsewhere (`ctx.prefix`, config-value coercion in `scripting`), and the serial lifecycle (`connect`, `disconnect`, `update_port`, `apply_port_effects`, `rx_queue`) is `ctx.serial`'s. The escape-hatch slots are TUI screens with one narrow user each: `open_proto_debug` (`/proto.debug`), `update_find_bar` (`/find`) and `open_picker`, which the dispatcher calls for a bare command that declares a `picker`; outside the TUI they do nothing, or are None and the command's `bare_sub` runs. On `ctx.ui` they would clutter a general API with one-off methods, so they live on `internal`, the one handle that is not a domain. The engine forwarders cannot move without an import cycle between `plugins` and `repl`; the most they could become is one typed engine reference.
 
 #### Namespaces (`ctx.ns()`)
 
@@ -313,11 +321,11 @@ Built-ins use namespaces as worked examples of the pattern:
 ```text
 ctx.ns("seq")              - sequence counters, mutated by {seqN+} template expansion
 ctx.ns("active_profile")   - the loaded device profile (set by /profile.load)
-ctx.ns("symbols")          - the loaded symbol table (auto-loaded from sym/<cfg>.symbols.json; set by /sym.import, /sym.load)
-ctx.ns("flags")            - engine-owned toggles: echo, echo_repl, color, output_level, hex
+ctx.ns("symbols")          - the symbol session: build, device files, merged table (written only by symbols/session.py)
+ctx.ns("flags")            - engine-owned toggles: echo, echo_repl, color, output_level, hex, line_no, traffic
 ```
 
-The `flags` namespace is engine-reserved. Third-party plugins should use their own namespace name (conventionally the plugin name, e.g. `ctx.ns("myplugin")`). The engine's flag defaults are set once at context construction in `_build_context`; read sites access them with bare key lookups, so a missing key is a construction bug, not silent drift.
+The `flags` namespace is engine-reserved. Third-party plugins should use their own namespace name (conventionally the plugin name, e.g. `ctx.ns("myplugin")`). `TerminalHost._init_flags` seeds the flags from the config at startup and again at every load (`_reset_session`), with what the user asked for at launch and the host's own rules laid over; read sites access them with bare key lookups, so a missing key is a construction bug, not silent drift.
 
 Contrast with `ctx.internal`: `InternalHandle` holds Textual, threading, and pyserial handles that genuinely cannot be generified. Anything that's just a dict or a flag lives in a namespace instead. Looking at the field list of each is the fastest way to see the distinction - `ctx.internal` is the escape hatch for privileged frontend state, `ns()` is the uniform state primitive for everything else.
 
@@ -329,10 +337,10 @@ Session moments (app start, a config load, a connect, a script) reach plugins as
 1. builtins/commands/        - built-in command plugins (one module per command family)
 2. termapy_cfg/plugin/       - user plugins (all configs on this machine)
 3. termapy_cfg/<name>/plugin/ - per-config plugins (one config only)
-4. App hooks (app.py/cli.py) - commands needing frontend access (ss.svg, vt100, etc.)
+4. App hooks (app_hooks.py, cli.py) - commands needing frontend access (ss.svg, demo.vt100, help.open)
 ```
 
-A user plugin with the same name as a built-in replaces it. App hooks override everything; they need direct access to frontend-specific features (Textual widgets in TUI, readline in CLI).
+A user plugin with the same name as a built-in replaces it. App hooks override everything, since they need what only a frontend has (Textual widgets and the screen in the TUI, a browser for `help.open`).
 
 Layers 2 and 3 are resolved by the engine (`ReplEngine.resolve_plugins`) inside `fire_lifecycle` on `on_app_start` and `on_config_load`, identically in the TUI, CLI and MCP server, and rebuilt from scratch on every config switch, so a per-config transform, directive or hook goes away with its config. The rebuild is one draft, published whole (registry `registry-published-whole`, see Threading model), so a reader on another thread never sees it half done. The order is enforced by the engine rather than by call sequence: a folder plugin whose name an app hook owns is skipped with a warning, however early the frontend registered the hook. `TERMAPY_TRUSTED_PLUGINS_ONLY=1` drops layers 2 and 3 in every frontend; the engine takes the policy as a constructor argument (`trusted_only`) with the frozen env flag as its default, and `global_root` names the folder whose `plugin/` child is layer 2 (None = `config.cfg_dir()`), so a test can drive the whole path against a temp folder.
 
@@ -362,7 +370,7 @@ DIRECTIVE = Directive(
 )
 ```
 
-Currently the only directive is `var_assign` which rewrites `$(PORT) = COM7` into `var.set PORT COM7`. The directive system exists so this logic lives in the plugin rather than as a hardcoded special case in app.py.
+The one directive is `var_assign` (in `var.py`): it rewrites `$(PORT) = COM7` into `var.set PORT COM7` and `$(X) <- /cmd` into `var.capture X cmd=/cmd`. The directive system exists so this logic lives in the plugin rather than as a hardcoded special case in app.py.
 
 ### Dispatch pipeline
 
@@ -386,12 +394,6 @@ raw line
 
 A plugin file may export any of: a `COMMAND`, a `TRANSFORM`, a `DIRECTIVE`, a symbol converter (the four top-level names `FORMAT` / `DESCRIPTION` / `DETECT` / `convert`, plus an optional `layout` for the file's regions, address width and byte order, and an optional `MAGIC` signature that makes it a binary format reading bytes, the same shape the built-in converters use), and/or top-level lifecycle functions, one per event in [Lifecycle](#lifecycle) (`on_app_start`, `on_config_load`, `on_connect`, ...). All are optional; the loader picks up whatever's there.
 
-A converter is four names rather than a dataclass because it is one function plus two strings — `Command` earns its dataclass through validation and ~15 fields, and a wrapper here would exist only to be unpacked. Plugin converters live on the `ReplEngine` with a `source` label (not in the static `CONVERTERS` tuple), so a config switch drops them exactly like commands; `/sym.import` passes them to `find_converter`, which searches the built-in registry too. An empty `DETECT` means explicit-`format=` only — a board's own pipeline should not join format sniffing. A binary format (`MAGIC`) is recognized by its signature before any text marker is tried, because a binary file can carry another format's marker: an XC32 ELF holds the map converter's `/xc32/` 128 times in its debug strings. The ELF converter is the one built-in binary format and the preferred source: one module reads every toolchain's ELF, the symbol table for names and the DWARF debug info for C types, where a linker map is a per-toolchain text report with no types at all. The same converter reads the initializer of every `const` scalar (`value`) and what a pointer constant points at (`pointee`), the two facts the alias rule in "Device files" consumes (registry `elf-values-const-only`).
-
-### Device files: the board's registers, not the build's
-
-A linker map holds what the firmware defines, never the registers the silicon fixes, so those live in **device files** (`devices/`; `<cfg>/dev/*.device.json`, plus a global `termapy_cfg/dev/` that loads into every config, per-config overriding by `device` name). The symbol session (`symbols/session.py`) keeps the two inputs apart — `build` (the sidecar) and `devices` — and rebuilds one merged `table` from them through a single installer, so `/sym.import` replaces the build half and cannot drop the board half, and the sidecar never receives a device row. The merge also derives **aliases** from the build: a pointer constant to a struct whose value is exactly one block's base names that block's registers under its own name (`SPI_PORT_DIR` for `PORTC_DIR`), copies of the registers with the safety trio unchanged, so a system name comes from the firmware's own `volatile PortGroup *const SPI_PORT = ...` line rather than from a hand-copied address (`devices.alias_blocks`, registry `alias-from-pointer-constant`); a pointer to one word, an address at no base, a shared base or a taken name yields none, and the skipped ones are said at load (decision 2026-10-20). `Symbol` carries the three safety fields the memory commands act on (`rmw`, `access`, `read_effect`), an unstated `access` taking its section's (`text` and `rodata` are read-only), so an `ro` variable, constant or register refuses every writing command; everything a viewer shows (peripheral, description, reset, structured fields) stays on `devices.Register`. Loading a device file also changes what `/mem.*` will *read* at those addresses, because a register is an intrusive probe on live silicon where a variable is not: `devices.registers_in_range` answers the one question the gates ask — does this byte range touch a register — and `devices.distinct_spans` collapses the mode aliases SVD emits (a SERCOM's `CTRLA` is six definitions at one address, 410 such addresses on a PIC32CM5164LE00100, and counting entries rather than spans wrongly refused a single-register read on 47% of that part), so `/mem.dump` refuses a span covering two or more distinct registers, `/mem.str` refuses a scan that could reach any, a `wo` register refuses every reading path (including the read half of `/mem.or` and `/mem.not`), and an allowed peripheral read is logged like a write. Naming one register stays allowed; the *sweep* is what is refused. The gate is address containment rather than per-register knowledge on purpose — the eight PIC32CM-LE SVDs checked populate `access` but carry no `readAction`, which would say which registers are destructive to read, so a safety list is not something termapy could honestly offer; where a vendor's file does carry it, on a register or on any of its fields, the import sets `read_effect`. There is deliberately no shipped catalog and no cfg key: a catalog would be a copy-from folder, never a load layer, and a relocatable part cannot load until its file says where it sits (`instances`). The user's own **library** is that copy-from pool made explicit — nothing in it loads. It has the same two layers as `plugin/` and `dev/`: the config's own `<cfg>/lib/` over the shared `termapy_cfg/lib/`, the per-config one winning a name clash (`devices.library_layers`), so a checked-in config folder carries its parts and its references resolve on any machine. Each layer is a `vendor/type/family` tree listed by `/dev.lib` (with its layer) and scanned header-only by `devices.scan_library`, which refuses a file whose `device` field disagrees with its filename. `/dev.import` writes the converted part to the config's own library by default (`to=global` shares it with every config), under `<vendor>/<category>/` with the vendor slugged from the file's own metadata, and drops a reference into `dev/`, so importing a 2 MB MCU leaves 61 bytes in `dev/` rather than a second copy; `/dev.use <part> {at=NAME@ADDR ...}` adds one that is already in the library. A `dev/` file reaches it with `{"ref": "<part>", "instances": [...]}`: the library part keeps the registers and stays pristine while the reference supplies only this board's placement, so one 2517-register MCU file serves every config that uses that chip and re-importing a newer conversion cannot lose a board's bases. A reference may override `instances` and nothing else, since one that could redefine registers would be a fork, and a **relocatable** part must state its own placement rather than inheriting the library part's — those are an example written by whoever prepared the part, and inheriting them would load every register at a plausible but wrong address, which is the same hazard that makes a bare relocatable file an error. `dev/` remains the bill of materials either way — folder presence is still the declaration, which is why this is a file and not the cfg key that was built and deleted during the original device work. The format normalizes whatever a vendor publishes the way `xc32.py` normalizes a linker map: `/dev.import` runs a device converter (`devices/converters/`, CMSIS-SVD built in) and writes the document it returns as `dev/<device>.device.json`, so a converted part and a hand-written one pass the same validation and the file on disk is the source of truth. Symbol and device converters share one record type and lookup (`converters.py`); a plugin file picks its kind with `KIND`, and the engine keys them by `(kind, format)` so the two never collide or cross over.
-
 ```python
 def _handler(ctx: PluginContext, args: str) -> CmdResult:
     ctx.io.result("Hello!")
@@ -409,6 +411,10 @@ COMMAND = Command(name="hello", args="{name}", help="Say hello.", handler=_handl
 "Must be at end of file" means after all handler functions it references.
 
 There is deliberately no `Plugin` base class. A plugin is a module that exports stuff; the loader finds what's there. This keeps the mental model one sentence long and avoids the inheritance, decorator, and metaclass traps that creep into most plugin systems. If a plugin needs internal organization, it can use a class *inside* the module - the module boundary is the plugin boundary.
+
+A converter is four names rather than a dataclass because it is one function plus two strings — `Command` earns its dataclass through validation and its many fields, and a wrapper here would exist only to be unpacked. Plugin converters live on the `ReplEngine` with a `source` label (not in the static `CONVERTERS` tuple), so a config switch drops them exactly like commands; `/sym.import` passes them to `find_converter`, which searches the built-in registry too. An empty `DETECT` means explicit-`format=` only — a board's own pipeline should not join format sniffing.
+
+A binary format (`MAGIC`) is recognized by its signature before any text marker is tried, because a binary file can carry another format's marker: an XC32 ELF holds the map converter's `/xc32/` in its debug strings. The ELF converter is the one built-in binary format and the preferred source: one module reads every toolchain's ELF, the symbol table for names and the DWARF debug info for C types, where a linker map is a per-toolchain text report with no types at all. It also reads the initializer of every `const` scalar (`value`) and what a pointer constant points at (`pointee`), the two facts the alias rule in "Device files" consumes (registry `elf-values-const-only`).
 
 ### Worked example: the `seq` plugin
 
@@ -459,7 +465,27 @@ What it demonstrates:
 
 - **A record answer**: the handler prints nothing.  `CmdResult.record` carries the counters as `data` (`{"seq1": 3}`) and the rows a person reads; dispatch prints the rows, or hands the record alone to `--json` or MCP (registry `record-one-format`).
 
-Copy this shape for any plugin that needs per-session state with setup/reset semantics. (The full file adds a `_start_time` for the `{starttime}` placeholder, a `seq.reset` subcommand, and a dynamic `long_help` that reads the live state.)
+Copy this shape for any plugin that needs per-session state with setup/reset semantics. (The full file adds `_start_perf`, the clock behind `{elapsed}`, an `on_config_load` hook that restarts the clock, a `seq.reset` subcommand, and a dynamic `long_help` that reads the live state.)
+
+### Device files: the board's registers, not the build's
+
+A linker map holds what the firmware defines, never the registers the silicon fixes, so those live in **device files** (`devices/`): `<cfg>/dev/*.device.json`, plus a global `termapy_cfg/dev/` that loads into every config, a per-config file overriding a global one with the same `device`. How to use them is [help/devices.md](src/termapy/help/devices.md); this is how they fit into the symbol table and `/mem.*`.
+
+**Two inputs, one table.** The symbol session (`symbols/session.py`) keeps the build (the sidecar) and the devices apart and rebuilds one merged `table` from them through a single installer, so `/sym.import` replaces the build half and cannot drop the board half, and the sidecar never receives a device row (registries `device-files-not-build`, `symbols-one-owner`). The merge also derives **aliases** from the build: a pointer constant to a struct whose value is exactly one block's base names that block's registers under its own name (`SPI_PORT_DIR` for `PORTC_DIR`), copies of the registers with the safety fields unchanged, so a system name comes from the firmware's own `volatile PortGroup *const SPI_PORT = ...` line rather than from a hand-copied address (`devices.alias_blocks`, registry `alias-from-pointer-constant`). A pointer to one word, an address at no base, a shared base or a taken name yields none, and the load says which it skipped.
+
+**A register is a probe.** `Symbol` carries the three safety fields the memory commands act on (`rmw`, `access`, `read_effect`); an unstated `access` takes its section's (`text` and `rodata` are read-only), so an `ro` variable, constant or register refuses every writing command. Everything a viewer shows (peripheral, description, reset, structured fields) stays on `devices.Register`. A device file also changes what `/mem.*` will *read*, because reading a register can change live silicon where reading a variable cannot. `devices.registers_in_range` answers the one question the gates ask, whether a byte range touches a register, and `devices.distinct_spans` collapses the mode aliases an SVD emits (several definitions at one address), so:
+
+- `/mem.dump` refuses a span covering two or more distinct registers, and `/mem.str` a scan that could reach any;
+- a `wo` register refuses every reading path, the read half of `/mem.or` and `/mem.not` included;
+- an allowed peripheral read is logged like a write.
+
+Naming one register stays allowed; the *sweep* is what is refused. The gate is address containment rather than per-register knowledge because vendor files rarely say which registers are destructive to read (`readAction`); where one does, on a register or on any of its fields, the import sets `read_effect`.
+
+**Folder presence is the declaration.** There is no shipped catalog and no cfg key: `dev/` is the board's bill of materials, and a catalog would be a copy-from folder, never a load layer. The user's own **library** is that copy-from pool, and nothing in it loads. It has the same two layers as `plugin/` and `dev/`, the config's `<cfg>/lib/` over the shared `termapy_cfg/lib/` (`devices.library_layers`), so a checked-in config folder carries its parts; `devices.scan_library` reads each part's header only and refuses a file whose `device` field disagrees with its filename.
+
+**A reference places a library part.** `/dev.import` writes the converted part to a library and a reference into `dev/`, `{"ref": "<part>", "instances": [...]}`. The library part keeps the registers and stays pristine; the reference supplies only this board's placement, so one part serves every config that uses the chip, and re-importing a newer conversion cannot lose a board's bases. A reference may override `instances` and nothing else, since one that could redefine registers would be a fork. A reference to a **relocatable** part must state its own placement rather than inherit the library part's: those are an example, and inheriting them would load every register at a plausible but wrong address, the hazard that makes a bare relocatable file an error.
+
+**Converters normalize the vendor's format.** As `xc32.py` normalizes a linker map, `/dev.import` runs a device converter (`devices/converters/`, CMSIS-SVD built in) and writes the document it returns as a `.device.json`, so a converted part and a hand-written one pass the same validation and the file on disk is the source of truth. Symbol and device converters share one record type and lookup (`converters.py`); a plugin file picks its kind with `KIND`, and the engine keys them by `(kind, format)` so the two never collide or cross over.
 
 ## Lifecycle
 
@@ -478,7 +504,9 @@ The frontends decide **when** a session moment happens; the engine decides **wha
 
 ### Pre-start
 
-Some things must be running before the session starts, and depend on nothing the config load brings: the session variables, which every hook and command after them may expand, and the session log, since the startup load report should be in it. `TerminalHost._fire_app_start` is the one place the app start is announced, in every frontend: the shared pre-start work (`_register_vars`: `$(FRONT_END)` from the host's `front_end` name, `$(CFG)` and `$(CFG.*)`), then the frontend's own (`_on_app_prestart`, where the TUI opens its log and then shows the VS Code tip, so the tip is first on screen, once per run, and logged; the MCP log needs no opening and the CLI keeps none), then the `on_app_prestart` hooks, then `on_app_start`. A host that was built but never started has no variables, no folder plugins and no symbols, so a test that drives one starts it the same way. A test fails if any other code fires either event (registry `prestart-before-start`). Only built-ins and the frontend can use pre-start (`seq` starts the session clock there): folder plugins load during `on_app_start`, so a folder plugin's `on_app_prestart` would never run, and the engine skips it with a warning rather than drop it silently.
+Some things must be running before the session starts, and depend on nothing the config load brings: the session variables, which every hook and command after them may expand, and the session log, since the startup load report should be in it. `TerminalHost._fire_app_start` is the one place the app start is announced, in every frontend, and a test fails if any other code fires either event (registry `prestart-before-start`). It runs the shared pre-start work (`_register_vars`: `$(FRONT_END)` from the host's `front_end` name, `$(CFG)` and `$(CFG.*)`), then the frontend's own (`_on_app_prestart`, where the TUI opens its log and then shows the VS Code tip, so the tip is first on screen, once per run, and logged; the MCP log needs no opening and the CLI keeps none), then the `on_app_prestart` hooks, then `on_app_start`.
+
+A host that was built but never started has no variables, no folder plugins and no symbols, so a test that drives one starts it the same way. Only built-ins and the frontend can use pre-start (`seq` starts the session clock there): folder plugins load during `on_app_start`, so a folder plugin's `on_app_prestart` would never run, and the engine skips it with a warning rather than drop it silently.
 
 ### One config-load pass
 
@@ -506,7 +534,9 @@ The core listeners are deliberately not plugin hooks, which would drift per fron
 
 ### The load report
 
-Each loader in the pass returns rows instead of printing a load line, all of one shape (`load_report.load_record`): kind, name, layer (`global` or the config), file (relative to its layer's folder), count, the kind's own detail, and an error. `fire_lifecycle` replaces the engine's `LoadReport` with them and prints it through `_render_view`, the one place a table becomes lines, so startup reads exactly as `/cfg.loaded` does and `--json` and MCP get the same rows as data. Under `quiet_start` (the default) the same lines go to the session log only: the screen shows the symbol table and device files by full path (`load_report.startup_lines`; the TUI makes a full path clickable), `Connected: <port>` and whatever went wrong, which is printed where it happened, and the log keeps the table and the full connect line. A file that failed is reported where it failed, as before, and is also a row with its error, so an agent that never saw startup still learns it. MCP adds the profile it auto-loads on connect and drops it at the disconnect. A later `/sym.import`, `/dev.import` or `/profile.load` is that command's own answer and leaves the report alone (registry `load-report-one-table`).
+Each loader in the pass returns rows instead of printing a load line, all of one shape (`load_report.load_record`): kind, name, layer (`global` or the config), file (relative to its layer's folder), count, the kind's own detail, and an error. `fire_lifecycle` replaces the engine's `LoadReport` with them and prints it through `_render_view`, the one place a table becomes lines, so startup reads exactly as `/cfg.loaded` does and `--json` and MCP get the same rows as data (registry `load-report-one-table`).
+
+Under `quiet_start` (the default) the table goes to the session log only. The screen shows the symbol table and device files by full path (`load_report.startup_lines`; the TUI makes a full path clickable), `Connected: <port>` and whatever went wrong, printed where it happened, while the log keeps the table and the full connect line. A file that fails is reported where it fails and is also a row with its error, so an agent that never saw startup still learns it. MCP adds the profile it auto-loads on connect and drops it at the disconnect. A later `/sym.import`, `/dev.import` or `/profile.load` is that command's own answer and leaves the report alone.
 
 ### Plugin hooks
 
@@ -518,13 +548,13 @@ Adding an event is two edits: append its name to `LIFECYCLE_HOOK_NAMES` (`plugin
 
 ## Rules
 
-The rules the layers rely on are listed in [docs/rules.md](docs/rules.md), the rule registry, one row each: a stable id, whether a test enforces it (a guarantee) or review does (an assumption), and the test. The guards in `tests/test_architecture.py` lead their headers with the id, and a guard there keeps the table and the guards agreeing both ways. The decisions behind the rules, and the choices that are not rules at all, are in [docs/decisions.md](docs/decisions.md), dated and append-only.
+The rules the layers rely on are listed in [docs/rules.md](docs/rules.md), the rule registry, one row each: a stable id, whether a test enforces it (a guarantee) or review does (an assumption), and the test. Each test that pins a rule carries its id as a `@pytest.mark.rule` marker, and a guard in `tests/test_architecture.py` keeps the table and the markers agreeing both ways (registry `rules-registry`). The decisions behind the rules, and the choices that are not rules at all, are in [docs/decisions.md](docs/decisions.md), dated and append-only.
 
 ## Layer diagram
 
 ```text
 ┌──────────────────────────────────────────────────┐
-│  app.py - Textual App                            │
+│  app.py - SerialTerminal, the Textual TUI        │
 │  ┌─────────────┐ ┌──────────┐ ┌──────────────┐   │
 │  │ Title Bar   │ │ RichLog  │ │ Bottom Bar   │   │
 │  │ (X,Help,Cfg,│ │ (serial  │ │ (/, Input,   │   │
@@ -542,8 +572,15 @@ The rules the layers rely on are listed in [docs/rules.md](docs/rules.md), the r
 │  └──────────────────────────────────────────┘    │
 │  ┌──────────────────────────────────────────┐    │
 │  │ App Hooks - commands needing Textual     │    │
-│  │ ss.svg, ss.txt, help.open, vt100         │    │
+│  │ ss.svg, ss.txt, help.open, demo.vt100    │    │
 │  └──────────────────────────────────────────┘    │
+│  cli.py - CLITerminal, the plain-text peer       │
+│  mcp/server.py - MCPHost, the MCP peer           │
+├──────────────────────────────────────────────────┤
+│  terminal_host.py - TerminalHost                 │
+│  • Base class of all three frontends             │
+│  • Builds PluginContext; owns the one TX path    │
+│  • App start, config switch, session reset       │
 ├──────────────────────────────────────────────────┤
 │  serial_engine.py - SerialEngine                 │
 │  • Owns SerialPort, SerialReader, CaptureEngine  │
@@ -583,16 +620,16 @@ The rules the layers rely on are listed in [docs/rules.md](docs/rules.md), the r
 │  protocol/ - Protocol Engine (package)           │
 │  • core.py: format-spec language (H, U, I, S,    │
 │    F, B, CRC), apply_format, FrameCollector      │
-│  • crc.py: crcglot catalog + plugin loading    │
+│  • crc.py: crcglot catalog + plugin loading      │
 │  • runner.py: .pro test-script execution         │
 │  • viz.py: visualizer plugin loader              │
 ├──────────────────────────────────────────────────┤
 │  config.py         - dirs, loading, validation   │
-│  defaults.py       - DEFAULT_CFG, templates      │
+│  defaults.py       - CFG_KEYS schema, templates  │
 │  migration.py      - schema migration chain      │
 │  scripting.py      - pure functions, no state    │
 │  demo.py           - simulated device for --demo │
-│  mcp/              - MCP stdio server (sibling)  │
+│  mcp/              - MCP catalog and prompts     │
 │  profile/          - v2 profile schema + loader  │
 │  usb/              - USB lookup tables           │
 └──────────────────────────────────────────────────┘
@@ -636,31 +673,24 @@ A server mode is a path too. `termapy --serve` (`port_server`, `cli_flags.run_se
 needs the opener, pyserial's RFC 2217 server and a socket, and nothing of the
 command system, so it reaches listening without `termapy.plugins`,
 `termapy.repl`, Textual or Rich, and reads its version for the breadcrumb only
-once its ports listen. Two top-level imports were moved into the functions
-that use them for it: `port_control`'s `STATE_MESSAGES` and `TextLine` (the
-whole plugin framework) and `config`'s `shutil` (three compression
-libraries). Measured warm on Windows on 2026-11-24, the modules the server
-path imports fell from about 290 ms to about 160 ms, and launch to banner is
-about 300 ms.
+once its ports listen. That is why `port_control` imports `STATE_MESSAGES`
+and `TextLine` (the whole plugin framework) and `config` imports `shutil`
+(three compression libraries) inside the functions that use them.
 
 The usual trap is a package `__init__`. Importing
 `termapy.plugins.capabilities` runs `termapy/plugins/__init__.py` first,
-which imports the whole plugin API; that is how Rich reached `--ports`
-(`port_control` → `plugins` → `markup` → Rich) though no flag code names
-Rich.
+which imports the whole plugin API, so a top-level import of it in
+`port_control` would bring Rich to `--ports` (`port_control` → `plugins` →
+`markup` → Rich) though no flag code names Rich.
 
 The other trap is a plugin's module body. The loader runs every
 built-in's body at every start of every frontend, so a library a handler
 needs is imported in the handler, not at the top of the plugin: the
 ZMODEM engine (yesterwind-xyzmodem, which brings asyncio with it), the
 vendored XMODEM and YMODEM, the host's facts for `/log.fingerprint`, the
-port list for `/board`. Found 2026-11-20, when a one-shot that printed a
-line spent an eighth of its start importing asyncio for a transfer it
-would never run; the measurements are in the decision entry.
-
-What it bought: the print-and-exit flags start in half the time or less, a
-CLI one-shot loads about a third fewer modules, and the TUI imports
-noticeably faster. The measurements are in the decision entry.
+port list for `/board`. Otherwise a one-shot that prints one line pays for
+asyncio and a transfer engine it never runs. What each rule saves, path by
+path, is measured in its decision entry.
 
 **Enforced by `tests/test_cli.py::TestPathsStayLight`**: each path runs in
 a subprocess and the test reads `sys.modules` afterwards, so a transitive
@@ -684,20 +714,27 @@ one in.
 | `ctx.io._write()`    | `RichLog.write(Text(...))`   | `Rich Console.print()`        |
 | `ctx.ui.confirm()`   | Modal dialog + `event.wait()`| `input()` prompt              |
 | `ctx.fs.open_file()` | `open_with_system()`         | `open_with_system()`          |
-| `ctx.internal.port`  | `self.ser` (via SerialEngine)| `engine.serial_port.port`     |
 | `delay_progress`     | bottom bar / script overlay  | bar at the prompt only        |
 
-CLI-specific features: prompt_toolkit tab completion and shared command history (`cli_prompt.py`, imported only when an interactive prompt is built, so `-e` and `--run` one-shots never load prompt_toolkit), `/term.color on|off` toggle. CLI limitations: no `/grep` (no scrollback buffer); `/edit.cfg` opens the system editor instead of the built-in modal editor.
+CLI-specific features: prompt_toolkit Tab completion, auto-suggest and a help toolbar (`/term.completion` turns them on and off), and the command history the TUI shares (`cli_prompt.py`, imported only when an interactive prompt is built, so `-e` and `--run` one-shots never load prompt_toolkit). CLI limitations: no `/grep` (no scrollback buffer); `/edit.cfg` opens the system editor instead of the built-in modal editor.
 
 ## MCP mode (`mcp/server.py`)
 
 `termapy --mcp` runs a third frontend (`MCPHost`): an MCP stdio server that exposes the same `ReplEngine`, `PluginContext`, and built-in plugins to an LLM client rather than to a human. Like CLI mode it has no Textual, so the `ctx.ui.*` handle raises `MissingCapability`; everything else (serial I/O, plugins, scripting) is the same engine the TUI uses. This is why MCP is a first-class audience for the project, not a bolt-on: an LLM drives the device through the identical command pipeline a support engineer types into.
 
-A client discovers what a device can do from a JSON **catalog** (`mcp/catalog.py`) — the command list plus device-state resources — and invokes commands through a single `run_command` tool that dispatches them down the normal pipeline. When a v2 device **profile** is loaded (`profile/`), requests and responses are *shaped* by the profile (typed arguments in, structured fields out) instead of returned as raw text. Each cfg-with-profile is served by its own `--mcp` process; there is no hot-swap, so a client config lists one entry per device. The session log, `mcp/session.log`, is inspectable inline with `/mcp.log.dump`, or `/log.dump` over MCP: each frontend's session log is its own (`session_log_path()`; the TUI's `<name>.log`, none in the CLI). For the catalog schema, profile shaping, and the destructive-action approval gate, see `mcp/catalog.py`, `mcp/server.py`, and `help/authoring-profiles.md`.
+A client discovers what a device can do from a JSON **catalog** (`mcp/catalog.py`) — the command list plus device-state resources — and invokes commands through a single `run_command` tool that dispatches them down the normal pipeline. When a v2 device **profile** is loaded (`profile/`), requests and responses are *shaped* by the profile (typed arguments in, structured fields out) instead of returned as raw text.
+
+A server serves one project's config folder. It starts on the config named at launch, else the only config, else the first `mcp_*` config whose port opens (`config_resolve.choose_mcp_configs`), and an agent loads any other config in that folder by bare name with `/cfg.load` (registry `mcp-finds-its-config`). Each frontend's session log is its own (`session_log_path()`): the server's is `<cfg>.mcp.log`, beside the TUI's `<cfg>.log`, and the CLI keeps none. `/log.dump` over MCP prints the server's, and `/log.list` lists both from any frontend. For the catalog schema, profile shaping, and the destructive-action approval gate (`run_command`'s `confirm`), see `mcp/catalog.py`, `mcp/server.py`, and `help/authoring-profiles.md`.
 
 ## VT100 mode (`vt100.py`)
 
-`termapy --vt100` is the one mode that does **not** go through `ReplEngine` / `PluginContext`. It is a raw passthrough for devices that emit terminal control beyond plain lines (cursor addressing, full-screen menus, `vi`/`top`, bootloader UIs): the surface is *already* a terminal, so the right move is to hand it the byte stream and let it emulate, rather than run an emulator. `run_vt100_mode` resolves the config (mirroring the CLI resolver) and opens the port through a `PassthroughSession` on `SerialEngine`, as every frontend does (registry `vt100-on-engine`): the engine's reader hands each raw chunk to the console through an RX observer and its line path writes the session log, the TUI's `<cfg>.log` (received lines only, ANSI stripped; a key is not a line, so nothing typed is logged). The vendored pyserial `Miniterm` (`vendor/serial/tools/miniterm.py`) supplies the console and the key pump: raw single-key input, VT processing on Windows 10+, and the writer thread that sends each key through `SerialPort.write`; its own reader is never started. It is Textual-free by design: dropping the TUI avoids stacking a third key-interception layer (VS Code → Textual → widget), which is why interactive VT100 is *not* built inside the TUI. miniterm is treated as a hidden implementation detail: `run_vt100_mode` replaces its banner with a termapy-branded line and disables its Ctrl-T settings menu (menu key set to an inert value, so Ctrl-T passes through to the device), so the passthrough reads as a native termapy view rather than "you dropped into pyserial." It also saves/restores `sys.stdout`/`sys.stderr` around the session, because miniterm's Windows console swaps them and never restores them -- required for re-entry across mode switches. `vt100` is a peer mode of `cli`/`tui` — selected by the `--vt100` flag or `"default_ui": "vt100"`, resolved in `entry.py`'s mode loop. It is also a reversible toggle from the TUI (`/vt100` for the current device, `/demo.vt100` for the demo), mirroring `/cli` <-> `/tui`: `app._switch_to_vt100()` sets `switch_to="vt100"` and exits; the mode loop tracks the previous mode and tells `run_vt100_mode` to return `"tui"` (so Ctrl-] comes back) when entered from the TUI, or `None` (quit) when launched via the flag. Driving such a device from an LLM is a separate, future concern (a headless emulator over MCP), deliberately not this passthrough.
+`termapy --vt100` is the one mode that does **not** go through `ReplEngine` / `PluginContext`. It is a raw passthrough for devices that emit terminal control beyond plain lines (cursor addressing, full-screen menus, `vi`/`top`, bootloader UIs): the surface is *already* a terminal, so termapy hands it the byte stream and lets it emulate rather than running an emulator of its own. It is Textual-free by design: dropping the TUI avoids stacking a third key-interception layer (VS Code → Textual → widget), which is why interactive VT100 is *not* built inside the TUI.
+
+The port is still the engine's, as in every frontend (registry `vt100-on-engine`). `run_vt100_mode` resolves the config (mirroring the CLI resolver) and opens the port through a `PassthroughSession` on `SerialEngine`: the engine's reader hands each raw chunk to the console through an RX observer, and its line path writes the session log, the TUI's `<cfg>.log` (received lines only, ANSI stripped; a key is not a line, so nothing typed is logged). The vendored pyserial `Miniterm` (`vendor/serial/tools/miniterm.py`) supplies the console and the key pump: raw single-key input, VT processing on Windows 10+, and the writer thread that sends each key through `SerialPort.write`; its own reader never starts.
+
+miniterm stays a hidden implementation detail. `run_vt100_mode` replaces its banner with a termapy line and disables its Ctrl-T settings menu (the menu key is set to an inert value, so Ctrl-T passes through to the device), so the passthrough reads as a termapy view rather than "you dropped into pyserial." It also saves and restores `sys.stdout`/`sys.stderr` around the session, because miniterm's Windows console swaps them and never restores them, and the next mode needs them back.
+
+`vt100` is a peer mode of `cli` and `tui`, selected by the `--vt100` flag or `"default_ui": "vt100"` and run by `entry.py`'s mode loop. From the TUI it is a reversible toggle, `/app.vt100` for the current device and `/demo.vt100` for the demo, the way `/app.cli` and `/app.tui` switch: `app._switch_to_vt100()` sets `switch_to="vt100"` and exits, and the mode loop tells `run_vt100_mode` the mode it came from, so Ctrl-] returns to the TUI when it was entered from there and quits when it was launched by the flag. Driving such a device from an LLM is a separate concern (a headless emulator over MCP), deliberately not this passthrough.
 
 To show the mode doing something a terminal-aware frontend uniquely can, `--vt100 --demo` resolves (in-memory, no disk write) to the reserved `DEMO_VT100` port, backed by `demo_vt100.py`'s `FakeSerialVT100`. It subclasses `FakeSerial` for the serial duck-type surface and overrides only the I/O: `write` decodes keystrokes (arrows/`jk`/Enter/`q`) into navigation, and `in_waiting` ticks a live redraw. Frames are absolutely positioned (`ESC[row;colH`) so they carry no `\r`/`\n` and survive the RX EOL transform.
 
@@ -793,6 +830,7 @@ termapy_cfg/
     ├── <name>.mcp.log    # session log (the MCP server's), the same format (session_log)
     ├── <name>.md         # info report (from /cfg.info)
     ├── <name>.history    # command history
+    ├── <name>.profile.json # device profile (/profile.load)
     ├── plugin/           # per-config plugins
     ├── ss/               # screenshots (SVG + TXT)
     ├── run/              # .run script files
@@ -806,14 +844,16 @@ termapy_cfg/
     └── firmware/         # device code for this config's board (/firmware.copy, /board.firmware; /firmware.list)
 ```
 
-That tree is the maximum, not the default. `prepare_cfg_folder()`, run when a config is loaded (`load_config`) or created, makes the config folder and its `.gitignore`, renames old folder names (`captures/` → `cap/`, `scripts/` → `run/`, `plugins/` → `plugin/`) and moves stem-named sidecars into their folder (`folders.SIDECARS`) — those are the one-time migrations. `cfg_data_dir()` is its read half: it returns the folder and writes nothing, as do `cfg_dir()` and `app_dirs`, so a listing, a viewer or an MCP query may ask about any config without changing it (registry `reads-never-write`). The data folders themselves follow a rule: **a data folder exists while something is in it.** `folders.ensure_folder` creates one at the write (or when a `.explore` command opens it for the user to drop a file in) and never at a read -- a missing folder lists as empty -- `folders.prune_empty_folders` removes empty ones from `ReplEngine.fire_lifecycle` at every config load and at app stop, and nothing else creates or removes one (`tests/test_architecture.py` fails a raw `mkdir` on a data folder). The global `termapy_cfg/plugin/` follows the same rule. `--demo` ships the five folders it populates (`run/ proto/ plugin/ sym/ dev/`). So a plain config is its `.cfg`, log, history, report and `.gitignore`, and `/cfg.info` lists only the folders that exist. The `.cfg` itself is written only by `config.write_config_file`, in `DEFAULT_CFG`'s order, so every file reads group by group whichever path wrote it (registry `cfg-written-in-order`).
+That tree is the maximum, not the default. `prepare_cfg_folder()`, run when a config is loaded (`load_config`) or created, makes the config folder and its `.gitignore`, renames old folder names (`captures/` → `cap/`, `scripts/` → `run/`, `plugins/` → `plugin/`) and moves stem-named sidecars into their folder (`folders.SIDECARS`): the layout migrations. `cfg_data_dir()` is its read half: it returns the folder and writes nothing, as do `cfg_dir()` and `app_dirs`, so a listing, a viewer or an MCP query may ask about any config without changing it (registry `reads-never-write`).
+
+The data folders follow one rule: **a data folder exists while something is in it.** `folders.ensure_folder` creates one at the write (or when a `.explore` command opens it for the user to drop a file in) and never at a read, where a missing folder lists as empty; `folders.prune_empty_folders` removes empty ones from `ReplEngine.fire_lifecycle` at every config load and at app stop; nothing else creates or removes one (`tests/test_architecture.py` fails a raw `mkdir` on a data folder). The global `termapy_cfg/plugin/` follows the same rule, and `--demo` ships only the five folders it populates (`run/ proto/ plugin/ sym/ dev/`). So a plain config is its `.cfg`, log, history, report and `.gitignore`, and `/cfg.info` lists only the folders that exist. The `.cfg` itself is written only by `config.write_config_file`, in `CFG_KEYS`' order, so every file reads group by group whichever path wrote it (registry `cfg-written-in-order`).
 
 ## Config migration
 
-Every config carries a `config_version`. On load, `migrate_config()` (`migration.py`) runs the chain in `MIGRATIONS` from the file's version up to `CURRENT_CONFIG_VERSION` — one small function per step:
+Every config carries its schema version as `termapy_cfg_ver` (`migration.VERSION_KEY`). On load, `migrate_config()` (`migration.py`) runs the chain in `MIGRATIONS` from the file's version up to `CURRENT_CONFIG_VERSION` — one small function per step:
 
 ```text
-config_version: N  ──migrators──▶  CURRENT_CONFIG_VERSION
+termapy_cfg_ver: N  ──migrators──▶  CURRENT_CONFIG_VERSION
    vN→vN+1, vN+1→vN+2, ...     (each step is one function in MIGRATIONS)
 ```
 
@@ -842,9 +882,10 @@ The payoff — and the reason this is a core concept, not plumbing — is that s
 │                     │  main through _on_main (stop-asks-first).
 ├─────────────────────┤
 │ _dispatch_on_thread │  One short-lived worker per typed line,
-│ (+ _interactive,    │  button or palette entry; runs
-│  _sequence_)        │  repl.dispatch_full INLINE on that thread,
-│ @work(thread=True)  │  serialized by _acquire_dispatch_guard.
+│ (+ _interactive),   │  button or palette entry; runs
+│ _dispatch_sequence_ │  repl.dispatch_full INLINE on that thread,
+│   on_thread         │  serialized by _acquire_dispatch_guard.
+│ @work(thread=True)  │
 ├─────────────────────┤
 │ _run_script()       │  Short-lived per script; every line is
 │ @work(thread=True)  │  dispatched on this thread.  /run and
@@ -854,7 +895,8 @@ The payoff — and the reason this is a core concept, not plumbing — is that s
 │                     │  inline.
 ├─────────────────────┤
 │ _run_reconnect()    │  Short-lived, retries the connection
-│ _run_lines()        │  Short-lived, multi-line send with delays
+│ _run_on_connect()   │  Short-lived, the on-connect commands
+│ _paste_on_thread()  │  Short-lived, a multi-line paste, line by line
 │ _check_for_updates  │  Short-lived, version check
 │ proto_debug:        │
 │  _run_tests()       │  Short-lived, the debug screen's Run
@@ -914,17 +956,16 @@ commands popup and link hovers, and readers take no lock: each sees the registry
 before the switch or after it. A plugin context outlives a switch, so it holds
 live read-only views (`ctx.internal.plugins`, `.directives`, `.converters`)
 that read the registry of the moment (registry `registry-published-whole`).
-Before 2026-12-01 a switch edited the dict in place, and a reader on another
-thread saw the folder plugins half dropped or half loaded.
 
 Cancellation is per run, never shared. The reader stops on the engine's
 `stop_event`; each auto-reconnect run gets a fresh token from
-`_auto_reconnect`. When the two shared one event, every connect attempt
-(which stops the reader first) also ended the reconnect loop, and a connect
-that then failed left nothing retrying. A run opens the port once, through
+`_auto_reconnect`, because every connect attempt stops the reader first: on
+a shared event it would end the reconnect loop too, and a connect that then
+failed would leave nothing retrying (registry
+`reconnect-survives-connect-attempts`). A run opens the port once, through
 the same path as `SerialEngine.connect`, and the TUI finishes the connection
-it hands back; the throwaway probe open it replaced put an extra DTR edge on
-every reconnect.
+it hands back, so a reconnect opens the port once, with no separate probe
+open to put an extra DTR edge on the line (registry `reconnect-opens-once`).
 
 ## Diagnostic log and exceptions
 
@@ -1230,7 +1271,7 @@ carries the current count).  Every test module and what it covers, from its docs
 
 <!-- test-table:end -->
 
-`app.py` is driven headless by `tests/test_app_pilot.py` (Textual Pilot) and the dialogs by `tests/test_dialogs.py`; `proto_debug.py` is tested manually. The serial engine, capture, reader, and dispatch layers are fully testable using `FakeSerial`.
+`app.py` is driven headless with Textual's Pilot by `tests/test_app_pilot*.py`, the dialogs by `tests/test_dialogs*.py`, and the proto debug screen's Run and Stop by `tests/test_proto_debug_pilot.py`; the rest of that screen is tested by hand. The serial engine, capture, reader, and dispatch layers are fully testable using `FakeSerial`.
 
 ### Test markers
 

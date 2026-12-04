@@ -71,6 +71,18 @@ The `--yes` flag is required. There is no interactive prompt - review the diff f
 - Release branches are pushed and kept, never deleted.
 - HTML help rebuild is its own commit, separate from the version bump commit, so the diff stays readable.
 
+## Dependency policy
+
+- Lock everything; `uv.lock` ships with every release.
+- The lock moves at release time only: `release_prep` runs `uv lock --upgrade`, and the suite, tox, ruff and ty gate the result. Between releases the lock stays put: no Dependabot version PRs (there is no `.github/dependabot.yml`; its security alerts are a repository setting and stay on), no per-package churn under branches in flight. The one exception is a fix worth shipping now, a reachable CVE: `uv lock --upgrade-package <name>` on a chore branch.
+- The audit is of the lock, not of an environment. An environment audit sees only what it installed: the CI job `audit_lock.py` replaced ran `uv sync` without extras and pointed pip-audit at the repo root, so it audited nothing and stayed green. CI now runs the same script as the release.
+- Exact pins are deliberate and `--upgrade` respects them: ruff and ty in the dev group, pip-audit in `audit_lock.py` (through `uvx` with `==`, so the audit tool's own tree never joins the lock it audits). Each moves on its own chore branch with its new findings reviewed.
+- `check_dep_updates.py` (below) shows which direct-dependency bounds hold back a newer release, the one thing `--upgrade` cannot move.
+
+## Exact numbers live in release-updated spots only
+
+The test count (README's "Test coverage" `<details>` summary line, its one home), the ty count and badge color, and ARCHITECTURE.md's per-module line counts are written by `release_prep` and by nothing else; feature branches leave them alone, since they go stale at the next merge anyway. Prose uses general terms ("extensively tested", "more than 2000 tests"), which stay true as the numbers grow. Every substitution `release_prep` makes into one of these spots uses `re.subn` and `die()` on a miss, so a reworded target fails loud instead of drifting. Coverage has no local figure: the Codecov badge, measured by CI on every push, is the one coverage number.
+
 ## Recovering from a failed prep run
 
 If `release_prep.py` fails partway through (e.g. tox fails on one Python version), the release branch is left in whatever state it reached. To start over:
@@ -128,7 +140,7 @@ because they share the stdlib-only / fail-loud convention.
   the same size at every baud) and shows how close each layer finished
   to the wire time.  `--chunk` and `--gap-us` shape the writes (bytes
   per write, a sleep after each): the sweep behind termapy's own
-  `tx_chunking`.  The results are written up in `help/ports.md`.  A
+  `tx_chunking`.  The results are written up in `docs/measurements/serial-throughput.md`.  A
   measurement, not a gate: the numbers belong to the machine and the
   adapter.  Refuses to run unless the port echoes a probe, so it never
   streams into a device.  Not stdlib-only (it drives termapy), so use

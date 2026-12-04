@@ -191,7 +191,10 @@ def resolve_deref(text: str, deref: Deref | None) -> CoerceResult:
         return True, text
     match = _DEREF_RE.fullmatch(text)
     if match is None:
-        if _DEREF_RE.search(text):
+        # A reference ends at a ")", so none starts after the last one: search
+        # only up to it.  A "$(*" with no ")" after it then costs one pass, not
+        # one per "$(*" (registry typed-line-parse-linear).
+        if _DEREF_RE.search(text[: text.rfind(")") + 1]):
             return False, (f"invalid reference: {text!r} ($(*NAME) must be the whole argument)")
         return True, text
     value = deref(match.group(1))
@@ -282,6 +285,7 @@ def validate_param_specs(params: list[ParamSpec], command_name: str) -> None:
 _KEYWORD_TOKEN = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)=(\S*)")
 
 
+# cspell:ignore categroy -- the typo the docstring below shows on purpose
 def _misspelled_keyword(text: str, keywords: set[str]) -> str | None:
     """The error for a ``word=value`` token whose word is a typo of a declared keyword, or None.
 

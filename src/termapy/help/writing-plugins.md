@@ -47,9 +47,8 @@ This flag lives in the environment, **not** in the cfg file.  A
 hostile cfg cannot disable its own gate.
 
 A second related gate is `TERMAPY_OS_CMD_ENABLED`: when truthy,
-`/os` is allowed to spawn shell commands.  Was a cfg key
-(`os_cmd_enabled`) through v0.65; same rationale forced the move
-to env-var-only in v0.66.
+`/os` is allowed to spawn shell commands.  It lives in the environment
+too, for the same reason.
 
 ## Quick start: copy and modify
 

@@ -308,7 +308,7 @@ any failure             ->  ERR <reason>
   address width's hex digits, `size` in decimal bytes, `w` whether
   `MEM.W` and `MEM.M` may write there. termapy stores it with the rest of
   the `MEM.INFO` record (`/mem.info`'s `device_info`) and does not act on
-  it yet; a device without it loses nothing.
+  it; a device without it loses nothing.
 - The copy loop should store at the natural width when the length is 2 or
   4 and the address is aligned: a byte store to a peripheral register is a
   bus fault on PIC32 and Cortex-M.

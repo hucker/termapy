@@ -1,9 +1,9 @@
 """Tests for chunked writes: with tx_chunking on, SerialPort.write hands a long write to the driver in 192-byte pieces.
 
 Measured 2026-11-10 on an FT232R: 4 KB writes lost lines at 750000 baud and
-up, 192-byte writes lost none (help/ports.md, "Large sends go out in
-pieces").  These pin the contract over a recording port; the hardware
-loopback's ``TestChunkedWrites`` pins the claim on the adapter itself.
+up, 192-byte writes lost none (docs/measurements/serial-throughput.md).
+These pin the contract over a recording port; the hardware loopback's
+``TestChunkedWrites`` pins the claim on the adapter itself.
 """
 
 from __future__ import annotations

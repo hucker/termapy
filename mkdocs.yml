@@ -16,34 +16,42 @@ theme:
 
 nav:
   - Home: index.md
-  - Installation: installation.md
-  - Environment & compatibility: environment.md
-  - Demo Mode: demo.md
-  - Getting Started: getting-started.md
-  - Configuration: config.md
-  - Serial Ports: ports.md
-  - Network Ports: network-ports.md
-  - Command-Line Flags: cli.md
-  - VT100 Mode: vt100.md
-  - Custom Buttons: custom-buttons.md
-  - Toolbar & Shortcuts: toolbar.md
-  - REPL Commands: commands.md
-  - Variables: variables.md
-  - Scripting: scripting.md
-  - Serial Tools: serial-tools.md
-  - Protocol Testing: protocol-testing.md
-  - Data Capture: data-capture.md
-  - Symbols: symbols.md
-  - Devices: devices.md
-  - Memory: memory.md
-  - Firmware: firmware.md
-  - JSON Integration: firmware-json.md
-  - Dev Boards: boards.md
-  - File Transfer: file-transfer.md
-  - Writing Plugins: writing-plugins.md
-  - Device Help: device-help.md
-  - Authoring Profiles: authoring-profiles.md
-  - MCP Server: mcp-server.md
-  - Using with Git: using-git.md
-  - On AI Assistance: on-ai-assistance.md
-  - Acknowledgments: acknowledgments.md
+  - Start:
+      - Installation: installation.md
+      - Demo Mode: demo.md
+      - Getting Started: getting-started.md
+      - Toolbar & Shortcuts: toolbar.md
+  - Daily Use:
+      - Configuration: config.md
+      - Serial Ports: ports.md
+      - Network Ports: network-ports.md
+      - VT100 Mode: vt100.md
+      - Using with Git: using-git.md
+  - Tools:
+      - Serial Tools: serial-tools.md
+      - Protocol Testing: protocol-testing.md
+      - Data Capture: data-capture.md
+      - File Transfer: file-transfer.md
+  - Your Device:
+      - Dev Boards: boards.md
+      - Device Help: device-help.md
+      - Authoring Profiles: authoring-profiles.md
+      - Firmware: firmware.md
+      - JSON Integration: firmware-json.md
+      - Symbols: symbols.md
+      - Devices: devices.md
+      - Memory: memory.md
+  - Automation:
+      - Variables: variables.md
+      - Scripting: scripting.md
+      - MCP Server: mcp-server.md
+  - Extending:
+      - Custom Buttons: custom-buttons.md
+      - Writing Plugins: writing-plugins.md
+  - Reference:
+      - REPL Commands: commands.md
+      - Command-Line Flags: cli.md
+      - Environment & compatibility: environment.md
+  - About:
+      - On AI Assistance: on-ai-assistance.md
+      - Acknowledgments: acknowledgments.md

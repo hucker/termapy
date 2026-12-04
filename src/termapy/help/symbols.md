@@ -318,7 +318,7 @@ since `/mem.*` uses the device's own byte order (`/mem.info`). `regions`
 are the build's memory regions -- one per row of a map's memory table, or
 one per loadable segment of an ELF -- each `{name, start, size, access}`
 with `access` left out when the file states none; `/sym.info` shows them,
-and `/mem.*` does not act on them yet. Unknown keys are ignored. `type`
+and `/mem.*` does not act on them. Unknown keys are ignored. `type`
 reuses the format-spec language from
 [protocol testing](protocol-testing.md#format-spec-language), so a register
 can carry named bits: `"type": "ON:B.15 UEN:B.8-9 BRGH:B.3"` -- bits of the

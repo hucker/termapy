@@ -25,7 +25,7 @@ from termapy.protocol.core import format_hex
 
 # How a write longer than this reaches the driver when the config's
 # ``tx_chunking`` is on: in pieces this size, back to back.  Measured
-# 2026-11-10 on an FT232R (help/ports.md, "Large sends go out in pieces"):
+# 2026-11-10 on an FT232R (docs/measurements/serial-throughput.md):
 # 2 MB streams at 750000 to 2 Mbaud sent as 4 KB writes lost 20 to 120 lines
 # a run, in every layer and in bare pyserial; sent as 192-byte writes they
 # lost none in 27 runs, at 97 to 99.5% of the line rate.  192 is half the

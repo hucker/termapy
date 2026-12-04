@@ -66,7 +66,12 @@ shows what a key means, its current value, the config file it lives in
 and how it is spelled there, and the commands that use it, each with how;
 a command's own `/help` page lists the keys it depends on in a CONFIG
 section; and the editor's help line names the commands that use the key
-under the cursor. A change by `/cfg <key> <value>` or a `/term.*` setter
+under the cursor. Every command named there is bold: rest the mouse on one
+for its help in brief and how it uses the key, with `/help <command>` for
+the rest. A key whose value is a list or an object (`custom_buttons`,
+`serial`) shows its kind and size on the Value line, `JSON list, 4 items`,
+since the line under the cursor holds only its opening bracket.
+A change by `/cfg <key> <value>` or a `/term.*` setter
 lasts the session; `/cfg.save` writes it to the file, in every frontend, as
 the editor's Save does in the TUI.
 

@@ -434,24 +434,36 @@ def error_pieces(
     return pieces if any(piece.link is not None for piece in pieces) else None
 
 
+def command_references(
+    text: str, prefix: str, commands: Container[str]
+) -> list[tuple[int, int, str]]:
+    """Where ``text`` names a registered command: ``(start, end, command)`` per ``{prefix}<command>``.
+
+    A reference starts a word or follows an opening bracket or quote
+    (``try /dev.lib``, ``(/term.color)``, never ``cfg/demo``) and names a
+    registered command, so a path or a stray slash stays text; a
+    sentence's closing period is not part of the name (``See
+    /term.request.``).  ``start:end`` spans the prefix too.  The one
+    finder for an error line's links and the config editor's hover.
+    """
+    reference = re.compile(rf"(?<![^\s(\[\"'`]){re.escape(prefix)}([A-Za-z][\w.-]*\w|[A-Za-z])")
+    return [
+        (match.start(), match.end(), match.group(1))
+        for match in reference.finditer(text)
+        if match.group(1).lower() in commands
+    ]
+
+
 def _command_reference_pieces(
     text: str, prefix: str, commands: Container[str], runs: Callable[[str], bool]
 ) -> list[Piece]:
-    """``text`` as pieces, each ``{prefix}<command>`` it names linked to fill in that command.
-
-    A reference starts a word (``try /dev.lib``, never ``cfg/demo``) and
-    names a registered command, so a path or a stray slash stays text.
-    """
-    reference = re.compile(rf"(?<!\S){re.escape(prefix)}([A-Za-z][\w.-]*\w|[A-Za-z])")
+    """``text`` as pieces, each ``{prefix}<command>`` it names linked to fill in that command."""
     pieces: list[Piece] = []
     last = 0
-    for match in reference.finditer(text):
-        command = match.group(1)
-        if command.lower() not in commands:
-            continue
-        pieces.append(Piece(text[last : match.start()]))
-        pieces.append(Piece(match.group(0), Link(command, run=runs(command))))
-        last = match.end()
+    for start, end, command in command_references(text, prefix, commands):
+        pieces.append(Piece(text[last:start]))
+        pieces.append(Piece(text[start:end], Link(command, run=runs(command))))
+        last = end
     pieces.append(Piece(text[last:]))
     return [piece for piece in pieces if piece.text]
 

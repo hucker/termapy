@@ -9,16 +9,19 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Callable, Sequence
 from pathlib import Path
+from typing import Any
 
 from rich.errors import MarkupError
+from rich.style import Style
 from rich.text import Text
 from textual import on
 from textual.app import ComposeResult
 from textual.containers import Horizontal, Vertical
 from textual.css.query import NoMatches
 from textual.screen import ModalScreen
-from textual.widgets import Button, Input, TextArea
+from textual.widgets import Button, Input, Static, TextArea
 
 from termapy.config import (
     ConfigExistsError,
@@ -49,7 +52,17 @@ from termapy.folders import validate_file_stem
 from termapy.markup import escape_markup
 from termapy.matching import closest
 from termapy.plugins import PluginContext, interpolate_help
+from termapy.plugins.views import Piece, command_references
 from termapy.scripting import parse_bool
+from termapy.widgets.link_log import LINK_META, LinkTooltips
+
+
+class _HelpLine(LinkTooltips, Static):
+    """The key's help line, where each command it names explains itself on hover (``LinkTooltips``)."""
+
+    def __init__(self, describe: Callable[[str], Text | None], **kwargs: Any) -> None:
+        super().__init__("", markup=False, **kwargs)
+        self._describe = describe
 
 
 class ConfigEditor(ModalScreen[tuple | None]):
@@ -98,6 +111,7 @@ class ConfigEditor(ModalScreen[tuple | None]):
         is_new: bool = False,
         used_by: dict[str, list[tuple[str, str]]] | None = None,
         ctx: PluginContext | None = None,
+        help_excerpt: Callable[[str], Sequence[Piece]] | None = None,
     ) -> None:
         """Edit ``cfg``, saved to ``config_path``.
 
@@ -114,7 +128,12 @@ class ConfigEditor(ModalScreen[tuple | None]):
                 (``plugins.cfg_users``), named on the key's help line;
                 the data comes in so the dialog needs no engine.
             ctx: The session's context, whose user variables count as set
-                when a field names one.  Without it only the process's do.
+                when a field names one, and whose commands the help line
+                looks for.  Without it only the process's variables count.
+            help_excerpt: A command's help in brief
+                (``ReplEngine.help_excerpt``): each command the help line
+                names is bold and shows it on hover.  Without it the names
+                are plain text.
         """
         super().__init__()
         self.cfg = cfg
@@ -122,6 +141,12 @@ class ConfigEditor(ModalScreen[tuple | None]):
         self._is_new = is_new
         self._used_by = used_by or {}
         self._ctx = ctx if ctx is not None else PluginContext()
+        self._help_excerpt = help_excerpt
+        # Each command's excerpt, asked once while the editor is open: it
+        # may run a help function, and the pointer moves often.
+        self._excerpts: dict[str, Text] = {}
+        # The key path the help line describes, for a tooltip's "Uses" line.
+        self._help_path: str | None = None
         self._save_as_mode = False
         self._highlight_key = highlight_key
         # The file as written, so $(env.NAME) templates are visible and a
@@ -154,7 +179,7 @@ class ConfigEditor(ModalScreen[tuple | None]):
                     compact=True,
                 )
             with Horizontal(id="config-bottom"):
-                yield Static("", id="config-help", markup=False)
+                yield _HelpLine(self._command_tip, id="config-help")
                 yield Static("", id="config-error", markup=False)
                 with Horizontal(id="config-btn-col"):
                     yield Button("Find", id="cfg-find", variant="warning")
@@ -284,9 +309,11 @@ class ConfigEditor(ModalScreen[tuple | None]):
         pair_markup = escape_markup(f"{key} = {val}")
         record = cfg_key(key)
         # A section or a list opens over several lines, so this line alone
-        # says nothing about it; Save checks the whole value.
+        # ("custom_buttons = [") says nothing about it: say what it is.  Save
+        # checks the whole value.
         if record is None or record.kind in ("section", "list"):
-            return f"[green]{pair_markup}[/]", ""
+            shape = self._container_text(record.path if record else "", val)
+            return f"[green]{escape_markup(f'{key} = {shape}')}[/]", ""
         # The JSON text as a value.  Between edits a line is routinely not
         # JSON yet, and then it is the text as typed, which the check judges.
         try:
@@ -314,6 +341,25 @@ class ConfigEditor(ModalScreen[tuple | None]):
         if color is None:
             return f"[red]{pair_markup}[/]", f"[red]unknown color: {escape_markup(val)}[/]"
         return f"[green]{pair_markup}[/] [dim]({escape_markup(color.hex)})[/]", ""
+
+    def _container_text(self, path: str, opening: str) -> str:
+        """A list or object value as its Value line says it: ``JSON list, 4 items``; ``opening`` when it is neither.
+
+        Its first line alone (``[``) is all the help line sees.  The size
+        comes from the document as the editor holds it, for a key of the
+        table at the top level (``path``); while the JSON is mid-edit, or
+        for any other key, the kind is all it says.
+        """
+        kind = {"[": "JSON list", "{": "JSON object"}.get(opening[:1])
+        if kind is None:
+            return opening
+        value = self._editor_cfg().get(path) if path and "." not in path else None
+        if not isinstance(value, (list, dict)):
+            return kind
+        if not value:
+            return f"{kind}, empty"
+        noun = "item" if isinstance(value, list) else "key"
+        return f"{kind}, {len(value)} {noun}{'s' if len(value) != 1 else ''}"
 
     def _editor_cfg(self) -> dict:
         """The config as the editor holds it now, ``{}`` while it is not valid JSON.
@@ -367,6 +413,7 @@ class ConfigEditor(ModalScreen[tuple | None]):
         row, _ = editor.cursor_location
         line = str(editor.get_line(row))
 
+        self._help_path = None
         m = self._JSON_KEY_RE.match(line)
         if not m:
             help_widget.update("")
@@ -413,6 +460,7 @@ class ConfigEditor(ModalScreen[tuple | None]):
         # The commands that declared the key (registry cfg-declared); the
         # line's key is a leaf, so serial's port resolves to its path.
         path = cfg_key_path(key)
+        self._help_path = path
         users = self._used_by.get(path, ()) if path else ()
         if users:
             names_markup = ", ".join(escape_markup(prefix + name) for name, _ in users)
@@ -423,10 +471,44 @@ class ConfigEditor(ModalScreen[tuple | None]):
         # being gone.  The widget gets a Text, never a string, so
         # Textual's own markup parser never reads it.
         try:
-            help_widget.update(Text.from_markup("\n".join(lines)))
+            help_widget.update(self._mark_commands(Text.from_markup("\n".join(lines)), prefix))
         except (MarkupError, NoMatches):
             lines_safe = [*heading, "Value: [red]<invalid Rich formatting>[/]"]
             help_widget.update(Text.from_markup("\n".join(lines_safe)))
+
+    def _mark_commands(self, text: Text, prefix: str) -> Text:
+        """``text`` with each command it names bold and hoverable; as it was with no excerpt to show.
+
+        Found by the finder an error line's links use
+        (``views.command_references``), so a name in the description, the
+        Valid hint, the value or the Used by line is marked alike.  Bold,
+        not underlined: underlined means a click does something, and here
+        the hover is all there is.
+        """
+        if self._help_excerpt is None:
+            return text
+        for start, end, name in command_references(text.plain, prefix, self._ctx.internal.plugins):
+            text.stylize(Style(bold=True, dim=False, meta={LINK_META: name.lower()}), start, end)
+        return text
+
+    def _command_tip(self, name: str) -> Text | None:
+        """The tooltip for a command the help line names: its help in brief, how it uses this key, where the rest is."""
+        if self._help_excerpt is None:
+            return None
+        if name not in self._excerpts:
+            pieces = self._help_excerpt(name)
+            self._excerpts[name] = Text.assemble(*((piece.text, piece.style) for piece in pieces))
+        excerpt = self._excerpts[name]
+        if not excerpt:
+            return None
+        prefix = cmd_prefix(self.cfg)
+        parts = [excerpt]
+        # How this command uses the key under the cursor, from its cfg= declaration.
+        uses = dict(self._used_by.get(self._help_path, ())) if self._help_path else {}
+        if name in uses:
+            parts.append(Text(f"Uses {self._help_path}: {interpolate_help(uses[name], prefix)}"))
+        parts.append(Text(f"Full page: {prefix}help {name}", style="dim"))
+        return Text("\n\n").join(parts)
 
     def on_text_area_selection_changed(self, event: TextArea.SelectionChanged) -> None:
         """Update help when cursor moves."""

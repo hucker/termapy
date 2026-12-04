@@ -124,6 +124,34 @@ class TestTheTable:
             assert record.kind in CFG_CHECKS, f"{record.path}: unknown kind {record.kind}"
             assert record.help, f"{record.path} has no help line"
 
+    @pytest.mark.rule("cfg-help-names-commands")
+    def test_a_keys_help_names_only_registered_commands(self):
+        """Every {prefix}<command> a row's help or hint names is a registered command, so a rename fails here, not as a dead name in the editor.
+
+        Read with the finder the editor's hover uses, so what passes here is
+        what the editor marks.  A hint that is a function is left out: it is
+        built at run time (the ports).
+        """
+        # Arrange
+        from termapy.plugins import interpolate_help
+        from termapy.plugins.views import command_references
+        from termapy.repl import ReplEngine
+
+        commands = ReplEngine({}, "", lambda text, color=None: None).commands
+
+        # Act -- each {prefix} written, against each reference the finder sees
+        actual = {}
+        for record in (*CFG_KEYS, *CUSTOM_BUTTON_FIELDS):
+            for text in (record.help, record.hint):
+                if callable(text) or "{prefix}" not in text:
+                    continue
+                found = command_references(interpolate_help(text, "/"), "/", commands)
+                if len(found) != text.count("{prefix}"):
+                    actual[record.path] = text
+
+        # Assert
+        assert actual == {}, "a key's help names a command that is not registered"
+
     def test_the_bounds_fit_the_kind(self):
         """Only an enum has choices, and it must; only an int has a min."""
         for record in CFG_KEYS:

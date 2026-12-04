@@ -2603,6 +2603,7 @@ class SerialTerminal(TerminalHost, App):
                     is_new=is_new,
                     used_by=cfg_users(self.repl.commands),
                     ctx=self.repl.ctx,
+                    help_excerpt=self.repl.help_excerpt,
                 ),
                 callback=self._on_config_result,
             )

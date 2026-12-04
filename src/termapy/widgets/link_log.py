@@ -7,6 +7,10 @@ command it runs, or the one it puts in the input line -- and shows it as
 the pane's tooltip; anywhere else the tooltip is cleared.  The text is
 asked for at hover time, so it reads the live prefix and says so when
 the link has expired.
+
+The hover is ``LinkTooltips``, a mixin any widget showing a Rich ``Text``
+can take: the config editor's help line explains the commands it names
+the same way.
 """
 
 from __future__ import annotations
@@ -18,6 +22,7 @@ from rich.style import Style
 from rich.text import Span, Text
 from textual import events
 from textual.message import Message
+from textual.widget import Widget
 
 from termapy.widgets.selectable_log import SelectableRichLog
 
@@ -56,7 +61,31 @@ def without_color(text: Text) -> Text:
     return plain
 
 
-class LinkLog(SelectableRichLog):
+class LinkTooltips(Widget):
+    """Mixin: the tooltip says what the span under the pointer is about, for spans whose style meta holds ``LINK_META``.
+
+    The subclass sets ``_describe``, which turns a span's ``LINK_META``
+    value into its tooltip: a ``Text``, never a markup string, because a
+    command can hold [brackets]; None, or no ``_describe``, shows none.
+    It is asked as the pointer moves, so it reads live state.  The output
+    pane's links and the config editor's command names share it
+    (registry ``link-explains-itself``).
+    """
+
+    _describe: Callable[[Any], Text | None] | None = None
+    _shown: Text | None = None
+
+    def on_mouse_move(self, event: events.MouseMove) -> None:
+        """Show what the span under the pointer is about, or nothing off one."""
+        key = event.style.meta.get(LINK_META) if event.style else None
+        shown = self._describe(key) if key is not None and self._describe is not None else None
+        if shown == self._shown:
+            return  # unchanged: re-setting would restart the tooltip's delay
+        self._shown = shown
+        self.tooltip = shown
+
+
+class LinkLog(LinkTooltips, SelectableRichLog):
     """A selectable RichLog whose links explain themselves on hover.
 
     Args:
@@ -85,7 +114,6 @@ class LinkLog(SelectableRichLog):
     def __init__(self, *, describe: Callable[[int], Text] | None = None, **kwargs: Any) -> None:
         super().__init__(**kwargs)
         self._describe = describe
-        self._shown: Text | None = None
 
     def on_resize(self, event: events.Resize) -> None:
         """Tell the app the width a table row may take now, after RichLog's own resize work."""
@@ -95,14 +123,3 @@ class LinkLog(SelectableRichLog):
         width = self.content_size.width - self.styles.scrollbar_size_vertical
         if width > 0:
             self.post_message(self.Width(width))
-
-    def on_mouse_move(self, event: events.MouseMove) -> None:
-        """Show what the link under the pointer does, or nothing off a link."""
-        link_id = event.style.meta.get(LINK_META) if event.style else None
-        shown = (
-            self._describe(link_id) if link_id is not None and self._describe is not None else None
-        )
-        if shown == self._shown:
-            return  # unchanged: re-setting would restart the tooltip's delay
-        self._shown = shown
-        self.tooltip = shown

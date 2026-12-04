@@ -15,7 +15,7 @@ rule's guard is marked **guard**, its probe **probe**; a whole module or a
 class that carries the marker is listed once with its test count. The first
 table is the ids no test pins. The process is [traceability.md](traceability.md).
 
-Ids: 283: 268 registry rows (guarantees 231, assumptions 37), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 279. Pinned by none: 4.
+Ids: 284: 269 registry rows (guarantees 232, assumptions 37), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 280. Pinned by none: 4.
 
 ## Pinned by no test
 
@@ -164,6 +164,10 @@ Ids: 283: 268 registry rows (guarantees 231, assumptions 37), 15 spec sections i
 
 - `test_cfg_declared.py`: `TestTheDeclaration.test_an_empty_phrase_fails_at_construction`, `TestTheDeclaration.test_an_unknown_cfg_key_fails_at_construction`
 
+### `cfg-help-names-commands` (guarantee, structure)
+
+- `test_cfg_schema.py`: `TestTheTable.test_a_keys_help_names_only_registered_commands` **guard**
+
 ### `cfg-identity-before-write` (guarantee, contract)
 
 - `test_cfg_identity.py`: the module (5 functions) **guard**
@@ -196,7 +200,7 @@ Ids: 283: 268 registry rows (guarantees 231, assumptions 37), 15 spec sections i
 ### `cfg-schema-one-table` (guarantee, structure)
 
 - `test_architecture.py`: `test_every_surface_checks_through_the_one_validator` **guard**, `test_one_validator_guard_fires_on_a_probe` **probe**
-- `test_cfg_schema.py`: the module (35 functions) **guard**
+- `test_cfg_schema.py`: the module (36 functions) **guard**
 - `test_repl_cfg.py`: `TestCfgAuto.test_auto_matches_a_choice_in_any_case`, `TestCfgAuto.test_auto_refuses_a_value_outside_the_choices`, `TestCfgChange.test_a_choice_in_another_case_is_stored_as_the_config_spells_it`
 - `test_term_request.py`: `TestJsonLayout.test_a_bad_indent_in_a_cfg_warns_at_load`
 
@@ -694,9 +698,10 @@ Ids: 283: 268 registry rows (guarantees 231, assumptions 37), 15 spec sections i
 
 ### `link-explains-itself` (guarantee, requirement)
 
+- `test_dialogs_config_editor.py`: `TestHelpLine.test_a_named_command_shows_its_help_on_hover`
 - `test_help_capabilities.py`: the module (15 functions)
 - `test_help_idioms.py`: the module (28 functions) **guard**
-- `test_help_links.py`: `test_every_command_a_click_can_run_has_a_verb`
+- `test_help_links.py`: `test_an_excerpt_is_the_synopsis_the_help_line_and_the_first_paragraph`, `test_every_command_a_click_can_run_has_a_verb`, `test_the_finder_names_registered_commands_only`
 
 ### `links-are-data` (assumption, contract)
 

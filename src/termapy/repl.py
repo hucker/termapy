@@ -48,6 +48,7 @@ from termapy.folders import (
     file_suggestion,
     prune_empty_folders,
 )
+from termapy.help_dynamic import is_state_line
 from termapy.idioms import idiom_for
 from termapy.load_report import LoadReport, Record
 from termapy.markup import escape_markup, json_markup, markup_to_plain
@@ -81,11 +82,16 @@ from termapy.plugins.capabilities import (
     refusal_text,
     state_message,
 )
-from termapy.plugins.command import has_required_arg, interpolate_help
+from termapy.plugins.command import (
+    has_required_arg,
+    interpolate_help,
+    resolve_long_help,
+    synopsis_pieces,
+)
 from termapy.plugins.output_levels import RESULT_MIN_RANK
 from termapy.plugins.params import parse_params
 from termapy.plugins.registry import LiveMapping, LiveSequence, Registry, RegistryDraft
-from termapy.plugins.views import ERROR_COLOR, error_pieces
+from termapy.plugins.views import ERROR_COLOR, Piece, error_pieces
 from termapy.port_allow import NETWORK_SCHEMES, url_scheme
 from termapy.scripting import (
     SETTING_CYCLE,
@@ -284,6 +290,29 @@ def _strip_json_flag(args: str) -> tuple[str, bool]:
     if match is None:
         return args, False
     return (args[: match.start()] + args[match.end() :]).strip(), True
+
+
+# Longest first paragraph a tooltip shows whole; past it the text is cut
+# at a word with an ellipsis.  About four lines of an 80-column tooltip.
+_EXCERPT_CHARS = 320
+
+
+def _first_paragraph(text: str) -> str:
+    """The first paragraph of a long help, for a tooltip; ``""`` for none.
+
+    Green state lines go first (``help_dynamic``: about the session, not
+    the command).  Prose written wrapped at 72 is joined into one line
+    for the tooltip to wrap; a paragraph with an indented line (a list,
+    an example) keeps its lines.  A paragraph past ``_EXCERPT_CHARS`` is
+    cut at a word.
+    """
+    lines = [line for line in text.strip().splitlines() if not is_state_line(line)]
+    paragraph = "\n".join(lines).strip().split("\n\n", 1)[0]
+    if paragraph and not any(line[:1].isspace() for line in paragraph.splitlines()):
+        paragraph = " ".join(line.strip() for line in paragraph.splitlines())
+    if len(paragraph) > _EXCERPT_CHARS:
+        paragraph = paragraph[:_EXCERPT_CHARS].rsplit(" ", 1)[0] + "..."
+    return paragraph
 
 
 @dataclass
@@ -1673,6 +1702,35 @@ class ReplEngine:
             return self.help_summary(words[1])
         plugin = self.plugin_for(command)
         return interpolate_help(plugin.help, self.prefix) if plugin is not None else ""
+
+    def help_excerpt(self, name: str) -> tuple[Piece, ...]:
+        """Command ``name``'s help in brief, for a tooltip: its synopsis, its help line, its description's first paragraph.
+
+        Read from what ``/help <name>`` reads, so it never says other than
+        the page does, which stays the place for the rest.  A description
+        that is a function runs here, so a hover asks once per name, not on
+        every mouse move; its green state line is left out, since it is
+        about the session, not the command.
+
+        Args:
+            name: A registered command's name, without the prefix.
+
+        Returns:
+            The pieces, styled as ``/help`` styles them; ``()`` when no
+            command has that name.
+        """
+        plugin = self.commands.get(name)
+        if plugin is None:
+            return ()
+        # The command's name in /help's cyan, its synopsis in /help's colors.
+        pieces = [Piece(self.prefix + name, None, "cyan")]
+        if plugin.args:
+            pieces += [Piece(" "), *synopsis_pieces(plugin.args)]
+        pieces.append(Piece("\n" + interpolate_help(plugin.help, self.prefix), None, "bold"))
+        paragraph = _first_paragraph(resolve_long_help(plugin, self.ctx))
+        if paragraph:
+            pieces.append(Piece(f"\n\n{paragraph}"))
+        return tuple(pieces)
 
     def link_verb(self, command: str) -> str:
         """What a click on a link does, in one word: ``load`` for ``cfg.load demo`` (registry ``link-explains-itself``).

@@ -1210,7 +1210,7 @@ Chuck: line-based tooling is the design, not a gap. The device collects characte
 ending and acts on the whole line; editing, history and type-ahead are termapy's. Dropped as a
 goal: a keystroke mode and a screen emulator in the TUI, which had been planned as the way to
 match TeraTerm's terminal. A console termapy did not write uses `--vt100`; Phase 2 of
-[vt100-build-plan.md](vt100-build-plan.md), an emulator with no display that an agent reads,
+[vt100-build-plan.md](history/vt100-build-plan.md), an emulator with no display that an agent reads,
 stays open. The argument is [why-line-based.md](why-line-based.md). **Where:** review only.
 
 ## 2026-11-08 — A port on the command line opens its own config
@@ -2661,6 +2661,9 @@ driver-buffer test stays: it is a detector for silent byte loss, not a transfer.
 tables in `help/ports.md` stay as dated measurements. **Behavior removed:** the hardware check of a
 2 MB stream.
 
+**2026-12-04:** the megabyte tables moved, verbatim, to `docs/measurements/serial-throughput.md`;
+`help/ports.md` keeps the plain advice and links them (Chuck, in the structure review).
+
 ## 2026-11-24 — termapy --serve shares serial ports on the network, as a session kind of its own
 
 Chuck asked how to reach a serial port on another machine. pyserial's `rfc2217://` client is the
@@ -3139,3 +3142,21 @@ him, the on-connect commands, a script or a button, stays out. Each line is writ
 entered, the file read first, so two sessions on one config add to it and a crash loses
 nothing; nothing is saved at exit any more. **Where:** `history_nav.HISTORY_LIMIT`,
 `history_nav.record_history`, `cli_prompt.PlainFileHistory`, `app._record_history`.
+
+## 2026-12-04 — `docs/rules.md` states each rule in full; CLAUDE.md is its index
+
+This reverses 2026-10-13, "CLAUDE.md stays the engineering rulebook". That
+entry's own principle, each fact stated in full once, had stopped holding:
+most rules were stated in a CLAUDE.md bullet, a `rules.md` row and often a
+decision too, and in 100 of the 119 rules CLAUDE.md cited, its bullet was the
+longer copy. The copies had drifted (`plugin-never-clears-stop` was stated
+three ways, and only the guard's allowlist was enforced), and every session
+loaded the 90 KB second copy. Chuck chose the registry as the one home:
+CLAUDE.md keeps one line and its id per enforced rule, the conventions no test
+checks in full, and what a session needs every time (the commit gate, git,
+the project map). What CLAUDE.md alone said moved to the rows; its release
+policy to `scripts/README.md`, its testing detail to `tests/README.md`, its
+editor settings to CONTRIBUTING.md. A rule is found by topic in the CLAUDE.md
+index or "Rules by topic" in `rules.md`, or from a failing guard, which names
+its fix. **Where:** CLAUDE.md, `docs/rules.md`, `scripts/README.md`,
+`tests/README.md`, CONTRIBUTING.md, `docs/review/2026-12-04-structure-review.md`.

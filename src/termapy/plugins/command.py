@@ -183,7 +183,7 @@ def format_usage(prefix: str, name: str, command: Command | PluginInfo, detail: 
 def validate_synopsis(args: str) -> str:
     """Check an args synopsis against the project grammar.
 
-    The grammar (see CLAUDE.md Conventions): ``""`` = no args,
+    The grammar (registry ``synopsis-grammar``): ``""`` = no args,
     ``{braces}`` = optional, ``<angle>`` = required, tight alternation
     (``{on|off}``, never ``{on | off}``), nesting allowed
     (``{algo{_le|_be}{_ascii}}``).  Square brackets are not part of the

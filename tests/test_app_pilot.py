@@ -3613,6 +3613,7 @@ class TestEditHooks:
                     "run": ScriptPicker,
                     "proto": ProtoPicker,
                     "cfg": ConfigPicker,
+                    "cfg.load": ConfigPicker,
                     "port": None,
                     "run.edit": ScriptPicker,
                     "edit.run": ScriptPicker,
@@ -3622,6 +3623,8 @@ class TestEditHooks:
                     "proto.debug": ProtoPicker,
                     "cfg.new": QuickSetup,
                 }
+                declared = {name for name, plugin in app.repl.commands.items() if plugin.picker}
+                assert declared == expected.keys(), "every picker= command is checked here"
                 asked: set[str] = set()
                 for command, picker in expected.items():
                     # Act

@@ -95,10 +95,11 @@ All other paths relative to `src/termapy/`.
   still succeeds, so a script for another frontend runs; never a blank
   success.
 - **A bare command does what its button does, and says so by declaration.**
-  Bare `/cfg` `/run` `/proto` `/port` (and the edit/run twins) open their
+  Bare `/cfg` `/run` `/proto` `/port`, and a command the picker's own
+  pick runs (`/cfg.load`, `/proto.run`, the edit twins), open their
   picker: `Command(picker="run")`, which the dispatcher honors in the TUI;
-  where there is no picker (CLI, MCP) their `bare_sub="list"` runs, the
-  picker's contents. Bare `/ss` `/cap` `/log` open what their buttons
+  where there is no picker (CLI, MCP) the picker's list runs, its
+  contents, named once in `PICKERS`. Bare `/ss` `/cap` `/log` open what their buttons
   open: `bare_sub="explore"` / `"show"`. Never code a bare branch in a
   handler that the declarations can express; `/help` renders them as
   the command's bare form (registry `bare-declared`).

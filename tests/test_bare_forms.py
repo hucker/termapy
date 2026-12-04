@@ -1,7 +1,8 @@
 """A bare call's behavior is a declaration the dispatcher honors.
 
 ``Command(picker=...)`` opens a picker on a bare call in a host that has
-pickers; everywhere else the handler runs its own bare path.  A plain
+pickers; everywhere else the picker's list runs (``PICKERS``), or the
+handler's own bare path for a picker with nothing to list.  A plain
 ``ReplEngine`` stands in for the host: ``ctx.internal.open_picker`` is the
 seam a TUI host wires (``app_hooks.register_tui_hooks``), so a recording
 function there is the host, not a mock of the engine.
@@ -12,6 +13,7 @@ from __future__ import annotations
 import pytest
 
 from termapy.plugins import CmdResult, PluginInfo
+from termapy.plugins.command import PICKERS, has_required_arg
 from termapy.repl import ReplEngine
 
 pytestmark = pytest.mark.rule("bare-declared")
@@ -64,22 +66,32 @@ def test_an_argument_reaches_the_handler_not_the_picker(engine_with_pickers):
     assert host.opened == [], "an argument goes to the handler"
 
 
-def _probe(calls: list[str]) -> PluginInfo:
+def _probe(calls: list[str], picker: str = "run") -> PluginInfo:
     """A picker= command whose handler records each call it receives."""
 
     def _handler(ctx, args: str) -> CmdResult:
         calls.append(args)
         return CmdResult.ok(value="handler")
 
-    return PluginInfo(name="probe", args="{x}", help="h", handler=_handler, picker="run")
+    return PluginInfo(name="probe", args="{x}", help="h", handler=_handler, picker=picker)
 
 
-def test_without_pickers_the_handler_runs_its_bare_path():
-    """A host without pickers (CLI, MCP) hands a bare call to the handler's own fallback."""
+def _recording(name: str, calls: list[str]) -> PluginInfo:
+    """A command named ``name`` that records each run, registered over the built-in of that name."""
+
+    def _handler(ctx, args: str) -> CmdResult:
+        calls.append(name)
+        return CmdResult.ok(value="listed")
+
+    return PluginInfo(name=name, args="", help="h", handler=_handler)
+
+
+def test_without_pickers_a_picker_with_nothing_to_list_leaves_the_handler():
+    """The setup wizard lists nothing, so without pickers a bare call reaches the handler's own path."""
     # Arrange -- open_picker stays None, as in the CLI
     eng = ReplEngine({}, "", lambda text, color=None: None)
     calls: list[str] = []
-    eng.register_plugin(_probe(calls))
+    eng.register_plugin(_probe(calls, picker="setup"))
 
     # Act
     result = eng.dispatch("probe")
@@ -156,6 +168,65 @@ def test_the_picker_wins_over_bare_sub_where_there_is_one(engine_with_pickers):
     # Assert
     assert host.opened == ["run"], "the picker opened"
     assert calls == [], "the list did not run"
+
+
+@pytest.mark.parametrize(
+    ("command", "listing"),
+    [
+        ("cfg.load", "cfg.list"),
+        ("probe", "run.list"),
+    ],
+)
+def test_without_pickers_a_bare_call_runs_the_pickers_list(command, listing):
+    """In the CLI and MCP a bare /cfg.load lists the configs, as its picker shows them, and the handler never runs.
+
+    The commands here need nothing; a gated one (/proto.run on a closed
+    port) answers with its gate first, as it would with an argument.
+    """
+    # Arrange -- open_picker stays None, as in the CLI
+    eng = ReplEngine({}, "", lambda text, color=None: None)
+    calls: list[str] = []
+    eng.register_plugin(_probe(calls))
+    eng.register_plugin(_recording(listing, calls))
+
+    # Act
+    result = eng.dispatch(command)
+
+    # Assert
+    assert result.value == "listed", f"bare /{command} answered with /{listing}: {result.error}"
+    assert calls == [listing], "the list ran once, and the handler not at all"
+
+
+def test_without_pickers_an_argument_still_reaches_the_handler():
+    """Only a bare call is the list's: /probe x runs the handler, list or no list."""
+    # Arrange
+    eng = ReplEngine({}, "", lambda text, color=None: None)
+    calls: list[str] = []
+    eng.register_plugin(_probe(calls))
+    eng.register_plugin(_recording("run.list", calls))
+
+    # Act
+    eng.dispatch("probe x")
+
+    # Assert
+    assert calls == ["x"], "the argument went to the handler"
+
+
+def test_every_pickers_list_runs_bare():
+    """Each picker's list is a registered command that needs no argument, so a bare call can always run it."""
+    # Arrange
+    eng = ReplEngine({}, "", lambda text, color=None: None)
+
+    # Act
+    actual = {
+        listing: listing in eng.commands and not has_required_arg(eng.commands[listing].args)
+        for listing in PICKERS.values()
+        if listing
+    }
+
+    # Assert
+    expected = dict.fromkeys(actual, True)
+    assert actual == expected, "every picker's list is registered and runs bare"
 
 
 def test_an_unknown_picker_fails_at_construction():

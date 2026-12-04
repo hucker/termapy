@@ -107,7 +107,7 @@ def _handler_root(ctx: PluginContext, args: str) -> CmdResult:
         return CmdResult.ok(value=name)
     # Bare /port never arrives: the dispatcher opens the port picker in
     # the TUI (picker="port", matching the left title-bar button) and
-    # runs /port.list elsewhere (bare_sub="list").
+    # runs its list, /port.list, elsewhere (PICKERS).
     raise UsageError()
 
 
@@ -596,7 +596,6 @@ COMMAND = Command(
     handler=_handler_root,
     cfg={"serial.port": "set for the session, then reconnects"},
     picker="port",
-    bare_sub="list",
     sub_commands={
         "list": Command(
             help="List available serial ports.",

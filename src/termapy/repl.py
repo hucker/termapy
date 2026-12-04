@@ -1695,8 +1695,8 @@ class ReplEngine:
             return "open"
         if bare and plugin.state:
             return "show"
-        if bare and plugin.bare_sub:
-            return self.link_verb(f"{command.split()[0]}.{plugin.bare_sub}")
+        if bare and plugin.bare_command:
+            return self.link_verb(plugin.bare_command)
         first = plugin.help.split()[0] if plugin.help else ""
         return first.rstrip(":,.").lower() or "run"
 
@@ -1850,10 +1850,11 @@ class ReplEngine:
 
         A bare call to a command declaring ``picker=`` opens that dialog
         where the host has pickers (the TUI wires ``open_picker``);
-        otherwise a declared ``bare_sub`` runs that child (``/run`` ->
-        ``/run.list`` in the CLI and MCP, ``/mem`` -> ``/mem.info``
-        everywhere).  The handler never sees a declared bare call, so no
-        handler opens a picker itself and ``/help`` states the bare form
+        otherwise ``PluginInfo.bare_command`` runs: a declared
+        ``bare_sub`` child (``/mem`` -> ``/mem.info`` everywhere), else
+        the picker's list (``/cfg.load`` -> ``/cfg.list`` in the CLI and
+        MCP).  The handler never sees a declared bare call, so no handler
+        opens a picker or lists itself and ``/help`` states the bare form
         from the declaration (registry ``bare-declared``).  Runs after
         flag and param parsing, so ``args`` is what the handler would
         have received.
@@ -1868,8 +1869,8 @@ class ReplEngine:
                 return open_picker(picker)
 
             return _open
-        if plugin.bare_sub:
-            target = f"{plugin.name}.{plugin.bare_sub}"
+        target = plugin.bare_command
+        if target in self.commands:
 
             def _run(ctx: PluginContext, args: str) -> CmdResult:
                 return self.dispatch(target, report=False)

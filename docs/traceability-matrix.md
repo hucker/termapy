@@ -59,11 +59,12 @@ Ids: 282: 267 registry rows (guarantees 230, assumptions 37), 15 spec sections i
 ### `bare-declared` (assumption, structure)
 
 - `test_app_pilot.py`: `TestEditHooks.test_bare_picker_commands_open_their_picker`
-- `test_bare_forms.py`: the module (7 functions)
+- `test_bare_forms.py`: the module (10 functions)
+- `test_cfg_load.py`: `TestCfgLoadFromZeroConfig.test_load_without_name_lists_the_configs`
 - `test_cli.py`: `TestBareForms` (4 functions), `TestHookRun.test_bare_picker_command_lists_without_a_picker`
 - `test_mcp_server.py`: `TestRunCommandsAvailableInMCP.test_run_bare_lists_the_scripts`
 - `test_port_commands.py`: `TestHelp.test_bare_port_lists_without_a_picker`
-- `test_proto_commands.py`: `TestHelpAndRoot.test_bare_proto_lists_without_a_picker`
+- `test_proto_commands.py`: `TestHelpAndRoot.test_bare_proto_lists_without_a_picker`, `TestRun.test_bare_run_lists_the_scripts`
 
 ### `baud-standard-unless-custom` (guarantee, requirement)
 
@@ -1338,7 +1339,6 @@ Ids: 282: 267 registry rows (guarantees 230, assumptions 37), 15 spec sections i
 
 ### `usage-from-declaration` (assumption, contract)
 
-- `test_cfg_load.py`: `TestCfgLoadFromZeroConfig.test_load_without_name_errors`
 - `test_folder_ops_delete.py`: `test_bare_is_a_usage_error`
 - `test_term_send.py`: `TestTermSendErrors.test_no_args_returns_usage`
 - `test_usage_error.py`: the module (11 functions)

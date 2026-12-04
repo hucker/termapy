@@ -287,10 +287,18 @@ class TestSend:
 
 
 class TestRun:
-    def test_bare_run_is_a_usage_error(self, cli):
-        """/proto.run without a file renders the registered synopsis."""
-        result = cli.repl.dispatch_full("/proto.run")
-        assert result.error.startswith("Usage: /proto.run "), result.error
+    @pytest.mark.rule("bare-declared")
+    def test_bare_run_lists_the_scripts(self, cli):
+        """Bare /proto.run in the CLI answers with /proto.list, the Proto picker's contents."""
+        # Act
+        actual = cli.repl.dispatch_full("/proto.run")
+        expected = cli.repl.dispatch_full("/proto.list")
+
+        # Assert
+        assert (actual.success, actual.error) == (True, ""), actual.error
+        assert (actual.value, actual.data) == (expected.value, expected.data), (
+            "the bare call is the list, the same count and records"
+        )
 
     def test_a_missing_file_names_the_folder_once(self, cli, capsys):
         """A file found neither as given nor in proto/ fails with one line naming both, printed once."""

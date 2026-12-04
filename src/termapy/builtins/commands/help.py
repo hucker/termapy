@@ -611,18 +611,20 @@ def _bare_pieces(plugin: PluginInfo, name: str, prefix: str, plugins: Mapping) -
     """What a bare invocation does, from ``picker=`` and ``bare_sub=``; ``[]`` when undeclared.
 
     The one wording for every command (registry ``bare-declared``), in
-    the dispatcher's order -- the picker where the host has one, then the
-    subcommand: ``bare: opens the Run picker in the TUI; elsewhere runs
-    /run.list``, ``bare: runs /mem.info``.  A click does what the line
-    says: the picker's name runs the bare command, which opens it, as its
-    button does, and the subcommand runs itself when it declares ``shows``.
-    One that does not fills the input line instead: ``/mem.info`` talks to
-    the device, and reading a help page must not (registry ``shows-declared``).
+    the dispatcher's order -- the picker where the host has one, then
+    ``PluginInfo.bare_command``, the ``bare_sub`` or the picker's list:
+    ``bare: opens the Cfg picker in the TUI; elsewhere runs /cfg.list``,
+    ``bare: runs /mem.info``.  A click does what the line says: the
+    picker's name runs the bare command, which opens it, as its button
+    does, and the command it runs elsewhere runs itself when it declares
+    ``shows``.  One that does not fills the input line instead:
+    ``/mem.info`` talks to the device, and reading a help page must not
+    (registry ``shows-declared``).
     """
     sub: list[Piece] = []
-    if plugin.bare_sub:
-        sub_name = f"{name}.{plugin.bare_sub}"
-        sub = [Piece(prefix + sub_name, Link(sub_name, run=plugins[sub_name].shows))]
+    target = plugin.bare_command
+    if target in plugins:
+        sub = [Piece(prefix + target, Link(target, run=plugins[target].shows))]
     if plugin.picker:
         picker = [
             Piece("bare: opens the "),

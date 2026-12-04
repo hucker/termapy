@@ -645,7 +645,13 @@ def render_progress_bar(
 
 # ── Keyword argument parsing ──────────────────────────────────────────────────
 
-_KW_NORMALIZE_RE = re.compile(r"(\w+)\s*=\s*")
+# ``key = value`` -> ``key=value``.  A match can only start where a word does:
+# from inside one, ``\w+`` stops where the word stops, as it would from its
+# start.  The lookbehind says so, so the engine tries each word once instead
+# of again from every character of it, which made a long word with no ``=``
+# (pasted hex) cost the square of its length: 36 s at 40,000 characters
+# (registry typed-line-parse-linear).
+_KW_NORMALIZE_RE = re.compile(r"(?<!\w)(\w+)\s*=\s*")
 
 
 def split_rest(text: str, rest_keyword: str) -> tuple[str, str]:

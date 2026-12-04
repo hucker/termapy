@@ -694,6 +694,61 @@ class TestSplitRest:
         assert actual == ("xcmd=1 ", "cmd=/print a")
 
 
+# The normalizer before 2026-12-03, kept as the oracle: the fix changed its
+# cost, never what it reads.
+_OLD_KW_NORMALIZE = re.compile(r"(\w+)\s*=\s*")
+
+
+@pytest.mark.rule("typed-line-parse-linear")
+class TestKeywordNormalizeStaysLinear:
+    """``key = value`` normalizing reads every line as it did, at a cost linear in its length."""
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "count = 2 quiet =on",
+            "a=b=c",
+            "x = = y",
+            "  lead = 1",
+            "ü = 2 é=1",
+            "a1_b=2 c =3",
+            "AT+BAUD=9600",
+            "foo.bar = 1",
+            "tab\t=\tx",
+            "== = k= k =",
+            "0000 a  b = c",
+            "$(X) = 2 x$(Y)= 3",
+        ],
+    )
+    def test_the_normalizer_reads_every_line_as_before(self, text):
+        """The anchored normalizer gives what the old one gave, for words, digits, symbols and spacing."""
+        # Act
+        actual, _rest = split_rest(text, "cmd")
+
+        # Assert
+        expected = _OLD_KW_NORMALIZE.sub(r"\1=", text)
+        assert actual == expected, "the fix changed what a line reads as"
+
+    @pytest.mark.timing
+    @pytest.mark.parametrize(
+        "parse",
+        [lambda text: parse_keywords(text, {"count"}), lambda text: split_rest(text, "cmd")],
+        ids=["parse_keywords", "split_rest"],
+    )
+    def test_a_long_word_with_no_equals_parses_quickly(self, parse):
+        """40,000 characters of one word parse in well under a second (36 s before the fix)."""
+        # Arrange -- pasted hex: one long word, no "=" anywhere
+        text = "0" * 40_000
+
+        # Act
+        start = time.perf_counter()
+        parse(text)
+        elapsed = time.perf_counter() - start
+
+        # Assert
+        assert elapsed < 0.5, f"{elapsed:.2f}s: the normalizer retries from every character again"
+
+
 class TestParseKeywords:
     def test_basic(self):
         """A plain keyword and the rest keyword are both extracted."""

@@ -7,6 +7,7 @@ docs/param-spec-implementation.md's, an id source in tests/traceability.py.
 from __future__ import annotations
 
 import json
+import time
 
 import pytest
 
@@ -768,6 +769,50 @@ class TestResolveDeref:
         # Assert
         assert error is None, "a token that is not a well-formed reference is literal"
         assert bound["pattern"] == r"\$\(\*", "it passes through untouched"
+
+    @pytest.mark.rule("typed-line-parse-linear")
+    @pytest.mark.parametrize(
+        ("token", "refused"),
+        [
+            ("a)$(*P", False),
+            ("$(*P)x)", True),
+            ("x$(*P:fmt)", True),
+            ("))$(*P)tail", True),
+            ("$(*P$(*Q", False),
+        ],
+    )
+    def test_a_reference_is_found_wherever_a_paren_closes_it(self, token, refused):
+        """A partial reference is refused and a token with none passes, whatever the ")" around it."""
+        # Arrange
+        params = [ParamSpec("pattern", positional=True)]
+
+        # Act
+        bound, error = parse_params(params, token, deref=self._deref)
+
+        # Assert
+        actual = error is not None and "invalid reference" in error
+        assert actual == refused, f"{token!r}: a reference needs a ')' after its '$(*'"
+        if not refused:
+            assert bound["pattern"] == token, "a token with no reference passes untouched"
+
+    @pytest.mark.timing
+    @pytest.mark.rule("typed-line-parse-linear")
+    def test_a_long_token_of_unclosed_references_resolves_quickly(self):
+        """A 40,000-character token of '$(*' with no ')' resolves in well under a second (6 s before the fix)."""
+        # Arrange
+        params = [ParamSpec("pattern", positional=True)]
+        token = "$(*A:" * 8_000
+
+        # Act
+        start = time.perf_counter()
+        bound, error = parse_params(params, token, deref=self._deref)
+        elapsed = time.perf_counter() - start
+
+        # Assert
+        assert error is None and bound["pattern"] == token, (
+            "no ')' means no reference: the token is literal"
+        )
+        assert elapsed < 0.5, f"{elapsed:.2f}s: the search retries from every '$(*' again"
 
     def test_applies_to_fixed_positional_and_keyword(self):
         """Fixed positionals and keyword values dereference too, not only variadics."""

@@ -15,7 +15,7 @@ rule's guard is marked **guard**, its probe **probe**; a whole module or a
 class that carries the marker is listed once with its test count. The first
 table is the ids no test pins. The process is [traceability.md](traceability.md).
 
-Ids: 281: 266 registry rows (guarantees 229, assumptions 37), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 277. Pinned by none: 4.
+Ids: 282: 267 registry rows (guarantees 230, assumptions 37), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 278. Pinned by none: 4.
 
 ## Pinned by no test
 
@@ -1315,6 +1315,11 @@ Ids: 281: 266 registry rows (guarantees 229, assumptions 37), 15 spec sections i
 
 - `test_hygiene.py`: `test_ty_finds_nothing` **guard**
 
+### `typed-line-parse-linear` (guarantee, requirement)
+
+- `test_params.py`: `TestResolveDeref.test_a_long_token_of_unclosed_references_resolves_quickly` **guard**, `TestResolveDeref.test_a_reference_is_found_wherever_a_paren_closes_it`
+- `test_scripting.py`: `TestKeywordNormalizeStaysLinear` (2 functions)
+
 ### `typed-lines-one-feed` (guarantee, requirement)
 
 - `test_app_pilot.py`: `TestRunLast.test_a_paste_is_not_kept` **guard**
@@ -1460,7 +1465,7 @@ Ids: 281: 266 registry rows (guarantees 229, assumptions 37), 15 spec sections i
 
 ### `param-deref` (spec section)
 
-- `test_params.py`: `TestResolveDeref` (10 functions)
+- `test_params.py`: `TestResolveDeref` (12 functions)
 
 ### `param-fail-message` (spec section)
 

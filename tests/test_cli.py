@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 import re
@@ -2704,8 +2705,9 @@ class TestPathsStayLight:
         assert "elftools" not in actual, "the ELF reader loads only for an ELF import"
 
 
+@pytest.mark.rule("history-one-mechanism")
 class TestPlainFileHistory:
-    """One history file per cfg, plain lines, shared by TUI and CLI."""
+    """One history file per cfg, plain lines, read and written by history_nav for the TUI and CLI alike."""
 
     def test_store_appends_plain_line(self, tmp_path):
         """Entries are stored as bare lines, the TUI's format, with no timestamps."""
@@ -2722,20 +2724,6 @@ class TestPlainFileHistory:
         expected = "/port.list\n/term.send hello\n"
         assert actual == expected, "plain lines only"
 
-    def test_store_creates_a_missing_cfg_root(self, tmp_path):
-        """With no config loaded the file sits in the cfg root, which the first write creates."""
-        # Arrange -- the no-config history file in a root nothing has created
-        path = tmp_path / "termapy" / ".cmd_history.txt"
-        hist = PlainFileHistory(str(path))
-
-        # Act
-        hist.store_string("/ver")
-        hist.store_string("/help")
-
-        # Assert
-        actual = path.read_text(encoding="utf-8")
-        assert actual == "/ver\n/help\n", "both lines kept: the root was created, not lost"
-
     def test_load_yields_newest_first(self, tmp_path):
         """Loading reverses the file to newest first, as prompt_toolkit expects."""
         # Arrange -- a TUI-written file (plain lines, oldest first)
@@ -2749,22 +2737,39 @@ class TestPlainFileHistory:
         expected = ["third", "second", "first"]
         assert actual == expected, "reversed for prompt_toolkit"
 
-    def test_legacy_prompt_toolkit_file_cleans_up(self, tmp_path):
-        """Old FileHistory timestamps are skipped; leading + entries are kept as-is."""
-        # Arrange -- a file written by the OLD FileHistory format
+    def test_a_repeated_line_is_one_entry_as_in_the_tui(self, tmp_path):
+        """A line the prompt accepts twice is one entry, moved to the newest place, as the TUI keeps it."""
+        # Arrange
         path = tmp_path / "dev.history"
-        path.write_text(
-            "\n# 2026-07-14 09:00:00.000000\n+/port.list\n\n# 2026-07-14 09:00:05.000000\n+/ping\n",
-            encoding="utf-8",
-        )
+        hist = PlainFileHistory(str(path))
 
-        # Act
-        actual = list(PlainFileHistory(str(path)).load_history_strings())
+        # Act -- prompt_toolkit's own call for each accepted line
+        for line in ["/a", "/b", "/a", "/a"]:
+            hist.append_string(line)
 
-        # Assert -- timestamp comments skipped; "+cmd" entries kept verbatim
-        # (a leading + is not stripped: "+++" is a legitimate command)
-        expected = ["+/ping", "+/port.list"]
-        assert actual == expected, "legacy timestamps dropped, entries survive"
+        # Assert
+        assert hist.get_strings() == ["/b", "/a"], "deduped, newest last"
+        assert path.read_text(encoding="utf-8") == "/b\n/a\n", "the file says the same"
+
+    def test_each_prompt_sees_what_another_session_wrote(self, tmp_path):
+        """The history is read again at every prompt, so a line written meanwhile is one Up away."""
+
+        async def collect(hist: PlainFileHistory) -> list[str]:
+            return [line async for line in hist.load()]
+
+        # Arrange -- the CLI loaded its history, then another session entered a line
+        path = tmp_path / "dev.history"
+        hist = PlainFileHistory(str(path))
+        hist.append_string("/mine")
+        asyncio.run(collect(hist))
+        with path.open("a", encoding="utf-8") as history:
+            history.write("/theirs\n")
+
+        # Act -- the next prompt loads again
+        actual = asyncio.run(collect(hist))
+
+        # Assert
+        assert actual == ["/theirs", "/mine"], "the other session's line is the first Up"
 
     def test_missing_file_yields_nothing(self, tmp_path):
         """A missing history file loads as empty, not an error."""

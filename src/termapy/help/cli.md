@@ -316,7 +316,7 @@ first.  The command line has nothing to click, so `--alive` leaves it out.
 
 `--stop` stops them, after a yes; bare, it lists them as `--alive` does.
 Each session is asked to leave and leaves as `/exit` does: its terminal
-restored, its port closed, its history saved, its session log ended.
+restored, its port closed, its session log ended.
 A TUI holding unsaved settings asks about them first, as its Exit does,
 so it may still be running when the timeout is up; answer it there.
 termapy never ends a session itself.  One still running when `timeout=`
@@ -340,7 +340,7 @@ Inside termapy the same two are `/app.alive` and `/app.stop <target>`:
 `/app.stop others` stops every session but the one you type it in,
 `/app.stop all` that one too, and `/app.stop me` that one alone, which is
 `/exit`.  When a target picks the session you type it in, that one goes
-last, through `/exit`, so it saves its history.
+last, through `/exit`, once the others have been asked.
 `/app.alive.json` adds what does not fit a row: the config, the Python
 executable, the folder the session started in and its session log, each
 an absolute path, and the open port's serial number.

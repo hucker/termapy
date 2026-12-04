@@ -855,8 +855,8 @@ def on_app_stop(ctx: PluginContext) -> None:
     Interactive sessions only, and never the one-shot ``--run`` / ``--exec``
     forms: a server loading a config, or a script, must not write into the
     config folder as a side effect.  Silent, including on failure -- the
-    explicit command is the loud form.  The TUI saves history and flushes
-    the log before firing this, so the tails are this session's.
+    explicit command is the loud form.  The history and the log are
+    written as they grow, so the tails are this session's.
     """
     if not ctx.config_path or ctx.is_oneshot() or not ctx.capabilities.interactive:
         return

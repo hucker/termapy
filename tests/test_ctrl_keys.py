@@ -377,7 +377,7 @@ class TestEscape:
             async with app.run_test() as pilot:
                 # Arrange
                 port = await _connected(app, pilot)
-                app.history = ["AT", "AT+INFO"]
+                app._record_history(["AT", "AT+INFO"])
                 await pilot.press("up")
                 await pilot.pause()
                 assert app._history_nav.browsing, "Up started browsing"

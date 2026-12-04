@@ -82,7 +82,7 @@ from termapy.dialogs import (
 )
 from termapy.folders import FOLDER_EXTS, FOLDER_PATTERNS, ensure_folder
 from termapy.help_tooltip import build_help_tooltip
-from termapy.history_nav import HistoryNavigator, merge_history, read_history
+from termapy.history_nav import HistoryNavigator, read_history, record_history
 from termapy.markup import escape_markup, markup_to_plain, received_json_markup
 from termapy.palette_provider import PaletteProvider
 from termapy.plugins import (
@@ -533,10 +533,7 @@ class SerialTerminal(TerminalHost, App):
             write=self._status,
         )
         self.repl.screen_json = True
-        # Set by _load_history; declared first so _sync_history is safe
-        # however early it runs.
-        self._history_mtime_seen: float = 0.0
-        self.history: list[str] = self._load_history()
+        self.history: list[str] = read_history(self._history_path())
         self._history_nav = HistoryNavigator()
         # A typed command or paste is in flight (_begin_busy / _end_busy);
         # its grey-bar look comes only after _BUSY_LOOK_DELAY_S.
@@ -699,61 +696,21 @@ class SerialTerminal(TerminalHost, App):
         """Delegate to the single owner in config.cfg_history_path."""
         return cfg_history_path(self.config_path)
 
-    _HISTORY_LIMIT = 30
-
-    def _history_mtime(self) -> float:
-        """The history file's mtime, or 0.0 when it does not exist."""
-        try:
-            return Path(self._history_path()).stat().st_mtime
-        except OSError:
-            return 0.0
-
-    def _load_history(self) -> list[str]:
-        """Load command history from disk (last _HISTORY_LIMIT entries)."""
-        self._history_mtime_seen = self._history_mtime()
-        return read_history(self._history_path(), self._HISTORY_LIMIT)
-
     def _sync_history(self) -> None:
-        """Pick up lines the file gained since this session last read it.
+        """Read the history file again when an Up browse begins.
 
-        The history file is shared state: another session on the same
-        config writes it on exit, and a command can be appended from
-        outside (a test plan dropped in for the user to arrow through).
-        Checked when an Up browse BEGINS -- one stat, never per keystroke
-        -- so recall shows what is on disk now.
+        The file is shared state: another session on this config writes
+        each line as it is entered, and a command can be appended from
+        outside (a test plan dropped in to arrow through).  Read once per
+        browse, never per keystroke, so recall shows what is on disk now.
         """
-        mtime = self._history_mtime()
-        if mtime == self._history_mtime_seen:
-            return
-        self._history_mtime_seen = mtime
-        self.history = merge_history(
-            read_history(self._history_path(), self._HISTORY_LIMIT),
-            self.history,
-            self._HISTORY_LIMIT,
-        )
+        self.history = read_history(self._history_path())
         self._update_suggester()
 
-    def _save_history(self) -> None:
-        """Persist command history, MERGING with whatever the file holds.
-
-        A plain overwrite would discard everything written since this
-        session started: another instance's commands, or an external
-        append.  Re-reading first makes concurrent sessions additive
-        rather than last-exit-wins.
-        """
-        merged = merge_history(
-            read_history(self._history_path(), self._HISTORY_LIMIT),
-            self.history,
-            self._HISTORY_LIMIT,
-        )
-        path = Path(self._history_path())
-        try:
-            # With no config loaded the file sits in the cfg root, which
-            # the first write creates.
-            ensure_folder(path.parent)
-            path.write_text("\n".join(merged) + "\n" if merged else "", encoding="utf-8")
-        except OSError:
-            pass
+    def _record_history(self, lines: list[str]) -> None:
+        """Write lines the person entered to the history file, typed or pasted (main thread)."""
+        self.history = record_history(self._history_path(), lines)
+        self._update_suggester()
 
     def _project_files(self) -> list[str]:
         """Return suggestion names for all editable project files.
@@ -1298,10 +1255,9 @@ class SerialTerminal(TerminalHost, App):
     def on_unmount(self) -> None:
         self._shutting_down = True
         self._stop_watching()
-        # History saved BEFORE the exit event fires: a plugin's on_app_stop
-        # (the cfg info report tails it and the log) must see THIS session's
-        # lines.  The session log needs no flush: every write flushes.
-        self._save_history()
+        # A plugin's on_app_stop (the cfg info report tails the history and
+        # the log) sees this session's lines: each history line was written
+        # as it was entered, and every log write flushes.
         self.repl.fire_lifecycle("on_app_stop")
         # Stop background work unconditionally: _disconnect() early-returns
         # when not connected, so relying on it left the auto-reconnect worker
@@ -1319,8 +1275,8 @@ class SerialTerminal(TerminalHost, App):
 
         On the stop watch's thread.  Unsaved settings are asked about first,
         as Exit asks, so a session holding some stays until answered.
-        ``on_unmount`` saves the history, closes the port and ends the session
-        log, and the terminal is restored after ``run()``; a question on
+        ``on_unmount`` closes the port and ends the session log, and the
+        terminal is restored after ``run()``; a question on
         screen answers no once ``_shutting_down`` is set.
         """
         self._log_line("#", f"Stop requested by termapy PID {by}")
@@ -1776,7 +1732,6 @@ class SerialTerminal(TerminalHost, App):
         # Read before the swap: the log the session is leaving.
         previous_log = self.session_log_path()
         self._clear_output()
-        self._save_history()
         migrated_from = cfg.pop("_migrated_from", None)
         # A reconnect still retrying belongs to the config being left.
         self._reconnect_stop.set()
@@ -1804,7 +1759,7 @@ class SerialTerminal(TerminalHost, App):
         if not keep_session:
             self._reset_session()
         self._leave_breadcrumb()
-        self.history = self._load_history()
+        self.history = read_history(self._history_path())
         self._history_nav.reset()
         self.repl.ctx.config_path = path
         # Every path the handle declares, so none is left on the old config.
@@ -3204,14 +3159,7 @@ class SerialTerminal(TerminalHost, App):
         Enter and a clicked link both come here, so a click is recorded,
         echoed and run exactly like the same command typed by hand.
         """
-        # Add to history (remove earlier duplicate, keep most recent)
-        if cmd in self.history:
-            self.history.remove(cmd)
-        self.history.append(cmd)
-        if len(self.history) > self._HISTORY_LIMIT:
-            self.history.pop(0)
-        self._update_suggester()
-
+        self._record_history([cmd])
         self._begin_busy("Running... escape to cancel")
         self._dispatch_on_thread_interactive(cmd)
 
@@ -3242,6 +3190,8 @@ class SerialTerminal(TerminalHost, App):
         if self._busy or self.repl.in_script:
             self._status(self._BUSY_MSG, "yellow")
             return
+        # A paste is entered as typing is, so its lines go in the history.
+        self._record_history(lines)
         self._begin_busy(f"Pasting {len(lines)} lines... escape to stop")
         self._paste_on_thread(lines)
 
@@ -3470,7 +3420,8 @@ class SerialTerminal(TerminalHost, App):
         TeraTerm's paste: a device line goes as pasted, its indentation
         kept (Enter strips a typed line; pasted code needs its indent), a
         blank line sends a bare line ending, and a line starting with the
-        prefix runs as a command.  Pasted lines stay out of the history.
+        prefix runs as a command.  The lines are in the history already:
+        the paste handler wrote them there, as Enter does a typed line.
         A line that fails prints its error and the next line runs, as in a
         script, so a pasted test can check error replies; only a stop ends
         the rest (registry ``run-ends-only-at-a-stop``).  Escape

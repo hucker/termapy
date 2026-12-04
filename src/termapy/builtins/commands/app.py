@@ -330,8 +330,8 @@ def _handler_stop(ctx: PluginContext, args: str) -> CmdResult:
     ``kill-session -a``); ``me`` is this session alone, and is ``/exit``, which
     asks only about unsaved settings;
     ``all`` and any target that picks this session include it.  This
-    session is never sent a request: it goes last, through ``exit``, so it saves
-    its history and ends its log like any exit.  If another session would
+    session is never sent a request: it goes last, through ``exit``, so it
+    ends its log like any exit.  If another session would
     not stop, this one stays open to show why.  Bare, it stops nothing and
     answers with ``/app.alive``'s list, as bare ``termapy --stop`` does.
     """
@@ -377,7 +377,7 @@ def _handler_stop(ctx: PluginContext, args: str) -> CmdResult:
 
 _STOP_LONG_HELP = (
     "Stops termapy sessions, after a yes.  Each is asked to leave the way\n"
-    "{prefix}exit leaves, restoring its terminal and saving its history.  termapy\n"
+    "{prefix}exit leaves, restoring its terminal and ending its log.  termapy\n"
     "never ends one itself: one still running when timeout= is up (default\n"
     f"{breadcrumbs.STOP_GRACE_S:g}s) is named with the command that ends it (taskkill, kill).\n"
     "<target> is one of:\n"
@@ -391,7 +391,7 @@ _STOP_LONG_HELP = (
     "  rig      the sessions on that config (rig* picks several)\n"
     "\n"
     "This session is never sent a request: when a target picks it, it goes last,\n"
-    "through {prefix}exit, so it saves its history and ends its log.  Use it\n"
+    "through {prefix}exit, so it ends its log as any exit does.  Use it\n"
     "for a clean system, say before an update, when a forgotten MCP server\n"
     "still holds a port.  Not over MCP: an agent cannot end your sessions.\n"
     "Bare, it stops nothing and lists the sessions, as {prefix}app.alive does.\n"

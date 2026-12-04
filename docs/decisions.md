@@ -1367,6 +1367,9 @@ index moved out of `test_architecture.py` into `tests/traceability.py`, so the g
 and the tests read the markers with one walker. **Where:** `scripts/sync_traceability.py`,
 `docs/traceability-matrix.md`, `docs/rules.md`, `tests/traceability.py`.
 
+**2026-12-04:** the matrix is retired; see that day's entry, "The traceability matrix is
+retired".
+
 And the three tool gates became tests, so the registry can take credit for them (Chuck: "it would
 be good for us to take credit for ruff/ty being clean"): `tests/test_hygiene.py` runs `ruff
 check`, `ruff format --check --no-cache` and `ty check` over the whole project and fails on any
@@ -3160,3 +3163,19 @@ editor settings to CONTRIBUTING.md. A rule is found by topic in the CLAUDE.md
 index or "Rules by topic" in `rules.md`, or from a failing guard, which names
 its fix. **Where:** CLAUDE.md, `docs/rules.md`, `scripts/README.md`,
 `tests/README.md`, CONTRIBUTING.md, `docs/review/2026-12-04-structure-review.md`.
+
+## 2026-12-04 — The traceability matrix is retired
+
+`docs/traceability-matrix.md` (98 KB, generated) changed in 28% of the commits since
+2026-11-01, and nothing read it: everything in it but its first table was
+`uv run pytest --rule <id> --co -q`, and that table, the ids no test pins, held four: two
+assumptions, which no test pins by kind (`commands-off-main`, `error-message-style`), and two
+spec sections (`param-help-noduplicate`, `param-parse-order`). The structure review proposed
+retiring it and Chuck agreed. What made the markers worth having stays: collection refuses
+an id no source holds, `--rule` selects by id, and the registry guard checks a row's tests
+carry its marker. Gone: `scripts/sync_traceability.py`, the matrix, its freshness test and
+probe, the registry row `traceability-matrix-generated`, and the marker index's per-module
+counts, which only the matrix read. **Behavior removed:** the generated listing of every
+test by id, and of the ids no test pins. **Where:** `tests/traceability.py`,
+`tests/test_traceability.py`, `docs/traceability.md`, `docs/rules.md`, CLAUDE.md,
+`scripts/README.md`, `tests/README.md`.

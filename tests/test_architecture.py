@@ -2732,8 +2732,7 @@ def test_headerless_allowlist_has_no_stale_entries():
 # suite enforce, each row a stable id, a kind (guarantee = a named test, or
 # assumption = review only) and the test.  A test says which rule it pins with
 # ``@pytest.mark.rule("<id>")`` (docs/traceability.md); tests/traceability.py
-# reads the markers from the source and scripts/sync_traceability.py renders
-# them into docs/traceability-matrix.md.  The guards below keep the table and the
+# reads the markers from the source.  The guards below keep the table and the
 # tests agreeing both ways: a row's tests exist and carry the row's marker, a
 # guard in this file carries a registered id, and every marker names an id one
 # of the sources holds -- so a renamed test cannot leave a row pointing at

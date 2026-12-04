@@ -64,9 +64,7 @@ Key files:
   scripts/sync_acknowledgments.py`.
 - After adding a module or test file, or rewording a docstring's first
   paragraph: `uv run python scripts/sync_architecture.py` (registry
-  `architecture-generated`). After tagging a test with a rule or adding a
-  row: `uv run python scripts/sync_traceability.py`
-  (`traceability-matrix-generated`).
+  `architecture-generated`).
 - Format-spec type codes live in `protocol/type_codes.py`; after an edit,
   `uv run python scripts/sync_format_tables.py`.
 - Docs: update README.md (the terminal) or the feature's help page, and

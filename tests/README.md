@@ -109,8 +109,8 @@ real hardware.
   or a spec section id from an id source in `tests/traceability.py`;
   collection refuses any other. The header stays prose and never carries the
   id.
-- `docs/traceability-matrix.md` is generated from the markers by
-  `scripts/sync_traceability.py` and opens with the ids no test pins.
+- `uv run pytest --rule <id> --co -q` lists every test that pins a rule;
+  drop `--co -q` (and add `-n 0 --no-cov`) to run them.
 - The guards in `tests/test_architecture.py` keep allowlists that only
   shrink, each with a stale-entry test: `KNOWN_UNTESTED_COMMANDS` (a new
   command ships with a test naming it, `command-has-test`),

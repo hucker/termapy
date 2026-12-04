@@ -628,6 +628,10 @@
     "ZRQINIT",
     "zstd"
   ],
+  "ignoreWords": [
+    "FIRMWAR",
+    "reslt"
+  ],
   "ignorePaths": [
     "uv.lock",
     "**/*.svg",

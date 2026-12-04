@@ -222,8 +222,8 @@ markers = [
 # matching the sys.path redirect that vendor/__init__.py does at runtime.
 # scripts/ is here for the same reason: the tests that cover the release
 # scripts prepend it to sys.path and import them as top-level modules.
-# tests/: scripts/sync_traceability.py imports tests/traceability.py, the
-# marker index the suite and the matrix share, with tests/ put on sys.path.
+# tests/: test_architecture.py and test_traceability.py import
+# tests/traceability.py, the marker index, as a top-level module.
 extra-paths = ["src/termapy/vendor", "scripts", "tests"]
 
 [tool.pyright]

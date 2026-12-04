@@ -139,7 +139,6 @@ class TerminalHost:
     * ``session_log``  - ``SessionLog``, which stays closed in a frontend that keeps none
     """
 
-    _HISTORY_LIMIT: int = 30
     # /log.stop's state: the log stays closed, through a config switch, until /log.start.
     _log_stopped: bool = False
     # Set when ctx.internal.typed_lines is read; see _dispatch_typed.

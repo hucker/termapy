@@ -274,7 +274,7 @@ puts in the input line.
 The bottom bar contains a text input for sending commands to the serial device.
 
 - Type a command and press **Enter** to send it over serial.
-- **Up/Down** arrows cycle through previous commands (last 30 are kept per config).
+- **Up/Down** arrows cycle through previous commands: the last 200 different lines you typed or pasted, kept per config and shared with the CLI. What termapy runs for you, such as the on-connect commands and scripts, is not recorded.
 - **Escape** clears the input and exits history browsing.
 - As you type, ghost-text suggestions appear from REPL commands and device history; press **Right** to accept.
   After a command that takes a file (`/run w`, `/proto.run m`, `/cap.dump t`), the suggestion is the newest matching file in that command's folder.

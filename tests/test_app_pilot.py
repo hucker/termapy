@@ -39,19 +39,6 @@ DEMO_SYMBOLS = (
 DEMO_COUNT = 17
 
 
-def _age(path, seconds: float) -> None:
-    """Push a file's mtime forward, past any filesystem timestamp coarseness.
-
-    The sync check compares mtimes; writing twice within one clock tick can
-    leave them equal on a coarse filesystem, which would make a passing
-    test prove nothing.
-    """
-    import os
-
-    when = time.time() + seconds
-    os.utime(path, (when, when))
-
-
 def _run(scenario) -> None:
     """Run one async Pilot scenario (the suite is otherwise sync)."""
     asyncio.run(scenario())
@@ -4018,7 +4005,6 @@ class TestHistoryFileSync:
 
                 # Arrange: something appends while the app runs
                 history.write_text("/old\n/appended\n", encoding="utf-8")
-                _age(history, 5)
 
                 # Act
                 app.query_one("#cmd", Input).focus()
@@ -4033,8 +4019,8 @@ class TestHistoryFileSync:
 
         _run(scenario)
 
-    def test_unchanged_file_is_not_re_read(self, app_factory, tmp_path):
-        """One stat per browse; an untouched file must not disturb the list."""
+    def test_unchanged_file_recalls_what_it_held(self, app_factory, tmp_path):
+        """Up reads the file again; an untouched one gives the same list, newest first."""
 
         async def scenario():
             from textual.widgets import Input
@@ -4064,12 +4050,7 @@ class TestHistoryFileSync:
         _run(scenario)
 
     def test_a_typed_command_and_an_append_are_both_reachable(self, app_factory, tmp_path):
-        """An append lands newest -- it is the latest thing the session learned.
-
-        The typed command is not lost, just one Up further: recall order
-        is by when this session saw a line, and the appended one arrived
-        after the user pressed Enter.
-        """
+        """An append lands newest; the typed command, already in the file, is one Up further."""
 
         async def scenario():
             from textual.widgets import Input
@@ -4087,8 +4068,8 @@ class TestHistoryFileSync:
                 await pilot.press("enter")
                 await pilot.pause()
 
-                history.write_text("/old\n/appended\n", encoding="utf-8")
-                _age(history, 5)
+                with history.open("a", encoding="utf-8") as appended:
+                    appended.write("/appended\n")
 
                 # Act
                 await pilot.press("up")
@@ -4104,8 +4085,9 @@ class TestHistoryFileSync:
 
         _run(scenario)
 
-    def test_save_merges_instead_of_overwriting(self, app_factory):
-        """Two sessions on one config: last exit no longer wins."""
+    @pytest.mark.rule("history-one-mechanism")
+    def test_a_typed_line_joins_the_file_at_once(self, app_factory):
+        """Enter writes the line then, not at exit, beside what another session wrote."""
 
         async def scenario():
             from textual.widgets import Input
@@ -4115,23 +4097,48 @@ class TestHistoryFileSync:
 
             async with app.run_test() as pilot:
                 await pilot.pause()
+                # Arrange: another session entered a line while this one runs
+                history.write_text("/theirs\n", encoding="utf-8")
                 cmd_input = app.query_one("#cmd", Input)
                 cmd_input.focus()
                 cmd_input.value = "/print mine"
+
+                # Act
                 await pilot.press("enter")
                 await pilot.pause()
 
-                # Arrange: another session exits while this one runs
-                history.write_text("/theirs\n", encoding="utf-8")
-
-                # Act
-                app._save_history()
-
-                # Assert
+                # Assert -- read while the app still runs
                 lines = history.read_text(encoding="utf-8").splitlines()
                 assert lines == ["/theirs", "/print mine"], (
-                    "the other session's command survived this one's save"
+                    "the typed line is on disk at once, the other session's kept"
                 )
+
+        _run(scenario)
+
+    @pytest.mark.rule("history-one-mechanism")
+    def test_a_paste_is_recorded_and_the_on_connect_command_is_not(self, app_factory):
+        """What the person enters goes in, typed or pasted; what termapy runs for them stays out."""
+
+        async def scenario():
+            # Arrange
+            app, _, path = app_factory(tui_on_connect_cmd="/print hook")
+            history = Path(path).parent / "proj.history"
+            async with app.run_test(size=(120, 40)) as pilot:
+                await pilot.pause()
+
+                # Act -- the pasted connect runs the on-connect command
+                _paste(app, "/port.connect\n/print after\n")
+                await until(pilot, lambda: "after" in app._get_screen_text(), seconds=10.0)
+                await until(pilot, lambda: not app._busy)
+                app._disconnect()
+
+                # Assert
+                assert app.history[-2:] == ["/port.connect", "/print after"], (
+                    "every pasted line, newest last"
+                )
+                assert "/print hook" not in app.history, "the on-connect command ran unasked"
+                lines = history.read_text(encoding="utf-8").splitlines()
+                assert lines == app.history, "the file and the list are one history"
 
         _run(scenario)
 

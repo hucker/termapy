@@ -179,7 +179,7 @@ src/termapy/
 ├── help_server.py          #              The HTML help's server: a process of its own that serves the help to a browser and outlives the termapy that started it
 ├── help_tooltip.py         #              The Help-button tooltip: version status + open-source attributions
 ├── highlighting.py         #              Syntax highlighting for the editors through Pygments: text and a lexer name become Textual's per-line highlight map, in UTF-8 byte offsets
-├── history_nav.py          #              Command-history browsing cursor and file merge for the REPL input
+├── history_nav.py          #              Command history: the one reader and writer of a config's history file, and the Up/Down cursor
 ├── idioms.py               #              The global idioms: what reads the same on every command, one row each
 ├── info_views.py           #              Read-only info views for the TUI
 ├── install_info.py         #              Detect how termapy was installed, for upgrade-command hints
@@ -1090,7 +1090,7 @@ carries the current count).  Every test module and what it covers, from its docs
 | test_help_tooltip.py                | Tests for the Help-button tooltip renderable                                                                                                                                        |
 | test_hex_vocabulary.py              | Hex has one vocabulary: one reader for input, in any case; one case for output                                                                                                      |
 | test_highlighting.py                | The editors' highlight map comes from Pygments (`termapy.highlighting`), not a tree-sitter query                                                                                    |
-| test_history_nav.py                 | Unit tests for history_nav: the Up/Down cursor and the file merge                                                                                                                   |
+| test_history_nav.py                 | Unit tests for history_nav: the Up/Down cursor and the one reader and writer of a history file                                                                                      |
 | test_hw_board.py                    | Real transfers and commands against an attached MicroPython board (registry `hw-board-never-on-github`)                                                                             |
 | test_hw_loopback.py                 | hw_loopback: tests that run only on the hardware loopback, the TX-RX-jumpered adapter                                                                                               |
 | test_hw_loopback_gate.py            | The hw_loopback gate: a demanded run fails loud, and nothing runs on GitHub Actions                                                                                                 |

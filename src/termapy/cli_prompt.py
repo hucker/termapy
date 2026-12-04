@@ -10,7 +10,6 @@ which never shows a prompt, does not pay for one.  No Textual dependency.
 from __future__ import annotations
 
 import shutil
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 from prompt_toolkit import PromptSession
@@ -18,10 +17,10 @@ from prompt_toolkit.auto_suggest import AutoSuggestFromHistory
 from prompt_toolkit.completion import Completer, Completion
 from prompt_toolkit.history import History
 
-from termapy.folders import ensure_folder
+from termapy.history_nav import read_history, record_history
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import AsyncGenerator, Iterable
 
     from prompt_toolkit.completion import CompleteEvent
     from prompt_toolkit.document import Document
@@ -30,45 +29,41 @@ if TYPE_CHECKING:
 
 
 class PlainFileHistory(History):
-    """Prompt history stored as plain text lines -- one command per line.
+    """prompt_toolkit's view of the config's history file, read and written by ``history_nav``.
 
-    The TUI reads and writes the per-config history file as plain lines
-    (app.py _load_history/_save_history), so the CLI must speak the same
-    format for the one-file-per-cfg contract to hold.  prompt_toolkit's
-    own FileHistory writes a timestamped ``+``-prefixed format that
-    corrupts the shared file -- hence this subclass.
+    The TUI and the CLI share one file per config, so both go through
+    ``history_nav.read_history`` and ``record_history`` (registry
+    ``history-one-mechanism``): every line the prompt accepts, typed or
+    pasted, is written as it is entered, and the file is read again at
+    every prompt, so a line another session entered meanwhile is one Up
+    away.  These are prompt_toolkit's public ``History`` methods; its own
+    cache of loaded lines is never used.
     """
 
     def __init__(self, filename: str) -> None:
         self.filename = filename
         super().__init__()
 
-    def load_history_strings(self) -> Iterable[str]:
-        """Yield stored commands, newest first (prompt_toolkit contract)."""
-        try:
-            lines = Path(self.filename).read_text(encoding="utf-8").splitlines()
-        except (FileNotFoundError, OSError):
-            return
-        for line in reversed(lines):
-            # Skip legacy prompt_toolkit FileHistory timestamp comments so
-            # pre-fix files clean up on their own.  Old "+cmd" entries are
-            # left as-is (a user can legitimately type "+++"); they age out
-            # via the TUI's history-limit rewrite.
-            if line.startswith("# ") or not line.strip():
-                continue
+    async def load(self) -> AsyncGenerator[str]:
+        """The history, newest first; prompt_toolkit asks again at every prompt."""
+        for line in self.load_history_strings():
             yield line
 
+    def get_strings(self) -> list[str]:
+        """The history, oldest first."""
+        return read_history(self.filename)
+
+    def append_string(self, string: str) -> None:
+        """Record a line the prompt accepted."""
+        self.store_string(string)
+
+    def load_history_strings(self) -> Iterable[str]:
+        """The history, newest first (prompt_toolkit's contract)."""
+        return reversed(read_history(self.filename))
+
     def store_string(self, string: str) -> None:
-        """Append one command as one plain line (newlines flattened)."""
-        line = " ".join(string.splitlines())
-        try:
-            # With no config loaded the file sits in the cfg root, which
-            # the first write creates.
-            ensure_folder(Path(self.filename).parent)
-            with open(self.filename, "a", encoding="utf-8") as f:
-                f.write(line + "\n")
-        except OSError:
-            pass  # non-critical file I/O: history loss is not an error
+        """Write one entered line to the file."""
+        record_history(self.filename, [string])
 
 
 def _menu_rows_for_terminal() -> int:

@@ -3122,3 +3122,20 @@ folder. It answers each connection on its own thread, leaves a `help` breadcrumb
 nothing for long; Help starts another on demand (registry `help-server-outlives-session`).
 **Where:** `help_server.ensure`, `help_server.serve`, `TerminalHost._hook_help_open`,
 `breadcrumbs.SESSION_KINDS`.
+
+## 2026-12-04 — Command history keeps 200 lines a person entered, the same way in every frontend
+
+Chuck asked whether history depth should be a config key: no, nobody tunes it twice. The TUI
+kept 30 lines without repeats and left pastes out, while the CLI, on the same file, kept every
+line with its repeats and pastes, until a TUI exit cut the file to 30. Now both read and write
+through `history_nav` (registry `history-one-mechanism`). The depth was measured, not
+borrowed: in Chuck's session logs, for each command entered again, the number of different
+commands entered since its last use. On the bench device's config (40 days, 299 repeats) a
+depth of 30 had already lost 16% of them, 100 lost 9%, 200 lost 1% and 500 none more; the demo
+config agreed. Chuck preferred 100 and asked for the reasoning, and took 200 once pastes went
+in. Pastes go in because he types when exploring a device and pastes when working with an
+LLM, and both are his input; the CLI could never tell them apart anyway. What termapy runs for
+him, the on-connect commands, a script or a button, stays out. Each line is written as it is
+entered, the file read first, so two sessions on one config add to it and a crash loses
+nothing; nothing is saved at exit any more. **Where:** `history_nav.HISTORY_LIMIT`,
+`history_nav.record_history`, `cli_prompt.PlainFileHistory`, `app._record_history`.

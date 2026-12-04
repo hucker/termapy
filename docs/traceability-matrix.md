@@ -15,7 +15,7 @@ rule's guard is marked **guard**, its probe **probe**; a whole module or a
 class that carries the marker is listed once with its test count. The first
 table is the ids no test pins. The process is [traceability.md](traceability.md).
 
-Ids: 282: 267 registry rows (guarantees 230, assumptions 37), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 278. Pinned by none: 4.
+Ids: 283: 268 registry rows (guarantees 231, assumptions 37), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 279. Pinned by none: 4.
 
 ## Pinned by no test
 
@@ -617,6 +617,12 @@ Ids: 282: 267 registry rows (guarantees 230, assumptions 37), 15 spec sections i
 - `test_mcp_server.py`: `TestColorStripping.test_on_hex_records_rows_and_feeds_the_lines` **guard**
 - `test_serial_engine.py`: `TestReadLoop.test_hex_view_calls_on_hex_not_on_lines` **guard**
 - `test_serial_port.py`: `TestSerialReaderHexView.test_a_claim_flushes_the_pending_row_and_shows_none_of_its_own`, `TestSerialReaderHexView.test_hex_rows_are_the_wire_bytes` **guard**
+
+### `history-one-mechanism` (guarantee, requirement)
+
+- `test_app_pilot.py`: `TestHistoryFileSync.test_a_paste_is_recorded_and_the_on_connect_command_is_not` **guard**, `TestHistoryFileSync.test_a_typed_line_joins_the_file_at_once`
+- `test_cli.py`: `TestPlainFileHistory` (7 functions)
+- `test_history_nav.py`: `TestRecordHistory` (10 functions)
 
 ### `hw-board-never-on-github` (guarantee, contract)
 

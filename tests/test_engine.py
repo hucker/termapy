@@ -1,6 +1,8 @@
 """Tests for ReplEngine internals: start_script, run_script, properties."""
 
+import contextlib
 import json
+import sys
 import threading
 from pathlib import Path
 from unittest.mock import MagicMock
@@ -2182,3 +2184,134 @@ class TestRequestModeSessionJson:
             "no dispatcher-rendered envelope under MCP"
         )
         assert result.value, "value still flows to the MCP response"
+
+
+# -- seq counters across threads ------------------------------------------------
+
+
+@contextlib.contextmanager
+def _contended():
+    """Threads take turns as often as the interpreter allows, so a race shows with the GIL too.
+
+    On a free-threaded build the threads run at once and the switch
+    interval is moot; with a GIL a thread otherwise keeps it for 5 ms,
+    which hides a window a few bytecodes wide.
+    """
+    before = sys.getswitchinterval()
+    sys.setswitchinterval(1e-6)
+    try:
+        yield
+    finally:
+        sys.setswitchinterval(before)
+
+
+def _run_together(*bodies) -> list[BaseException]:
+    """Run each body on a thread of its own, all released at once; the exceptions they raised."""
+    errors: list[BaseException] = []
+    start = threading.Barrier(len(bodies))
+
+    def runner(body) -> None:
+        start.wait()
+        try:
+            body()
+        except BaseException as e:  # noqa: BLE001 -- the test asserts on whatever a body raised
+            errors.append(e)
+
+    threads = [threading.Thread(target=runner, args=(body,)) for body in bodies]
+    with _contended():
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(timeout=60)
+    return errors
+
+
+@pytest.mark.rule("seq-expansion-atomic")
+class TestSeqCountersAcrossThreads:
+    """Every command expands its line on its own thread; the seq counters hold through all of them."""
+
+    def test_increments_on_several_threads_lose_none(self, engine):
+        """Eight threads bumping {seq1+} 500 times each leave counter 1 at 4000."""
+        # Arrange
+        eng, _output = engine
+        threads, rounds = 8, 500
+
+        def bump() -> None:
+            for _ in range(rounds):
+                eng._expand_template("step {seq1+}")
+
+        # Act
+        errors = _run_together(*[bump] * threads)
+
+        # Assert
+        assert errors == [], "no thread failed"
+        actual = eng.ctx.ns("seq")[1]
+        expected = threads * rounds
+        assert actual == expected, "an increment read before another's write-back is lost"
+
+    def test_a_line_without_seq_never_hides_a_counter(self, engine):
+        """A reader of counter 1 sees it throughout while another thread expands plain lines (the 3.15t failure)."""
+        # Arrange
+        eng, _output = engine
+        seq = eng.ctx.ns("seq")
+        seq[1] = 5
+        seen: list[object] = []
+        done = threading.Event()
+
+        def expand_plain_lines() -> None:
+            try:
+                for _ in range(5000):
+                    eng._expand_template("port.dtr")
+            finally:
+                done.set()
+
+        def read_the_counter() -> None:
+            while not done.is_set():
+                seen.append(seq.get(1))
+
+        # Act
+        errors = _run_together(expand_plain_lines, read_the_counter)
+
+        # Assert
+        assert errors == [], "no thread failed"
+        actual = {value for value in seen if value != 5}
+        assert actual == set(), "a line with no {seq} wrote the counters and hid one"
+
+    def test_a_config_load_on_another_thread_breaks_no_expansion(self, engine):
+        """Expansions go on while another thread empties and reseeds the namespace, as a load does (the 3.14t failure)."""
+        # Arrange
+        eng, _output = engine
+
+        def expand() -> None:
+            for _ in range(3000):
+                eng._expand_template("step {seq1+} at {starttime}")
+
+        def load() -> None:
+            for _ in range(3000):
+                eng.ctx.reset_namespaces()
+                eng.ctx.ns("seq")["_start_time"] = "20261203_000000"
+
+        # Act
+        errors = _run_together(expand, load)
+
+        # Assert
+        assert errors == [], "an expansion raised while the namespace was being emptied"
+
+    def test_threads_asking_for_one_new_namespace_get_the_same_dict(self, engine):
+        """Eight threads asking for the same 2000 new namespaces get one dict per name, so no write lands in a lost one."""
+        # Arrange
+        eng, _output = engine
+        names = [f"fresh{i}" for i in range(2000)]
+        got: dict[str, set[int]] = {name: set() for name in names}
+
+        def ask() -> None:
+            for name in names:
+                got[name].add(id(eng.ctx.ns(name)))
+
+        # Act
+        errors = _run_together(*[ask] * 8)
+
+        # Assert
+        assert errors == [], "no thread failed"
+        actual = [name for name, ids in got.items() if len(ids) > 1]
+        assert actual == [], "two dicts under one name: a write to the first is lost"

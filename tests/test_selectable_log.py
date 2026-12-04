@@ -694,3 +694,18 @@ class TestWithoutColor:
         assert (span.meta, span.underline, span.color) == (meta, True, None), (
             "the link still clicks and is still underlined, without its color"
         )
+
+
+def test_the_hover_mixin_leaves_the_panes_focus_alone():
+    """LinkLog takes focus as RichLog does: its hover mixin carries no can_focus of its own to shadow it.
+
+    A mixin that subclasses Widget gets can_focus=False written onto it by
+    Textual's subclass hook, and ahead of RichLog in the bases that False
+    wins: the output pane stopped taking focus (found 2026-12-04).
+    """
+    from textual.widgets import RichLog
+
+    from termapy.widgets.link_log import LinkTooltips
+
+    actual = (LinkLog.can_focus, "can_focus" in vars(LinkTooltips))
+    assert actual == (RichLog.can_focus, False), "the pane's focus is RichLog's"

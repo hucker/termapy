@@ -964,7 +964,12 @@ COMMAND = Command(
                 "authoring a profile."
             ),
             handler=_handler_request,
-            cfg={"request_mode": "set for the session; bare shows it"},
+            cfg={
+                "request_mode": "set for the session; bare shows it",
+                "request_err_pattern": (
+                    "overridden for the session by err=<re>; on with no err= goes back to it"
+                ),
+            },
             state=True,
         ),
         "json_fmt": Command(

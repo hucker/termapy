@@ -33,7 +33,8 @@ from termapy.plugins import (
     interpolate_help,
     synopsis_pieces,
 )
-from termapy.plugins.views import Link, Piece, pieces_markup
+from termapy.plugins.views import Link, Piece, command_references, pieces_markup
+from termapy.repl import _EXCERPT_CHARS, _first_paragraph
 
 
 def _styles(markup: str) -> list[tuple[str, str]]:
@@ -592,3 +593,75 @@ def test_mcp_gets_the_help_text_plain(tmp_path):
     row = next(line for line in lines if "/cfg.load" in line)
     assert "[" not in row, "no markup reaches the agent"
     assert row.split()[0] == "/cfg.load", "the row reads as it always did"
+
+
+@pytest.mark.rule("link-explains-itself")
+def test_the_finder_names_registered_commands_only():
+    """A command reference starts a word or follows a bracket, names a registered command and stops before a sentence's period."""
+    # Arrange
+    text = "See /term.request. Not cfg/demo, nor /nosuch, but /run here (/run)."
+
+    # Act
+    actual = command_references(text, "/", {"term.request", "run"})
+
+    # Assert
+    expected = [(4, 17, "term.request"), (50, 54, "run"), (61, 65, "run")]
+    assert actual == expected, "each span covers the prefix and the name"
+    assert [text[start:end] for start, end, _ in actual] == ["/term.request", "/run", "/run"]
+
+
+@pytest.mark.rule("link-explains-itself")
+def test_an_excerpt_is_the_synopsis_the_help_line_and_the_first_paragraph(tmp_path):
+    """/term.request's excerpt reads as its page opens: name and synopsis, help line, then the description's first paragraph joined."""
+    # Act
+    pieces = _engine(tmp_path).help_excerpt("term.request")
+
+    # Assert
+    actual = "".join(piece.text for piece in pieces)
+    expected = (
+        "/term.request {on|off|toggle}\n"
+        "Toggle the session's JSON request/response mode.\n"
+        "\n"
+        "The session's structured dial: when on, EVERYTHING answers in JSON -- the "
+        "device/termapy demarcation is deliberately invisible."
+    )
+    assert actual == expected, "the paragraph written at 72 columns is one line for the tooltip"
+
+
+def test_an_excerpt_leaves_out_the_session_state(tmp_path):
+    """/cfg's help function opens with a green state line about the session; the excerpt starts at the intro."""
+    # Act
+    text = "".join(piece.text for piece in _engine(tmp_path).help_excerpt("cfg"))
+
+    # Assert
+    assert "[green]" not in text, f"no state line: {text!r}"
+    assert "A config is one device's settings" in text, "the intro is the first paragraph"
+
+
+def test_a_name_no_command_has_has_no_excerpt(tmp_path):
+    """An unknown name gives nothing to show, so its tooltip stays off."""
+    assert _engine(tmp_path).help_excerpt("nosuch") == ()
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("One line\nwrapped.\n\nSecond.", "One line wrapped."),
+        ("Example:\n  /run x\n\nMore.", "Example:\n  /run x"),
+        ("[green]Current x = 1[/]\n\nThe prose.", "The prose."),
+        ("", ""),
+    ],
+)
+def test_a_first_paragraph_is_joined_unless_it_is_laid_out(text, expected):
+    """Prose wrapped in the source is one line; a paragraph with an indented line keeps its lines; a state line goes."""
+    assert _first_paragraph(text) == expected
+
+
+def test_a_long_first_paragraph_is_cut_at_a_word():
+    """Past the tooltip's budget the paragraph ends at a word with an ellipsis, never mid-word."""
+    # Act
+    actual = _first_paragraph("word " * 200)
+
+    # Assert
+    assert actual.endswith("word..."), actual[-20:]
+    assert len(actual) <= _EXCERPT_CHARS + 3, "within the budget, the ellipsis aside"

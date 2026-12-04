@@ -15,6 +15,8 @@ from pathlib import Path
 import pytest
 from cfg_on_disk import write_config
 from pilot_wait import until
+from rich.style import Style
+from rich.text import Text
 from textual.app import App
 from textual.widgets import Button, Input, Label, Static, TextArea
 
@@ -43,12 +45,21 @@ def _write_cfg(tmp_path: Path, **overrides) -> tuple[dict, Path]:
 
 
 async def _open(
-    app: App, pilot, cfg: dict, path: Path, highlight_key: str = "", used_by=None, ctx=None
+    app: App,
+    pilot,
+    cfg: dict,
+    path: Path,
+    highlight_key: str = "",
+    used_by=None,
+    ctx=None,
+    help_excerpt=None,
 ):
     """Push the editor and return it with the list its dismiss value lands in."""
     results: list[tuple | None] = []
     app.push_screen(
-        ConfigEditor(cfg, str(path), highlight_key, used_by=used_by, ctx=ctx),
+        ConfigEditor(
+            cfg, str(path), highlight_key, used_by=used_by, ctx=ctx, help_excerpt=help_excerpt
+        ),
         callback=results.append,
     )
     await pilot.pause()
@@ -152,6 +163,146 @@ class TestHelpLine:
                 editor.cursor_location = (_title_row(editor), 0)
                 await pilot.pause()
                 assert "Used by" not in _plain(screen.query_one("#config-help", Static))
+
+        _run(scenario)
+
+    @pytest.mark.rule("link-explains-itself")
+    def test_a_named_command_shows_its_help_on_hover(self, tmp_path, cli):
+        """On request_err_pattern, /term.request is bold and its hover is the command's help in brief and how it uses the key.
+
+        The commands, their declarations and the excerpts come from a real
+        host's engine (``cli``), as the TUI hands its own to the editor.
+        """
+        from termapy.plugins.command import cfg_users
+
+        async def scenario():
+            cfg, path = _write_cfg(tmp_path)
+            eng = cli.repl
+            app = _Host()
+            async with app.run_test(size=(200, 40)) as pilot:
+                screen, _ = await _open(
+                    app,
+                    pilot,
+                    cfg,
+                    path,
+                    highlight_key="request_err_pattern",
+                    used_by=cfg_users(eng.commands),
+                    ctx=eng.ctx,
+                    help_excerpt=eng.help_excerpt,
+                )
+                await pilot.pause()
+                help_line = screen.query_one("#config-help", Static)
+                lines = _plain(help_line).splitlines()
+                row = next(index for index, line in enumerate(lines) if "/term.request" in line)
+                column = lines[row].index("/term.request")
+
+                # Act
+                await pilot.hover(help_line, offset=(column + 2, row))
+                await pilot.pause()
+                on_name = help_line.tooltip
+                await pilot.hover(help_line, offset=(0, row))
+                await pilot.pause()
+                off_name = help_line.tooltip
+
+                # Assert
+                tip = str(on_name)
+                expected = [
+                    "/term.request {on|off|toggle}",
+                    "Toggle the session's JSON request/response mode.",
+                    "Uses request_err_pattern: overridden for the session by err=<re>",
+                    "Full page: /help term.request",
+                ]
+                actual = [part for part in expected if part in tip]
+                assert actual == expected, f"the hover explains the command: {tip!r}"
+                assert off_name is None, "off the name the tooltip goes"
+                content = help_line.content
+                assert isinstance(content, Text), "the help line is a Text, never markup"
+                bold = [
+                    content.plain[span.start : span.end]
+                    for span in content.spans
+                    if isinstance(span.style, Style) and span.style.bold and span.style.meta
+                ]
+                assert "/term.request" in bold, f"the name reads as more than prose: {bold}"
+
+        _run(scenario)
+
+    def test_without_an_excerpt_the_names_are_plain(self, tmp_path, cli):
+        """An editor given no help_excerpt marks nothing: no name is bold and none has a hover."""
+
+        async def scenario():
+            cfg, path = _write_cfg(tmp_path)
+            eng = cli.repl
+            app = _Host()
+            async with app.run_test(size=(200, 40)) as pilot:
+                # Act
+                screen, _ = await _open(
+                    app, pilot, cfg, path, highlight_key="request_mode", ctx=eng.ctx
+                )
+                await pilot.pause()
+
+                # Assert
+                content = screen.query_one("#config-help", Static).content
+                assert isinstance(content, Text), "the help line is a Text"
+                assert "/term.request" in content.plain, "the hint still names the command"
+                marked = [span for span in content.spans if getattr(span.style, "meta", None)]
+                assert marked == [], "no span carries a hover"
+
+        _run(scenario)
+
+    @pytest.mark.parametrize(
+        ("key", "overrides", "expected"),
+        [
+            (
+                "custom_buttons",
+                {
+                    "custom_buttons": [
+                        {"name": "A", "command": "AT"},
+                        {"name": "B", "command": "AT"},
+                    ]
+                },
+                "Value: custom_buttons = JSON list, 2 items",
+            ),
+            ("custom_buttons", {"custom_buttons": []}, "Value: custom_buttons = JSON list, empty"),
+            ("json_fmt", {}, "Value: json_fmt = JSON object, 2 keys"),
+        ],
+    )
+    def test_a_list_or_object_value_says_what_it_is(self, tmp_path, key, overrides, expected):
+        """A value that opens over several lines shows its kind and size, never its first line alone ("custom_buttons = [")."""
+
+        async def scenario():
+            cfg, path = _write_cfg(tmp_path, **overrides)
+            app = _Host()
+            async with app.run_test(size=(160, 40)) as pilot:
+                # Act
+                screen, _ = await _open(app, pilot, cfg, path, highlight_key=key)
+                await pilot.pause()
+
+                # Assert
+                help_text = _plain(screen.query_one("#config-help", Static))
+                assert expected in help_text, help_text
+
+        _run(scenario)
+
+    def test_a_list_mid_edit_says_only_its_kind(self, tmp_path):
+        """While the JSON does not parse, the size is unknown and the line says only JSON list."""
+
+        async def scenario():
+            cfg, path = _write_cfg(tmp_path)
+            app = _Host()
+            async with app.run_test(size=(160, 40)) as pilot:
+                screen, _ = await _open(app, pilot, cfg, path, highlight_key="custom_buttons")
+                editor = screen.query_one("#config-editor", TextArea)
+                row, _ = editor.cursor_location
+
+                # Act -- break the document after the custom_buttons line
+                editor.insert("{{{", (row + 1, 0))
+                editor.cursor_location = (row, 0)
+                await pilot.pause()
+
+                # Assert
+                help_text = _plain(screen.query_one("#config-help", Static))
+                assert "Value: custom_buttons = JSON list" in help_text, help_text
+                assert "items" not in help_text, "no count from a document that does not parse"
 
         _run(scenario)
 

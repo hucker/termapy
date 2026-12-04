@@ -15,7 +15,7 @@ rule's guard is marked **guard**, its probe **probe**; a whole module or a
 class that carries the marker is listed once with its test count. The first
 table is the ids no test pins. The process is [traceability.md](traceability.md).
 
-Ids: 280: 265 registry rows (guarantees 228, assumptions 37), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 276. Pinned by none: 4.
+Ids: 281: 266 registry rows (guarantees 229, assumptions 37), 15 spec sections in `param-spec-implementation.md`. Pinned by at least one test: 277. Pinned by none: 4.
 
 ## Pinned by no test
 
@@ -333,6 +333,10 @@ Ids: 280: 265 registry rows (guarantees 228, assumptions 37), 15 spec sections i
 - `test_architecture.py`: `test_demo_random_guard_fires_on_a_probe` **probe**, `test_the_demo_device_draws_no_random_number` **guard**
 - `test_demo_packet.py`: `TestAtPkt.test_every_packet_names_one_algorithm` **guard**, `TestAtPkt.test_the_packets_cycle_through_a_fixed_set` **guard**, `TestAtPktCustom.test_length_cycle_matches_documented_pattern`, `TestAtPktCustom.test_the_packets_are_the_same_on_every_run`, `TestReadingsThatChange.test_free_memory_is_fixed`, `TestReadingsThatChange.test_temperature_changes_and_is_the_same_on_every_run`
 - `test_proto_crc_reverse.py`: `TestFindCmdMode.test_every_packet_names_the_demo_algorithm`
+
+### `demo-loads-its-profile` (guarantee, requirement)
+
+- `test_demo.py`: `TestDemoConfigSetup.test_the_config_names_a_profile_the_setup_ships` **guard**, `TestDemoConfigSetup.test_the_welcome_lists_the_device_commands` **guard**
 
 ### `demo-scripts-run-clean` (guarantee, repository)
 

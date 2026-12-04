@@ -45,6 +45,7 @@ The demo creates a complete project at `termapy_cfg/demo/` with:
 - **Plugins**: cmd (custom shortcut), probe (device query), temp_plot (sparkline), traffic (RX/TX byte tap)
 - **Symbol table**: sym/demo.symbols.json, names for the `mem` addresses (try `/sym main`, `/sym 0x2010`, `/sym.search g*`), with two constants the build holds (`/sym kBaud`, `/sym CONSOLE`)
 - **Device file**: dev/console.device.json, the UART block as a part; the `CONSOLE` pointer constant points at it, so the block's registers also answer to the firmware's name (try `/sym CONSOLE_MODE`, `/mem.read CONSOLE_MODE.ON`, `/sym.info`)
+- **Profile**: demo.profile.json, the device's commands, which the config's `profile_path` loads at connect, so the welcome lists them (try `/help.target`, `/profile.info`)
 - **Memory**: 16 KB of RAM behind the full `MEM.R` / `MEM.W` / `MEM.M` / `MEM.INFO` spec (try `/mem.dump gTemp 16`, `/mem.read U1MODE`, `/mem.write U1MODE.ON 0`, `/mem.str sBanner`, `/mem.or gFlags 0x10`); the same bytes through the legacy `mem <addr> [count]` / `mem <addr> =<hex>` grammar after `/profile.load demo_legacy.profile.json`
 
 ## Device commands

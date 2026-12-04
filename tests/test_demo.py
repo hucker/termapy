@@ -6,7 +6,7 @@ import time
 import pytest
 
 from termapy.demo import FakeSerial, _modbus_add_crc, _modbus_crc
-from termapy.folders import FOLDER_PATTERNS, PLUGIN, PROTO, RUN
+from termapy.folders import FOLDER_PATTERNS, PLUGIN, PROFILE_SUFFIX, PROTO, RUN
 
 
 @pytest.fixture
@@ -562,6 +562,60 @@ class TestDemoConfigSetup:
         # Assert
         assert (run_dir / "zmodem_demo.run").is_file(), "the newly shipped script arrives"
         assert edited.read_text(encoding="utf-8") == "# Mine\n", "an edited script is kept"
+
+    @pytest.mark.rule("demo-loads-its-profile")
+    def test_the_config_names_a_profile_the_setup_ships(self, tmp_path) -> None:
+        """The demo's profile_path names a profile that setup writes beside the config, and it validates."""
+        import json
+
+        from termapy.config import cfg_relative_path, setup_demo_config
+        from termapy.profile import load_profile, validate_profile
+
+        # Arrange
+        config_path = setup_demo_config(tmp_path)
+        cfg = json.loads(config_path.read_text(encoding="utf-8"))
+
+        # Act
+        profile = cfg_relative_path(str(config_path), cfg["profile_path"], PROFILE_SUFFIX)
+
+        # Assert
+        assert profile.is_file(), "the profile the config names is in the demo folder"
+        result = validate_profile(load_profile(profile))
+        assert result.ok, f"the shipped profile is valid: {result.errors}"
+
+    @pytest.mark.slow
+    @pytest.mark.rule("demo-loads-its-profile")
+    def test_the_welcome_lists_the_device_commands(self, tmp_path) -> None:
+        """A fresh demo in the CLI loads its profile at connect, so the welcome lists the device's commands (missing 2026-05-14 to 2026-12-03)."""
+        import os
+        import subprocess
+        import sys
+
+        # Arrange
+        cfg_root = tmp_path / "termapy_cfg"
+        cfg_root.mkdir()
+
+        # Act -- the interactive CLI runs the connect commands; one line ends it
+        session = subprocess.run(
+            [
+                sys.executable,
+                "-c",
+                "import sys; "
+                f"sys.argv = ['termapy', '--cli', '--demo', '--no-color', "
+                f"'--term-width', '120', '--cfg-dir', {str(cfg_root)!r}]; "
+                "from termapy.entry import main; main()",
+            ],
+            input="/exit\n",
+            capture_output=True,
+            env=dict(os.environ),
+            text=True,
+            timeout=120,
+        )
+
+        # Assert
+        assert session.returncode == 0, session.stderr
+        assert "-- Target Device --" in session.stdout, "the welcome lists the device's commands"
+        assert "No device commands available" not in session.stdout, "and never says there are none"
 
     def test_setup_creates_only_the_folders_it_populates(self, tmp_path) -> None:
         """``--demo`` ships run/ proto/ plugin/ sym/ dev/; the rest appear on first use."""

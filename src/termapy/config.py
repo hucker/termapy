@@ -44,6 +44,7 @@ from termapy.folders import (
     LOG_SUFFIX,
     MCP_LOG_SUFFIX,
     PLUGIN,
+    PROFILE_SUFFIX,
     PROFILE_TMP_GLOB,
     PROTO,
     RUN,
@@ -2285,7 +2286,7 @@ def _copy_shipped(shipped: Traversable, folder: Path, pattern: str, force: bool)
 def setup_demo_config(target_path: Path, *, force: bool = False) -> Path:
     """Copy bundled demo config files to the target directory.
 
-    Creates ``<target_path>/demo/`` with config, scripts, and proto files.
+    Creates ``<target_path>/demo/`` with config, profile, scripts, and proto files.
     Only the folders it populates (``run/ proto/ plugin/ sym/ dev/``) are
     created; the rest appear on first use, like any config's.
     Does not overwrite existing files unless *force* is True.
@@ -2325,6 +2326,14 @@ def setup_demo_config(target_path: Path, *, force: bool = False) -> Path:
     if force or not device_path.exists():
         src = pkg / "dev" / f"console{FOLDER_EXTS[DEV]}"
         device_path.write_bytes(src.read_bytes())
+
+    # The device's profile, beside the config: the template's profile_path
+    # names it, so every frontend loads it at connect and /help.target lists
+    # the device's commands (the welcome script shows them).
+    profile_path = sidecar_path(config_path, PROFILE_SUFFIX)
+    if force or not profile_path.exists():
+        src = pkg / f"demo{PROFILE_SUFFIX}"
+        profile_path.write_bytes(src.read_bytes())
 
     # The legacy-grammar memory profile: /profile.load demo_legacy.profile.json
     # drives /mem.* through the device's own `mem` syntax (template dialect).

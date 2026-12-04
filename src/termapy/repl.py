@@ -427,6 +427,11 @@ class ReplEngine:
         # a worker; every scan-then-consume and read-then-clear is one step
         # under it, or a line arriving in between is lost or matched twice.
         self._expect_lock = threading.Lock()
+        # The seq counters' read-modify-write, one step under this lock: every
+        # command expands its line on the thread it runs on, so two {seq1+}
+        # at once would otherwise lose an increment (registry
+        # seq-expansion-atomic).
+        self._seq_lock = threading.Lock()
 
         # Plugin context - set by app.py after mount via set_context()
         # Bootstrap with a minimal IOHandle wired to the constructor's
@@ -2772,20 +2777,29 @@ class ReplEngine:
         Reads the seq counter state from ``ctx.ns("seq")``.  Integer keys are
         counters; the string keys ``_start_time`` / ``_start_perf`` hold the
         frozen stamp for ``{starttime}`` and the raw monotonic clock behind
-        ``{elapsed}``.  After expansion, writes the updated counters back in
-        place so the namespace dict identity is preserved for any cached
-        references.
+        ``{elapsed}``.
+
+        Every command expands its line on the thread it runs on, a worker
+        reading a setting among them, so the namespace is read through one
+        copy and only the counters the line changed are written back, in one
+        update, the whole step under ``_seq_lock``: a line with no ``{seq}``
+        writes nothing, and two ``{seq1+}`` at once never lose an increment
+        (registry ``seq-expansion-atomic``).  Until 2026-12-03 every line
+        deleted the counters and wrote them back, and the free-threaded
+        builds caught a reader in between.
         """
-        seq_ns = self.ctx.ns("seq")
-        start_time = seq_ns.get("_start_time", "")
-        start_perf = seq_ns.get("_start_perf")
-        elapsed_s = None if start_perf is None else time.monotonic() - start_perf
-        counters = {k: v for k, v in seq_ns.items() if isinstance(k, int)}
-        result, new_counters = expand_template(text, counters, start_time, elapsed_s=elapsed_s)
-        for k in list(seq_ns):
-            if isinstance(k, int):
-                del seq_ns[k]
-        seq_ns.update(new_counters)
+        with self._seq_lock:
+            seq_ns = self.ctx.ns("seq")
+            snapshot = seq_ns.copy()
+            start_perf = snapshot.get("_start_perf")
+            elapsed_s = None if start_perf is None else time.monotonic() - start_perf
+            counters = {k: v for k, v in snapshot.items() if isinstance(k, int)}
+            result, new_counters = expand_template(
+                text, counters, snapshot.get("_start_time", ""), elapsed_s=elapsed_s
+            )
+            changed = {k: v for k, v in new_counters.items() if counters.get(k) != v}
+            if changed:
+                seq_ns.update(changed)
         return result
 
     # -- Transform chains ------------------------------------------------------

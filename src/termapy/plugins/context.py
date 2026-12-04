@@ -313,17 +313,19 @@ class PluginContext:
             ``PluginContext``.  Successive calls with the same name return
             the same dict.
         """
-        if name not in self._namespaces:
-            self._namespaces[name] = {}
-        return self._namespaces[name]
+        # One step, so two threads asking for a new namespace at once get the
+        # same dict: a check and then a store could hand each its own.
+        return self._namespaces.setdefault(name, {})
 
     def reset_namespaces(self) -> None:
         """Empty every namespace: what a config load starts from.
 
         In place, because a plugin may keep the dict ``ns`` handed it, and
         that reference has to stay the session's namespace after the load.
+        Through a copy of the table, since another thread may make a new
+        namespace meanwhile.
         """
-        for namespace in self._namespaces.values():
+        for namespace in self._namespaces.copy().values():
             namespace.clear()
 
     def flag(self, name: str) -> bool:

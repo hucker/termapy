@@ -81,8 +81,11 @@ def _handler(ctx: PluginContext, args: str) -> CmdResult:
     """
     # Integer keys only -- _start_time is plugin-internal, not a counter.
     # A record answer (registry record-one-format): {"seq1": 3, ...}, and
-    # the value the number of counters, as a list answers its count.
-    numbered = sorted((key, value) for key, value in ctx.ns("seq").items() if isinstance(key, int))
+    # the value the number of counters, as a list answers its count.  Read
+    # through a copy: a line on another thread may bump a counter meanwhile
+    # (registry seq-expansion-atomic).
+    seq = ctx.ns("seq").copy()
+    numbered = sorted((key, value) for key, value in seq.items() if isinstance(key, int))
     counters = {f"seq{key}": value for key, value in numbered}
     if not counters:
         return CmdResult.record({}, [TextLine("No counters set.")], value=0)
@@ -137,7 +140,7 @@ Use cases:
 
 def _seq_state_line(ctx: PluginContext) -> str:
     """Green line showing current counter count + start-time stamp."""
-    seq = ctx.ns("seq")
+    seq = ctx.ns("seq").copy()  # a copy: another thread's line may bump a counter
     counters = sum(1 for k in seq if isinstance(k, int))
     start = seq.get("_start_time", "(none)")
     word = "counter" if counters == 1 else "counters"

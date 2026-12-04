@@ -61,15 +61,20 @@ def without_color(text: Text) -> Text:
     return plain
 
 
-class LinkTooltips(Widget):
-    """Mixin: the tooltip says what the span under the pointer is about, for spans whose style meta holds ``LINK_META``.
+class LinkTooltips:
+    """Mixin for a widget: the tooltip says what the span under the pointer is about, for spans whose style meta holds ``LINK_META``.
 
-    The subclass sets ``_describe``, which turns a span's ``LINK_META``
+    The widget sets ``_describe``, which turns a span's ``LINK_META``
     value into its tooltip: a ``Text``, never a markup string, because a
     command can hold [brackets]; None, or no ``_describe``, shows none.
     It is asked as the pointer moves, so it reads live state.  The output
     pane's links and the config editor's command names share it
     (registry ``link-explains-itself``).
+
+    A plain class, never a ``Widget``: Textual's subclass hook writes
+    ``can_focus`` and its kin onto every ``Widget`` subclass, and a mixin
+    ahead of ``RichLog`` would then shadow the pane's ``can_focus=True``
+    (found 2026-12-04, when the output pane stopped taking focus).
     """
 
     _describe: Callable[[Any], Text | None] | None = None
@@ -82,6 +87,7 @@ class LinkTooltips(Widget):
         if shown == self._shown:
             return  # unchanged: re-setting would restart the tooltip's delay
         self._shown = shown
+        assert isinstance(self, Widget), "LinkTooltips is mixed into a widget"
         self.tooltip = shown
 
 

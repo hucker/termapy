@@ -59,7 +59,7 @@ Ids: 284: 269 registry rows (guarantees 232, assumptions 37), 15 spec sections i
 ### `bare-declared` (assumption, structure)
 
 - `test_app_pilot.py`: `TestEditHooks.test_bare_picker_commands_open_their_picker`
-- `test_bare_forms.py`: the module (10 functions)
+- `test_bare_forms.py`: the module (12 functions)
 - `test_cfg_load.py`: `TestCfgLoadFromZeroConfig.test_load_without_name_lists_the_configs`
 - `test_cli.py`: `TestBareForms` (4 functions), `TestHookRun.test_bare_picker_command_lists_without_a_picker`
 - `test_mcp_server.py`: `TestRunCommandsAvailableInMCP.test_run_bare_lists_the_scripts`
@@ -889,10 +889,11 @@ Ids: 284: 269 registry rows (guarantees 232, assumptions 37), 15 spec sections i
 
 ### `plugin-never-clears-stop` (guarantee, concurrency)
 
-- `test_architecture.py`: `test_only_the_outermost_operation_clears_the_stop_event` **guard**, `test_stop_clear_allowlist_has_no_stale_entries`, `test_stop_clear_guard_fires_on_a_probe` **guard**
+- `test_architecture.py`: `test_only_the_outermost_operation_clears_the_stop_event` **guard**, `test_stop_clear_allowlist_has_no_stale_entries`, `test_stop_clear_guard_fires_on_a_probe` **probe**
 - `test_builtins.py`: `TestRepeat.test_inside_a_paste_repeat_leaves_the_stop_to_the_paste`
 - `test_cap_poll.py`: `TestStop.test_a_stop_already_requested_ends_the_poll_before_the_first_tick`
-- `test_print_lines.py`: `test_at_the_prompt_a_stale_stop_is_cleared`, `test_in_a_script_the_stop_is_the_scripts`
+- `test_cli.py`: `TestDelay.test_inside_a_paste_delay_leaves_the_stop_to_the_paste`
+- `test_print_lines.py`: `test_at_the_prompt_a_stale_stop_is_cleared`, `test_claim_stop_clears_only_at_the_prompt` **guard**, `test_in_a_script_the_stop_is_the_scripts`
 
 ### `plugins-import-published-only` (guarantee, structure)
 

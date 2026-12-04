@@ -41,6 +41,7 @@ from termapy.plugins import (
     state_message,
 )
 from termapy.plugins.capabilities import STATE_MESSAGES
+from termapy.plugins.waiting import claim_stop
 from termapy.protocol import (
     CRC_CATALOGUE,
     ProtoScript,
@@ -177,21 +178,6 @@ def _run_cmd(ctx: PluginContext, cmd_text: str, frame_gap: int, quiet: bool) -> 
         ctx.io.output(f"  CMD: flushed {len(response)} bytes")
 
 
-def _stop_event(ctx: PluginContext) -> threading.Event | None:
-    """The engine's script-stop event (Escape), cleared when this run owns it.
-
-    Typed at the prompt, ``/proto.run`` is itself the outermost
-    cancellable operation, and a stale ``set()`` from an earlier Escape
-    would end the run before it starts.  Inside a script the event is
-    the script's, and clearing it would erase a stop the user just
-    asked for -- the rule ``/repeat`` follows.
-    """
-    event = getattr(ctx.internal, "script_stop_event", None)
-    if event is not None and not ctx.internal.in_script():
-        event.clear()
-    return event
-
-
 def _stopped(event: threading.Event | None) -> bool:
     """True once a stop has been requested."""
     return event is not None and event.is_set()
@@ -221,7 +207,7 @@ def _run_toml_script(
         The results document (:func:`termapy.protocol.build_results`)
         for the tests that ran.
     """
-    stop_event = _stop_event(ctx)
+    stop_event = claim_stop(ctx)
     quiet_cmds = script.quiet
 
     def say(text: str, color: str = "dim") -> None:
@@ -345,7 +331,7 @@ def _run_flat_script(
     do_strip_ansi = settings.get("strip_ansi", False)
     quiet = False
     frame_gap = settings.get("frame_gap_ms", 0)
-    stop_event = _stop_event(ctx)
+    stop_event = claim_stop(ctx)
     interrupted = False
 
     with ctx.serial.io():

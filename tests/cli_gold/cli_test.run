@@ -73,6 +73,8 @@ $(BE) <- /port.baud_rate --json
 /cfg echo false
 /cfg echo
 /term.echo
+# Bare /term lists its subcommands, as every family does.
+/term
 /cfg echo true
 # A key that starts a session flag moves it, and the setter reports it.
 /cfg output_level quiet

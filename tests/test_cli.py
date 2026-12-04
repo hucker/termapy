@@ -149,6 +149,23 @@ class TestOutput:
 
 
 class TestDelay:
+    @pytest.mark.rule("plugin-never-clears-stop")
+    def test_inside_a_paste_delay_leaves_the_stop_to_the_paste(self, cli):
+        """An Escape during a paste ends a pasted /delay at once and stays set, so the paste ends too."""
+        # Arrange -- a paste is sending lines, and Escape has asked for a stop
+        stop = cli.repl._script_stop
+        cli.repl.pasting = True
+        stop.set()
+        try:
+            # Act
+            cli.repl.dispatch_full("/delay 500ms")
+
+            # Assert
+            assert stop.is_set(), "the paste still sees the stop and ends"
+        finally:
+            cli.repl.pasting = False
+            stop.clear()
+
     def test_short_delay(self, cli, capsys):
         """A valid duration like 10ms waits, reports success with the seconds, and says it is done."""
         # Act

@@ -2998,7 +2998,6 @@ _CRCGLOT = "its output is crcglot's catalogue or generated code, which changes w
 NOT_IN_GOLD: dict[str, str] = {
     "app.config": _PATH,
     "app.tui": "ends the CLI run: the mode loop opens the TUI next",
-    "term": "bare /term sends 'help term' to the device (review 2026-10-15, open)",
     "app.config.dump": "prints the user's app-wide config, which differs per machine",
     "app.config.edit": _OPENS_APP,
     "app.explore": _OPENS_APP,
@@ -7044,9 +7043,9 @@ def test_silent_broad_catch_allowlist_has_no_stale_entries():
 #
 # The shared stop event belongs to the script: a plugin that ``clear()``s it
 # erases a stop the user just requested.  The engine clears it as an outermost
-# script starts, and three operations at the prompt may, each the outermost
-# cancellable operation when it runs and each clearing only outside a script;
-# every other clear is a bug.
+# script starts, a paste as it starts, and a command through
+# ``waiting.claim_stop``, which clears it only at the prompt; every other
+# clear is a bug.
 
 STOP_EVENT_NAMES = ("script_stop_event", "_script_stop")
 
@@ -7061,16 +7060,8 @@ STOP_CLEAR_ALLOWED: dict[tuple[str, str], str] = {
     ): "a paste at the prompt is the outermost cancellable operation; cleared only outside a script",
     (
         "plugins/waiting.py",
-        "wait",
-    ): "the shared wait behind /delay, /repeat, /proto.run and /port.connect timeout=; cleared only outside a script",
-    (
-        "plugins/waiting.py",
-        "print_lines",
-    ): "the shared print behind /cfg.file and the .dump family; cleared only outside a script",
-    (
-        "builtins/commands/run.py",
-        "_replay",
-    ): "/run.last at the prompt; the gate keeps it out of scripts and the handler out of a replay",
+        "claim_stop",
+    ): "the one rule for a command: cleared at the prompt, never inside a script or a paste",
 }
 
 

@@ -610,18 +610,6 @@ def _handler_info(ctx: PluginContext, args: str) -> CmdResult:
     return CmdResult.record(data, rows, value=None)
 
 
-# ── /term root handler: list subcommands when called bare ───────────────────
-
-
-def _handler_root(ctx: PluginContext, args: str) -> CmdResult:
-    """When /term is called bare, show the subcommand landscape."""
-    arg = args.strip()
-    if arg:
-        p = ctx.prefix
-        return CmdResult.fail(msg=f"Usage: {p}term.<subcommand>  (try {p}term.info)")
-    return ctx.dispatch("help term")
-
-
 # ── COMMAND (must be at end of file) ──────────────────────────────────────────
 COMMAND = Command(
     group="terminal",
@@ -639,7 +627,7 @@ COMMAND = Command(
         "\n"
         "Use {prefix}term.info for a full snapshot."
     ),
-    handler=_handler_root,
+    handler=None,
     sub_commands={
         "title": Command(
             args="{text|auto}",

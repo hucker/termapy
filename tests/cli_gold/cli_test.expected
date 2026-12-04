@@ -110,6 +110,37 @@ demo> /cfg echo
   off
 demo> /term.echo
   off
+demo> /term
+  Runtime display and session toggles: what is echoed and shown, line
+  endings, encoding and how answers are formatted; sending to the device
+  as typed (send, raw, ctrl); and the terminal's title.
+
+  /term - 22 subcommands
+  COMMAND                DESCRIPTION
+  ---------------------  -------------------------------------------------------------------------------------
+  /term.title            Show or set the terminal's title: the tab in VS Code, Windows Terminal or iTerm.
+  /term.echo             Local echo of device commands sent to the wire (cfg echo).
+  /term.echo_repl        Local echo of REPL/slash commands like /cfg (session only).
+  /term.color            Toggle color in the output: termapy's own and the device's ANSI.
+  /term.send             Send literal text to the serial port (with line ending).
+  /term.raw              Send raw text to serial (no transforms or line ending).
+  /term.ctrl             Send a control character to the device (c is Ctrl-C, byte 03).
+  /term.line_no          Toggle line numbers in serial output (TUI only).
+  /term.completion       Toggle the CLI prompt's Tab completion, auto-suggest and help toolbar (CLI only).
+  /term.traffic          Show live TX/RX byte counts in the bottom bar (TUI only).
+  /term.eol              Show or set the line ending sent with commands (cr/lf/crlf/none).
+  /term.output           Show or set the global output level (silent/quiet/normal/verbose).
+  /term.timestamps       Toggle [HH:MM:SS.mmm] timestamp prefix on each line.
+  /term.hex              Toggle hex display of incoming bytes.
+  /term.request          Toggle the session's JSON request/response mode.
+  /term.json_fmt         Show how JSON shows on screen: its highlighting and its indent.
+  /term.send_bare_enter  Send line ending on empty Enter (for press-to-continue prompts).
+  /term.control_keys     Let Ctrl+C, Ctrl+D, Ctrl+Z and Escape reach the device in the TUI (on by default).
+  /term.encoding         Show or set byte-decoding encoding (utf-8, latin-1, ascii, cp437).
+  /term.info             Snapshot every /term.* toggle, and the bytes sent and received since the port opened.
+  /term.usb_db           Report freshness of the bundled USB vendor database.
+  /term.log              Append a line to the session log without echoing to screen.
+  [56/522] /term (261us)
 demo> /cfg echo true
   on
 demo> /cfg output_level quiet

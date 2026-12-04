@@ -1,4 +1,4 @@
-"""A file's text printed a person can stop: waiting.print_lines, behind /cfg.file, /show and the /log dumps."""
+"""A file's text printed a person can stop (waiting.print_lines), and the stop rule it shares (waiting.claim_stop)."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import pytest
 from termapy.plugins import PluginContext
 from termapy.plugins.handles.internal import InternalHandle
 from termapy.plugins.handles.io import IOHandle
-from termapy.plugins.waiting import print_lines
+from termapy.plugins.waiting import claim_stop, print_lines
 
 LINES = ["one", "two", "three", "four", "five"]
 
@@ -23,7 +23,10 @@ def _ctx(stop: threading.Event, printed: list[str], *, in_script: bool = False, 
             stop.set()
 
     internal = InternalHandle(
-        in_script=lambda: in_script, script_stop=stop.set, script_stop_event=stop
+        in_script=lambda: in_script,
+        in_sequence=lambda: in_script,
+        script_stop=stop.set,
+        script_stop_event=stop,
     )
     return PluginContext(internal=internal, io=IOHandle(_write=write))
 
@@ -69,3 +72,27 @@ def test_in_a_script_the_stop_is_the_scripts():
 
     # Assert
     assert (count, printed, stop.is_set()) == (0, ["Stopped after 0 of 5 lines."], True)
+
+
+@pytest.mark.rule("plugin-never-clears-stop")
+@pytest.mark.parametrize(
+    ("in_script", "pasting", "expected"),
+    [(False, False, False), (True, False, True), (False, True, True)],
+    ids=["prompt", "script", "paste"],
+)
+def test_claim_stop_clears_only_at_the_prompt(in_script, pasting, expected):
+    """A stale stop is cleared at the prompt and stays inside a script or a paste."""
+    # Arrange
+    stop = threading.Event()
+    stop.set()
+    internal = InternalHandle(
+        in_script=lambda: in_script,
+        in_sequence=lambda: in_script or pasting,
+        script_stop_event=stop,
+    )
+
+    # Act
+    claim_stop(PluginContext(internal=internal))
+
+    # Assert
+    assert stop.is_set() == expected

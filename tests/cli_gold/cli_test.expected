@@ -407,7 +407,7 @@ demo> /cfg.dump
           "highlight": true,
           "indent": 2
       },
-      "profile_path": "",
+      "profile_path": "demo.profile.json",
       "validate_typed_args": false,
       "default_response_timeout_ms": 1000,
       "log_file": "",

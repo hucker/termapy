@@ -1037,8 +1037,10 @@ and `/tool run x` redirects to `/tool.run x` (the space form).  Declare
 termapy's own `/mem` runs `/mem.info` this way (bare shows state).  A
 `bare_sub` naming no subcommand fails at load.  `picker="run"` (or
 `cfg`, `port`, `proto`) opens that built-in picker on a bare call in the
-TUI; other hosts run your `bare_sub` if you declare one, else your
-handler.  `/help` prints the declarations as the command's bare form.
+TUI; other hosts run your `bare_sub` if you declare one, else the
+picker's own list (`/run.list`), so a command that takes a script name,
+as `/tool.run` does, declares `picker="run"` and needs no bare branch.
+`/help` prints the declarations as the command's bare form.
 Declare `help_list="list"` to end `/help tool` with that subcommand's
 table, as `/help cfg` ends with the configs; it must take no arguments,
 since `/help` runs it bare, and the loader refuses one that does.

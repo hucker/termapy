@@ -1222,8 +1222,8 @@ class TestEditTwins:
         expected = [f"Unknown command: edit.{folder}.{sub}" for sub in ("list", "explore")]
         assert actual == expected, "the folder family's commands are the only ones"
 
-    def test_the_bare_edit_help_names_only_the_cli(self, cli):
-        """/edit.run's help says bare lists in the CLI, never under MCP, where the command has no editor and is refused."""
+    def test_the_bare_edit_help_leaves_the_bare_form_to_its_line(self, cli):
+        """/edit.run's prose never restates its bare form, which the SYNOPSIS line declares, nor promises MCP a listing."""
         # Arrange
         from termapy.folder_ops import edit_command
 
@@ -1234,10 +1234,23 @@ class TestEditTwins:
 
         # Assert
         assert isinstance(text, str), "a long help is text"
-        assert "In the CLI, bare lists run/." in text, text
+        assert "bare" not in text.lower(), f"the bare line says it once: {text}"
         assert "MCP" not in text, (
             "AVAILABLE says MCP: no, so the help does not promise MCP a listing"
         )
+
+    def test_a_folder_without_a_picker_says_its_bare_listing(self, cli):
+        """/edit.plugin has no picker, so its prose says a bare call lists plugin/."""
+        # Arrange
+        from termapy.folder_ops import edit_command
+
+        long_help = edit_command("plugin").long_help
+
+        # Act
+        text = long_help(cli.ctx) if callable(long_help) else long_help
+
+        # Assert
+        assert "Bare lists plugin/." in str(text), text
 
     def test_cfg_edit_opens_the_current_config(self, cli):
         """/cfg.edit opens the loaded config, the file /edit.cfg opens."""
@@ -1270,8 +1283,19 @@ class TestBareForms:
             ),
             ("cfg", "/cfg -- bare: opens the Cfg picker in the TUI; elsewhere runs /cfg.list"),
             ("port", "/port -- bare: opens the Port picker in the TUI; elsewhere runs /port.list"),
-            ("proto.run", "/proto.run -- bare: opens the Proto picker in the TUI"),
-            ("run.edit", "/run.edit -- bare: opens the Run picker in the TUI"),
+            (
+                "cfg.load",
+                "/cfg.load -- bare: opens the Cfg picker in the TUI; elsewhere runs /cfg.list",
+            ),
+            (
+                "proto.run",
+                "/proto.run -- bare: opens the Proto picker in the TUI; elsewhere runs /proto.list",
+            ),
+            (
+                "run.edit",
+                "/run.edit -- bare: opens the Run picker in the TUI; elsewhere runs /run.list",
+            ),
+            ("cfg.new", "/cfg.new -- bare: opens the Setup picker in the TUI"),
             ("ss", "/ss -- bare: runs /ss.explore"),
             ("cap", "/cap -- bare: runs /cap.explore"),
             ("log", "/log -- bare: runs /log.show"),

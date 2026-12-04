@@ -500,6 +500,12 @@ demo> /cfg.new con loop://
   Error: Name is reserved, a device name on Windows: con
 demo> /cfg.new
   Error: Usage: /cfg.new <name> <port> {baud} {mode} {cr|lf|crlf} {echo|noecho} {custom=<bool>}
+demo> /cfg.load
+  termapy_cfg/ - 2 configs
+  NAME SIZE UPDATED PORT BAUD TITLE
+  -- -- -- -- -- --
+  demo *  <SIZE>  just now  DEMO     115200  Demo Device
+  gold_new  <SIZE>  just now  loop://    9600
 demo> /cfg.rename gold_new NUL.old
   Error: Rename failed: Name is reserved, a device name on Windows: NUL.old
 demo> /cfg.rename gold_new gold_renamed
@@ -527,6 +533,13 @@ demo> /run.list
   welcome.run          edit  <SIZE>  just now  Welcome
   zmodem_demo.run      edit  <SIZE>  just now  ZMODEM Transfer Demo
 demo> /proto.list
+  proto/ - 3 scripts
+  NAME EDIT SIZE UPDATED TITLE
+  -- -- -- -- --
+  at_test.pro          edit  <SIZE>  just now  Demo AT Command Test
+  bitfield_inline.pro  edit  <SIZE>  just now  Demo Bitfield Inline Format
+  modbus_inline.pro    edit  <SIZE>  just now  Demo Modbus Inline Format
+demo> /proto.run
   proto/ - 3 scripts
   NAME EDIT SIZE UPDATED TITLE
   -- -- -- -- --
@@ -2502,6 +2515,7 @@ NAME
 
 SYNOPSIS
   /cfg.load <name>
+  /cfg.load -- bare: opens the Cfg picker in the TUI; elsewhere runs /cfg.list
 
 DESCRIPTION
   Puts the session where a fresh start on that config would: what this session changed is gone, including settings, user variables, /env.set values, counters and the device profile.  A capture or a recording stops.  The port opens only if the config says auto_connect.  What you asked for at launch, such as --no-color or --quiet, still holds.

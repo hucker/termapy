@@ -3056,7 +3056,6 @@ NOT_IN_GOLD: dict[str, str] = {
     "proto.crc.list": _CRCGLOT,
     "proto.crc.reverse": _CRCGLOT,
     "proto.help": "prints the same page as /help proto, which the help section already pins",
-    "proto.run": _TIMED,
     "run": "in a script the runner takes /run as a nested script, so bare /run is a usage error there",
     "run.profile": _TIMED,
     "run.profile.cmd": _TIMED,

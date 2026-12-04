@@ -122,7 +122,7 @@ def _handler(ctx: PluginContext, args: str) -> CmdResult:
     # likewise a trivial single positional kept hand-rolled.
     parts = args.strip().split(None, 1)
     # Bare /cfg never arrives: the dispatcher opens the Cfg picker in the
-    # TUI (picker="cfg") and runs /cfg.list elsewhere (bare_sub="list").
+    # TUI (picker="cfg") and runs its list, /cfg.list, elsewhere (PICKERS).
     # Use /cfg.dump to print the loaded config as JSON.
     if not parts:
         raise UsageError()
@@ -315,6 +315,10 @@ def _handler_load(ctx: PluginContext, args: str) -> CmdResult:
     Available in CLI, TUI, and MCP frontends.  Particularly useful in
     MCP mode where the model can hot-swap between device configs
     without spawning a new server process for each one.
+
+    A bare call never arrives: the dispatcher opens the Cfg picker in the
+    TUI (``picker="cfg"``), whose Load runs this, and runs its list,
+    ``/cfg.list``, elsewhere (``PICKERS``), each name a link that loads it.
 
     Args:
         ctx: Plugin context (uses ``ctx.internal.load_config``).
@@ -904,7 +908,6 @@ COMMAND = Command(
     long_help=_cfg_long_help,
     handler=_handler,
     picker="cfg",
-    bare_sub="list",
     help_list="list",
     sub_commands={
         "list": Command(
@@ -925,6 +928,7 @@ COMMAND = Command(
                 "--quiet, still holds."
             ),
             handler=_handler_load,
+            picker="cfg",
         ),
         "loaded": Command(
             help="Show what the config load loaded: plugins, symbols, devices.",

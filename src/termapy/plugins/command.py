@@ -83,10 +83,22 @@ LongHelp = str | Callable[["PluginContext"], str]
 
 # The pickers a host's ``ctx.internal.open_picker`` opens -- each one the
 # dialog behind a button (Cfg, Run, Proto; the port name for ``port``; the
-# config picker's New, the Quick Setup wizard, for ``setup``).  The
-# vocabulary of ``Command.picker``; the TUI opening every one of them is
-# pinned by a Pilot test.
-PICKERS: tuple[str, ...] = ("cfg", "port", "proto", "run", "setup")
+# config picker's New, the Quick Setup wizard, for ``setup``) -- each with
+# the command that lists what it shows.  A bare call to a command declaring
+# the picker opens it where the host has pickers and runs that list where it
+# has none (CLI, MCP), so the list is the picker's contents in every
+# frontend; ``setup`` shows nothing to list.  The vocabulary of
+# ``Command.picker``; the TUI opening every one of them is pinned by a Pilot
+# test (registry ``bare-declared``).
+PICKERS: Mapping[str, str] = MappingProxyType(
+    {
+        "cfg": "cfg.list",
+        "port": "port.list",
+        "proto": "proto.list",
+        "run": "run.list",
+        "setup": "",
+    }
+)
 
 
 # Alias for ``Exception``, used at call sites where we deliberately
@@ -548,10 +560,9 @@ class Command:
         bare_sub: The subcommand a BARE invocation runs instead of the
             handler (or the children listing) -- ``/mem`` with
             ``bare_sub="info"`` runs ``/mem.info`` (the bare-queries
-            convention: bare shows state).  With ``picker=`` it is the
-            fallback where the host has no picker: ``/run`` runs
-            ``/run.list`` in the CLI.  Must name a declared subcommand;
-            the loader fails loud otherwise.
+            convention: bare shows state).  A ``picker=`` needs none: where
+            the host has no picker its list runs (``PICKERS``).  Must name
+            a declared subcommand; the loader fails loud otherwise.
         raw_args: When True, REPL transforms are skipped for this command.
             Use for commands that take variable names as arguments.
         flags: Mapping of ``--flag`` (or short ``-f``) to either a
@@ -590,10 +601,14 @@ class Command:
             at construction.
         picker: The picker (one of ``PICKERS``) a BARE invocation opens
             where the host has pickers (the TUI) -- the same dialog its
-            button opens.  The dispatcher opens it instead of calling the
-            handler, which then sees a bare call only in hosts without
-            pickers (CLI, MCP).  ``/help`` renders the bare form from this
-            and from ``bare_sub``.  Validated at load.
+            button opens.  Where the host has none (CLI, MCP) the
+            picker's list runs instead (``/cfg.load`` runs ``/cfg.list``),
+            so the handler never sees a bare call; ``setup`` lists
+            nothing, so there the handler does.  Declare it on a command
+            the picker's own pick runs: Load runs ``/cfg.load``, Run
+            ``/run`` and ``/proto.run``, Edit the edit twins.  ``/help``
+            renders the bare form from this and from ``bare_sub``.
+            Validated at load.
         help_list: The subcommand whose table ends this command's
             ``/help`` page -- ``/help cfg`` shows the configs
             (``help_list="list"``), each name clickable as in the list.
@@ -1024,7 +1039,8 @@ class PluginInfo:
         cfg: The config keys it depends on, each path to how it uses the
             value, inherited from ``Command.cfg`` (registry ``cfg-declared``).
         picker: Picker a bare invocation opens in a host with pickers,
-            inherited from ``Command.picker``.
+            and whose list it runs in one without, inherited from
+            ``Command.picker``.
         bare_sub: Subcommand a bare invocation runs (after ``picker``,
             where the host has none), inherited from ``Command.bare_sub``.
         help_list: Subcommand whose table ends the ``/help`` page,
@@ -1111,6 +1127,19 @@ class PluginInfo:
         _store(self, "flags", MappingProxyType(dict(self.flags)))
         _store(self, "params", tuple(self.params))
         _validate_state(self)
+
+    @property
+    def bare_command(self) -> str:
+        """The command a bare call runs where the host has no picker, or "" when none is declared.
+
+        The ``bare_sub`` child (``/mem`` runs ``mem.info``), else the
+        picker's list (``/cfg.load`` runs ``cfg.list``, from ``PICKERS``).
+        The one answer the dispatcher runs and ``/help`` names (registry
+        ``bare-declared``).
+        """
+        if self.bare_sub:
+            return f"{self.name}.{self.bare_sub}"
+        return PICKERS.get(self.picker, "")
 
 
 def _store(info: PluginInfo, name: str, value: object) -> None:

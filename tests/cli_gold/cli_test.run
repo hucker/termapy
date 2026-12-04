@@ -117,6 +117,7 @@ $(BE) <- /port.baud_rate --json
 /cfg.new gold_bad 115200 8N1
 /cfg.new con loop://
 /cfg.new
+/cfg.load
 /cfg.rename gold_new NUL.old
 /cfg.rename gold_new gold_renamed
 /cfg.rename gold_renamed demo
@@ -127,6 +128,7 @@ $(BE) <- /port.baud_rate --json
 /print === section: config folders ===
 /run.list
 /proto.list
+/proto.run
 /cap.list
 /sym.list
 /dev.lib.list

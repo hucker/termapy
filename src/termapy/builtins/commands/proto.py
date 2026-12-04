@@ -675,9 +675,10 @@ def _handler_run(ctx: PluginContext, args: str) -> CmdResult:
 
     Args:
         ctx: Plugin context for serial I/O, filesystem, and output.
-        args: Filename of the ``.pro`` script to run.  Bare in the TUI
-            opens the Proto picker (``picker="proto"``, before this runs);
-            bare here is a host without pickers, so a usage error.
+        args: Filename of the ``.pro`` script to run.  A bare call never
+            arrives: the dispatcher opens the Proto picker in the TUI
+            (``picker="proto"``) and runs ``/proto.list`` elsewhere
+            (``PICKERS``).
     """
     filename = args.strip()
     if not filename:
@@ -780,9 +781,10 @@ def _handler_debug(ctx: PluginContext, args: str) -> CmdResult:
 
     Args:
         ctx: Plugin context.
-        args: Filename of the ``.pro`` script.  Bare opens the Proto
-            picker (``picker="proto"``, before this runs); a bare call
-            here means a host without pickers, so a usage error.
+        args: Filename of the ``.pro`` script.  A bare call never
+            arrives: the dispatcher opens the Proto picker in the TUI
+            (``picker="proto"``) and runs ``/proto.list`` elsewhere
+            (``PICKERS``).
     """
     filename = args.strip()
     if not filename:
@@ -2293,8 +2295,8 @@ def _handler(ctx: PluginContext, args: str) -> CmdResult:
     """/proto with arguments that name no subcommand.
 
     A bare call never arrives: the dispatcher opens the Proto picker in
-    the TUI (``picker="proto"``) and runs ``/proto.list`` elsewhere
-    (``bare_sub="list"``).  With args, /proto is a namespace -- the
+    the TUI (``picker="proto"``) and runs its list, ``/proto.list``,
+    elsewhere (``PICKERS``).  With args, /proto is a namespace -- the
     dispatcher routes to a subcommand, so this runs only when none
     matched.
     """
@@ -2484,7 +2486,6 @@ COMMAND = Command(
     long_help=_proto_long_help,
     handler=_handler,
     picker="proto",
-    bare_sub="list",
     help_list="list",
     sub_commands={
         "help": Command(

@@ -953,8 +953,9 @@ def _make_edit_handler(folder: str, ext: str) -> Callable[[PluginContext, str], 
     """Handler: open a file by name, or list the folder when no name is given.
 
     Returns the opened file path as ``CmdResult.value``; bare, the
-    ``/<folder>.list`` result (a picker host never gets here bare -- the
-    dispatcher opens the picker first).
+    ``/<folder>.list`` result.  A folder with a picker never gets here
+    bare: the dispatcher opens the picker in the TUI and runs its list
+    elsewhere (``PICKERS``).
     """
 
     def handler(ctx: PluginContext, args: str) -> CmdResult:
@@ -1019,12 +1020,12 @@ def edit_command(folder: str) -> Command:
     spec = spec_for(folder)
     if spec is None:
         raise ValueError(f"Unknown folder: {folder!r}")
-    # A folder with a picker opens it on a bare call in the TUI (SYNOPSIS
-    # says so); the listing is what a host without pickers falls back to.
+    # A folder with a picker opens it on a bare call in the TUI and runs its
+    # list elsewhere, which the SYNOPSIS's bare line says; a folder without
+    # one is listed by the handler, which the text says.  MCP has no editor,
+    # so the command is refused there, bare or not (review 2026-11-26, F20).
     picker = folder if folder in PICKERS else ""
-    # MCP has no editor, so the command is refused there, bare or not; the
-    # CLI is the one host without a picker that runs it (review 2026-11-26, F20).
-    bare = f"In the CLI, bare lists {folder}/." if picker else f"Bare lists {folder}/."
+    bare = "" if picker else f"  Bare lists {folder}/."
     own_editor = spec.ext in TERMAPY_EDITS
     where = (
         "termapy's editor in the TUI, the system editor in the CLI"
@@ -1034,7 +1035,7 @@ def edit_command(folder: str) -> Command:
     optional = "" if spec.ext == "*" else f" (the {spec.ext} is optional)"
     text = (
         f"With a name, opens that existing file from {folder}/ in {where}"
-        f"{optional}; a missing name fails.  {bare}  "
+        f"{optional}; a missing name fails.{bare}  "
         f"{{prefix}}{spec.family}.edit and {{prefix}}edit.{folder} are the same command."
     )
     return Command(

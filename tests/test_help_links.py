@@ -260,7 +260,7 @@ def test_a_page_runs_nothing_but_pages_and_bare_forms(tmp_path):
     eng = _engine(tmp_path)
     plugins = eng.commands
     bare_forms = {name for name, plugin in plugins.items() if plugin.picker} | {
-        f"{name}.{plugin.bare_sub}" for name, plugin in plugins.items() if plugin.bare_sub
+        plugin.bare_command for plugin in plugins.values() if plugin.bare_command
     }
     # A help_list's rows do what they do in the list (load a config, run a
     # script, open a screenshot), and its "more" line runs the list.  A state
@@ -317,16 +317,16 @@ def test_the_port_info_refusal_runs_nothing_on_a_click(tmp_path):
 
 @pytest.mark.rule("shows-declared")
 def test_a_bare_forms_link_runs_only_what_only_shows(tmp_path):
-    """Every bare form's link runs exactly when its subcommand declares shows, so /help mem sends nothing on a click."""
+    """Every bare form's link runs exactly when the command it names declares shows, so /help mem sends nothing on a click."""
     # Arrange
     eng = _engine(tmp_path)
     plugins = eng.commands
 
-    # Act
+    # Act -- a bare_sub, or a picker's list (/help cfg.load names /cfg.list)
     actual = {}
     for name, plugin in plugins.items():
-        if plugin.bare_sub:
-            sub_name = f"{name}.{plugin.bare_sub}"
+        sub_name = plugin.bare_command
+        if sub_name:
             links = _links_of(eng, f"help {name}")
             actual[sub_name] = next(link.run for link in links if link.command == sub_name)
 

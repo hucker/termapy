@@ -20,7 +20,7 @@ plugin layer uses.
 Bare ``/run`` opens the Run picker when a host installs one
 (``picker="run"``: the dispatcher opens it where
 ``ctx.internal.open_picker`` is set, the TUI); CLI and MCP run
-``/run.list`` instead (``bare_sub="list"``), the picker's contents.  Folder subcommands (.list/.dump/.show/.explore)
+``/run.list`` instead, the picker's contents (``PICKERS``).  Folder subcommands (.list/.dump/.show/.explore)
 come from the shared ``build_folder_subcommands`` helper, and
 ``/run.edit`` is ``/edit.run`` under its noun-first name
 (``edit.edit_command``).
@@ -139,8 +139,8 @@ def _handler_root(ctx: PluginContext, args: str) -> CmdResult:
     """``/run`` -- with a filename, dispatches to the host's script runner.
 
     A bare call never arrives: the dispatcher opens the Run picker in the
-    TUI (``picker="run"``) and runs ``/run.list`` elsewhere
-    (``bare_sub="list"``).
+    TUI (``picker="run"``) and runs its list, ``/run.list``, elsewhere
+    (``PICKERS``).
 
     The host wires ``start_script`` and ``run_script`` onto
     ``ctx.internal`` in ``TerminalHost._build_context``; this handler
@@ -362,7 +362,6 @@ COMMAND = Command(
     flags={"--echo": "Echo each command line as it runs (a script is quiet by default)."},
     files="run",
     picker="run",
-    bare_sub="list",
     help_list="list",
     sub_commands={
         "help": Command(

@@ -165,9 +165,9 @@ class TestCfgLoadFromZeroConfig:
         )
         assert "continued" in result.stdout, "REPL continues after /cfg.load failure"
 
-    @pytest.mark.rule("usage-from-declaration")
-    def test_load_without_name_errors(self, tmp_path):
-        """A bare /cfg.load shows usage instead of loading anything; the script continues."""
+    @pytest.mark.rule("bare-declared")
+    def test_load_without_name_lists_the_configs(self, tmp_path):
+        """A bare /cfg.load lists the configs instead of loading anything; the script continues."""
         # Arrange
         cfg_dir = tmp_path / "termapy_cfg"
         cfg_dir.mkdir()
@@ -175,7 +175,7 @@ class TestCfgLoadFromZeroConfig:
 
         # Act
         tmp_run = tmp_path / "load.run"
-        tmp_run.write_text("/cfg.load\n/echo continued\n")
+        tmp_run.write_text("/cfg.load\n/print continued\n")
         result = subprocess.run(
             [
                 sys.executable,
@@ -194,16 +194,13 @@ class TestCfgLoadFromZeroConfig:
             cwd=tmp_path,
         )
 
-        # Assert -- the failing line makes --run exit 1; an empty stderr says nothing crashed
-        assert (result.returncode, result.stderr) == (1, ""), f"stderr: {result.stderr!r}"
-        # Error messages get written via ctx.status / ctx.write to
-        # the REPL, which can land on stdout or stderr depending on
-        # mode; check both.
-        combined = result.stdout + result.stderr
-        assert "Usage:" in combined or "usage" in combined.lower(), (
-            f"empty name must show usage. combined: {combined!r}"
+        # Assert -- the list is an answer, not a failure, so --run exits 0
+        assert (result.returncode, result.stderr) == (0, ""), f"stderr: {result.stderr!r}"
+        assert "Usage" not in result.stdout, f"a bare call is not a usage error: {result.stdout!r}"
+        assert f"{tmp_path.name}/ - " in result.stdout, (
+            f"the bare call printed /cfg.list's header: {result.stdout!r}"
         )
-        assert "continued" in result.stdout, "REPL continues after /cfg.load failure"
+        assert "continued" in result.stdout, "the script runs on after the list"
 
 
 class TestCfgLoadSwitchesPortContext:

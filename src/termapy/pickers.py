@@ -326,10 +326,10 @@ def open_picker(app: SerialTerminal, name: str) -> CmdResult:
     Wired into ``InternalHandle.open_picker`` from ``_register_tui_hooks``;
     the dispatcher calls it for a bare invocation of any command that
     declares ``picker=`` (``/cfg``, ``/run``, ``/proto``, ``/port``, the
-    edit/run twins, and ``/cfg.new`` for the New Config wizard), so it
-    behaves like clicking the matching button.  CLI never installs this callback; those handlers
-    then run their own bare fallback.  ``name`` is one of
-    ``plugins.command.PICKERS``.
+    edit/run twins, ``/cfg.load``, and ``/cfg.new`` for the New Config
+    wizard), so it behaves like clicking the matching button.  The CLI
+    never installs this callback; there the picker's list runs instead
+    (``plugins.command.PICKERS``, of which ``name`` is one).
     """
     dispatch = {
         "cfg": app._btn_cfg,

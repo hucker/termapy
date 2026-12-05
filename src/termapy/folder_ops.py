@@ -251,15 +251,6 @@ def format_file_lines(files: list[Path]) -> list[str]:
     return [f"{row.name}  {row.size}  {row.age}" for row in file_columns(files)]
 
 
-def _folder_path(ctx: PluginContext, folder: str) -> Path:
-    """Return the absolute per-config path for ``folder``.
-
-    Every folder command declares ``config_loaded``, so dispatch has
-    answered "No config loaded." before a handler asks.
-    """
-    return Path(ctx.config_path).parent / folder
-
-
 def stamped_path(folder: Path, base: str, ext: str, *, stamp: str | None = None) -> Path:
     """A new file's path in ``folder``, ``<base>_<stamp><ext>``, never one that exists.
 
@@ -536,7 +527,7 @@ def _make_list_handler(
     """
 
     def handler(ctx: PluginContext, args: str) -> CmdResult:
-        files = listed_files(ctx, _folder_path(ctx, folder), pattern)
+        files = listed_files(ctx, ctx.fs.folder(folder), pattern)
         return file_table(f"{folder}/", noun, files, **folder_links(folder))
 
     # The /help.dev text of each command built here (registry handler-docstring).
@@ -555,7 +546,7 @@ def _make_explore_handler(folder: str) -> Callable[[PluginContext, str], CmdResu
     """
 
     def handler(ctx: PluginContext, args: str) -> CmdResult:
-        data_dir = _folder_path(ctx, folder)
+        data_dir = ctx.fs.folder(folder)
         ctx.fs.open_file(ensure_folder(data_dir))
         return CmdResult.ok(value=data_dir)
 
@@ -573,7 +564,7 @@ def _named_file(ctx: PluginContext, folder: str, ext: str, name: str) -> Path | 
     leave off the folder's ``ext`` (registry ``file-name-default-ext``); a
     name that escapes the folder or names nothing is a failure.
     """
-    data_dir = _folder_path(ctx, folder)
+    data_dir = ctx.fs.folder(folder)
     # Containment: these commands touch files within the folder only.
     # ``data_dir / name`` with an absolute name (or ``../``) would
     # otherwise escape to any path on disk -- an arbitrary-file read or
@@ -605,7 +596,7 @@ def _named_or_newest(
     """
     if name:
         return _named_file(ctx, folder, ext, name)
-    data_dir = _folder_path(ctx, folder)
+    data_dir = ctx.fs.folder(folder)
     files: list[Path] = []
     if data_dir.exists():
         if pattern == "*":
@@ -711,7 +702,7 @@ def _make_delete_handler(
                 )
             files = [
                 file
-                for file in list_entries(_folder_path(ctx, folder), pattern)
+                for file in list_entries(ctx.fs.folder(folder), pattern)
                 if matches(file.name, name)
             ]
             if not files:
@@ -790,7 +781,7 @@ def _make_rename_handler(folder: str, ext: str) -> Callable[[PluginContext, str]
     """Handler: ``/<folder>.rename <old> <new>`` via ``rename_file``."""
 
     def handler(ctx: PluginContext, args: str) -> CmdResult:
-        data_dir = _folder_path(ctx, folder)
+        data_dir = ctx.fs.folder(folder)
         old_name = str(ctx.arg("old"))
         # The file a bare old name means, for the message: it is gone after.
         old = default_file_name(data_dir / old_name, ext)
@@ -930,11 +921,6 @@ def build_folder_subcommands(folder: str) -> dict[str, Command]:
 TERMAPY_EDITS = frozenset({FOLDER_EXTS[RUN], FOLDER_EXTS[PROTO]})
 
 
-def _edit_folder_dir(folder: str, ctx: PluginContext) -> Path:
-    """The per-config data folder; the cwd when no config is loaded."""
-    return Path(ctx.config_path).parent / folder if ctx.config_path else Path(".")
-
-
 def _folder_long_help(folder: str, text: str = "") -> Callable[[PluginContext], str]:
     """Dynamic long_help: the live file count ("42 scripts in run/", the folder's noun), then ``text``."""
 
@@ -963,7 +949,7 @@ def _make_edit_handler(folder: str, ext: str) -> Callable[[PluginContext, str], 
         if not name:
             return _make_forward_list_handler(folder)(ctx, args)
         # The extension is optional (registry ``file-name-default-ext``).
-        folder_dir = _edit_folder_dir(folder, ctx)
+        folder_dir = ctx.fs.folder(folder)
         path = default_file_name(folder_dir / name, ext)
         if not path.is_file():
             hint = file_suggestion(folder_dir, name, ext)

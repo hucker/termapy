@@ -976,11 +976,13 @@ either directly.
 
 | Member | Description |
 | --- | --- |
-| `ctx.fs.ss_dir` | Screenshots directory (Path) |
-| `ctx.fs.scripts_dir` | Scripts directory (Path) |
-| `ctx.fs.proto_dir` | Protocol test scripts directory (Path) |
-| `ctx.fs.cap_dir` | Captures directory (Path) |
-| `ctx.fs.prof_dir` | Profile output directory (Path) |
+| `ctx.fs.folder(name)` | The active config's data folder `name` (Path), for any `folders.FOLDERS` key such as `folders.SYM`; asking creates nothing, so a write calls `ensure_folder` first |
+| `ctx.fs.resolve(file, folder)` | A typed file name inside the data folder `folder` (Path), refusing one that escapes it where the session is confined |
+| `ctx.fs.ss_dir` | Screenshots folder, `folder(SS)` (Path) |
+| `ctx.fs.scripts_dir` | Scripts folder, `folder(RUN)` (Path) |
+| `ctx.fs.proto_dir` | Protocol test scripts folder, `folder(PROTO)` (Path) |
+| `ctx.fs.cap_dir` | Captures folder, `folder(CAP)` (Path) |
+| `ctx.fs.prof_dir` | Profile output folder, `folder(PROF)` (Path) |
 | `ctx.fs.open_file(path)` | Open in system viewer/editor (gated on `gui_apps`) |
 | `ctx.fs.reveal_file(path)` | Show in the file manager, selected (gated on `gui_apps`) |
 

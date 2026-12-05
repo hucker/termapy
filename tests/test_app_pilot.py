@@ -19,7 +19,6 @@ import json
 import shutil
 import threading
 import time
-from dataclasses import fields
 from pathlib import Path
 
 import pytest
@@ -29,7 +28,7 @@ from pilot_wait import dispatch_on_worker, start_on_worker, until
 from textual.widgets import Button
 
 from termapy.defaults import DEFAULT_CFG, default_cfg
-from termapy.folders import SYMBOLS_SUFFIX
+from termapy.folders import FOLDERS, SYMBOLS_SUFFIX
 from termapy.plugins.capabilities import STATE_MESSAGES
 from termapy.plugins.command import CmdResult, LifecycleHook
 
@@ -533,19 +532,15 @@ class TestSwitchConfig:
                 )
                 assert app.config_path != first_path, "the old config is gone"
 
-                # Every directory the fs handle declares, read from the handle
-                # itself rather than a list repeated here: a path added to
-                # FilesystemHandle and forgotten in _switch_config would leave
-                # plugins reading the previous config's folder, which is what
-                # happened to prof_dir.
+                # Every data folder, read from FOLDERS rather than a list
+                # repeated here, so a row added to the table is checked too.
                 new_dir = Path(second_path).parent
                 stale = {
-                    spec.name: getattr(app.repl.ctx.fs, spec.name)
-                    for spec in fields(app.repl.ctx.fs)
-                    if spec.name.endswith("_dir")
-                    and Path(getattr(app.repl.ctx.fs, spec.name)).parent != new_dir
+                    spec.name: app.repl.ctx.fs.folder(spec.name)
+                    for spec in FOLDERS
+                    if app.repl.ctx.fs.folder(spec.name) != new_dir / spec.name
                 }
-                assert stale == {}, f"every ctx.fs path follows the swap; stale: {stale}"
+                assert stale == {}, f"every ctx.fs folder follows the swap; stale: {stale}"
 
         _run(scenario)
 

@@ -1,13 +1,14 @@
-"""FilesystemHandle -- per-config directories and file-open primitive.
+"""FilesystemHandle -- the active config's data folders, the write guards and the file opener.
 
-Reachable as ``ctx.fs.*``.  Domain: the five per-config directories
-(``ss``, ``scripts``, ``proto``, ``cap``, ``prof``) and the system
-file-open primitive.
+Reachable as ``ctx.fs.*``.  Domain: every data folder in
+``folders.FOLDERS`` under the active config's folder, the guards a write
+passes, and the system file-open primitive.
 
-Self-contained dataclass: paths and the ``open_file`` callable are
-fields.  Capability gating for ``open_file`` reads from the
-``capabilities`` field (a snapshot of the host's CapabilitySet,
-populated by ``PluginContext.__post_init__``).
+Self-contained dataclass: the active config's path (wired by
+``PluginContext.__post_init__``) and the ``open_file`` callable (wired by
+the host) are callable fields.  Capability gating reads from the
+``capabilities`` field (a snapshot of the host's CapabilitySet, populated
+by ``PluginContext.__post_init__``).
 """
 
 from __future__ import annotations
@@ -18,11 +19,17 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from termapy.folders import (
+    CAP,
     CONFIG_SUFFIX,
     PLUGIN,
+    PROF,
+    PROTO,
+    RUN,
+    SS,
     VIZ,
     inside,
     is_inside,
+    spec_for,
     validate_portable_name,
 )
 from termapy.plugins.capabilities import CapabilitySet, MissingCapability, confined_text
@@ -38,21 +45,20 @@ def _as_windows_writes(name: str) -> str:
 
 @dataclass
 class FilesystemHandle:
-    """Per-config directory paths + system file opener (gated by ``gui_apps``).
+    """The active config's data folders + system file opener (gated by ``gui_apps``).
 
-    Plugins read paths via ``ctx.fs.cap_dir`` (etc.) and open files
-    via ``ctx.fs.open_file(path)``.  ``open_file`` requires the
+    Plugins read a folder via ``ctx.fs.folder(CAP)``, any ``FOLDERS`` key,
+    or one of the five named shorthands (``ctx.fs.cap_dir``), and open
+    files via ``ctx.fs.open_file(path)``.  ``open_file`` requires the
     ``gui_apps`` capability -- on a headless or SSH-without-X11 host
     the system opener succeeds silently while opening on the wrong
     machine, which is worse than a clear refusal.
     """
 
-    # Per-config directory paths.
-    ss_dir: Path = field(default_factory=lambda: Path("."))
-    scripts_dir: Path = field(default_factory=lambda: Path("."))
-    proto_dir: Path = field(default_factory=lambda: Path("."))
-    cap_dir: Path = field(default_factory=lambda: Path("."))
-    prof_dir: Path = field(default_factory=lambda: Path("."))
+    # The active config's file, "" with none.  PluginContext wires it to
+    # ctx.config_path, so a config switch sets one value and every folder
+    # follows: no host re-points a folder.
+    _config_path: Callable[[], str] = lambda: ""
 
     # Backing callables for the gated open_file and reveal_file: the one
     # way the desktop's opener is reached (registry raw-primitive-one-home).
@@ -65,6 +71,48 @@ class FilesystemHandle:
     # Capability snapshot for the gates.  PluginContext sets this in
     # __post_init__ to its own CapabilitySet.
     capabilities: CapabilitySet = field(default_factory=CapabilitySet)
+
+    def folder(self, name: str) -> Path:
+        """The active config's data folder ``name``, any ``folders.FOLDERS`` key; ``.`` with no config.
+
+        A location, whether or not the folder exists: asking creates nothing
+        (registry ``reads-never-write``).  A write makes it at the write,
+        ``ensure_folder(ctx.fs.folder(CAP)) / name`` (registry
+        ``folders-ensure-only``).
+
+        Raises:
+            ValueError: ``name`` is not a ``FOLDERS`` key.
+        """
+        spec = spec_for(name)
+        if spec is None:
+            raise ValueError(f"Unknown folder: {name!r}")
+        config_path = self._config_path()
+        return Path(config_path).parent / spec.name if config_path else Path(".")
+
+    @property
+    def ss_dir(self) -> Path:
+        """The screenshot folder, ``folder(SS)``."""
+        return self.folder(SS)
+
+    @property
+    def scripts_dir(self) -> Path:
+        """The ``.run`` script folder, ``folder(RUN)``."""
+        return self.folder(RUN)
+
+    @property
+    def proto_dir(self) -> Path:
+        """The ``.pro`` protocol script folder, ``folder(PROTO)``."""
+        return self.folder(PROTO)
+
+    @property
+    def cap_dir(self) -> Path:
+        """The capture folder, ``folder(CAP)``."""
+        return self.folder(CAP)
+
+    @property
+    def prof_dir(self) -> Path:
+        """The ``/run.profile`` timing folder, ``folder(PROF)``."""
+        return self.folder(PROF)
 
     def _require_gui_apps(self, method: str) -> None:
         """Raise MissingCapability unless the host provides ``gui_apps``.
@@ -108,14 +156,6 @@ class FilesystemHandle:
     # here so containment is a single checkable invariant, not a
     # per-command discipline (which historically some commands got and
     # some missed).  See docs and the security audit.
-    _FOLDER_ATTRS = {
-        "cap": "cap_dir",
-        "scripts": "scripts_dir",
-        "proto": "proto_dir",
-        "prof": "prof_dir",
-        "ss": "ss_dir",
-    }
-
     def resolve(self, name: str, folder: str) -> Path:
         """Resolve a caller-supplied file name against a per-config folder.
 
@@ -129,8 +169,8 @@ class FilesystemHandle:
 
         Args:
             name: Caller-supplied file name or path.
-            folder: Which per-config folder -- one of ``"cap"``,
-                ``"scripts"``, ``"proto"``, ``"prof"``, ``"ss"``.
+            folder: Which data folder, a ``folders.FOLDERS`` key (``CAP``,
+                ``RUN``, ...), as ``folder()`` takes.
 
         Returns:
             The resolved absolute ``Path``.
@@ -141,10 +181,7 @@ class FilesystemHandle:
                 a clean ``CmdResult.fail``).
             ValueError: unknown ``folder``.
         """
-        attr = self._FOLDER_ATTRS.get(folder)
-        if attr is None:
-            raise ValueError(f"Unknown folder: {folder!r}")
-        base = Path(getattr(self, attr))
+        base = self.folder(folder)
         target = inside(base, name)
         if target is not None:
             return target
@@ -279,6 +316,6 @@ class FilesystemHandle:
             )
 
     def _config_folder(self) -> Path | None:
-        """The active config's folder, or ``None`` with no config, when the data folders are ``.``."""
-        cap_dir = Path(self.cap_dir)
-        return None if cap_dir == Path(".") else cap_dir.resolve().parent
+        """The active config's folder, resolved, or ``None`` with no config, when the data folders are ``.``."""
+        config_path = self._config_path()
+        return Path(config_path).parent.resolve() if config_path else None

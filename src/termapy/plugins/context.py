@@ -3,7 +3,7 @@
 The runtime objects every plugin handler interacts with:
 
   - ``PluginContext`` -- the single argument every handler receives.
-    Stable façade over Textual / pyserial / threading internals.
+    Stable facade over Textual / pyserial / threading internals.
   - ``InternalHandle`` -- privileged escape hatch reachable as ``ctx.internal``.
     Built-in plugins only; unstable.
   - ``PluginConfig`` -- per-plugin persistent JSON config object.
@@ -131,7 +131,7 @@ class PluginConfig:
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# PluginContext: the stable façade every plugin handler receives
+# PluginContext: the stable facade every plugin handler receives
 # ─────────────────────────────────────────────────────────────────────────────
 
 
@@ -153,7 +153,7 @@ class PluginContext:
 
       - ``io``        -- write/markup/log/result/output/status/notify/status_bar/clear_screen
       - ``serial``    -- send/write/read_raw/drain/io()/rx_observer/tx_observer/...
-      - ``fs``        -- cap_dir/scripts_dir/proto_dir/ss_dir/prof_dir/open_file
+      - ``fs``        -- folder(name)/resolve/open_file/reveal_file/guard_*
       - ``ui``        -- confirm/notify/screenshot/get_screen_text/exit_app (TUI-strict)
       - ``internal``  -- privileged escape hatch for built-in plugins only
 
@@ -255,10 +255,14 @@ class PluginContext:
 
         Set them here so hosts don't have to remember.  So is
         ``SerialHandle._cfg``: ``ctx.serial.send`` reads the line ending,
-        encoding and transmit delays from the live config.
+        encoding and transmit delays from the live config.  And
+        ``FilesystemHandle._config_path``: every ``ctx.fs`` folder is read
+        from ``config_path`` when asked, so a config switch sets
+        ``config_path`` and the folders follow.
         """
         self.io.output_level_fn = lambda: self.output_level
         self.serial._cfg = lambda: self.cfg
+        self.fs._config_path = lambda: self.config_path
         self.sync_capabilities()
 
     def sync_capabilities(self) -> None:

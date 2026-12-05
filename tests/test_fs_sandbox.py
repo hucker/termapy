@@ -21,6 +21,7 @@ from pathlib import Path
 import pytest
 
 from termapy.defaults import default_cfg
+from termapy.plugins import PluginContext
 from termapy.plugins.capabilities import CapabilitySet, MissingCapability
 from termapy.plugins.handles.fs import FilesystemHandle
 
@@ -28,12 +29,14 @@ from termapy.plugins.handles.fs import FilesystemHandle
 
 
 def _handle(tmp_path, *, unconfined: bool) -> FilesystemHandle:
-    cap = tmp_path / "cfg" / "cap"
-    cap.mkdir(parents=True)
-    return FilesystemHandle(
-        cap_dir=cap,
+    """The ``ctx.fs`` of a session on ``tmp_path/cfg/cfg.cfg``, its ``cap/`` made."""
+    config_path = tmp_path / "cfg" / "cfg.cfg"
+    (config_path.parent / "cap").mkdir(parents=True)
+    ctx = PluginContext(
+        config_path=str(config_path),
         capabilities=CapabilitySet(filesystem_unconfined=unconfined),
     )
+    return ctx.fs
 
 
 class TestResolveContainment:

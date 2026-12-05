@@ -25,6 +25,7 @@ from pathlib import Path
 
 import pytest
 
+from termapy.folders import CAP, FOLDERS, PROF, PROTO, RUN, SS
 from termapy.plugins import (
     CapabilitySet,
     FilesystemHandle,
@@ -234,19 +235,71 @@ class TestSerialHandle:
 
 
 class TestFilesystemHandle:
-    """FilesystemHandle exposes paths and gates open_file on gui_apps."""
+    """FilesystemHandle answers every FOLDERS row under the config's folder and gates open_file on gui_apps."""
 
-    def test_directory_paths_round_trip(self, tmp_path):
-        """Folder paths given to FilesystemHandle come back as the same objects."""
-        cap = tmp_path / "cap"
-        scripts = tmp_path / "scripts"
-        ctx = PluginContext(
-            fs=FilesystemHandle(cap_dir=cap, scripts_dir=scripts),
+    @pytest.mark.rule("reads-never-write")
+    @pytest.mark.parametrize("spec", FOLDERS, ids=lambda spec: spec.name)
+    def test_every_folder_is_its_row_and_asking_creates_nothing(self, tmp_path, spec):
+        """Each FOLDERS row is ctx.fs.folder(name) and resolve's folder under the config's folder; neither creates it."""
+        # Arrange
+        config_folder = tmp_path / "rig"
+        config_folder.mkdir()
+        ctx = PluginContext(config_path=str(config_folder / "rig.cfg"))
+
+        # Act
+        actual_folder = ctx.fs.folder(spec.name)
+        actual_file = ctx.fs.resolve("x.txt", spec.name)
+
+        # Assert
+        assert actual_folder == config_folder / spec.name, "the row's folder in the config's"
+        expected_file = (config_folder / spec.name / "x.txt").resolve()
+        assert actual_file == expected_file, "resolve takes every row"
+        assert list(config_folder.iterdir()) == [], "a lookup returns a location, creating nothing"
+
+    def test_the_named_folders_are_their_rows(self, tmp_path):
+        """The five named shorthands are folder() of the SS, RUN, PROTO, CAP and PROF rows."""
+        # Arrange
+        ctx = PluginContext(config_path=str(tmp_path / "rig" / "rig.cfg"))
+
+        # Act
+        actual = (
+            ctx.fs.ss_dir,
+            ctx.fs.scripts_dir,
+            ctx.fs.proto_dir,
+            ctx.fs.cap_dir,
+            ctx.fs.prof_dir,
         )
-        actual_cap = ctx.fs.cap_dir
-        actual_scripts = ctx.fs.scripts_dir
-        assert actual_cap is cap, "cap_dir round-trips through the handle"
-        assert actual_scripts is scripts, "scripts_dir round-trips through the handle"
+
+        # Assert
+        expected = tuple(tmp_path / "rig" / name for name in (SS, RUN, PROTO, CAP, PROF))
+        assert actual == expected
+
+    def test_the_folders_follow_the_config_path(self, tmp_path):
+        """Setting ctx.config_path, the one value a config switch sets, moves every folder."""
+        # Arrange
+        ctx = PluginContext(config_path=str(tmp_path / "first" / "first.cfg"))
+
+        # Act
+        ctx.config_path = str(tmp_path / "second" / "second.cfg")
+
+        # Assert
+        actual = {spec.name: ctx.fs.folder(spec.name) for spec in FOLDERS}
+        expected = {spec.name: tmp_path / "second" / spec.name for spec in FOLDERS}
+        assert actual == expected, "no folder stays on the first config"
+
+    def test_with_no_config_every_folder_is_the_working_folder(self):
+        """With no config loaded every folder is the working folder, '.'."""
+        # Act
+        actual = {PluginContext().fs.folder(spec.name) for spec in FOLDERS}
+
+        # Assert
+        assert actual == {Path(".")}
+
+    def test_a_name_the_table_does_not_hold_is_refused(self):
+        """A folder FOLDERS does not hold, the old 'scripts' among them, is a ValueError, never a guessed path."""
+        # Act / Assert
+        with pytest.raises(ValueError, match="Unknown folder: 'scripts'"):
+            PluginContext().fs.folder("scripts")
 
     def test_open_file_raises_without_gui_apps(self):
         """Without gui_apps, open_file raises MissingCapability and never calls the impl."""

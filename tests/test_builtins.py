@@ -293,18 +293,15 @@ class TestRunDocstring:
     """
 
     @staticmethod
-    def _wire_scripts_dir(engine, tmp_path) -> Path:
-        """Point ``ctx.fs.scripts_dir`` at a real tmp dir.
+    def _run_folder(engine, tmp_path) -> Path:
+        """Make the config's ``run/`` folder, ``ctx.fs.scripts_dir``, and return it.
 
-        The ``repl_env`` fixture builds a minimal PluginContext that
-        defaults ``ctx.fs.scripts_dir`` to ``Path(".")``; production
-        wires it to ``<config_dir>/run`` via ``TerminalHost``.  These
-        tests dispatch through the engine, so they need the path to
-        resolve to an actual writeable dir.
+        The ``repl_env`` fixture's context names its config in ``tmp_path``,
+        and ``ctx.fs`` reads every folder from that path.
         """
-        scripts_dir = tmp_path / "run"
+        scripts_dir = engine.ctx.fs.scripts_dir
+        assert scripts_dir == tmp_path / "run", "the fixture's config is in tmp_path"
         scripts_dir.mkdir(exist_ok=True)
-        engine.ctx.fs.scripts_dir = scripts_dir
         return scripts_dir
 
     def test_run_list_shows_title_alongside_filename(
@@ -315,7 +312,7 @@ class TestRunDocstring:
         """A header row labels the columns; undocumented scripts list with no trailing padding."""
         # Arrange -- two scripts, one with a docstring and one without.
         engine, _, _, output = repl_env
-        scripts_dir = self._wire_scripts_dir(engine, tmp_path)
+        scripts_dir = self._run_folder(engine, tmp_path)
         (scripts_dir / "documented.run").write_text(
             "# Short summary of what this does.\n/echo hello\n"
         )
@@ -348,7 +345,7 @@ class TestRunDocstring:
         """Order is by mtime, not name, in both the listing and the scriptable value."""
         # Arrange -- two scripts; the one that sorts FIRST by name is an hour old.
         engine, _, _, output = repl_env
-        scripts_dir = self._wire_scripts_dir(engine, tmp_path)
+        scripts_dir = self._run_folder(engine, tmp_path)
         older = scripts_dir / "a_older.run"
         older.write_bytes(b"/echo old\n")
         newer = scripts_dir / "z_newer.run"
@@ -376,7 +373,7 @@ class TestRunDocstring:
         """A bare name gains .run; clobbering, leaving run/ and a missing file are refused."""
         # Arrange
         engine, _, _, output = repl_env
-        scripts_dir = self._wire_scripts_dir(engine, tmp_path)
+        scripts_dir = self._run_folder(engine, tmp_path)
         (scripts_dir / "old.run").write_bytes(b"/echo hi\n")
         (scripts_dir / "taken.run").write_bytes(b"/echo no\n")
 
@@ -402,7 +399,7 @@ class TestRunDocstring:
         """/run.rename old new finds run/old.run; the old name's .run is optional too."""
         # Arrange
         engine, _, _, output = repl_env
-        scripts_dir = self._wire_scripts_dir(engine, tmp_path)
+        scripts_dir = self._run_folder(engine, tmp_path)
         (scripts_dir / "old.run").write_bytes(b"/echo hi\n")
 
         # Act
@@ -420,7 +417,7 @@ class TestRunDocstring:
         """A dot in the new name is part of the name: v1.3 becomes v1.3.run, and x.pro becomes x.pro.run."""
         # Arrange
         engine, _, _, _ = repl_env
-        scripts_dir = self._wire_scripts_dir(engine, tmp_path)
+        scripts_dir = self._run_folder(engine, tmp_path)
         (scripts_dir / "v1.2.run").write_bytes(b"/echo hi\n")
 
         # Act
@@ -438,7 +435,7 @@ class TestRunDocstring:
     def test_run_rename_wrong_arity_is_a_usage_error(self, repl_env, tmp_path):
         """One arg to /run.rename yields the dispatcher's usage line from declared params."""
         engine, _, _, _ = repl_env
-        self._wire_scripts_dir(engine, tmp_path)
+        self._run_folder(engine, tmp_path)
         result = engine.dispatch("run.rename only_one")
         assert not result.success and "Usage" in result.error, (
             "the dispatcher renders usage from the declared params"
@@ -451,7 +448,7 @@ class TestRunDocstring:
         both, since the name already has its own column."""
         # Arrange
         engine, _, _, output = repl_env
-        scripts_dir = self._wire_scripts_dir(engine, tmp_path)
+        scripts_dir = self._run_folder(engine, tmp_path)
         (scripts_dir / "tour.run").write_bytes(
             b"# tour.run -- the whole API in one screen\n#\n# More detail.\n/echo hi\n"
         )
@@ -476,7 +473,7 @@ class TestRunDocstring:
         """With wants_data, /run.list returns raw records (byte count, mtime) and prints nothing."""
         # Arrange
         engine, _, _, output = repl_env
-        scripts_dir = self._wire_scripts_dir(engine, tmp_path)
+        scripts_dir = self._run_folder(engine, tmp_path)
         (scripts_dir / "documented.run").write_bytes(b"# Short summary.\n/echo hello\n")
         engine.ctx.wants_data = True
 
@@ -503,7 +500,7 @@ class TestRunDocstring:
         """/run.help takes a bare stem and returns the whole comment block, not just the summary."""
         # Arrange
         engine, _, _, output = repl_env
-        scripts_dir = self._wire_scripts_dir(engine, tmp_path)
+        scripts_dir = self._run_folder(engine, tmp_path)
         (scripts_dir / "doc.run").write_text(
             "# First line summary.\n# Second line of details.\n/echo body\n"
         )
@@ -530,7 +527,7 @@ class TestRunDocstring:
         """A script with no comment block fails loudly so the caller knows to read the file."""
         # Arrange
         engine, _, _, _ = repl_env
-        scripts_dir = self._wire_scripts_dir(engine, tmp_path)
+        scripts_dir = self._run_folder(engine, tmp_path)
         (scripts_dir / "plain.run").write_text("/echo no docstring\n")
 
         # Act
@@ -547,7 +544,7 @@ class TestRunDocstring:
         """An unknown script name fails with 'not found' rather than an empty docstring."""
         # Arrange
         engine, _, _, _ = repl_env
-        self._wire_scripts_dir(engine, tmp_path)
+        self._run_folder(engine, tmp_path)
 
         # Act
         result = engine.dispatch("run.help totally_made_up")

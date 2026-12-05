@@ -25,6 +25,7 @@ from termapy.builtins.commands.proto import _write_crc_codegen_files
 from termapy.cli import CLITerminal
 from termapy.defaults import CFG_KEYS, DEFAULT_CFG, CfgKey, default_cfg
 from termapy.mcp.server import MCPHost
+from termapy.plugins import PluginContext
 from termapy.plugins.capabilities import (
     ENVIRONMENTS,
     CapabilitySet,
@@ -848,6 +849,12 @@ class TestDemoTraffic:
         assert plugin.read_text(encoding="utf-8") == _MINE, "the file is untouched"
 
 
+def _session_fs(config_folder: Path, capabilities: CapabilitySet) -> FilesystemHandle:
+    """The ``ctx.fs`` of a session on the config in ``config_folder``, named for it."""
+    config_path = config_folder / f"{config_folder.name}.cfg"
+    return PluginContext(config_path=str(config_path), capabilities=capabilities).fs
+
+
 class TestTheGuards:
     def test_a_person_passes_both(self, tmp_path):
         """A host with a person is the caller on their own machine, so neither guard refuses."""
@@ -868,7 +875,7 @@ class TestTheGuards:
         """Windows writes c.cfg for each of these, inside the config's folder or not."""
         # Arrange
         root = tmp_path / "termapy_cfg"
-        handle = FilesystemHandle(capabilities=CapabilitySet(), cap_dir=root / "c" / "cap")
+        handle = _session_fs(root / "c", CapabilitySet())
 
         # Act / Assert
         with pytest.raises(MissingCapability, match="would be a config file"):
@@ -889,7 +896,7 @@ class TestTheGuards:
         """The trailing dot and the stream suffix Windows drops are refused by the name rule, before the disk, for an agent and a person alike."""
         # Arrange
         root = tmp_path / "termapy_cfg"
-        handle = FilesystemHandle(capabilities=capabilities, cap_dir=root / "c" / "cap")
+        handle = _session_fs(root / "c", capabilities)
 
         # Act / Assert
         with pytest.raises(MissingCapability) as refused:
@@ -910,7 +917,7 @@ class TestTheGuards:
         """guard_file_write lets a file in the config's folder be written over, at any depth."""
         # Arrange
         root = tmp_path / "termapy_cfg"
-        handle = FilesystemHandle(capabilities=CapabilitySet(), cap_dir=root / "c" / "cap")
+        handle = _session_fs(root / "c", CapabilitySet())
         deep = root / "c" / "proto" / "test" / "x.json"
         deep.parent.mkdir(parents=True)
         deep.write_text("x", encoding="utf-8")
@@ -923,7 +930,7 @@ class TestTheGuards:
         """guard_file_write refuses a sibling config's file, a file at the root, and anything above it."""
         # Arrange
         root = tmp_path / "project" / "termapy_cfg"
-        handle = FilesystemHandle(capabilities=CapabilitySet(), cap_dir=root / "c" / "cap")
+        handle = _session_fs(root / "c", CapabilitySet())
         path = root / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("x", encoding="utf-8")
@@ -960,7 +967,7 @@ class TestTheGuards:
         """plugin/sub/ is still in plugin/, in a config's layer and in the global one at the config root."""
         # Arrange
         root = tmp_path / "termapy_cfg"
-        handle = FilesystemHandle(capabilities=CapabilitySet(), cap_dir=root / "c" / "cap")
+        handle = _session_fs(root / "c", CapabilitySet())
 
         # Act / Assert
         with pytest.raises(MissingCapability, match="holds code"):
@@ -970,7 +977,7 @@ class TestTheGuards:
         """A folder named plugin above the config root is where a project lives, so its captures still work."""
         # Arrange
         root = tmp_path / "plugin" / "viz" / "termapy_cfg"
-        handle = FilesystemHandle(capabilities=CapabilitySet(), cap_dir=root / "c" / "cap")
+        handle = _session_fs(root / "c", CapabilitySet())
 
         # Act / Assert
         handle.guard_code_folder(root / "c" / "cap")

@@ -142,9 +142,8 @@ class CapabilitySet:
     # Where: Every environment; scripts nest dispatch heavily.
     dispatch: bool = True
 
-    # What:  ``ctx.cfg``, ``ctx.config_path``, and the folder paths
-    #        (``scripts_dir``, ``proto_dir``, ...) are populated and
-    #        readable.
+    # What:  ``ctx.cfg``, ``ctx.config_path``, and the data folders
+    #        (``ctx.fs.folder``) are populated and readable.
     # Where: Every environment.  Tests sometimes use a synthetic config.
     #        Note: having a config *loaded* is the ``config_loaded``
     #        capability below -- this one only says the fields are

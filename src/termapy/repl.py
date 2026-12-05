@@ -2864,7 +2864,7 @@ class ReplEngine:
             # Adding the extension keeps the path in the folder resolve()
             # checked, so containment holds.
             try:
-                path = default_file_name(self.ctx.fs.resolve(filename, "scripts"), FOLDER_EXTS[RUN])
+                path = default_file_name(self.ctx.fs.resolve(filename, RUN), FOLDER_EXTS[RUN])
             except MissingCapability as e:
                 return None, CmdResult.fail(msg=str(e))
             if not path.is_file():

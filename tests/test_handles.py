@@ -52,8 +52,6 @@ def ctx_with_capture():
         ),
         capabilities=CapabilitySet(
             confirm_dialog=True,
-            ui_notify=True,
-            status_bar=True,
             screen_capture=True,
             tui_mode=True,
             gui_apps=True,
@@ -339,13 +337,6 @@ class TestUIHandleGating:
         with pytest.raises(MissingCapability) as excinfo:
             ctx.ui.confirm("Are you sure?")
         assert "confirm_dialog" in str(excinfo.value), "names the capability"
-
-    def test_notify_raises_without_capability(self):
-        """notify() without ui_notify raises and names that capability."""
-        ctx = PluginContext()
-        with pytest.raises(MissingCapability) as excinfo:
-            ctx.ui.notify("hi")
-        assert "ui_notify" in str(excinfo.value), "names the capability"
 
     def test_screenshot_raises_without_capability(self):
         """screenshot() without screen_capture raises and names that capability."""

@@ -769,7 +769,7 @@ class TerminalHost:
 
         ui = UIHandle(
             _confirm_impl=lambda msg: self._confirm(msg),
-            # TUI subclass overrides _notify_impl, _status_bar_impl, etc.
+            # The frontends wire the rest they provide (screenshot, screen text, exit, switch_ui).
         )
 
         ctx = PluginContext(

@@ -16,6 +16,7 @@ from __future__ import annotations
 import importlib.util
 import sys
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -276,6 +277,9 @@ def _flatten_command(
     ``/sym.x`` prototype), and an undeclared root is stable (registry
     ``maturity-declared-once``).
 
+    An undeclared ``help_list`` defaults to the subcommand a bare call
+    runs, when that reports state (``_bare_state_child``).
+
     Args:
         node: Command instance with help/handler/sub_commands.
         name: The node's name: the root's own, a subcommand's key in its
@@ -355,8 +359,30 @@ def _flatten_command(
         runs_lines=node.runs_lines,
         intro=node.intro,
     )
+    if not info.help_list:
+        info = replace(info, help_list=_bare_state_child(info, result))
     result.insert(0, info)
     return result
+
+
+def _bare_state_child(info: PluginInfo, descendants: list[PluginInfo]) -> str:
+    """The subcommand ``info``'s bare call runs, when it reports state; ``""`` otherwise.
+
+    What an undeclared ``help_list`` defaults to: ``/cfg`` bare runs
+    ``/cfg.list`` where the host has no picker, and that list ends
+    ``/help cfg`` too.  A bare form that is no state read is never run for
+    a help page: ``/mem.info`` talks to the device, ``/port.list`` walks
+    the ports.
+
+    Args:
+        info: The command, its ``bare_command`` resolved.
+        descendants: Its subcommands' entries, already flattened.
+    """
+    parent, _, sub = info.bare_command.rpartition(".")
+    if parent != info.name:
+        return ""
+    child = next((entry for entry in descendants if entry.name == info.bare_command), None)
+    return sub if child is not None and child.state else ""
 
 
 def _check_child(full_name: str, children: list[str], key: str, sub: str) -> None:

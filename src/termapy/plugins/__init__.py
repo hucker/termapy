@@ -69,7 +69,6 @@ from termapy.plugins.capabilities import (
 from termapy.plugins.command import (
     GROUP_DEFAULT,
     GROUP_TERMINAL,
-    GROUPS,
     LIFECYCLE_HOOK_NAMES,
     MATURITY_COLORS,
     MATURITY_LEVELS,
@@ -180,7 +179,6 @@ __all__ = [
     "synopsis_pieces",
     "GROUP_DEFAULT",
     "GROUP_TERMINAL",
-    "GROUPS",
     "MATURITY_COLORS",
     "MATURITY_LEVELS",
     "MATURITY_MEANINGS",

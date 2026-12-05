@@ -437,11 +437,20 @@ def _rest_last(params: Sequence[ParamSpec]) -> list[ParamSpec]:
 
 
 def synthesize_synopsis(params: Sequence[ParamSpec]) -> str:
-    """Build the ``args``-style synopsis line from ``params`` (rest param last)."""
+    """Build the ``args``-style synopsis line from ``params`` (rest param last).
+
+    A required positional is ``<name>`` and an optional one ``{name}``, as
+    hand-written synopses spell them; a variadic adds ``...`` after either.
+    A keyword is ``name=<hint>``, braced when optional.
+    """
     parts = []
-    for p in _rest_last(params):
-        core = _token(p)
-        parts.append(core if p.required else f"{{{core}}}")
+    for param in _rest_last(params):
+        if param.required:
+            parts.append(_token(param))
+        elif param.positional:
+            parts.append(f"{{{param.name}}}..." if param.variadic else f"{{{param.name}}}")
+        else:
+            parts.append(f"{{{_token(param)}}}")
     return " ".join(parts)
 
 

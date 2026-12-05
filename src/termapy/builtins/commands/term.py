@@ -665,7 +665,6 @@ COMMAND = Command(
             ),
             handler=_handler_echo,
             cfg={"echo": "the value a load starts from"},
-            state=True,
         ),
         "echo_repl": Command(
             args="{on|off|toggle}",
@@ -686,7 +685,6 @@ COMMAND = Command(
                 "commands sent to the wire.  See also: {prefix}term.echo."
             ),
             handler=_handler_echo_repl,
-            state=True,
         ),
         "color": Command(
             args="{on|off|toggle}",
@@ -701,7 +699,6 @@ COMMAND = Command(
             ),
             handler=_handler_color,
             cfg={"color": "the value a load starts from"},
-            state=True,
         ),
         "send": Command(
             args="<text>",
@@ -785,7 +782,6 @@ COMMAND = Command(
             handler=_handler_line_no,
             cfg={"line_no": "the value a load starts from"},
             needs=CapabilitySet.TUI_MODE,
-            state=True,
         ),
         "completion": Command(
             args="{on|off|toggle}",
@@ -793,7 +789,6 @@ COMMAND = Command(
             handler=_handler_completion,
             cfg={"cli_completion": "the value a load starts from"},
             needs=CapabilitySet(cli_repl=True),
-            state=True,
         ),
         "traffic": Command(
             args="{on|off|toggle}",
@@ -806,7 +801,6 @@ COMMAND = Command(
             ),
             handler=_handler_traffic,
             needs=CapabilitySet.TUI_MODE,
-            state=True,
         ),
         "eol": Command(
             args="{cr|lf|crlf|none|cycle}",
@@ -844,7 +838,6 @@ COMMAND = Command(
                     ),
                     handler=_handler_eol_rx,
                     cfg={"eol_rx": "set for the session; bare shows it"},
-                    state=True,
                 ),
                 "markers": Command(
                     args="{on|off|toggle}",
@@ -858,10 +851,8 @@ COMMAND = Command(
                     ),
                     handler=_handler_eol_markers,
                     cfg={"eol_markers": "set for the session; bare shows it"},
-                    state=True,
                 ),
             },
-            state=True,
         ),
         "output": Command(
             args="{silent|quiet|normal|verbose|cycle}",
@@ -880,14 +871,12 @@ COMMAND = Command(
             ),
             handler=_handler_output,
             cfg={"output_level": "the value a load starts from"},
-            state=True,
         ),
         "timestamps": Command(
             args="{on|off|toggle}",
             help="Toggle [HH:MM:SS.mmm] timestamp prefix on each line.",
             handler=_handler_timestamps,
             cfg={"timestamps": "set for the session; bare shows it"},
-            state=True,
         ),
         "hex": Command(
             args="{on|off|toggle}",
@@ -905,7 +894,6 @@ COMMAND = Command(
             ),
             handler=_handler_hex,
             cfg={"hex": "the value a load starts from"},
-            state=True,
         ),
         "request": Command(
             args="{on|off|toggle}",
@@ -958,7 +946,6 @@ COMMAND = Command(
                     "overridden for the session by err=<re>; on with no err= goes back to it"
                 ),
             },
-            state=True,
         ),
         "json_fmt": Command(
             help="Show how JSON shows on screen: its highlighting and its indent.",
@@ -989,14 +976,12 @@ COMMAND = Command(
                     help="Show or set JSON highlighting on screen (needs color on).",
                     handler=_handler_json_fmt_highlight,
                     cfg={"json_fmt.highlight": "set for the session; bare shows it"},
-                    state=True,
                 ),
                 "indent": Command(
                     args="{0|2|4|cycle}",
                     help="Show or set the JSON indent on screen: 0 (one line), 2 or 4 spaces.",
                     handler=_handler_json_fmt_indent,
                     cfg={"json_fmt.indent": "set for the session; bare shows it"},
-                    state=True,
                 ),
             },
         ),
@@ -1005,7 +990,6 @@ COMMAND = Command(
             help="Send line ending on empty Enter (for press-to-continue prompts).",
             handler=_handler_send_bare_enter,
             cfg={"send_bare_enter": "set for the session; bare shows it"},
-            state=True,
         ),
         "control_keys": Command(
             args="{on|off|toggle}",
@@ -1026,7 +1010,6 @@ COMMAND = Command(
             ),
             handler=_handler_control_keys,
             cfg={"control_keys": "set for the session; bare shows it"},
-            state=True,
         ),
         "encoding": Command(
             args="{name}",

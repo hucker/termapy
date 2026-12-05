@@ -586,8 +586,8 @@ def test_a_link_only_column_shows_only_where_a_click_reaches_it():
     assert actual == (["NAME", "GO"], ["NAME"], ["NAME"])
 
 
-def test_output_segments_joins_where_nothing_can_click():
-    """Without a link renderer the pieces are one plain output line; with one, the pieces go to it."""
+def test_result_segments_joins_where_nothing_can_click():
+    """Without a link renderer the pieces are one plain line; with one, the pieces go to it."""
     # Arrange
     written: list[tuple[str, str]] = []
     rendered: list[tuple[list, str]] = []
@@ -599,24 +599,22 @@ def test_output_segments_joins_where_nothing_can_click():
     )
 
     # Act
-    plain.output_segments(pieces, "")
-    linked.output_segments(pieces, "")
+    plain.result_segments(pieces, "")
+    linked.result_segments(pieces, "")
 
     # Assert
     assert written == [("bench  115200", "")], "the CLI and MCP get the joined text, nothing else"
     assert rendered == [(pieces, "")], "a frontend that can click gets the pieces with their links"
 
 
-def test_output_segments_follows_the_output_level():
-    """At quiet, a segment line is suppressed like any output line."""
+def test_output_markup_segments_follows_the_output_level():
+    """At quiet, a line of pieces on the output channel is suppressed like any output line."""
     # Arrange
     written: list[str] = []
-    io = IOHandle(
-        _write=lambda text, color="dim": written.append(text), output_level_fn=lambda: "quiet"
-    )
+    io = IOHandle(_write_markup=written.append, output_level_fn=lambda: "quiet")
 
     # Act
-    io.output_segments([Piece("bench")])
+    io.output_markup_segments([Piece("bench")])
 
     # Assert
     assert written == [], "data output is a normal-level channel"
@@ -846,8 +844,8 @@ def test_a_clicking_frontend_is_told_which_kind_of_line_it_gets():
     io = IOHandle(_write_segments=lambda segments, color: rendered.append(color))
 
     # Act
-    io.output_segments([Piece("bench")], "dim")
+    io.result_segments([Piece("bench")], "dim")
     io.output_markup_segments([Piece("/cfg", None, "cyan")])
 
     # Assert
-    assert rendered == ["dim", None], "an output line in its color, then a markup line"
+    assert rendered == ["dim", None], "a table row in its color, then a markup line"

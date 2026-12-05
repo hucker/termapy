@@ -1603,7 +1603,8 @@ class ReplEngine:
                 means ``GROUP_DEFAULT``.
             cfg: The config keys it depends on, each with how it uses the
                 value (see ``Command.cfg``).
-            state: Its bare form reports current state (see ``Command.state``).
+            state: Its bare form reports current state (see ``Command.state``);
+                a setting's synopsis implies it.
             intro: What this family is for (see ``Command.intro``).
         """
         with self._editing_registry() as draft:

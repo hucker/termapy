@@ -307,6 +307,22 @@ class TestSynopsisAndBlock:
         actual = synthesize_synopsis(params)
         assert actual == "{var=<name>}", "hint= overrides the generic <value> str hint"
 
+    def test_an_optional_positional_reads_as_a_hand_written_one(self):
+        """An optional positional is {name} and an optional variadic {name}...; a required one stays <name>."""
+        # Arrange
+        fixed = [
+            ParamSpec("target", positional=True, required=True),
+            ParamSpec("len", "int", positional=True),
+        ]
+        repeated = [ParamSpec("frames", positional=True, variadic=True)]
+
+        # Act
+        actual = (synthesize_synopsis(fixed), synthesize_synopsis(repeated))
+
+        # Assert
+        expected = ("<target> {len}", "{frames}...")
+        assert actual == expected, "the grammar's {opt} and <req>, never {<name>}"
+
     def test_parameters_block_shows_defaults_and_flags(self):
         """The PARAMETERS block shows defaults and marks a required rest param."""
         params = [

@@ -172,16 +172,6 @@ class CapabilitySet:
     #        until the user answers).
     confirm_dialog: bool = _restricted("a Yes/Cancel prompt (the TUI's dialog, the CLI's y/n)")
 
-    # What:  ``ctx.notify(text)`` shows a transient toast-style message
-    #        that does not pollute the main output stream.
-    # Where: TUI only.
-    ui_notify: bool = _restricted("the TUI's toast notifications")
-
-    # What:  ``ctx.status_bar(text, timeout)`` updates the bottom-of-screen
-    #        status line.  No-op elsewhere.
-    # Where: TUI only.
-    status_bar: bool = _restricted("the TUI's status line")
-
     # What:  Can capture the rendered screen (``save_screenshot``,
     #        ``get_screen_text``).  Requires a graphical render surface.
     # Where: TUI only.  CLI renders to a plain terminal; there is no
@@ -761,8 +751,6 @@ def _build_environments() -> dict[str, CapabilitySet]:
         tui_mode=True,
         screen_capture=True,
         confirm_dialog=True,
-        ui_notify=True,
-        status_bar=True,
         filesystem_unconfined=True,
         network_egress=True,
         host_info=True,

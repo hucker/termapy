@@ -214,7 +214,8 @@ New commands are plugins in `builtins/`; one needing Textual is a hook in
   and nothing else (`setting-reply-is-value`); `apply_cfg` prints nothing.
 - **Declare, don't code, what the system reads:** a bare form (`picker=`,
   `bare_sub=`; `bare-declared`), a family's `intro=` (`family-has-intro`),
-  `state=True` for a bare query (`state-read-immutable`, `state-declared`),
+  `state=True` for a bare query a setting's synopsis does not already say
+  (`state-read-immutable`, `state-declared`),
   `files=` for a data-folder file argument (`file-arg-declared`), `cfg=` for
   every config key read, through `defaults.cfg_value` (`cfg-declared`,
   `cfg-declared-read`, `cfg-read-one-reader`), `maturity=` on a family root

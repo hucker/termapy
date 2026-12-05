@@ -269,8 +269,6 @@ DESCRIPTION
 CAPABILITIES
   block_until           - a thread that may block (.run scripts only)  [session state]
   confirm_dialog        - a Yes/Cancel prompt (the TUI's dialog, the CLI's y/n)  [TUI WEB CLI]
-  ui_notify             - the TUI's toast notifications  [TUI WEB]
-  status_bar            - the TUI's status line  [TUI WEB]
   screen_capture        - the TUI's render surface (screenshots, screen text)  [TUI WEB]
   tui_mode              - the TUI (switch with /app.tui)  [TUI WEB]
   console               - the terminal this process runs in; a browser tab has none  [TUI CLI]
@@ -2326,7 +2324,7 @@ STATUS
   stable - tested and part of the standard release
 
 SYNOPSIS
-  /ss.list {<pattern>}
+  /ss.list {pattern}
 
 DESCRIPTION (developer)
     List the screenshots in the config's ss/ folder, newest first, with size and age; a pattern picks the names.

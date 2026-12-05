@@ -908,7 +908,6 @@ COMMAND = Command(
     long_help=_cfg_long_help,
     handler=_handler,
     picker="cfg",
-    help_list="list",
     sub_commands={
         "list": Command(
             help="List all config files.",

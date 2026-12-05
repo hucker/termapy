@@ -184,7 +184,6 @@ COMMAND = Command(
     ),
     long_help=_long_help,
     bare_sub="lib",
-    help_list="lib",
     sub_commands={
         # What ships, under a noun as /dev.lib is beside dev/, so the plain
         # verbs below mean this config's firmware/ folder (registry

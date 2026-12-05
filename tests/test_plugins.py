@@ -58,7 +58,7 @@ class TestCapabilitySet:
         """Need unmet when env lacks the capability."""
         # Arrange
         needs = CapabilitySet(block_until=True)
-        env = CapabilitySet(ui_notify=True)
+        env = CapabilitySet(screen_capture=True)
 
         # Act
         actual = needs.satisfied_by(env)
@@ -69,14 +69,14 @@ class TestCapabilitySet:
     def test_missing_from_lists_unmet_fields(self):
         """missing_from reports field names in declaration order."""
         # Arrange - needs two things; env provides one of them
-        needs = CapabilitySet(block_until=True, ui_notify=True)
+        needs = CapabilitySet(block_until=True, screen_capture=True)
         env = CapabilitySet(block_until=True)
 
         # Act
         actual = needs.missing_from(env)
 
         # Assert
-        expected = ["ui_notify"]
+        expected = ["screen_capture"]
         assert actual == expected, f"{actual} == {expected}"
 
     def test_missing_from_empty_when_fully_satisfied(self):
@@ -96,13 +96,13 @@ class TestCapabilitySet:
         """union() produces a set containing every field set in either input."""
         # Arrange
         a = CapabilitySet(block_until=True)
-        b = CapabilitySet(ui_notify=True)
+        b = CapabilitySet(screen_capture=True)
 
         # Act
         actual = a.union(b)
 
         # Assert
-        expected = CapabilitySet(block_until=True, ui_notify=True)
+        expected = CapabilitySet(block_until=True, screen_capture=True)
         assert actual == expected, f"{actual} == {expected}"
 
     def test_frozen_prevents_mutation(self):
@@ -139,7 +139,6 @@ class TestCapabilitySet:
         # Assert - restrictive fields are off by default
         assert caps.block_until is False, "block_until default off"
         assert caps.confirm_dialog is False, "confirm_dialog default off"
-        assert caps.ui_notify is False, "ui_notify default off"
         assert caps.screen_capture is False, "screen_capture default off"
         assert caps.serial_connected is False, "serial_connected default off"
 
@@ -1313,6 +1312,42 @@ class TestHelpList:
 
         infos = _flatten_command(self._node("list"), "tool", "", "built-in")
         assert infos[0].help_list == "list", "the root's PluginInfo names its list"
+
+    @pytest.mark.parametrize(
+        ("bare_sub", "state", "declared", "expected"),
+        [
+            ("list", True, "", "list"),
+            ("list", False, "", ""),
+            ("", True, "", ""),
+            ("info", True, "list", "list"),
+        ],
+        ids=["bare-state-read", "bare-not-a-state-read", "no-bare-form", "declared-wins"],
+    )
+    def test_undeclared_it_is_the_bare_forms_state_read(self, bare_sub, state, declared, expected):
+        """An undeclared help_list is the subcommand a bare call runs when it reports state; a declaration wins."""
+        # Arrange
+        from termapy.plugins import Command
+        from termapy.plugins.loader import _flatten_command
+
+        def _handler(ctx, args):
+            """Never run."""
+
+        node = Command(
+            name="tool",
+            help="h",
+            bare_sub=bare_sub,
+            help_list=declared,
+            sub_commands={
+                "list": Command(help="l", handler=_handler, state=state),
+                "info": Command(help="i", handler=_handler, state=state),
+            },
+        )
+
+        # Act
+        actual = _flatten_command(node, "tool", "", "built-in")[0].help_list
+
+        # Assert
+        assert actual == expected
 
 
 class TestBareSub:

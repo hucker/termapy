@@ -270,9 +270,6 @@ Gated methods today:
 - `ctx.internal.edit_file` -- requires `file_editor` (and the system
   editor it falls back to, `gui_apps`)
 - `ctx.ui.confirm` -- requires `confirm_dialog` (implies `block_until`)
-- `ctx.ui.notify` -- requires `ui_notify` (use `ctx.io.notify` for the
-  always-works fallback)
-- `ctx.ui.clear_screen` -- requires `tui_mode` (use `ctx.io.clear_screen`)
 - `ctx.ui.screenshot` -- requires `screen_capture` (no fallback)
 - `ctx.wait_for_match` -- requires `block_until`
 
@@ -566,7 +563,7 @@ def _handler_read(ctx: PluginContext, args: str) -> CmdResult:
     name = args.strip()
     if name not in _SENSORS:
         raise UsageError(f"Unknown sensor: {name}")
-    ctx.io.output_segments(
+    ctx.io.output_markup_segments(
         [
             Piece(f"{name}: see "),
             Piece(f"{ctx.prefix}sensors", Link("sensors")),
@@ -635,7 +632,9 @@ def _handler(ctx: PluginContext, args: str) -> CmdResult:
 ```
 
 Synopsis: `{on|off|toggle}` for a boolean; `{val1|val2|...|cycle}` for an enum
-(use `scripting.next_in_cycle` to advance). A TUI button that flips on click
+(use `scripting.next_in_cycle` to advance). That synopsis also declares that
+the bare form reports the setting, so its help page shows the value (see
+below) with no `state=True` to write. A TUI button that flips on click
 dispatches the explicit `toggle`/`cycle` verb, not the bare command. Your `help=`
 line is also the tooltip on every link to your command, with nothing more to
 write. `/help`
@@ -913,7 +912,7 @@ plain methods for unstructured text (with optional color) and the
 | `ctx.io.result(text, color)` | quiet+ | The command's answer. A table or status page returned as `CmdResult.table` or `CmdResult.record` is printed here by dispatch, so quiet shows it. |
 | `ctx.io.output(text, color)` | normal+ | Detail beside the answer: context lines, file contents. |
 | `ctx.io.result_segments(pieces)` | quiet+ | Like `result()`, built from pieces that may be links. |
-| `ctx.io.output_segments(pieces)` | normal+ | Like `output()`, built from pieces that may be links. |
+| `ctx.io.output_markup_segments(pieces)` | normal+ | Like `output_markup()`, built from pieces that may be links, each in its own style. |
 | `ctx.io.status(text)` | verbose only | Progress chatter, debug-y notes. |
 | `ctx.io.result_markup(text)` | quiet+ | Like `result()` but text is Rich markup. |
 | `ctx.io.output_markup(text)` | normal+ | Like `output()` but text is Rich markup. |
@@ -993,9 +992,6 @@ the matching capability on `Command.needs`.
 | Member | Capability gate |
 | --- | --- |
 | `ctx.ui.confirm(message)` | `confirm_dialog` (implies `block_until`) |
-| `ctx.ui.notify(text)` | `ui_notify` |
-| `ctx.ui.status_bar(text)` | `status_bar` |
-| `ctx.ui.clear_screen()` | `tui_mode` |
 | `ctx.ui.screenshot(path)` | `screen_capture` |
 | `ctx.ui.get_screen_text()` | `screen_capture` |
 | `ctx.ui.exit_app()` | none: ends the TUI or CLI session, does nothing over MCP |
@@ -1041,8 +1037,11 @@ picker's own list (`/run.list`), so a command that takes a script name,
 as `/tool.run` does, declares `picker="run"` and needs no bare branch.
 `/help` prints the declarations as the command's bare form.
 Declare `help_list="list"` to end `/help tool` with that subcommand's
-table, as `/help cfg` ends with the configs; it must take no arguments,
-since `/help` runs it bare, and the loader refuses one that does.
+table, as `/help log` ends with the logs; it must take no arguments,
+since `/help` runs it bare, and the loader refuses one that does. A
+family whose bare form already runs a list declaring `state=True`
+(`bare_sub="list"`, or a picker's list) ends its page with that list
+with nothing more to declare, as `/help cfg` ends with the configs.
 
 ## Example plugins
 

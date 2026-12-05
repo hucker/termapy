@@ -74,8 +74,6 @@ def repl_env(tmp_path, monkeypatch):
         capabilities=CapabilitySet(
             block_until=True,
             confirm_dialog=True,
-            ui_notify=True,
-            status_bar=True,
             screen_capture=True,
             serial_connected=True,
             interactive=True,

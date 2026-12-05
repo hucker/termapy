@@ -573,7 +573,7 @@ class TestBuiltinsRespectLevels:
 
 
 class TestSegmentChannelGating:
-    """The pieces channels gate as their plain twins do: result_segments at quiet+, output_segments at normal+."""
+    """The pieces channels gate as their twins do: result_segments at quiet+, output_markup_segments at normal+."""
 
     @pytest.mark.parametrize(
         "level,result_shown,output_shown",
@@ -584,22 +584,24 @@ class TestSegmentChannelGating:
             ("verbose", True, True),
         ],
     )
-    def test_segment_channels_for_level(self, ctx_with_writes, level, result_shown, output_shown):
+    def test_segment_channels_for_level(
+        self, ctx_with_markup_writes, level, result_shown, output_shown
+    ):
         """Each pieces channel appears from its own level up, its pieces joined where nothing can click."""
         # Arrange
         from termapy.plugins.views import Piece
 
-        ctx, writes = ctx_with_writes
+        ctx, writes = ctx_with_markup_writes
         ctx.ns("flags")["output_level"] = level
 
         # Act
         ctx.io.result_segments([Piece("ANS"), Piece("WER")])
-        ctx.io.output_segments([Piece("DA"), Piece("TA")])
+        ctx.io.output_markup_segments([Piece("DA"), Piece("TA")])
 
         # Assert
-        texts = [text for text, _ in writes]
-        assert ("ANSWER" in texts) == result_shown, f"result_segments at {level}"
-        assert ("DATA" in texts) == output_shown, f"output_segments at {level}"
+        lines = [(kind, text) for kind, text, _ in writes]
+        assert (("text", "ANSWER") in lines) == result_shown, f"result_segments at {level}"
+        assert (("markup", "DATA") in lines) == output_shown, f"output_markup_segments at {level}"
 
     def test_a_frontend_that_can_click_gets_the_pieces(self):
         """With _write_segments wired, as the TUI wires it, result_segments hands the pieces over unjoined."""

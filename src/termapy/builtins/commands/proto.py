@@ -2472,7 +2472,6 @@ COMMAND = Command(
     long_help=_proto_long_help,
     handler=_handler,
     picker="proto",
-    help_list="list",
     sub_commands={
         "help": Command(
             help="Show {prefix}proto help.",
@@ -2524,7 +2523,6 @@ COMMAND = Command(
             args="{on|off|toggle}",
             help="Toggle hex display of incoming bytes (same flag as {prefix}term.hex).",
             handler=_handler_hex,
-            state=True,
         ),
         "crc": Command(
             help="Browse and compute CRC algorithms.",
@@ -2718,7 +2716,6 @@ COMMAND = Command(
                 "termapy; this config's viz/ folder adds your own."
             ),
             bare_sub="list",
-            help_list="list",
             sub_commands={
                 "edit": edit_command("viz"),
                 **build_folder_subcommands("viz"),

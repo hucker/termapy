@@ -234,7 +234,7 @@ The most common ones:
 | Command                              | Description                                         |
 | ------------------------------------ | --------------------------------------------------- |
 | `/help {term}`                       | List commands, or show help for a command, config key or idiom |
-| `/port.list {<pattern>}`             | List available serial ports, or those matching a pattern |
+| `/port.list {pattern}`               | List available serial ports, or those matching a pattern |
 | `/port.connect {name} {baud} {mode} {cr\|lf\|crlf} {echo\|noecho} {custom=<bool>} {timeout=<dur>} {msg=<text>}` | Connect with optional baud rate and mode (e.g. N81) |
 | `/port.info`                         | Show port status and parameters                     |
 | `/cfg {key {value}}`                 | Open Cfg picker (bare TUI), or get/set values       |
@@ -254,7 +254,7 @@ The most common ones:
 | `/help.dev <cmd>`                    | Show a command handler's Python docstring                                     |
 | `/port {name}`                       | Open Port picker (bare TUI), list ports (bare CLI), or open by name           |
 | `/port.help`                         | Same as `/help port`                                                          |
-| `/port.list {<pattern>}`             | List available serial ports, or those matching a pattern                      |
+| `/port.list {pattern}`               | List available serial ports, or those matching a pattern                      |
 | `/port.connect {name} {baud} {mode} {cr\|lf\|crlf} {echo\|noecho} {custom=<bool>} {timeout=<dur>} {msg=<text>}` | Connect with optional baud and mode (e.g. /port.connect COM3 9600 N81); a non-standard rate needs `custom=true`; `timeout=` keeps trying until the port opens, and `msg=` says what the wait is for |
 | `/port.mode {baud} {mode} {custom=<bool>}` | Show or set serial mode (e.g. /port.mode 9600 N81); a non-standard rate needs `custom=true` |
 | `/port.disconnect`                   | Disconnect from the serial port                                               |
@@ -281,12 +281,12 @@ The most common ones:
 | `/cfg.help`                          | Same as `/help cfg`                                                           |
 | `/ss.svg {name}`                     | Save SVG screenshot                                                           |
 | `/ss.txt {name} {N}`                 | Save text screenshot (all, or an N-line slice)                                |
-| `/ss.list {<pattern>}`               | List screenshots, newest first, with size and age                             |
+| `/ss.list {pattern}`                 | List screenshots, newest first, with size and age                             |
 | `/ss.explore`                        | Open the screenshot folder in the system file explorer                        |
 | `/log`                               | Open the session log, as the Log button does; `/log.start`, `/log.stop`, `/log.dump` (print), `/log.fingerprint` and the rest manage it |
 | `/cls`                               | Clear the terminal screen                                                     |
 | `/run {filename}`                    | Open Run picker (bare TUI), list scripts (bare CLI), or run; nests 5 deep; `--echo` shows each command line as it runs |
-| `/run.list {<pattern>}`              | List .run files in run/, newest first, with size, age and title; a name runs, its edit cell opens the editor |
+| `/run.list {pattern}`                | List .run files in run/, newest first, with size, age and title; a name runs, its edit cell opens the editor |
 | `/run.rename <old> <new>`            | Rename a script (`.run` kept; never overwrites)                               |
 | `/run.help {script}`                 | Same as `/help run`; with a script, print its leading comment block           |
 | `/delay <duration> {msg=<text>}`     | Wait for a duration (e.g. `500ms`, `1.5s`), saying what for with `msg=`; Escape or Ctrl+C cancels |

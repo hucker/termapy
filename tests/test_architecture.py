@@ -2253,8 +2253,9 @@ def test_state_read_guard_fires_on_a_probe(tmp_path, capsys):
 #
 # The shapes that promise a bare query: a setting's synopsis (``{on|off|toggle}``
 # or ``{...|cycle}``), an ``.info`` page, and a ``cfg=`` phrase saying "bare
-# shows it".  Each declares ``state=True`` or says here why /help must not run
-# it.  The list only shrinks.
+# shows it".  A setting's synopsis IS its declaration (``PluginInfo`` infers
+# ``state``), so no setting writes ``state=True``; the other shapes declare it
+# or say here why /help must not run them.  The list only shrinks.
 STATE_EXEMPT: dict[str, str] = {
     "app.ver.info": "fetches the newest release from PyPI",
     "cfg.info": "writes the project report to the config's folder",
@@ -2267,12 +2268,12 @@ STATE_EXEMPT: dict[str, str] = {
 
 def _reports_state(name: str, info: Any) -> bool:
     """Whether a declaration promises that the bare form is a query; a required argument means it has none."""
-    from termapy.plugins.command import has_required_arg
+    from termapy.plugins.command import has_required_arg, is_setting_synopsis
 
     if has_required_arg(info.args):
         return False
     return (
-        info.args.endswith(("toggle}", "cycle}"))
+        is_setting_synopsis(info.args)
         or name.rsplit(".", 1)[-1] == "info"
         or any("bare shows it" in use for use in info.cfg.values())
     )
@@ -2301,14 +2302,15 @@ def _state_declaration_problems(
 
 @pytest.mark.rule("state-declared")
 def test_commands_that_report_state_declare_it(tmp_path):
-    """Every setting and .info page declares state=True, or STATE_EXEMPT says why /help must not run it."""
+    """Every setting reports state from its synopsis, and every .info page declares it or STATE_EXEMPT says why /help must not run it."""
     # Arrange / Act
     undeclared, disagreeing = _state_declaration_problems(_frontend_plugins(tmp_path))
 
     # Assert
     assert undeclared == [], (
         "these promise a bare query, so /help can show their state; declare state=True, or "
-        "add the name to STATE_EXEMPT with the reason a help page must not run it:\n  "
+        "add the name to STATE_EXEMPT with the reason a help page must not run it (a setting "
+        "listed here means PluginInfo no longer infers state from its synopsis):\n  "
         + "\n  ".join(undeclared)
     )
     assert disagreeing == [], f"frontends disagree on state= for: {disagreeing}"
@@ -2354,6 +2356,93 @@ def test_state_exemptions_are_not_stale(tmp_path):
         )
     )
     assert stale == [], f"drop these from STATE_EXEMPT: {stale}"
+
+
+def _command_nodes(name: str, node: Any) -> list[tuple[str, Any]]:
+    """``(dotted name, Command)`` for ``node`` and every subcommand under it, as declared."""
+    return [(name, node)] + [
+        pair
+        for sub_name, sub in (node.sub_commands or {}).items()
+        for pair in _command_nodes(f"{name}.{sub_name}", sub)
+    ]
+
+
+def _declared_commands() -> list[tuple[str, Any]]:
+    """Every command node the plugin folders' ``COMMAND`` exports declare, as their modules wrote them."""
+    import importlib
+    import importlib.util
+
+    from termapy.plugins import Command
+
+    def module_of(path: Path) -> Any:
+        if path.is_relative_to(SRC):
+            # The package name, so a module the loader already ran is reused.
+            return importlib.import_module(
+                ".".join(path.relative_to(SRC.parent).with_suffix("").parts)
+            )
+        spec = importlib.util.spec_from_file_location(f"_declared_{path.stem}", path)
+        assert spec is not None and spec.loader is not None, f"{path} is a module"
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+
+    nodes: list[tuple[str, Any]] = []
+    for folder in PLUGIN_FOLDERS:
+        for path in sorted(folder.glob("*.py")):
+            if path.name.startswith("_"):
+                continue
+            command = getattr(module_of(path), "COMMAND", None)
+            if isinstance(command, Command) and command.name:
+                nodes += _command_nodes(command.name, command)
+    return nodes
+
+
+def _redundant_state_declarations(nodes: Iterable[tuple[str, Any]]) -> list[str]:
+    """Commands that write ``state=True`` where their synopsis already says it."""
+    from termapy.plugins.command import is_setting_synopsis, usage_synopsis
+
+    return sorted(
+        name for name, node in nodes if node.state and is_setting_synopsis(usage_synopsis(node))
+    )
+
+
+@pytest.mark.rule("state-declared")
+def test_no_setting_repeats_the_state_its_synopsis_says():
+    """A synopsis ending toggle} or cycle} is the state declaration, so no plugin folder's command writes state=True beside it."""
+    # Arrange / Act
+    redundant = _redundant_state_declarations(_declared_commands())
+
+    # Assert
+    assert redundant == [], (
+        "a setting's synopsis already says state=True (PluginInfo infers it); "
+        "drop the declaration from:\n  " + "\n  ".join(redundant)
+    )
+
+
+@pytest.mark.rule("state-declared")
+def test_redundant_state_guard_fires_on_a_probe():
+    """The guard names a setting that writes state=True, and passes an inferred setting and a declared list."""
+    # Arrange
+    from termapy.plugins import Command
+
+    def _handler(ctx, args):
+        """Never run."""
+
+    root = Command(
+        name="a",
+        help="h",
+        sub_commands={
+            "flag": Command(help="h", args="{on|off|toggle}", handler=_handler, state=True),
+            "mode": Command(help="h", args="{x|y|cycle}", handler=_handler),
+            "list": Command(help="h", args="{pattern}", handler=_handler, state=True),
+        },
+    )
+
+    # Act
+    redundant = _redundant_state_declarations(_command_nodes("a", root))
+
+    # Assert
+    assert redundant == ["a.flag"], "the repeated declaration is named; the others are not"
 
 
 # ── Port names are compared one way ───────────────────────────────────────────
@@ -4304,7 +4393,6 @@ _OUTPUT_SINKS = frozenset(
         "result_markup",
         "status",
         "status_markup",
-        "output_segments",
         "output_markup_segments",
         "_write",
         "_write_markup",
@@ -5678,9 +5766,6 @@ GATED_CALLS: dict[tuple[str, str], tuple[str, ...]] = {
     ("fs", "open_file"): ("gui_apps",),
     ("fs", "reveal_file"): ("gui_apps",),
     ("ui", "confirm"): ("confirm_dialog",),
-    ("ui", "notify"): ("ui_notify",),
-    ("ui", "status_bar"): ("status_bar",),
-    ("ui", "clear_screen"): ("tui_mode",),
     ("ui", "screenshot"): ("screen_capture",),
     # gui_apps implies file_editor in every frontend: a file only the system
     # editor opens (.log, .py) declares the desktop instead.

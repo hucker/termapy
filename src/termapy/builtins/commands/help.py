@@ -978,18 +978,19 @@ def _render_help_list(ctx: PluginContext, name: str, plugin: PluginInfo) -> None
     """End the page with the table of the list ``help_list`` names, indented like a section.
 
     ``/help cfg`` shows the configs and ``/help run`` the scripts: the
-    command's own list, so its rows, and what a click on a name does
+    command's own list, run bare through dispatch as CURRENT STATE runs a
+    command (``read_state``), so its rows, and what a click on a name does
     (registry ``links-are-data``), are that list's.  A folder of hundreds
     of screenshots shows its newest ``_HELP_LIST_ROWS``, the title still
     counting them all, then a link to the whole list.  Left off when the
     list cannot run now (``/help run`` with no config loaded) or holds
     nothing.
     """
-    list_name = f"{name}.{plugin.help_list}"
-    child = ctx.internal.plugins.get(list_name) if plugin.help_list else None
-    if child is None or child.needs.missing_from(_effective_capabilities(ctx)):
+    read_state = ctx.internal.read_state
+    if not plugin.help_list or read_state is None:
         return
-    view = child.handler(ctx, "").view
+    list_name = f"{name}.{plugin.help_list}"
+    view = read_state(list_name).view
     if not isinstance(view, TableView) or not view.records:
         return
     ctx.io.output_markup("")

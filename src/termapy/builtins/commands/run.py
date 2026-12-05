@@ -358,7 +358,6 @@ COMMAND = Command(
     flags={"--echo": "Echo each command line as it runs (a script is quiet by default)."},
     files="run",
     picker="run",
-    help_list="list",
     sub_commands={
         "help": Command(
             args="{script}",

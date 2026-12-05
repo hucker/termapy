@@ -3210,10 +3210,10 @@ class SerialTerminal(TerminalHost, App):
         return link_id
 
     def _write_link_segments(self, segments: Sequence[Piece], color: str | None = "dim") -> None:
-        """Write one line whose linked pieces can be clicked (``IOHandle.output_segments``).
+        """Write one line whose linked pieces can be clicked (``IOHandle._write_segments``).
 
         With a ``color`` the line reads as a ``_status`` line in it (a
-        table row); with None, as a markup line, each piece in its own
+        table row, ``result_segments``); with None, as a markup line, each piece in its own
         style (a help row, ``output_markup_segments``).  A linked piece is underlined and its
         click action names the link's id, never its command, so no text
         from a record (a file name, say) ever reaches an action string.

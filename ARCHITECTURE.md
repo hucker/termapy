@@ -278,10 +278,10 @@ Hooks and plugins share one registry and one dispatch path; a hook is just a lat
 
 Every handler receives a `PluginContext`, the stable API boundary between plugins and the app. The context is a thin shell over five **handles** — four capability domains, plus `internal`, the engine and host services, which deliberately isn't a domain:
 
-- **`ctx.io`** — text in/out: the level-gated `result` / `output` / `status` channels (and their Rich-markup variants, where any text interpolated into the markup goes through `escape_markup`) plus the always-works `notify` / `status_bar` / `log` fallbacks.
+- **`ctx.io`** — text in/out: the level-gated `result` / `output` / `status` channels (and their Rich-markup variants, where any text interpolated into the markup goes through `escape_markup`) plus `notify` / `status_bar` / `log`, which work in every frontend.
 - **`ctx.serial`** — the serial connection: state (`is_connected`), lifecycle (`connect`, `disconnect`, `update_port`, `apply_port_effects`), I/O primitives (`write`, `read_raw`, `drain`, `wait_idle`, `rx_queue`), and passive byte observers (`rx_observer`, `tx_observer`).
 - **`ctx.fs`** — the filesystem layer: the config's folders (`ss_dir`, `scripts_dir`, `proto_dir`, `cap_dir`, `prof_dir`), `open_file()` and `reveal_file()`, and the guards a write passes (`guard_file_write`, `guard_code_folder`, `guard_external_path`).
-- **`ctx.ui`** — actions that need a frontend's own surface (`confirm`, `notify`, `status_bar`, `clear_screen`, `screenshot`, `exit_app`, `switch_ui`); a gated one raises `MissingCapability` where the frontend lacks its capability: the TUI has them all, the CLI's `confirm` is a y/n prompt, and MCP has none.
+- **`ctx.ui`** — actions that need a frontend's own surface (`confirm`, `screenshot`, `exit_app`, `switch_ui`); a gated one raises `MissingCapability` where the frontend lacks its capability: the TUI has them all, the CLI's `confirm` is a y/n prompt, and MCP has none.
 - **`ctx.internal`** — the engine and host services (`InternalHandle`): the command table, config apply, the script engine, capture, the editor, and the frontend's own screens, which a plugin cannot import (the engine imports the plugin package; the screens are Textual) and so are injected here.
 
 The remaining members (`ctx.cfg`, `ctx.config_path`, `ctx.prefix`, `ctx.dispatch`, `ctx.ns`, `ctx.plugin_cfg`, `ctx.arg`, `ctx.flag`, `ctx.wait_for_match`) sit directly on the context. The member-by-member reference is the [PluginContext API reference](src/termapy/help/writing-plugins.md#plugincontext-api-reference) in the plugin-writing guide, which ships in the app and is the one home for it; this document stops at the shape.
@@ -298,8 +298,6 @@ Nine capabilities are dynamic, set per dispatch by the engine (`ReplEngine._effe
 - `block_until` inside a script, `script_idle` outside one.
 
 A command missing only session state gets the state as its answer (`No config loaded.`, `Not connected.`, `No profile loaded.`, ..., from `capabilities.STATE_MESSAGES`, the one place each is spelled) rather than an environment refusal, on every route to a handler, typed `/term.raw` included. Whatever asks whether a command can ever run somewhere (`/help`'s AVAILABLE row, the MCP catalog) treats the dynamic ones as attainable (`capabilities.attainable`).
-
-**Two-tier output.** `ctx.io.notify()` and `ctx.io.status_bar()` are the always-works fallbacks (toast in TUI, plain print in CLI). `ctx.ui.notify()` and `ctx.ui.status_bar()` are TUI-strict variants that require the matching capability. Plugin authors pick by intent: "just communicate" → `ctx.io`, "I need a real toast" → `ctx.ui`.
 
 Every plugin has first-class access to the whole context, `ctx.internal` included: the built-ins are the working examples a plugin author copies, and they use nothing an external plugin cannot. `ctx.internal` serves **two jobs**:
 

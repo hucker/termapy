@@ -793,7 +793,6 @@ COMMAND = Command(
             handler=_make_prop_handler("byte_size"),
             cfg={"serial.byte_size": "set for the session; bare shows it"},
             needs=CapabilitySet.PORT_SETTINGS,
-            state=True,
         ),
         "parity": Command(
             args=_choices_args(VALID_PARITIES),
@@ -809,7 +808,6 @@ COMMAND = Command(
             handler=_make_prop_handler("parity"),
             cfg={"serial.parity": "set for the session; bare shows it"},
             needs=CapabilitySet.PORT_SETTINGS,
-            state=True,
         ),
         "stop_bits": Command(
             args=_choices_args(VALID_STOP_BITS),
@@ -817,7 +815,6 @@ COMMAND = Command(
             handler=_make_prop_handler("stop_bits"),
             cfg={"serial.stop_bits": "set for the session; bare shows it"},
             needs=CapabilitySet.PORT_SETTINGS,
-            state=True,
         ),
         "flow_control": Command(
             args=_choices_args(VALID_FLOW_CONTROLS),
@@ -834,21 +831,18 @@ COMMAND = Command(
             handler=_handler_flow,
             cfg={"serial.flow_control": "set for the session; bare shows it"},
             needs=CapabilitySet.PORT_SETTINGS,
-            state=True,
         ),
         "dtr": Command(
             args="{on|off|toggle}",
             help="Show or set DTR line (hardware only).",
             handler=_make_hw_handler("dtr"),
             needs=CapabilitySet.SERIAL_LINES,
-            state=True,
         ),
         "rts": Command(
             args="{on|off|toggle}",
             help="Show or set RTS line (hardware only).",
             handler=_make_hw_handler("rts"),
             needs=CapabilitySet.SERIAL_LINES,
-            state=True,
         ),
         "cts": Command(
             help="Show CTS state (read-only).",

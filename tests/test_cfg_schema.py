@@ -427,6 +427,12 @@ class TestTheLoadWarnings:
         """A hand-edited serial that is not an object used to raise; it is a warning like any other."""
         assert validate_config({"serial": 5}) == ["serial: must be a JSON object, got 5"]
 
+    def test_a_button_list_holding_a_non_object_warns(self):
+        """custom_buttons is a list of objects: the TUI reads each button by field, so a bare number is a finding."""
+        actual = validate_config({"custom_buttons": [{"name": "Go"}, 1]})
+        expected = ['custom_buttons: must be a JSON list of objects, got [{"name": "Go"}, 1]']
+        assert actual == expected
+
     def test_a_long_value_is_cut(self):
         """A warning stays one readable line whatever the file holds."""
         warning = validate_config({"max_lines": "x" * 500})[0]

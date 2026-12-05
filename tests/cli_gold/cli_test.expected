@@ -380,6 +380,22 @@ demo> /cfg eol_rx nope
   Error: Invalid eol_rx: nope (use auto/cr/crlf/lf)
 demo> /cfg termapy_cfg_ver 99
   Error: Managed key: termapy_cfg_ver (termapy writes it)
+demo> $(BUTTONS) <- /cfg custom_buttons
+  $(BUTTONS) = [{"enabled": true, "name": "Demo Help", "command": "{prefix}cls\\n{prefix}help", "tooltip": "Show all commands (termapy + device)"}, {"enabled": true, "name": "AT Demo", "command": "{prefix}cls\\n{prefix}run at_demo.run", "tooltip": "Run all AT commands with delays"}, {"enabled": true, "name": "Info", "command": "{prefix}cfg.info", "tooltip": "Project info"}, {"enabled": true, "name": "Probe", "command": "{prefix}probe", "tooltip": "Demo plugin: query the device"}, {"enabled": true, "name": "TempPlot", "command": "{prefix}temp_plot 30", "tooltip": "Demo plugin: temperature sparkline"}]
+demo> /cfg custom_buttons [{"enabled": true, "name": "Go", "command": "/print go", "tooltip": "Say go."}]
+  [{"enabled": true, "name": "Go", "command": "/print go", "tooltip": "Say go."}]
+demo> /cfg custom_buttons
+  [{"enabled": true, "name": "Go", "command": "/print go", "tooltip": "Say go."}]
+demo> /cfg custom_buttons [{"name": "Go"
+  Error: Invalid custom_buttons: [{"name": "Go" (not JSON: Expecting ',' delimiter at column 15)
+demo> /cfg custom_buttons [1, 2]
+  Error: Invalid custom_buttons: [1, 2] (must be a JSON list of objects)
+demo> /cfg json_fmt {"indent": 4}
+  Error: Section: json_fmt (set its keys one at a time: json_fmt.highlight, json_fmt.indent)
+demo> /cfg custom_buttons $(BUTTONS)
+  [{"enabled": true, "name": "Demo Help", "command": "{prefix}cls\\n{prefix}help", "tooltip": "Show all commands (termapy + device)"}, {"enabled": true, "name": "AT Demo", "command": "{prefix}cls\\n{prefix}run at_demo.run", "tooltip": "Run all AT commands with delays"}, {"enabled": true, "name": "Info", "command": "{prefix}cfg.info", "tooltip": "Project info"}, {"enabled": true, "name": "Probe", "command": "{prefix}probe", "tooltip": "Demo plugin: query the device"}, {"enabled": true, "name": "TempPlot", "command": "{prefix}temp_plot 30", "tooltip": "Demo plugin: temperature sparkline"}]
+demo> /var.clear
+  Cleared 1 variable(s).
 demo> /print === section: config dump ===
   === section: config dump ===
 demo> /cfg.dump
@@ -1140,9 +1156,11 @@ DESCRIPTION
 
   The value is read as the key's type: a number, text, a boolean word
   (/help boolean), or one of a key's fixed values in any case
-  (parity, json_fmt.indent, custom_buttons_side, ...).
+  (parity, json_fmt.indent, custom_buttons_side, ...).  A list key
+  (custom_buttons) takes JSON, the rest of the line.
   A key inside a section is named by its path (json_fmt.indent) or,
-  when no other section has one, its own name (baud_rate).
+  when no other section has one, its own name (baud_rate); a section
+  is set one key at a time.
   A change lasts for this session; /cfg.save keeps it in the
   config file.
 

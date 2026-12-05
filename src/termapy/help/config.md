@@ -75,6 +75,16 @@ A change by `/cfg <key> <value>` or a `/term.*` setter
 lasts the session; `/cfg.save` writes it to the file, in every frontend, as
 the editor's Save does in the TUI.
 
+**Lists and sections from the REPL.** `/cfg` reads a list key's value as
+JSON, the rest of the line, and sets the whole list for the session:
+`/cfg custom_buttons [{"enabled": true, "name": "Info", "command": "/cfg.info", "tooltip": "Project info"}]`.
+It answers with the list as one line of JSON, the text
+`$(X) <- /cfg custom_buttons` captures and `/cfg custom_buttons $(X)` takes
+back. Text that is not JSON, or JSON that is not a list of objects, is
+refused and the list stays as it was. A section (`serial`, `json_fmt`,
+`ndjson_field_routing`) is set one key at a time (`/cfg json_fmt.indent 4`),
+so each key keeps its own check.
+
 **Unsaved session settings.** A setting button whose value the session changed
 from the file ends in `*` (`Echo on*`). Exiting, loading a config and the editor's
 Save (a load) each end the session's changes, so in the TUI, when the session holds

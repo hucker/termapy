@@ -41,7 +41,7 @@ from termapy.config import (
     session_log_file,
 )
 from termapy.config_resolve import resolve_config
-from termapy.defaults import CFG_CHOICES, cfg_key, cfg_slot, cfg_value
+from termapy.defaults import CFG_CHOICES, cfg_key, cfg_key_paths, cfg_slot, cfg_value
 from termapy.folder_ops import (
     FILE_COLUMNS,
     edit_cfg_command,
@@ -155,16 +155,25 @@ def _typed_value(ctx: PluginContext, container: Mapping, key: str, value_str: st
     """``value_str`` as the value ``key`` will hold, checked by the schema's one validator.
 
     A key the schema does not hold takes the type of what the config has.
+    A list key (``custom_buttons``) reads the text as JSON; a section is
+    set one leaf at a time, each with its own guards, so it is refused
+    whole.
 
     Raises:
-        ValueError: The key is termapy's own, the text is not the key's type
-            (a ``Type error``), or the check refuses the value.
+        ValueError: The key is termapy's own or a section, the text is not
+            the key's type (a ``Type error``) or not JSON for a list key, or
+            the check refuses the value.
         MissingCapability: A path value escapes the MCP sandbox, or the key
             runs a command in a person's session and no person is here.
     """
     record = cfg_key(key)
     if record is not None and record.managed:
         raise ValueError(f"Managed key: {key} (termapy writes it)")
+    if record is not None and record.kind == "section":
+        # Set whole, a section's keys would skip their own checks and
+        # guards (the port policy on serial.port).
+        leaves = ", ".join(path for path in cfg_key_paths() if path.startswith(f"{record.path}."))
+        raise ValueError(f"Section: {key} (set its keys one at a time: {leaves})")
     if record is not None and record.runs_unasked and not ctx.capabilities.interactive:
         # Saved, it would run at a person's next connect with their reach,
         # outside every MCP fence (registry mcp-no-auto-run).
@@ -190,6 +199,10 @@ def _typed_value(ctx: PluginContext, container: Mapping, key: str, value_str: st
         return cfg_choice(key, value_str)
     try:
         value = coerce_to_type(value_str, record.default if record else container[key])
+    except json.JSONDecodeError as e:
+        raise ValueError(
+            f"Invalid {key}: {value_str} (not JSON: {e.msg} at column {e.colno})"
+        ) from e
     except (ValueError, TypeError) as e:
         raise ValueError(f"Type error: {e}") from e
     finding = check_cfg_value(key, value, ctx.cfg)
@@ -880,9 +893,11 @@ Three modes:
 
 The value is read as the key's type: a number, text, a boolean word
 ({prefix}help boolean), or one of a key's fixed values in any case
-(parity, json_fmt.indent, custom_buttons_side, ...).
+(parity, json_fmt.indent, custom_buttons_side, ...).  A list key
+(custom_buttons) takes JSON, the rest of the line.
 A key inside a section is named by its path (json_fmt.indent) or,
-when no other section has one, its own name (baud_rate).
+when no other section has one, its own name (baud_rate); a section
+is set one key at a time.
 A change lasts for this session; {prefix}cfg.save keeps it in the
 config file.
 

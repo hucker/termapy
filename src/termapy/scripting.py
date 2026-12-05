@@ -245,7 +245,9 @@ def coerce_to_type(value_str: str, existing: object) -> object:
     """Coerce a string to match the type of an existing value.
 
     Used when a user supplies a config value as text and the target's
-    current value tells us the expected type (bool/int/float/str).
+    current value tells us the expected type (bool/int/float/str).  A list
+    or an object is read as JSON, whatever shape the JSON has: the caller's
+    check judges the shape.
 
     Args:
         value_str: Raw string from user input.
@@ -255,6 +257,8 @@ def coerce_to_type(value_str: str, existing: object) -> object:
         ``value_str`` converted to the type of ``existing``.
 
     Raises:
+        json.JSONDecodeError: ``existing`` is a list or an object and
+            ``value_str`` is not JSON (a ``ValueError``).
         ValueError: If conversion fails (e.g. a non-boolean string for a
             bool field, or a non-numeric string for an int/float field).
     """
@@ -264,6 +268,8 @@ def coerce_to_type(value_str: str, existing: object) -> object:
         return int(value_str)
     if isinstance(existing, float):
         return float(value_str)
+    if isinstance(existing, (list, dict)):
+        return json.loads(value_str)
     return value_str
 
 

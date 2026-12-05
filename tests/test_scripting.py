@@ -140,6 +140,21 @@ class TestCoerceToType:
         actual = coerce_to_type("hello", "default")
         assert actual == "hello", "string passes through unchanged"
 
+    def test_list_and_object_read_as_json(self):
+        """A list or object default reads the text as JSON, any shape: the caller's check judges it."""
+        actual = (
+            coerce_to_type('[{"name": "Go"}]', []),
+            coerce_to_type('{"indent": 4}', {}),
+            coerce_to_type('{"a": 1}', []),
+        )
+        expected = ([{"name": "Go"}], {"indent": 4}, {"a": 1})
+        assert actual == expected
+
+    def test_list_not_json(self):
+        """Text that is not JSON for a list default raises JSONDecodeError, a ValueError."""
+        with pytest.raises(json.JSONDecodeError):
+            coerce_to_type("[oops", [])
+
 
 # ── expand_template ──────────────────────────────────────────────
 

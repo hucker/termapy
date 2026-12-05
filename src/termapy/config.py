@@ -1573,8 +1573,10 @@ def _check_section(record: CfgKey, value: object, cfg: Mapping) -> CfgFinding | 
 
 
 def _check_list(record: CfgKey, value: object, cfg: Mapping) -> CfgFinding | None:
-    """A JSON list: the custom buttons, edited in the config editor."""
-    return None if isinstance(value, list) else CfgFinding("must be a JSON list")
+    """A JSON list of objects: the custom buttons, each one an object the TUI reads by field."""
+    if isinstance(value, list) and all(isinstance(item, dict) for item in value):
+        return None
+    return CfgFinding("must be a JSON list of objects")
 
 
 # One check per ``CfgKey.kind``.  A test holds every row's kind to this table.

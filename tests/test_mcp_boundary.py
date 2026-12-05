@@ -564,8 +564,8 @@ class TestNoAutoRun:
         """A new web_on_connect_cmd without the mark, and an MCP key with it, are both caught."""
         # Arrange
         probe = (
-            CfgKey("web_on_connect_cmd", "", "command"),
-            CfgKey("mcp_on_connect_cmd", "", "command", runs_unasked=True),
+            CfgKey("web_on_connect_cmd", "", "command", applies="connect"),
+            CfgKey("mcp_on_connect_cmd", "", "command", runs_unasked=True, applies="connect"),
         )
 
         # Act

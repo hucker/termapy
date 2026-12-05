@@ -176,7 +176,8 @@ The rules in one line each; each id is a `docs/rules.md` row.
   (`defaults-untouched`); `config.check_cfg_value` is the one check; a new
   rule is a kind in `CFG_CHECKS`. Files are written in table order by
   `config.write_config_file` (`cfg-written-in-order`), so a new key goes in
-  its group, never at the end.
+  its group, never at the end. Every row declares `applies`, when a change
+  takes effect: `now`, `connect`, `load` or `start` (`cfg-applies-declared`).
 - **A new key also goes in** `builtins/demo/demo.cfg`, the `help/config.md`
   field reference and the example configs `scripts/update_doc_configs.py`
   keeps.

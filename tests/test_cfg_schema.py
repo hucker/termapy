@@ -26,6 +26,7 @@ from termapy.config import (
     validate_config,
 )
 from termapy.defaults import (
+    CFG_APPLIES,
     CFG_CHOICES,
     CFG_HELP,
     CFG_KEYS,
@@ -123,6 +124,19 @@ class TestTheTable:
         for record in (*CFG_KEYS, *CUSTOM_BUTTON_FIELDS):
             assert record.kind in CFG_CHECKS, f"{record.path}: unknown kind {record.kind}"
             assert record.help, f"{record.path} has no help line"
+
+    @pytest.mark.rule("cfg-applies-declared")
+    def test_every_key_says_when_a_change_takes_effect(self):
+        """Every key and button field names one moment of CFG_APPLIES; only a section, which /cfg sets one leaf at a time, names none."""
+        # Act
+        actual = {
+            record.path: record.applies
+            for record in (*CFG_KEYS, *CUSTOM_BUTTON_FIELDS)
+            if record.applies not in ((None,) if record.kind == "section" else CFG_APPLIES)
+        }
+
+        # Assert
+        assert actual == {}, "give each a moment of defaults.CfgApplies; a section takes None"
 
     @pytest.mark.rule("cfg-help-names-commands")
     def test_a_keys_help_names_only_registered_commands(self):

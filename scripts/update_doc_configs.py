@@ -140,11 +140,11 @@ def update_doc_configs() -> list[str]:
 # ── Config field-reference table sync ─────────────────────────────────────────
 #
 # The reference tables in README.md / config.md restate every cfg key.  The
-# Field + Default columns and the column alignment are mechanical (they drift
-# whenever a key is renamed/added/removed), so we regenerate them from
-# DEFAULT_CFG; the hand-written Description column is preserved verbatim.  A
-# renamed-away key drops out; a new key gets a flagged TODO row so the author
-# notices it needs a description.
+# Field, Default and Takes effect columns and the column alignment are
+# mechanical (they drift whenever a key is renamed/added/removed), so we
+# regenerate them from CFG_KEYS; the hand-written Description column is
+# preserved verbatim.  A renamed-away key drops out; a new key gets a flagged
+# TODO row so the author notices it needs a description.
 
 import re  # noqa: E402 -- local to the table-sync section
 
@@ -204,6 +204,22 @@ def _esc_cell(s: str) -> str:
     return s.replace("|", r"\|")
 
 
+def _applies_cell(key: str) -> str:
+    """When a change to ``key`` takes effect, as ``/help <key>`` says it; a section's row, the moment its keys share."""
+    from termapy.defaults import CFG_KEYS, applies_text
+
+    moments = {
+        record.applies
+        for record in CFG_KEYS
+        if record.applies is not None and (record.path == key or record.path.startswith(f"{key}."))
+    }
+    if len(moments) != 1:
+        raise ValueError(
+            f"{key}: its keys take effect at different moments; add it to _REF_EXPANDED"
+        )
+    return applies_text(moments.pop())
+
+
 def _sync_reference_table(path: Path, write: bool = True) -> str | None:
     text = path.read_text(encoding="utf-8")
     mstart = REF_START_RE.search(text)
@@ -224,7 +240,8 @@ def _sync_reference_table(path: Path, write: bool = True) -> str | None:
         field_cell = cells[1]
         if field_cell == "Field" or set(field_cell) <= set("-: "):
             continue  # header / separator row
-        descriptions[field_cell.strip("`")] = cells[3]
+        # The last cell, so a table from before a generated column was added still reads.
+        descriptions[field_cell.strip("`")] = cells[-2]
     # One row per key in DEFAULT_CFG's order, the order of the file itself; a
     # key renamed away drops out, and a new key gets a flagged row so the
     # author writes its description.
@@ -232,18 +249,20 @@ def _sync_reference_table(path: Path, write: bool = True) -> str | None:
 
     field_cells = [f"`{f}`" for f, _ in rows]
     default_cells = [f"`{_esc_cell(_fmt_default(defaults[f]))}`" for f, _ in rows]
+    applies_cells = [_applies_cell(f) for f, _ in rows]
     descs = [d for _, d in rows]
-    # Align the two mechanical columns (Field, Default); leave Description at
-    # its natural width -- padding it to the longest cell (serial.port runs
-    # ~250 chars) would make every row absurdly wide.
+    # Align the three mechanical columns (Field, Default, Takes effect); leave
+    # Description at its natural width -- padding it to the longest cell
+    # (serial.port runs ~250 chars) would make every row absurdly wide.
     w1 = max([len("Field")] + [len(c) for c in field_cells])
     w2 = max([len("Default")] + [len(c) for c in default_cells])
+    w3 = max([len("Takes effect")] + [len(c) for c in applies_cells])
     out = [
-        f"| {'Field':<{w1}} | {'Default':<{w2}} | Description |",
-        f"| {'-' * w1} | {'-' * w2} | --- |",
+        f"| {'Field':<{w1}} | {'Default':<{w2}} | {'Takes effect':<{w3}} | Description |",
+        f"| {'-' * w1} | {'-' * w2} | {'-' * w3} | --- |",
     ]
-    for fc, dc, desc in zip(field_cells, default_cells, descs):
-        out.append(f"| {fc:<{w1}} | {dc:<{w2}} | {desc} |")
+    for fc, dc, ac, desc in zip(field_cells, default_cells, applies_cells, descs):
+        out.append(f"| {fc:<{w1}} | {dc:<{w2}} | {ac:<{w3}} | {desc} |")
 
     new_text = text[: mstart.end()] + "\n" + "\n".join(out) + "\n" + text[end_idx:]
     if new_text != text:
@@ -254,7 +273,7 @@ def _sync_reference_table(path: Path, write: bool = True) -> str | None:
 
 
 def sync_reference_tables(check: bool = False) -> list:
-    """Regenerate Field/Default/alignment in each marked reference table.
+    """Regenerate Field/Default/Takes effect/alignment in each marked reference table.
 
     With ``check=True`` nothing is written; the returned list names the files
     that WOULD change (i.e. have drifted).  Used by the freshness test.

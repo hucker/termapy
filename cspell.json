@@ -112,6 +112,7 @@
     "deepcopy",
     "delenv",
     "deleter",
+    "descs",
     "deselected",
     "dests",
     "Deview",
@@ -215,6 +216,7 @@
     "headlessly",
     "hexdump",
     "HITAG",
+    "hoverable",
     "hucker",
     "hwgrep",
     "idna",
@@ -308,6 +310,7 @@
     "MPLAB",
     "mpremote",
     "mprocessor",
+    "mstart",
     "MSYS",
     "mtimes",
     "multiword",
@@ -664,10 +667,13 @@
     "appendd",
     "FIRMWAR",
     "mplain",
+    "nomatchxyz",
     "notanint",
     "notanumber",
     "reslt",
-    "tiemout"
+    "tiemout",
+    "zqzq",
+    "zqzqzq"
   ],
   "ignorePaths": [
     "uv.lock",

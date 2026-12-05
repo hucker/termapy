@@ -160,6 +160,7 @@ NAME
 VALUE
   output_level = "normal"
   Valid: silent, quiet, normal, verbose
+  Takes effect: now
 
 FILE
   demo.cfg  "output_level": "normal"
@@ -1082,6 +1083,7 @@ NAME
 VALUE
   echo = true  (default false)
   Valid: true, false
+  Takes effect: now
 
 FILE
   demo.cfg  "echo": true
@@ -1684,6 +1686,7 @@ NAME
 VALUE
   max_grep_lines = 100
   Valid: Positive integer. Default: 100
+  Takes effect: now
 
 FILE
   demo.cfg  "max_grep_lines": 100

@@ -10,7 +10,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from termapy.defaults import CFG_HELP, cfg_key_path, cfg_key_paths, cfg_value
+from termapy.defaults import CFG_HELP, applies_line, cfg_key_path, cfg_key_paths, cfg_value
 from termapy.help_dynamic import green, is_state_line
 from termapy.idioms import (
     ANY_COMMAND_FLAGS,
@@ -284,7 +284,7 @@ def _used_by_rows(prefix: str, users: Sequence[tuple[str, str]]) -> list[list[Pi
 
 
 def _render_cfg_key_page(ctx: PluginContext, path: str) -> None:
-    """The page of a config key: what it means, its value, the commands that use it and how, where a change lasts."""
+    """The page of a config key: what it means, its value and when a change to it takes effect, the commands that use it and how, where a change lasts."""
     prefix = ctx.prefix
     entry = CFG_HELP[path.rpartition(".")[2]]
     desc = interpolate_help(entry[0], prefix)
@@ -300,6 +300,9 @@ def _render_cfg_key_page(ctx: PluginContext, path: str) -> None:
     ctx.io.output_markup(f"  {escape_markup(line)}")
     if valid:
         ctx.io.output_markup(f"  [{_SEP}]Valid: {escape_markup(valid)}[/]")
+    applies = applies_line(path)
+    if applies:
+        ctx.io.output_markup(f"  [{_SEP}]{escape_markup(applies)}[/]")
     # FILE: the mechanism behind the value -- the active config, a JSON
     # file in its own folder, and the key's spelling in it.
     file_name = _cfg_file_name(ctx)

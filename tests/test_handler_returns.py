@@ -13,7 +13,7 @@ import json
 
 import pytest
 
-from termapy.plugins import CmdResult
+from termapy.plugins import CmdResult, Command
 from termapy.repl import ReplEngine
 
 pytestmark = pytest.mark.rule("handler-returns-cmdresult")
@@ -46,7 +46,7 @@ def test_none_fails_naming_the_command(engine):
     """A handler that returns None fails, and the error says which command and what it returned."""
     # Arrange
     eng, _ = engine
-    eng.register_hook("probe", "", "help", _returns(None))
+    eng.register_hook(Command(name="probe", help="help", handler=_returns(None)))
 
     # Act
     result = eng.dispatch("probe")
@@ -62,7 +62,7 @@ def test_a_wrong_type_fails_the_same_way(engine):
     """A handler returning a bare string fails with the same message, not an AttributeError."""
     # Arrange
     eng, _ = engine
-    eng.register_hook("probe", "", "help", _returns("OK"))
+    eng.register_hook(Command(name="probe", help="help", handler=_returns("OK")))
 
     # Act
     result = eng.dispatch("probe")
@@ -78,7 +78,7 @@ def test_the_failure_is_reported_once(engine):
     """Dispatch prints the failure one time."""
     # Arrange
     eng, output = engine
-    eng.register_hook("probe", "", "help", _returns(None))
+    eng.register_hook(Command(name="probe", help="help", handler=_returns(None)))
 
     # Act
     eng.dispatch("probe")
@@ -92,7 +92,9 @@ def test_a_cmdresult_still_passes_through(engine):
     """A handler that returns a CmdResult answers exactly as before, its elapsed time stamped."""
     # Arrange
     eng, _ = engine
-    eng.register_hook("probe", "", "help", _returns(CmdResult.ok(value="42")))
+    eng.register_hook(
+        Command(name="probe", help="help", handler=_returns(CmdResult.ok(value="42")))
+    )
 
     # Act
     result = eng.dispatch("probe")

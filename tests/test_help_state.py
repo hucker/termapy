@@ -57,7 +57,7 @@ def _state_lines(page: str) -> list[str]:
 
 def _tag(cli: CLITerminal, handler) -> None:
     """Register ``handler`` as the state command ``/thing``."""
-    cli.repl.register_hook("thing", "", "A thing.", handler, state=True)
+    cli.repl.register_hook(Command(name="thing", help="A thing.", handler=handler, state=True))
 
 
 def _answering(result: CmdResult):
@@ -94,7 +94,9 @@ class TestTheDeclaration:
 
         # Act
         loaded = _flatten_command(setting, "flag", "", "built-in")[0]
-        cli.repl.register_hook("mode", "{a|b|cycle}", "A mode.", _unused)
+        cli.repl.register_hook(
+            Command(name="mode", args="{a|b|cycle}", help="A mode.", handler=_unused)
+        )
         per_item = PluginInfo(name="x", args="<item> {on|off|toggle}", help="h", handler=_unused)
 
         # Assert

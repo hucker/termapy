@@ -540,7 +540,9 @@ class Command:
     Attributes:
         help: One-line description shown by ``/help``.
         name: Command name (lowercase). Required at root level, empty
-            for sub_commands entries (name comes from the dict key).
+            for sub_commands entries (name comes from the dict key).  A
+            host's hook gives its full name, dotted to join a family
+            (``"ss.svg"``, ``ReplEngine.register_hook``).
         args: Argument spec for help display. ``""`` = no args,
             ``"{opt}"`` = optional, ``"<required>"`` = required.
         long_help: Extended help shown by ``/help <cmd>``.  May be a string

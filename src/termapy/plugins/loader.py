@@ -5,10 +5,11 @@ Scans a directory for ``.py`` files exporting a ``COMMAND``,
 lifecycle functions.  Returns a ``LoadResult`` bundling everything
 found, plus skipped files and errors.
 
-The single entry point is :func:`load_plugins_from_dir`.  Internals
-(``_load_plugin_file``, ``_flatten_command``, ``_make_interior_handler``)
-are package-private; tests reach them only when exercising the loader
-itself.
+The entry points are :func:`load_plugins_from_dir`, for a folder, and
+:func:`command_entries`, for one ``Command`` a host registers as a hook
+(``ReplEngine.register_hook``).  Internals (``_load_plugin_file``,
+``_flatten_command``, ``_make_interior_handler``) are package-private;
+tests reach them only when exercising the loader itself.
 """
 
 from __future__ import annotations
@@ -245,6 +246,33 @@ def _load_plugin_file(
             converters.append(spec)
 
     return plugins, transforms, directives, lifecycle_hooks, converters
+
+
+def command_entries(
+    command: Command, source: str, parent: PluginInfo | None = None
+) -> list[PluginInfo]:
+    """The registry entries for a host's ``command`` and its subcommands, built as a plugin's are.
+
+    A hook goes through ``_flatten_command``, the one copy of the
+    ``Command`` to ``PluginInfo`` field list, so a field a ``Command``
+    gains reaches a hook with no code of its own.  ``command.name`` is the
+    full name and may be dotted (``"ss.svg"``) to join the family whose
+    entry is ``parent``: like a loaded subcommand, the hook takes that
+    family's group, and its maturity unless it declares one.
+
+    Args:
+        command: The hook's declaration.
+        source: Label for the hook's origin (``"app"`` for a frontend's).
+        parent: The registered entry a dotted name joins, or None.
+
+    Returns:
+        The entries, the command's own first; empty when it declares no
+        handler and no subcommands.
+    """
+    prefix, _, name = command.name.rpartition(".")
+    if parent is None:
+        return _flatten_command(command, name, prefix, source)
+    return _flatten_command(command, name, prefix, source, parent.group, parent.maturity)
 
 
 def _flatten_command(

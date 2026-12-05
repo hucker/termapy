@@ -11,7 +11,7 @@ import pytest
 from serial import SerialException
 
 from termapy.capture import CaptureEngine
-from termapy.plugins import CmdResult, InternalHandle, LifecycleHook, PluginContext
+from termapy.plugins import CmdResult, Command, InternalHandle, LifecycleHook, PluginContext
 from termapy.plugins.capabilities import STATE_MESSAGES
 from termapy.repl import ReplEngine
 from termapy.serial_engine import SerialEngine
@@ -444,10 +444,7 @@ class TestDispatch:
         host.repl.set_context(host.ctx)
         host._init_flags()  # echo state irrelevant to this delegation test
         host.repl.register_hook(
-            "ping",
-            "",
-            "test",
-            lambda ctx, args: CmdResult.ok(value="pong"),
+            Command(name="ping", help="test", handler=lambda ctx, args: CmdResult.ok(value="pong")),
             source="test",
         )
 

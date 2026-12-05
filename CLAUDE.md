@@ -116,7 +116,9 @@ The rules in one line each; each id is a `docs/rules.md` row.
   context, `ctx.internal` included; the built-ins use nothing an external
   plugin cannot. One handler per command in every frontend: a frontend
   changes how through a host method or handle field
-  (`one-handler-per-command`).
+  (`one-handler-per-command`). A plugin runs a command with
+  `ctx.internal.dispatch`, or `ctx.dispatch` with the prefix: there a
+  prefix-less line is device text (`ctx-dispatch-prefixed`).
 - **Output.** Handlers use the semantic channels, never `ctx.io._write`
   (`io-semantic-channels`). Text interpolated into Rich markup goes through
   `escape_markup()` or is named `_markup` (`markup-escape`); a Textual

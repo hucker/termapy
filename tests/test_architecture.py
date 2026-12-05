@@ -2199,7 +2199,7 @@ def test_reading_a_commands_state_changes_nothing(tmp_path, capsys):
 def test_state_read_guard_fires_on_a_probe(tmp_path, capsys):
     """A bare form that sets a flag, writes a file, sends bytes, prints or answers nothing is named."""
     # Arrange
-    from termapy.plugins import CmdResult
+    from termapy.plugins import CmdResult, Command
 
     cli = _connected_demo(tmp_path)
     folder = Path(cli.config_path).parent
@@ -2235,7 +2235,9 @@ def test_state_read_guard_fires_on_a_probe(tmp_path, capsys):
 
     handlers = [sets_a_flag, writes_a_file, sends_bytes, prints, answers_nothing, is_clean]
     for handler in handlers:
-        cli.repl.register_hook(handler.__name__, "", "h", handler, state=True)
+        cli.repl.register_hook(
+            Command(name=handler.__name__, help="h", handler=handler, state=True)
+        )
 
     # Act
     try:
@@ -6049,10 +6051,15 @@ def _command_tokens() -> frozenset[str]:
                 isinstance(node, ast.Call)
                 and _call_name(node).endswith("register_hook")
                 and node.args
+                and isinstance(node.args[0], ast.Call)
             ):
-                first = node.args[0]
-                if isinstance(first, ast.Constant) and isinstance(first.value, str):
-                    tokens.add(first.value.split(".")[0])
+                for keyword in node.args[0].keywords:
+                    if (
+                        keyword.arg == "name"
+                        and isinstance(keyword.value, ast.Constant)
+                        and isinstance(keyword.value.value, str)
+                    ):
+                        tokens.add(keyword.value.value.split(".")[0])
     return frozenset(tokens)
 
 
@@ -6219,6 +6226,103 @@ def test_prefix_allowlist_has_no_stale_entries():
 
     # Assert
     assert stale == [], f"no longer spell a command; remove from ALLOWED_PREFIX_SPELLINGS: {stale}"
+
+
+# ── ctx-dispatch-prefixed ──────────────────────────────────────────────────────
+#
+# ctx.dispatch takes a line as typed, so a line without the prefix is device
+# text (/repeat cmd=AT sends AT through it); ctx.internal.dispatch reads one as
+# a command.  Bare /term once ran ctx.dispatch("help term") and sent
+# "help term" to the device.
+
+# A line's first word, as dispatch splits a command from its family and arguments.
+_FIRST_WORD = re.compile(r"[\s.]")
+
+
+def _is_plugin_context(node: ast.AST) -> bool:
+    """Whether ``node`` is a plugin context: ``ctx``, or an attribute named ``ctx`` (``self.ctx``)."""
+    return (isinstance(node, ast.Name) and node.id == "ctx") or (
+        isinstance(node, ast.Attribute) and node.attr == "ctx"
+    )
+
+
+def _unprefixed_ctx_dispatches(tree: ast.AST, rel: str, tokens: frozenset[str]) -> list[str]:
+    """Every ``ctx.dispatch`` handed a literal line whose first word names a command, as code spells one.
+
+    A plain string, or an f-string's leading text; a line that starts with
+    ``{ctx.prefix}`` has no leading text and passes, as does a device line
+    (``AT``), which names no command.
+    """
+    found: list[str] = []
+    for node in ast.walk(tree):
+        if not (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "dispatch"
+            and _is_plugin_context(node.func.value)
+        ):
+            continue
+        lines = [*node.args[:1], *(kw.value for kw in node.keywords if kw.arg == "cmd")]
+        for line in lines:
+            text = _leading_literal(line)
+            if text is not None and _FIRST_WORD.split(text.strip(), maxsplit=1)[0] in tokens:
+                found.append(f"{rel}:{node.lineno}  ctx.dispatch({text!r})")
+    return found
+
+
+@pytest.mark.rule("ctx-dispatch-prefixed")
+def test_ctx_dispatch_lines_carry_the_prefix():
+    """A command a plugin runs through ctx.dispatch carries the prefix; without it the line goes to the device."""
+    # Arrange
+    tokens = _command_tokens()
+    examples = SRC.parent.parent / "examples" / "plugins"
+    paths = [*_package_python_files(), *sorted(examples.glob("*.py"))]
+
+    # Act
+    violations = [
+        hit
+        for path in paths
+        for hit in _unprefixed_ctx_dispatches(
+            ast.parse(path.read_text(encoding="utf-8")),
+            path.relative_to(SRC.parent.parent).as_posix(),
+            tokens,
+        )
+    ]
+
+    # Assert
+    assert violations == [], (
+        "ctx.dispatch reads a line without the prefix as device text; write "
+        'f"{ctx.prefix}<command>", or run the command with ctx.internal.dispatch:\n  '
+        + "\n  ".join(violations)
+    )
+
+
+@pytest.mark.rule("ctx-dispatch-prefixed")
+def test_ctx_dispatch_guard_fires_on_a_probe():
+    """The scan flags an unprefixed command line and passes the prefix, a device line, a variable and the engine's door."""
+    # Arrange
+    probe = (
+        'ctx.dispatch("help term")\n'
+        'self.ctx.dispatch(f"mem.dump {address}")\n'
+        'ctx.dispatch(cmd="cfg")\n'
+        'ctx.dispatch(f"{ctx.prefix}help term")\n'
+        'app.ctx.dispatch(f"{prefix}cfg.icon")\n'
+        'ctx.dispatch(cmd_prefix(cfg) + "help")\n'
+        'ctx.dispatch("AT+GMR")\n'
+        "ctx.dispatch(line)\n"
+        'ctx.internal.dispatch("help term")\n'
+        'self.repl.dispatch("help term")\n'
+    )
+    tokens = frozenset({"help", "mem", "cfg"})
+
+    # Act
+    actual = [
+        hit.split("  ")[0] for hit in _unprefixed_ctx_dispatches(ast.parse(probe), "probe", tokens)
+    ]
+
+    # Assert
+    expected = ["probe:1", "probe:2", "probe:3"]
+    assert sorted(actual) == expected, "the three unprefixed command lines, nothing else"
 
 
 # ── help-group-declared ───────────────────────────────────────────────────────

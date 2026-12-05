@@ -225,7 +225,7 @@ def _handler(ctx: PluginContext, args: str) -> CmdResult:
 
     ctx.ui.confirm("Sure?")  # TUI-only dialog (gated)
 
-    ctx.dispatch("/var.set X 5")  # re-route a command
+    ctx.dispatch(f"{ctx.prefix}var.set X 5")  # run a line as typed
     ns = ctx.ns("my_plugin")  # session-scoped storage (a dict)
     ns["counter"] = ns.get("counter", 0) + 1
     ctx.io.output(f"Usage: {ctx.prefix}foo")  # active REPL prefix (from cfg)
@@ -1007,6 +1007,14 @@ the matching capability on `Command.needs`.
 | `ctx.plugin_cfg(name)` | Get a per-plugin persistent config dict (per config: it follows a config switch) |
 | `ctx.is_oneshot()` | True when running under `--exec` (one-shot CLI mode) |
 | `ctx.internal` | The engine and host services; the built-ins use it freely, and so may yours |
+
+A line without the prefix means a different thing at each door:
+
+| Call | A line without the prefix is | Use it to |
+| --- | --- | --- |
+| `ctx.dispatch(line)` | Device text, as if typed | Run a line someone wrote (`/repeat cmd=`); a command goes in as `f"{ctx.prefix}help term"` |
+| `ctx.internal.dispatch(line)` | A command | Run another command from your handler: `ctx.internal.dispatch("help term")` |
+| `ctx.serial.send(text)` | Device text, always | Send a device line, even one that shares a command's name |
 
 ## Subcommands
 

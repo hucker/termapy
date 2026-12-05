@@ -11,7 +11,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from termapy.plugins import CmdResult, DirectiveInfo, DirectiveResult
+from termapy.plugins import CmdResult, Command, DirectiveInfo, DirectiveResult
 from termapy.repl import ReplEngine, ScriptCtx
 
 # -- Fixtures ----------------------------------------------------------------
@@ -185,7 +185,10 @@ class TestDispatchSuggestion:
         # Arrange
         eng, output = engine
         eng.register_hook(
-            "help", "", "Show help.", lambda ctx, args: CmdResult.ok(value=""), source="test"
+            Command(
+                name="help", help="Show help.", handler=lambda ctx, args: CmdResult.ok(value="")
+            ),
+            source="test",
         )
 
         # Act
@@ -218,7 +221,10 @@ class TestDispatchNoneResult:
         """A handler returning None fails the dispatch (it was an empty success until 2026-11-06)."""
         # Arrange
         eng, output = engine
-        eng.register_hook("noop", "", "Returns None.", lambda ctx, args: None, source="test")
+        eng.register_hook(
+            Command(name="noop", help="Returns None.", handler=lambda ctx, args: None),
+            source="test",
+        )
 
         # Act
         result = eng.dispatch("noop")
@@ -240,7 +246,7 @@ class TestDispatchException:
         def bad_handler(ctx, args):
             raise ValueError("boom")
 
-        eng.register_hook("boom", "", "Raises.", bad_handler, source="test")
+        eng.register_hook(Command(name="boom", help="Raises.", handler=bad_handler), source="test")
 
         # Act
         result = eng.dispatch("boom")
@@ -259,7 +265,10 @@ class TestDispatchDirectives:
         # Arrange
         eng, output = engine
         eng.register_hook(
-            "ping", "", "Ping.", lambda ctx, args: CmdResult.ok(value="pong"), source="test"
+            Command(
+                name="ping", help="Ping.", handler=lambda ctx, args: CmdResult.ok(value="pong")
+            ),
+            source="test",
         )
 
         eng._registry = replace(
@@ -397,7 +406,13 @@ class TestRunScriptProfile:
         script = tmp_path / "sub" / "run" / "test.run"
         script.write_text("/delay 10ms\n")
         eng.register_hook(
-            "delay", "<dur>", "Wait.", lambda ctx, args: CmdResult.ok(value=""), source="test"
+            Command(
+                name="delay",
+                args="<dur>",
+                help="Wait.",
+                handler=lambda ctx, args: CmdResult.ok(value=""),
+            ),
+            source="test",
         )
 
         # Act

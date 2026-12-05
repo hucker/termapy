@@ -15,6 +15,7 @@ import pytest
 from termapy import diag_log
 from termapy.cli import CLITerminal
 from termapy.defaults import default_cfg
+from termapy.plugins import Command
 
 pytestmark = pytest.mark.rule("diag-log-folder")
 
@@ -308,7 +309,7 @@ def test_a_raising_command_names_its_exception_and_logs_its_traceback(cli, caplo
         """Fail the way a plugin bug fails."""
         return {}["port"]
 
-    cli.repl.register_hook("thing", "", "A thing.", broken)
+    cli.repl.register_hook(Command(name="thing", help="A thing.", handler=broken))
 
     # Act
     with caplog.at_level(logging.ERROR, logger=diag_log.LOGGER_NAME):

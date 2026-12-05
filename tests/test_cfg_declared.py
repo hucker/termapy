@@ -79,9 +79,13 @@ class TestTheDeclaration:
         assert plugins["cls"].cfg == {}
 
     def test_a_hook_lands_its_declaration(self, cli):
-        """register_hook(cfg=) reaches the PluginInfo as a Command's does."""
+        """A hook's cfg= reaches its PluginInfo as a loaded command's does."""
         # Act
-        cli.repl.register_hook("probe", "", "A probe.", _handler, cfg={"title": "names the window"})
+        cli.repl.register_hook(
+            Command(
+                name="probe", help="A probe.", handler=_handler, cfg={"title": "names the window"}
+            )
+        )
 
         # Assert
         assert cli.repl.commands["probe"].cfg == {"title": "names the window"}

@@ -118,7 +118,7 @@ class TestDispatchRendersUsage:
         """A bare UsageError fails the dispatch with the hook's registered args= synopsis."""
         # Arrange
         eng, output, cfg = engine
-        eng.register_hook("utest", "<thing>", "help", _raiser())
+        eng.register_hook(Command(name="utest", args="<thing>", help="help", handler=_raiser()))
 
         # Act
         result = eng.dispatch("utest")
@@ -133,7 +133,9 @@ class TestDispatchRendersUsage:
         """UsageError(detail) puts the detail above the usage line in result.error."""
         # Arrange
         eng, output, cfg = engine
-        eng.register_hook("utest", "<thing>", "help", _raiser("Bad value: 'x'"))
+        eng.register_hook(
+            Command(name="utest", args="<thing>", help="help", handler=_raiser("Bad value: 'x'"))
+        )
 
         # Act
         result = eng.dispatch("utest nonsense")
@@ -146,7 +148,7 @@ class TestDispatchRendersUsage:
         """A dotted subcommand renders its full name, utest.sub, not just the leaf."""
         # Arrange
         eng, output, cfg = engine
-        eng.register_hook("utest.sub", "<n>", "help", _raiser())
+        eng.register_hook(Command(name="utest.sub", args="<n>", help="help", handler=_raiser()))
 
         # Act
         result = eng.dispatch("utest.sub")
@@ -160,7 +162,7 @@ class TestDispatchRendersUsage:
         # Arrange -- engine prefix derives LIVE from the backing cfg dict
         eng, output, cfg = engine
         cfg["cmd_prefix"] = ">"
-        eng.register_hook("utest", "<thing>", "help", _raiser())
+        eng.register_hook(Command(name="utest", args="<thing>", help="help", handler=_raiser()))
 
         # Act
         result = eng.dispatch("utest")

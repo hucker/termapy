@@ -13,7 +13,7 @@ from dataclasses import FrozenInstanceError
 
 import pytest
 
-from termapy.plugins import CmdResult, PluginInfo
+from termapy.plugins import CmdResult, Command, PluginInfo
 from termapy.plugins.registry import LiveMapping, Registry
 from termapy.repl import ReplEngine
 
@@ -97,11 +97,15 @@ def test_a_dotted_hook_gives_its_parent_a_new_entry():
     """Registering a child replaces the parent's entry; the entry a reader held stays as it was."""
     # Arrange
     engine = _engine()
-    engine.register_hook("probe", "", "Probe.", lambda ctx, args: CmdResult.ok(value=None))
+    engine.register_hook(
+        Command(name="probe", help="Probe.", handler=lambda ctx, args: CmdResult.ok(value=None))
+    )
     held = engine.commands["probe"]
 
     # Act
-    engine.register_hook("probe.sub", "", "Sub.", lambda ctx, args: CmdResult.ok(value=None))
+    engine.register_hook(
+        Command(name="probe.sub", help="Sub.", handler=lambda ctx, args: CmdResult.ok(value=None))
+    )
 
     # Assert
     assert held.children == (), "the parent entry a reader held is unchanged"

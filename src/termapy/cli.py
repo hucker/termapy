@@ -39,7 +39,7 @@ from termapy.config import (
 from termapy.config_resolve import find_config, infer_config_from_run_file, resolve_config
 from termapy.defaults import cfg_value, cmd_prefix
 from termapy.markup import escape_markup, received_json_markup
-from termapy.plugins import CapabilitySet, CmdResult
+from termapy.plugins import CapabilitySet, CmdResult, Command
 from termapy.plugins.capabilities import STATE_MESSAGES
 from termapy.repl import ReplEngine
 from termapy.scripting import (
@@ -336,13 +336,15 @@ class CLITerminal(TerminalHost):
         """Register the CLI's own commands."""
 
         self.repl.register_hook(
-            "help.open",
-            "{topic}",
-            "Open help in the browser.",
-            self._hook_help_open,
+            Command(
+                name="help.open",
+                args="{topic}",
+                help="Open help in the browser.",
+                handler=self._hook_help_open,
+                needs=CapabilitySet.GUI_APPS,
+                shows=True,
+            ),
             source="app",
-            needs=CapabilitySet.GUI_APPS,
-            shows=True,
         )
         # The /log.* family is the log builtin's (builtins/commands/log.py).
         # /app.tui and /app.cli are the app builtin's, their act here

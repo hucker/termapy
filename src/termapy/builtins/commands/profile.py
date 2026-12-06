@@ -449,7 +449,7 @@ COMMAND = Command(
             ],
         ),
         # NOT migrated to declarative params, deliberately (see
-        # docs/param-spec-implementation.md, Phase 3 note): /profile.load is a
+        # docs/history/param-spec-implementation.md, Phase 3 note): /profile.load is a
         # three-way shape dispatch (empty=reload / bare-path=file /
         # cmd==device) and its "{path|cmd=<command>}" synopsis expresses a
         # mutual exclusion the synthesized synopsis can't -- params would parse

@@ -1,7 +1,7 @@
 """Tests for declarative command parameters (plugins/params.py + dispatch).
 
-Each class carries the spec section it pins as a ``rule`` marker; the ids are
-docs/param-spec-implementation.md's, an id source in tests/traceability.py.
+Each class carries the rule it pins as a ``rule`` marker, a ``param-*`` row of
+docs/rules.md.
 """
 
 from __future__ import annotations

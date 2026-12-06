@@ -2,9 +2,8 @@
 
 A test that pins a rule says so with ``@pytest.mark.rule("<id>")``: one marker
 per rule, ``pytestmark`` for a whole module.  The id is a row of the rule
-registry (``docs/rules.md``) or a section of a spec that labels its sections
-with ids (``docs/param-spec-implementation.md`` today); a requirements file
-added later is one more row of :data:`SOURCES`.  ``conftest.py`` refuses a
+registry (``docs/rules.md``), the one row of :data:`SOURCES` today; a
+requirements document added later is one more row.  ``conftest.py`` refuses a
 marker that names nothing at collection and runs the tests of one id under
 ``--rule``; ``test_architecture.py`` checks the reverse, that every test a
 registry row names carries the row's marker.  ``docs/traceability.md`` is the
@@ -55,16 +54,6 @@ def registry_ids(text: str) -> set[str]:
     return {row.get("id", "") for row in registry_rows(text)}
 
 
-def spec_ids(text: str, prefix: str) -> set[str]:
-    """The ids of a spec that heads a section ``### <id>`` or cites one as ``**<id>**``.
-
-    Every id starts with ``prefix``, the spec's own namespace, so a bold phrase
-    that happens to be kebab-case is not an id.
-    """
-    pattern = re.compile(rf"(?m)(?:^### |\*\*)({re.escape(prefix)}[a-z0-9-]+)")
-    return set(pattern.findall(text))
-
-
 @dataclass(frozen=True)
 class IdSource:
     """A document whose ids a ``rule`` marker may name.
@@ -81,14 +70,7 @@ class IdSource:
         return self.parse(self.path.read_text(encoding="utf-8"))
 
 
-SOURCES: tuple[IdSource, ...] = (
-    IdSource(DOCS / "rules.md", "a rule registry row", registry_ids),
-    IdSource(
-        DOCS / "param-spec-implementation.md",
-        "a param spec section",
-        lambda text: spec_ids(text, "param-"),
-    ),
-)
+SOURCES: tuple[IdSource, ...] = (IdSource(DOCS / "rules.md", "a rule registry row", registry_ids),)
 
 
 def known_ids() -> dict[str, str]:

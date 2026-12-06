@@ -1,6 +1,7 @@
 """Declarative command parameters -- parse/coerce/validate before the handler.
 
-See ``docs/param-spec-implementation.md``.  ``ParamSpec`` sits on
+The rules are the ``param-*`` rows of ``docs/rules.md``; the plan it was built
+from is ``docs/history/param-spec-implementation.md``.  ``ParamSpec`` sits on
 ``Command.params`` the way flags sit on ``Command.flags``; the dispatcher parses
 params *after* flags (reusing ``scripting.parse_keywords`` for the established
 ``key=value`` grammar) and binds the coerced results to ``ctx.bound_params``,
@@ -53,8 +54,8 @@ class ParamSpec:
     """Declarative spec for one command parameter.
 
     Declared on ``Command.params``; the dispatcher parses/coerces/validates
-    before the handler runs.  See ``docs/param-spec-implementation.md`` for the
-    full contract.
+    before the handler runs.  The ``param-*`` rows of ``docs/rules.md`` state
+    the contract.
 
     Attributes:
         name: Keyword name, lowercase (``parse_keywords`` lowercases keys).

@@ -105,10 +105,9 @@ real hardware.
 ## Rules and the tests that pin them
 
 - A test that pins a rule carries `@pytest.mark.rule("<id>")`, one marker
-  per rule, `pytestmark` for a whole module. The id is a `docs/rules.md` row
-  or a spec section id from an id source in `tests/traceability.py`;
-  collection refuses any other. The header stays prose and never carries the
-  id.
+  per rule, `pytestmark` for a whole module. The id is a `docs/rules.md` row,
+  the one id source in `tests/traceability.py`; collection refuses any other.
+  The header stays prose and never carries the id.
 - `uv run pytest --rule <id> --co -q` lists every test that pins a rule;
   drop `--co -q` (and add `-n 0 --no-cov`) to run them.
 - The guards in `tests/test_architecture.py` keep allowlists that only

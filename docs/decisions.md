@@ -1344,7 +1344,7 @@ everything is".
 Now the id lives on a pytest marker, `@pytest.mark.rule("<id>")`, one per rule, `pytestmark` for
 a module, and the header is prose. The ids a marker may name come from a table of sources,
 `tests/traceability.py` `SOURCES`: the registry's rows and the `param-...` section ids of
-`docs/param-spec-implementation.md`, whose six ids had been cited in headers with no registry
+`docs/history/param-spec-implementation.md`, whose six ids had been cited in headers with no registry
 row; a requirements file is one more source when it exists. Collection refuses a marker that
 names nothing (`conftest.py`), `--rule <id>` runs one rule's tests, `--strict-markers` is on, and
 the registry guard now also checks that every test a row names carries the row's marker. The

@@ -23,7 +23,6 @@ from traceability import (
     known_ids,
     marker_problems,
     registry_ids,
-    spec_ids,
 )
 
 TESTS = Path(__file__).parent
@@ -45,29 +44,23 @@ class TestIdSources:
         )
         assert registry_ids(table) == {"one-rule", "two-rule"}
 
-    def test_spec_ids_are_headings_and_bold_citations_in_the_prefix(self):
-        """A spec id is a ``###`` heading or a ``**bold**`` citation starting with the spec's prefix."""
-        text = (
-            "### param-decl-dataclass\n"
-            "body (spec: **param-decl-validation**)\n"
-            "**long-term** plans and `param-not-bold` in code\n"
-            "## param-not-a-section\n"
-        )
-        assert spec_ids(text, "param-") == {"param-decl-dataclass", "param-decl-validation"}, (
-            "a bold kebab phrase outside the prefix and a level-2 heading are not ids"
-        )
-
     def test_every_source_exists_and_holds_ids(self):
         """Each id source in the table is a real document with at least one id."""
         for source in SOURCES:
             assert source.path.is_file(), f"{source.path} is an id source that is not there"
             assert source.ids(), f"{source.path} holds no ids"
 
-    def test_known_ids_span_the_registry_and_the_spec(self):
-        """The one id set a marker may name holds a registry row and a spec section alike."""
+    def test_known_ids_hold_every_registry_row(self):
+        """Every row of the registry is an id a marker may name, reported as a registry row."""
+        # Arrange
+        rows = registry_ids((REPO / "docs" / "rules.md").read_text(encoding="utf-8"))
+
+        # Act
         ids = known_ids()
+
+        # Assert
+        assert rows <= set(ids), "every registry row is a known id"
         assert ids["rules-registry"] == "a rule registry row"
-        assert ids["param-decl-validation"] == "a param spec section"
 
 
 class TestMarkerProblems:

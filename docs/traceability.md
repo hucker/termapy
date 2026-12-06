@@ -2,8 +2,8 @@
 
 **Status: experimental.** Traceability is new (2026-11-08): the marker and the
 id sources may change shape as requirement documents join, and what is traced
-today is the rule registry and one spec, not requirements. A marker is an entry
-point, never a coverage claim.
+today is the rule registry alone, not requirements. A marker is an entry point,
+never a coverage claim.
 
 How a test says what it pins, and where that is going. The first half is what
 runs today; the second is the plan, and says so.
@@ -24,16 +24,14 @@ the module pins several (a second assignment would replace the first, and the
 guard says so). Most tests pin no rule and carry no marker. The docstring header stays prose, what the
 test pins in words; the marker carries the id, so the id has one owner.
 
-An id is one of:
+An id is a row of the rule registry, [`rules.md`](rules.md): the rules the
+code relies on, each with a kind (a **guarantee** has a test that enforces it
+everywhere, an **assumption** holds by review) and the test or tests that pin
+it.
 
-- a row of the rule registry, [`rules.md`](rules.md): the rules the code relies
-  on, each with a kind (a **guarantee** has a test that enforces it everywhere,
-  an **assumption** holds by review) and the test or tests that pin it;
-- a section of a spec that labels its sections with ids, today
-  [`param-spec-implementation.md`](param-spec-implementation.md) (`param-...`).
-
-The sources are one table, `SOURCES` in `tests/traceability.py`, each with the
-parser that finds its ids. A new document with ids is one more row there.
+The id sources are one table, `SOURCES` in `tests/traceability.py`, each with
+the parser that finds its ids. The registry is its one row today; a
+requirement document becomes one more (the plan below).
 
 What keeps it honest, all in `uv run pytest`:
 

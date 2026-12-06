@@ -15,7 +15,7 @@ with a scalar a command picks from it as the ``value``).  Everything else
 (types, enum values, defaults, help, execution, result shaping) comes from
 crcglot, so there is nothing to keep in sync by hand.
 
-See ``project_crcglot_verbs_integration`` and ``docs/param-spec-implementation.md``.
+See ``project_crcglot_verbs_integration`` and ``docs/history/param-spec-implementation.md``.
 """
 
 from __future__ import annotations

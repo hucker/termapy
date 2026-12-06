@@ -255,7 +255,7 @@ New commands are plugins in `builtins/`; one needing Textual is a hook in
   constraint (`os_cmd`). A hand-rolled command a reader might expect to use
   params says why in a comment. A trivial one-token command gains nothing
   from migrating. `plugins.params.resolve_deref` gives a holdout `$(*NAME)`.
-  `docs/param-spec-implementation.md` has the detail.
+  `docs/history/param-spec-implementation.md` has the detail.
 - **UI.** Buttons use the rainbow palette, Exit is always red; the SS and Run
   buttons are always visible with file-count tooltips. Modals return tuples
   (`("run", path)`, `("new",)`).

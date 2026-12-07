@@ -588,6 +588,12 @@ def _listed(picker) -> list[str]:
     return [Path(option_id).stem for option_id in ids if option_id]
 
 
+def _seen(app) -> str:
+    """The screen on top and the output's last lines: what a failed wait's message shows."""
+    tail = app._get_screen_text().splitlines()[-3:]
+    return f"{type(app.screen).__name__}, output ends {tail}"
+
+
 @pytest.mark.rule("config-deleted-once")
 class TestConfigPickerActsInPlace:
     """The Cfg picker's Rename and Delete are /cfg.rename and /cfg.delete with
@@ -681,7 +687,9 @@ class TestConfigPickerActsInPlace:
 
                 # Act / Assert -- No first
                 await pilot.click("#picker-delete")
-                assert await until(pilot, lambda: _confirm_ready(app)), "the delete question"
+                assert await until(pilot, lambda: _confirm_ready(app)), (
+                    f"the delete question ({_seen(app)})"
+                )
                 await pilot.click("#confirm-no")
                 declined = await until(
                     pilot,
@@ -690,16 +698,18 @@ class TestConfigPickerActsInPlace:
                         and "Config not deleted: other" in app._get_screen_text()
                     ),
                 )
-                assert declined, "No is reported and the picker is back"
+                assert declined, f"No is reported and the picker is back ({_seen(app)})"
                 assert Path(other).exists(), "No keeps the config"
 
                 # Act / Assert -- then Yes
                 await _highlight(pilot, picker, other)
                 await pilot.click("#picker-delete")
-                await until(pilot, lambda: _confirm_ready(app))
+                assert await until(pilot, lambda: _confirm_ready(app)), (
+                    f"the delete question again ({_seen(app)})"
+                )
                 await pilot.click("#confirm-yes")
                 gone = await until(pilot, lambda: "other" not in _listed(picker))
-                assert gone, "the picker no longer lists it"
+                assert gone, f"the picker no longer lists it ({_seen(app)})"
                 assert not Path(other).parent.exists(), "Yes deletes the whole folder"
                 assert isinstance(app.screen, ConfigPicker), "and the picker is still open"
 
@@ -719,13 +729,15 @@ class TestConfigPickerActsInPlace:
 
                 # Act
                 await pilot.click("#picker-delete")
-                await until(pilot, lambda: _confirm_ready(app))
+                assert await until(pilot, lambda: _confirm_ready(app)), (
+                    f"the delete question ({_seen(app)})"
+                )
                 await pilot.click("#confirm-yes")
                 # A config switch and a delete: give a loaded machine time.
                 unloaded = await until(pilot, lambda: not Path(path).parent.exists(), seconds=15)
 
                 # Assert
-                assert unloaded, "the folder is gone"
+                assert unloaded, f"the folder is gone ({_seen(app)})"
                 assert app.config_path == "", "no config is loaded"
                 assert isinstance(app.screen, ConfigPicker), "the picker stays open to load another"
 

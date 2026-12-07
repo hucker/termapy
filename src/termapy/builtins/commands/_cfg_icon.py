@@ -23,6 +23,7 @@ substitutions happen in memory at install time.
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import sys
@@ -87,26 +88,37 @@ def _macos_bundle_path(name: str) -> Path:
     return Path.home() / "Applications" / f"{name}.app"
 
 
-_PS_RESOLVE_DESKTOP = "[Environment]::GetFolderPath('Desktop')"
+# Where Windows records each user's shell folders, the Desktop among them,
+# with OneDrive and folder redirection already applied.
+_SHELL_FOLDERS_KEY = r"Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders"
 
 
 def _windows_desktop_path() -> Path:
-    """Ask PowerShell for the user's Desktop folder (handles OneDrive)."""
-    try:
-        proc = subprocess.run(
-            ["powershell", "-NoProfile", "-Command", _PS_RESOLVE_DESKTOP],
-            capture_output=True,
-            text=True,
-            check=True,
-            timeout=10,
-        )
-    except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError):
+    """The user's Desktop folder, read from the registry (OneDrive and redirection included).
+
+    The registry answers in under a millisecond; asking PowerShell took
+    about a second, and every config delete or rename paid it
+    (``retire_launcher``).  ``~/Desktop`` when the value cannot be read.
+    """
+    if sys.platform != "win32":
         return Path.home() / "Desktop"
-    return Path(proc.stdout.strip())
+    try:
+        import winreg  # stdlib on Windows
+
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, _SHELL_FOLDERS_KEY) as key:
+            raw, _kind = winreg.QueryValueEx(key, "Desktop")
+    except (ImportError, OSError):
+        return Path.home() / "Desktop"
+    return Path(os.path.expandvars(str(raw)))
 
 
-def _windows_lnk_path(name: str) -> Path:
-    return _windows_desktop_path() / f"{_sanitize_filename(name)}.lnk"
+def _windows_lnk_path(name: str, desktop: Path) -> Path:
+    return desktop / f"{_sanitize_filename(name)}.lnk"
+
+
+def _lnk_text(text: str) -> bytes:
+    """``text`` as a shortcut stores its strings: UTF-16LE, as WScript.Shell writes them."""
+    return text.encode("utf-16-le")
 
 
 # ── Platform dispatch helper ─────────────────────────────────────────────────
@@ -213,6 +225,7 @@ def _create_windows(
 ) -> tuple[Path | None, str | None]:
     """Create a Desktop .lnk via PowerShell + WScript.Shell COM."""
     filename = _sanitize_filename(name) + ".lnk"
+    desktop = _windows_desktop_path()
     # cmd /k = run + keep window open after termapy exits.
     # Outer "" wraps the whole inner command so cmd's quote-stripping
     # rule preserves the inner quotes around python_exe and cfg_path.
@@ -228,8 +241,7 @@ def _create_windows(
     )
     ps = (
         "$ErrorActionPreference = 'Stop';"
-        f"$desktop = {_PS_RESOLVE_DESKTOP};"
-        f"$path = Join-Path $desktop {_ps_quote(filename)};"
+        f"$path = Join-Path {_ps_quote(desktop)} {_ps_quote(filename)};"
         f"{overwrite_guard}"
         "$ws = New-Object -ComObject WScript.Shell;"
         "$lnk = $ws.CreateShortcut($path);"
@@ -287,7 +299,7 @@ def _remove(ctx: PluginContext, name: str, stem: str) -> CmdResult:
     path_fn: Callable[[str], Path] | None = _by_platform(
         lambda _stem=stem: _linux_menu_path(stem),
         lambda _name=name: _macos_bundle_path(name),
-        lambda _name=name: _windows_lnk_path(name),
+        lambda _name=name: _windows_lnk_path(name, _windows_desktop_path()),
     )
     if path_fn is None:
         return CmdResult.fail(msg=f"Unsupported platform: {_PLATFORM}")
@@ -329,49 +341,31 @@ def _scan_macos() -> list[Path]:
     return found
 
 
-def _enum_windows_launchers() -> list[tuple[Path, str]]:
-    """Enumerate Desktop .lnks via one PowerShell call.
+def _windows_launchers(desktop: Path) -> list[tuple[Path, bytes]]:
+    """The .lnk files on ``desktop`` that mention termapy, each with its bytes.
 
-    Returns ``(lnk_path, arguments_string)`` pairs for every .lnk
-    whose Arguments mentions ``termapy``.  Callers that only need
-    the paths use ``_scan_windows`` (a thin wrapper); callers that
-    need to substring-match against the args (e.g. finding a
-    launcher for a specific cfg) use this directly.
+    A shortcut keeps its arguments as UTF-16LE text, so a byte search
+    finds them without PowerShell (which took over a second per call);
+    ``bytes.lower()`` folds only ASCII letters, so the termapy match
+    ignores case as it did.  A file that cannot be read is skipped.
     """
-    desktop = _windows_desktop_path()
     if not desktop.is_dir():
         return []
-    ps = (
-        "$ws = New-Object -ComObject WScript.Shell;"
-        f"Get-ChildItem {_ps_quote(desktop)} -Filter *.lnk | ForEach-Object {{"
-        "  $s = $ws.CreateShortcut($_.FullName);"
-        '  Write-Output ("{0}`t{1}" -f $_.FullName, $s.Arguments)'
-        "}"
-    )
-    try:
-        proc = subprocess.run(
-            ["powershell", "-NoProfile", "-Command", ps],
-            capture_output=True,
-            text=True,
-            timeout=30,
-        )
-    except (subprocess.TimeoutExpired, OSError):
-        return []
-    if proc.returncode != 0:
-        return []
-    pairs: list[tuple[Path, str]] = []
-    for line in proc.stdout.splitlines():
-        if "\t" not in line:
+    marker = _lnk_text("termapy")
+    found: list[tuple[Path, bytes]] = []
+    for lnk in sorted(desktop.glob("*.lnk")):
+        try:
+            data = lnk.read_bytes()
+        except OSError:
             continue
-        path_str, args = line.split("\t", 1)
-        if "termapy" in args.lower():
-            pairs.append((Path(path_str), args))
-    return pairs
+        if marker in data.lower():
+            found.append((lnk, data))
+    return found
 
 
-def _scan_windows() -> list[Path]:
+def _scan_windows(desktop: Path) -> list[Path]:
     """Desktop .lnks that mention termapy (path-only)."""
-    return [p for p, _ in _enum_windows_launchers()]
+    return [lnk for lnk, _data in _windows_launchers(desktop)]
 
 
 # ── Find a launcher for a specific cfg (cleanup on cfg-delete) ──────────────
@@ -406,11 +400,12 @@ def _find_macos_launcher_for_cfg(cfg_path: Path) -> Path | None:
     return None
 
 
-def _find_windows_launcher_for_cfg(cfg_path: Path) -> Path | None:
-    needle = str(cfg_path)
-    for path, args in _enum_windows_launchers():
-        if needle in args:
-            return path
+def _find_windows_launcher_for_cfg(cfg_path: Path, desktop: Path) -> Path | None:
+    """The termapy .lnk on ``desktop`` whose arguments hold ``cfg_path`` verbatim, or None."""
+    needle = _lnk_text(str(cfg_path))
+    for lnk, data in _windows_launchers(desktop):
+        if needle in data:
+            return lnk
     return None
 
 
@@ -429,7 +424,7 @@ def find_launcher_for_cfg(cfg_path: Path) -> Path | None:
     finder = _by_platform(
         _find_linux_launcher_for_cfg,
         _find_macos_launcher_for_cfg,
-        _find_windows_launcher_for_cfg,
+        lambda path: _find_windows_launcher_for_cfg(path, _windows_desktop_path()),
     )
     return finder(cfg_path) if finder is not None else None
 
@@ -473,7 +468,7 @@ def _list(ctx: PluginContext) -> CmdResult:
     scan, where = _by_platform(
         (_scan_linux, "~/.local/share/applications/"),
         (_scan_macos, "~/Applications/"),
-        (_scan_windows, "Desktop"),
+        (lambda: _scan_windows(_windows_desktop_path()), "Desktop"),
     ) or (None, None)
     if scan is None:
         return CmdResult.fail(msg=f"Unsupported platform: {_PLATFORM}")

@@ -58,9 +58,11 @@ from termapy.folders import (
     FILE_PRINT,
     FILE_PRINT_MAX_BYTES,
     FOLDER_EXTS,
+    PLUGIN,
     PROTO,
     ROOT_FILE_OPEN,
     RUN,
+    VIZ,
     default_file_name,
     ensure_folder,
     file_suggestion,
@@ -1030,7 +1032,9 @@ def edit_command(folder: str) -> Command:
         long_help=_folder_long_help(folder, text),
         handler=_make_edit_handler(folder, spec.ext),
         shows=True,
-        needs=CapabilitySet.FILE_EDITOR if own_editor else CapabilitySet.GUI_APPS,
+        needs=(CapabilitySet.FILE_EDITOR if own_editor else CapabilitySet.GUI_APPS).union(
+            CapabilitySet(edit_files=True, code_folder_writes=folder in (PLUGIN, VIZ))
+        ),
         files=folder,
         picker=picker,
     )
@@ -1047,5 +1051,5 @@ def edit_cfg_command() -> Command:
         ),
         handler=_handler_edit_cfg,
         shows=True,
-        needs=CapabilitySet(file_editor=True, config_loaded=True),
+        needs=CapabilitySet(file_editor=True, config_loaded=True, edit_files=True),
     )

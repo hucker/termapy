@@ -289,6 +289,8 @@ CAPABILITIES
   ui_settings           - changing the TUI's buttons, title bar and output pane (never under MCP)  [TUI WEB CLI]
   os_shell              - a shell for /os (TERMAPY_OS_CMD_ENABLED=1 at a terminal; never under MCP)  [none]
   env_access            - the process environment (TERMAPY_MCP_ENV_ENABLED=1 under MCP)  [TUI WEB CLI]
+  edit_files            - writing configs, scripts, protocols and device files  [TUI WEB CLI MCP]
+  device_writes         - changing the device: its memory, its files, its destructive commands  [TUI WEB CLI MCP]
   gui_apps              - a local desktop that can open apps the user sees  [TUI WEB CLI]
   file_editor           - an editor for project files (the TUI's own, or a desktop's)  [TUI WEB CLI]
   session_log           - a session log (the TUI's or the MCP server's; the CLI keeps none)  [TUI WEB MCP]

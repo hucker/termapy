@@ -88,7 +88,7 @@ def _build(tmp_path: Path, *, unconfined: bool = True, oneshot: bool = False):
         config_path=str(config_path),
         internal=internal_handle,
         io=IOHandle(_write=write, _write_markup=write_markup),
-        capabilities=CapabilitySet(filesystem_unconfined=unconfined),
+        capabilities=CapabilitySet(filesystem_unconfined=unconfined, edit_files=True),
         dispatch=engine.dispatch,
         is_oneshot=lambda: oneshot,
     )

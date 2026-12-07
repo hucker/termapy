@@ -130,7 +130,7 @@ COMMAND = Command(
     ),
     handler=_handler_root,
     shows=True,
-    needs=CapabilitySet.FILE_EDITOR,
+    needs=CapabilitySet(file_editor=True, edit_files=True),
     sub_commands={
         "run": edit_command("run"),
         "proto": edit_command("proto"),

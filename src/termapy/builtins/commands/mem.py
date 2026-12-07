@@ -1387,7 +1387,7 @@ COMMAND = Command(
             help="Write a value to a named symbol, register or field, or hex bytes at an address (audited).",
             handler=_handler_write,
             cfg={"encoding": "decodes the device's replies"},
-            needs=CapabilitySet.SERIAL_CONNECTED,
+            needs=CapabilitySet.DEVICE_WRITES,
             safety="destructive",
         ),
         "or": Command(
@@ -1400,7 +1400,7 @@ COMMAND = Command(
             help="OR a mask into one word (atomic via MEM.M when available).",
             handler=_handler_or,
             cfg={"encoding": "decodes the device's replies"},
-            needs=CapabilitySet.SERIAL_CONNECTED,
+            needs=CapabilitySet.DEVICE_WRITES,
             safety="destructive",
         ),
         "and": Command(
@@ -1413,7 +1413,7 @@ COMMAND = Command(
             help="AND a mask into one word (atomic via MEM.M when available).",
             handler=_handler_and,
             cfg={"encoding": "decodes the device's replies"},
-            needs=CapabilitySet.SERIAL_CONNECTED,
+            needs=CapabilitySet.DEVICE_WRITES,
             safety="destructive",
         ),
         "xor": Command(
@@ -1426,7 +1426,7 @@ COMMAND = Command(
             help="XOR a mask into one word (always read + write-back).",
             handler=_handler_xor,
             cfg={"encoding": "decodes the device's replies"},
-            needs=CapabilitySet.SERIAL_CONNECTED,
+            needs=CapabilitySet.DEVICE_WRITES,
             safety="destructive",
         ),
         "clear": Command(
@@ -1439,7 +1439,7 @@ COMMAND = Command(
             help="Clear mask bits in one word: word &= ~mask (atomic via MEM.M when available).",
             handler=_handler_clear,
             cfg={"encoding": "decodes the device's replies"},
-            needs=CapabilitySet.SERIAL_CONNECTED,
+            needs=CapabilitySet.DEVICE_WRITES,
             safety="destructive",
         ),
         "not": Command(
@@ -1451,7 +1451,7 @@ COMMAND = Command(
             help="Invert one word (always read + write-back).",
             handler=_handler_not,
             cfg={"encoding": "decodes the device's replies"},
-            needs=CapabilitySet.SERIAL_CONNECTED,
+            needs=CapabilitySet.DEVICE_WRITES,
             safety="destructive",
         ),
         "str": Command(

@@ -52,7 +52,7 @@ def _build_stub_ctx():
         # Codegen-to-file is an operator/CLI feature; run unconfined so the
         # MCP filesystem sandbox (tested in test_fs_sandbox.py) doesn't gate
         # the file= write under test here.
-        capabilities=CapabilitySet(filesystem_unconfined=True),
+        capabilities=CapabilitySet(filesystem_unconfined=True, edit_files=True),
     )
     return ctx, captured, captured_markup
 

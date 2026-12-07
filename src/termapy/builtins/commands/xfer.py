@@ -121,7 +121,7 @@ COMMAND = Command(
                     help="Send a file via XMODEM to the device.",
                     handler=_handler_xmodem_send,
                     cfg={"file_xfer_root": "the folder files are sent from"},
-                    needs=CapabilitySet.SERIAL_INTERACTIVE,
+                    needs=CapabilitySet.SERIAL_INTERACTIVE.union(CapabilitySet(device_writes=True)),
                 ),
                 "recv": Command(
                     args="<file>",
@@ -145,7 +145,7 @@ COMMAND = Command(
                     help="Send file(s) via YMODEM to the device.",
                     handler=_handler_ymodem_send,
                     cfg={"file_xfer_root": "the folder files are sent from"},
-                    needs=CapabilitySet.SERIAL_INTERACTIVE,
+                    needs=CapabilitySet.SERIAL_INTERACTIVE.union(CapabilitySet(device_writes=True)),
                 ),
                 "recv": Command(
                     args="{directory}",
@@ -176,7 +176,7 @@ COMMAND = Command(
                     help="Send file(s) via ZMODEM to the device.",
                     handler=_handler_zmodem_send,
                     cfg={"file_xfer_root": "the folder files are sent from"},
-                    needs=CapabilitySet.SERIAL_INTERACTIVE,
+                    needs=CapabilitySet.SERIAL_INTERACTIVE.union(CapabilitySet(device_writes=True)),
                 ),
                 "recv": Command(
                     args="{directory}",

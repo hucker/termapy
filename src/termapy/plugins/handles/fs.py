@@ -21,9 +21,12 @@ from pathlib import Path
 from termapy.folders import (
     CAP,
     CONFIG_SUFFIX,
+    FOLDER_NAMES,
+    GENERATED,
     PLUGIN,
     PROF,
     PROTO,
+    PROTO_RESULTS,
     RUN,
     SS,
     VIZ,
@@ -32,10 +35,20 @@ from termapy.folders import (
     spec_for,
     validate_portable_name,
 )
-from termapy.plugins.capabilities import CapabilitySet, MissingCapability, confined_text
+from termapy.plugins.capabilities import (
+    CapabilitySet,
+    MissingCapability,
+    confined_text,
+    requires_text,
+    unavailable_text,
+)
 
 # The folders termapy imports Python from, in the case a typed path may use.
 _CODE_FOLDERS = frozenset(name.casefold() for name in (PLUGIN, VIZ))
+
+# The folders of what a person writes, as against termapy's output
+# (``FolderSpec.generated``): a write into one needs ``edit_files``.
+_AUTHORED_FOLDERS = frozenset(name.casefold() for name in FOLDER_NAMES if name not in GENERATED)
 
 
 def _as_windows_writes(name: str) -> str:
@@ -286,8 +299,10 @@ class FilesystemHandle:
         (registry ``mcp-no-code-writes``).  Nor does a file write make a
         config file, whose on-connect commands a person's session runs with
         no one asking, without ``on_connect_commands`` (registry
-        ``mcp-no-auto-run``).  A code folder is ``guard_code_folder``'s
-        answer.
+        ``mcp-no-auto-run``).  Nor, without ``edit_files``, does it change a
+        file a person writes: a config, or one in a data folder that is not
+        termapy's output (registry ``authored-writes-need-edit-files``).  A
+        code folder is ``guard_code_folder``'s answer.
 
         Args:
             path: The file about to be written or appended to.
@@ -296,8 +311,9 @@ class FilesystemHandle:
             MissingCapability: The file's name is one some OS cannot hold;
                 the running capture writes the file; the host lacks
                 ``manage_files`` and the file exists outside the config's
-                folder or with no config loaded; or it lacks
-                ``on_connect_commands`` and the file is a config file.
+                folder or with no config loaded; it lacks
+                ``on_connect_commands`` and the file is a config file; or it
+                lacks ``edit_files`` and the file is one a person writes.
         """
         reason = validate_portable_name(path.name)
         if reason is not None:
@@ -317,6 +333,32 @@ class FilesystemHandle:
                 f"File {path.name} would be a config file, whose on-connect commands run "
                 "in a person's session: an MCP client never writes one."
             )
+        if not self.capabilities.edit_files and self._authored(path):
+            raise MissingCapability(
+                f"File {path.name} is one a person writes: changing it needs "
+                f"{requires_text(['edit_files'], '')}; {unavailable_text(['edit_files'])}"
+            )
+
+    def _authored(self, path: Path) -> bool:
+        """Whether ``path`` is a file a person writes: a config, or one in an authored data folder.
+
+        The folder is the path's first part below the config's folder, or
+        below the config root for the global layer (``plugin/``, ``dev/``,
+        ``lib/``); a path outside both is not the config's (registry
+        ``authored-writes-need-edit-files``).  ``proto/test/`` is
+        ``/proto.run``'s results, termapy's output (``PROTO_RESULTS``).
+        """
+        if _as_windows_writes(path.name).endswith(CONFIG_SUFFIX):
+            return True
+        resolved = path.resolve()
+        config_folder = self._config_folder()
+        for base in (config_folder, config_folder.parent if config_folder else None):
+            if base is not None and is_inside(resolved, base):
+                parts = [_as_windows_writes(part) for part in resolved.relative_to(base).parts]
+                if parts[:2] == [PROTO, PROTO_RESULTS] and len(parts) > 2:
+                    return False
+                return len(parts) > 1 and parts[0] in _AUTHORED_FOLDERS
+        return False
 
     def _config_folder(self) -> Path | None:
         """The active config's folder, resolved, or ``None`` with no config, when the data folders are ``.``."""

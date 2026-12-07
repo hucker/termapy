@@ -902,6 +902,15 @@ class TerminalHost:
             changes = [change for change in changes if change.path != "serial.port"]
         return changes
 
+    def changes_to_keep(self) -> list[SessionChange]:
+        """The changed settings a leave or a load asks about: none without ``edit_files``.
+
+        Keeping them writes the config, which the session may not do when
+        the operator withholds ``edit_files``, so there is nothing to ask
+        (registry ``authored-writes-need-edit-files``).
+        """
+        return self.session_changes() if self.ctx.capabilities.edit_files else []
+
     def save_session_changes(self) -> list[SessionChange]:
         """Write the session's changed settings into its config file and start counting from there.
 

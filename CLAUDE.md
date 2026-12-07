@@ -145,6 +145,10 @@ The rules in one line each; each id is a `docs/rules.md` row.
   homes (`raw-primitive-one-home`); a handler that calls a gated door
   declares the need or checks `ctx.capabilities` (`gated-call-declares-need`);
   a TUI affordance dispatches the command, never the primitive.
+  `TERMAPY_WITHHOLD` only takes cells away (`withhold-only-narrows`); a
+  write of what a person authors needs `edit_files`
+  (`authored-writes-need-edit-files`), a change to the device
+  `device_writes` (`device-writes-declared`).
 - **Tables are the one place a fact is said.** Data folders: `FOLDERS`,
   created only by `ensure_folder` and pruned empty (`folders-ensure-only`),
   globs and extensions read from the table (`folder-globs-from-table`,

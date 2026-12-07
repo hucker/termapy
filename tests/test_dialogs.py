@@ -551,6 +551,51 @@ class TestScriptPicker:
         _run(scenario)
 
 
+@pytest.mark.rule("authored-writes-need-edit-files")
+class TestPickersWithoutEditing:
+    """New makes a file a person writes, so a picker greys it out when the session may not write one."""
+
+    @pytest.mark.parametrize("can_create", [True, False])
+    def test_the_script_pickers_new_follows_the_session(self, tmp_path, can_create):
+        """The Run picker's New is live exactly when the session may write a script."""
+
+        async def scenario():
+            # Arrange
+            run_dir = tmp_path / "run"
+            run_dir.mkdir()
+            (run_dir / "a.run").write_bytes(b"/echo a\n")
+            app = _Host()
+            async with app.run_test() as pilot:
+                # Act
+                app.push_screen(ScriptPicker(run_dir, can_create=can_create))
+                await pilot.pause()
+
+                # Assert
+                actual = app.screen.query_one("#script-new", Button).disabled
+                assert actual is (not can_create), "New is off without edit_files"
+
+        _run(scenario)
+
+    @pytest.mark.parametrize("can_create", [True, False])
+    def test_the_config_pickers_new_follows_the_session(self, tmp_path, monkeypatch, can_create):
+        """The Cfg picker's New is live exactly when the session may write a config."""
+        # Arrange -- an empty cfg dir: New needs no config to act on
+        monkeypatch.setenv("TERMAPY_CFG_DIR", str(tmp_path))
+
+        async def scenario():
+            app = _Host()
+            async with app.run_test() as pilot:
+                # Act
+                app.push_screen(ConfigPicker(can_create=can_create))
+                await pilot.pause()
+
+                # Assert
+                actual = app.screen.query_one("#picker-new", Button).disabled
+                assert actual is (not can_create), "New is off without edit_files"
+
+        _run(scenario)
+
+
 class TestPathLink:
     """A picker's title-row path (``PathLink``): front-elided, clickable, re-aimable, or inert."""
 

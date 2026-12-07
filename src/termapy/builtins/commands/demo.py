@@ -59,12 +59,12 @@ COMMAND = Command(
         "comes with its own config, scripts and plugins."
     ),
     handler=_handler,
-    needs=CapabilitySet.INTERACTIVE,
+    needs=CapabilitySet(interactive=True, edit_files=True),
     sub_commands={
         "force": Command(
             help="Reset the demo config to its defaults and switch to it.",
             handler=_handler_force,
-            needs=CapabilitySet.INTERACTIVE,
+            needs=CapabilitySet(interactive=True, edit_files=True),
             safety="destructive",
         ),
     },

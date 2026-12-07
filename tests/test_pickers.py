@@ -25,13 +25,18 @@ class _StubApp:
     path -- that touches Textual / serial which we don't have.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, *, edit_files: bool = True) -> None:
         self.dispatched: list[str] = []
         self.config_results: list[tuple] = []
         self.connect_calls: int = 0
         self.ctx = SimpleNamespace(prefix="/", dispatch=self.dispatched.append)
         # (path, is_new) for each config-editor opening, the one opener's call.
         self.editors: list[tuple[str, bool]] = []
+        self._edit_files = edit_files
+
+    def may_edit(self) -> bool:
+        """Whether the session may write a config: its ``edit_files``."""
+        return self._edit_files
 
     def _open_config_editor(self, path: str, cfg: object = None, *, is_new: bool = False) -> None:
         self.editors.append((path, is_new))
@@ -157,6 +162,21 @@ def test_quick_setup_writes_cfg_file_with_expected_contents(
     assert data["serial"]["port"] == "COM1", "serial.port carries the selection (post-v22)"
     assert data["serial"]["baud_rate"] == 115200, "serial.baud_rate written (post-v22)"
     assert app.connect_calls == 1, "auto-connect fired (port present)"
+
+
+@pytest.mark.rule("authored-writes-need-edit-files")
+def test_quick_setup_without_edit_files_writes_nothing(_quick_setup_env):
+    """A session that may not write a config gets no config from the wizard, and no connect."""
+    # Arrange
+    app = _StubApp(edit_files=False)
+    result = ("connect", "demo", "COM1", 115200, False, False)
+
+    # Act
+    pickers.on_quick_setup(app, result)  # ty: ignore[invalid-argument-type] -- a stub stands in for the app
+
+    # Assert
+    assert not (_quick_setup_env / "demo").exists(), "no folder, no config"
+    assert app.connect_calls == 0, "nothing to connect"
 
 
 class _AskingStubApp(_StubApp):

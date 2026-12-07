@@ -596,7 +596,7 @@ def env(tmp_path, monkeypatch) -> Env:
     output: list[str] = []
     engine = ReplEngine(cfg, str(config_path), lambda text, color=None: output.append(text))
     engine.ctx.ns("flags")["output_level"] = "verbose"
-    engine.ctx.capabilities = CapabilitySet(filesystem_unconfined=True)
+    engine.ctx.capabilities = CapabilitySet(filesystem_unconfined=True, edit_files=True)
     engine.ctx.sync_capabilities()
     engine.ctx.config_path = str(config_path)  # a loaded config, as a frontend sets it
     return Env(engine, output)

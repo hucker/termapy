@@ -306,6 +306,7 @@ COMMAND = Command(
         "new": Command(
             help="Create a board's config and profile, connecting by its USB serial number.",
             handler=_handler_new,
+            needs=CapabilitySet(edit_files=True),
             params=[
                 _BOARD,
                 ParamSpec(
@@ -316,7 +317,7 @@ COMMAND = Command(
         "firmware": Command(
             help="Copy the code that runs on a board into the config's firmware/ folder, for flashing.",
             handler=_handler_firmware,
-            needs=CapabilitySet.CONFIG_LOADED,
+            needs=CapabilitySet.EDIT_FILES,
             params=[
                 _BOARD,
                 ParamSpec(
@@ -340,7 +341,7 @@ COMMAND = Command(
                 "itself.  The board defaults to the one the config is named for."
             ),
             handler=_handler_update,
-            needs=CapabilitySet.MANAGE_FILES,
+            needs=CapabilitySet.MANAGE_FILES.union(CapabilitySet.EDIT_FILES),
             safety="destructive",
             cfg={
                 "profile_path": "set to the config's profile when empty, so it loads at connect",

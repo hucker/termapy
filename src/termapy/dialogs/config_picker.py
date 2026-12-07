@@ -172,6 +172,7 @@ class ConfigPicker(ModalScreen[tuple | None]):
         open_device: str = "",
         port_source: PortSource | None = None,
         file_action: FileAction | None = None,
+        can_create: bool = True,
     ) -> None:
         """Build the picker.
 
@@ -197,10 +198,13 @@ class ConfigPicker(ModalScreen[tuple | None]):
                 open (``pickers.config_action``: ``/cfg.rename``,
                 ``/cfg.delete``), as the Run and Proto pickers do their files;
                 ``None`` disables Rename and Delete.
+            can_create: Whether New is live: the session may write a
+                config (``ctx.capabilities.edit_files``).
         """
         super().__init__()
         self.current_path = current_path
         self.read_only = read_only
+        self.can_create = can_create
         self._file_action = file_action
         self._can_change = not read_only and file_action is not None
         # The config Rename or Delete was last pressed on, until its refresh.
@@ -286,7 +290,7 @@ class ConfigPicker(ModalScreen[tuple | None]):
                 )
                 explore_btn.styles.background = "slategray"
                 yield explore_btn
-                new_btn = Button("New", id="picker-new")
+                new_btn = Button("New", id="picker-new", disabled=not self.can_create)
                 new_btn.styles.background = "darkorchid"
                 yield new_btn
                 rename_btn = Button(

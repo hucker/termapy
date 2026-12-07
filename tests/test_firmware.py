@@ -59,7 +59,7 @@ def env(tmp_path) -> Env:
     output: list[str] = []
     engine = ReplEngine(cfg, str(config_path), lambda text, color=None: output.append(text))
     engine.ctx.ns("flags")["output_level"] = "verbose"
-    engine.ctx.capabilities = CapabilitySet(filesystem_unconfined=True)
+    engine.ctx.capabilities = CapabilitySet(filesystem_unconfined=True, edit_files=True)
     engine.ctx.sync_capabilities()
     engine.ctx.config_path = str(config_path)  # a loaded config, as a frontend sets it
     return Env(engine, output)
@@ -331,8 +331,8 @@ class TestCommands:
 
     def test_firmware_copy_outside_the_sandbox_needs_host_access(self, env: Env, tmp_path):
         """Without host-wide file access (MCP's default), an absolute or climbing folder is refused, nothing written."""
-        # Arrange -- the MCP host's sandbox: no filesystem_unconfined
-        env.engine.ctx.capabilities = CapabilitySet()
+        # Arrange -- the MCP host's sandbox: no filesystem_unconfined, files in the folder its own
+        env.engine.ctx.capabilities = CapabilitySet(edit_files=True)
         env.engine.ctx.sync_capabilities()
 
         # Act

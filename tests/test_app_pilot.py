@@ -170,6 +170,29 @@ class TestAppBoots:
 
         _run(scenario)
 
+    @pytest.mark.parametrize(
+        ("key", "button_id"), [("run_enabled", "btn-scripts"), ("proto_enabled", "btn-proto")]
+    )
+    def test_boots_without_a_button_its_config_turns_off(self, app_factory, key, button_id):
+        """A config with run_enabled or proto_enabled false (a quick open turns Proto off) boots and syncs the rest."""
+        app, _, _ = app_factory(**{key: False})
+
+        async def scenario():
+            async with app.run_test() as pilot:
+                # Act -- boot synced the buttons once; a folder change syncs them again
+                await until(
+                    pilot, lambda: "(" in str(app.query_one("#btn-cap-dir", Button).tooltip)
+                )
+                app._sync_all_buttons()
+
+                # Assert
+                assert not app.query(f"#{button_id}"), f"{key} false builds no {button_id}"
+                assert "(" in str(app.query_one("#btn-cap-dir", Button).tooltip), (
+                    "the Cap button, synced after Proto, still is"
+                )
+
+        _run(scenario)
+
     def test_starts_disconnected_when_auto_connect_is_off(self, app_factory):
         """With auto_connect off, boot leaves the port closed instead of chasing the device."""
 
@@ -4150,6 +4173,35 @@ def _showing(app, screen_type: type, selector: str) -> bool:
         return False
     widgets = app.screen.query(selector)
     return bool(widgets) and widgets.first().region.width > 0
+
+
+@pytest.mark.rule("authored-writes-need-edit-files")
+class TestEditingWithheld:
+    """Without edit_files the TUI opens no editor, whatever asks, and says why."""
+
+    def test_the_config_editor_stays_shut_and_says_why(self, app_factory):
+        """The config editor's one opener refuses: no editor, and the screen names edit_files."""
+        app, _, _ = app_factory()
+
+        async def scenario():
+            from termapy.dialogs import ConfigEditor
+            from termapy.plugins.capabilities import withhold
+
+            async with app.run_test(size=(120, 40)) as pilot:
+                # Arrange -- the row TERMAPY_WITHHOLD=edit_files makes
+                await pilot.pause()
+                app.repl.ctx.capabilities = withhold(app.repl.ctx.capabilities, ["edit_files"])
+                app.repl.ctx.sync_capabilities()
+
+                # Act
+                app._palette_edit_config()
+                said = await until(pilot, lambda: "edit_files" in app._get_screen_text())
+
+                # Assert
+                assert said, "the status line says what editing needs"
+                assert not isinstance(app.screen, ConfigEditor), "no editor opened"
+
+        _run(scenario)
 
 
 class TestUnsavedSettings:

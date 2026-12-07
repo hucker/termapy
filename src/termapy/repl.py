@@ -79,7 +79,9 @@ from termapy.plugins.capabilities import (
     REQUIREMENT_HINTS,
     STATE_MESSAGES,
     refusal_text,
+    requires_text,
     state_message,
+    unavailable_text,
 )
 from termapy.plugins.command import (
     has_required_arg,
@@ -1964,6 +1966,43 @@ class ReplEngine:
         plugin = self.plugin_for(repl_cmd)
         return plugin.raw_args if plugin else False
 
+    def _refuse_device_change(self, cmd: str) -> CmdResult | None:
+        """Refuse a bare device command its profile marks destructive, without ``device_writes``.
+
+        The profile is the only one that knows what a line does to the
+        device: an entry it marks ``destructive``, or with a tier this build
+        does not know (taken as destructive, as the MCP confirmation is), is a
+        change to the device.  A line the profile does not know passes:
+        termapy cannot tell (registry ``device-writes-declared``).
+
+        Returns:
+            None to send the line; the refusal otherwise, which writes
+            nothing to the wire.
+        """
+        if self.ctx.capabilities.device_writes:
+            return None
+        profile = self.ctx.ns("active_profile")
+        commands = profile.get("commands") if isinstance(profile, dict) else None
+        if not isinstance(commands, dict) or not commands:
+            return None
+
+        from termapy.profile import SAFETY_TIERS, match_profile_command
+
+        match = match_profile_command(cmd, commands)
+        if match is None:
+            return None
+        name, spec, _bound = match
+        safety = spec.get("safety", "safe")
+        if safety in SAFETY_TIERS and safety != "destructive":
+            return None
+        return CmdResult.fail(
+            msg=(
+                f"{name} is destructive (its profile says so): it needs "
+                f"{requires_text(['device_writes'], self.prefix)}; "
+                f"{unavailable_text(['device_writes'])}"
+            )
+        )
+
     def _validate_bare_typed_args(self, cmd: str) -> CmdResult | None:
         """Validate bound typed_args for a bare device command.
 
@@ -2231,6 +2270,13 @@ class ReplEngine:
         if is_connected and not is_connected():
             _fail_status(state_message("serial_connected", self.prefix), ERROR_COLOR)
             return CmdResult.fail(msg=state_message("serial_connected", self.prefix))
+
+        # A change to the device the session may not make never reaches the
+        # wire, whatever validate_typed_args says.
+        refused = self._refuse_device_change(cmd)
+        if refused is not None:
+            _fail_status(refused.error, ERROR_COLOR)
+            return refused
 
         # Opt-in typed-arg validation against the active profile.  Off by
         # default so a typist gets raw wire access -- device errors are

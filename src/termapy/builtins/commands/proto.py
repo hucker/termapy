@@ -26,6 +26,7 @@ from termapy.folders import (
     FOLDER_EXTS,
     FOLDER_PATTERNS,
     PROTO,
+    PROTO_RESULTS,
     default_file_name,
     file_suggestion,
 )
@@ -751,7 +752,7 @@ def _results_path(ctx: PluginContext, script_path: Path, template: str) -> Path:
     confined = not ctx.capabilities.filesystem_unconfined
     folder = Path(ctx.fs.proto_dir) if confined else script_path.parent
     config_name = Path(ctx.config_path).stem if ctx.config_path else ""
-    out_path = result_path(folder / "test", template, script_path.stem, config_name)
+    out_path = result_path(folder / PROTO_RESULTS, template, script_path.stem, config_name)
     ctx.fs.guard_code_folder(out_path.parent)
     ctx.fs.guard_file_write(out_path)
     return out_path

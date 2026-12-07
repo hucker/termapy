@@ -73,6 +73,7 @@ from termapy.plugins import (
     PieceLine,
     UsageError,
     requires_text,
+    unavailable_text,
 )
 from termapy.plugins.capabilities import state_message
 from termapy.plugins.params import ParamSpec
@@ -183,8 +184,7 @@ def _typed_value(ctx: PluginContext, container: Mapping, key: str, value_str: st
         missing = needs.missing_from(ctx.capabilities)
         if missing:
             raise MissingCapability(
-                f"{key} requires {requires_text(missing, ctx.prefix)}; "
-                "not available in this environment"
+                f"{key} requires {requires_text(missing, ctx.prefix)}; {unavailable_text(missing)}"
             )
     if record is not None and record.kind == "path" and value_str:
         # A path key turns a later read or load into a file primitive
@@ -985,6 +985,7 @@ COMMAND = Command(
                 "and starts the new config."
             ),
             handler=_handler_new,
+            needs=CapabilitySet(edit_files=True),
             picker="setup",
         ),
         "delete": Command(
@@ -1014,7 +1015,7 @@ COMMAND = Command(
                 "Save does the same."
             ),
             handler=_handler_save,
-            needs=CapabilitySet.CONFIG_LOADED,
+            needs=CapabilitySet.EDIT_FILES,
         ),
         "rename": Command(
             args="<name> <new>",
@@ -1094,13 +1095,13 @@ COMMAND = Command(
             handler=_handler_icon,
             cfg={"title": "names the launcher"},
             flags=_ICON_FLAGS,
-            needs=CapabilitySet.CONFIG_GUI_APPS,
+            needs=CapabilitySet.CONFIG_GUI_APPS.union(CapabilitySet.EDIT_FILES),
             sub_commands={
                 "remove": Command(
                     help="Delete the launcher for the current cfg.",
                     handler=_handler_icon_remove,
                     cfg={"title": "names the launcher it removes"},
-                    needs=CapabilitySet.CONFIG_GUI_APPS,
+                    needs=CapabilitySet.CONFIG_GUI_APPS.union(CapabilitySet.EDIT_FILES),
                     safety="mutable",
                 ),
                 "list": Command(

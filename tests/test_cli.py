@@ -3858,7 +3858,7 @@ class TestEditConfined:
     def _confine(cli) -> list:
         from termapy.plugins import CapabilitySet
 
-        cli.ctx.capabilities = CapabilitySet(interactive=True, file_editor=True)
+        cli.ctx.capabilities = CapabilitySet(interactive=True, file_editor=True, edit_files=True)
         cli.ctx.sync_capabilities()
         opened: list = []
         cli.ctx.fs._open_file_impl = lambda path: opened.append(path)

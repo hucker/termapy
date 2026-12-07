@@ -80,7 +80,7 @@ from termapy.dialogs import (
     SessionChanges,
     UpdateAvailableDialog,
 )
-from termapy.folders import FOLDER_EXTS, FOLDER_PATTERNS, ensure_folder
+from termapy.folders import CONFIG_SUFFIX, FOLDER_EXTS, FOLDER_PATTERNS, ensure_folder
 from termapy.help_tooltip import build_help_tooltip
 from termapy.history_nav import HistoryNavigator, read_history, record_history
 from termapy.markup import escape_markup, markup_to_plain, received_json_markup
@@ -90,7 +90,7 @@ from termapy.plugins import (
     CmdResult,
     cfg_users,
 )
-from termapy.plugins.capabilities import STATE_MESSAGES
+from termapy.plugins.capabilities import STATE_MESSAGES, requires_text, unavailable_text
 from termapy.plugins.views import Link, Piece
 from termapy.proto_debug import ProtoDebugScreen
 from termapy.protocol import ProtoScript, builtins_viz_dir, load_visualizers_from_dir
@@ -2117,10 +2117,15 @@ class SerialTerminal(TerminalHost, App):
         self.push_screen(
             ScriptPicker(
                 self.repl.scripts_dir,
-                read_only=cfg_value(self.cfg, "config_read_only"),
+                read_only=self._files_read_only(),
                 gui_apps=self.repl.ctx.capabilities.gui_apps,
                 opener=self.repl.ctx.fs.reveal_file,
-                file_action=partial(file_action, self, "run"),
+                file_action=(
+                    partial(file_action, self, "run")
+                    if self.repl.ctx.capabilities.manage_files
+                    else None
+                ),
+                can_create=self.repl.ctx.capabilities.edit_files,
             ),
             callback=self._on_script_picked,
         )
@@ -2133,10 +2138,15 @@ class SerialTerminal(TerminalHost, App):
         self.push_screen(
             ProtoPicker(
                 self.repl.proto_dir,
-                read_only=cfg_value(self.cfg, "config_read_only"),
+                read_only=self._files_read_only(),
                 gui_apps=self.repl.ctx.capabilities.gui_apps,
                 opener=self.repl.ctx.fs.reveal_file,
-                file_action=partial(file_action, self, "proto"),
+                file_action=(
+                    partial(file_action, self, "proto")
+                    if self.repl.ctx.capabilities.manage_files
+                    else None
+                ),
+                can_create=self.repl.ctx.capabilities.edit_files,
             ),
             callback=self._on_proto_picked,
         )
@@ -2157,16 +2167,41 @@ class SerialTerminal(TerminalHost, App):
         from termapy.pickers import config_action
 
         if read_only is None:
-            read_only = cfg_value(self.cfg, "config_read_only")
+            read_only = self._files_read_only()
+        caps = self.repl.ctx.capabilities
         return ConfigPicker(
             current_path,
             read_only=read_only,
-            gui_apps=self.repl.ctx.capabilities.gui_apps,
+            gui_apps=caps.gui_apps,
             opener=self.repl.ctx.fs.open_file,
             open_device=self.engine.open_device if self.engine.is_connected else "",
             # Rename and Delete are /cfg.rename and /cfg.delete, in place.
-            file_action=partial(config_action, self),
+            file_action=partial(config_action, self) if caps.manage_files else None,
+            can_create=caps.edit_files,
         )
+
+    def _files_read_only(self) -> bool:
+        """Whether the pickers grey out Edit: the config says so, or the session lacks ``edit_files``."""
+        return (
+            bool(cfg_value(self.cfg, "config_read_only"))
+            or not self.repl.ctx.capabilities.edit_files
+        )
+
+    def may_edit(self) -> bool:
+        """True when this session may change a file a person writes; otherwise say why on the status line.
+
+        The one check before an editor opens (the config editor, a script's
+        or a protocol's), whatever opened it: a key, a picker or a command
+        (registry ``authored-writes-need-edit-files``).
+        """
+        if self.repl.ctx.capabilities.edit_files:
+            return True
+        self._status(
+            f"Editing needs {requires_text(['edit_files'], cmd_prefix(self.cfg))}; "
+            f"{unavailable_text(['edit_files'])}",
+            "yellow",
+        )
+        return False
 
     def _btn_cfg(self) -> None:
         self.push_screen(self._config_picker(self.config_path), callback=self._on_config_picked)
@@ -2541,6 +2576,8 @@ class SerialTerminal(TerminalHost, App):
         on main.
         """
         ext = path.suffix.lower()
+        if ext in (CONFIG_SUFFIX, FOLDER_EXTS["run"], FOLDER_EXTS["proto"]) and not self.may_edit():
+            return
         if self.config_path and path == Path(self.config_path):
             config_path = self.config_path
 
@@ -2589,6 +2626,8 @@ class SerialTerminal(TerminalHost, App):
                 new config's starting point; the session's config when omitted.
             is_new: The editor creates the file (the New Config wizard's Advanced).
         """
+        if not self.may_edit():
+            return
 
         def open_editor() -> None:
             self.push_screen(
@@ -2622,7 +2661,7 @@ class SerialTerminal(TerminalHost, App):
                 ``Load``, ``Edit``).
             proceed: The action.
         """
-        changes = [] if self.repl.in_script else self.session_changes()
+        changes = [] if self.repl.in_script else self.changes_to_keep()
         if not changes:
             proceed()
             return
@@ -2647,7 +2686,7 @@ class SerialTerminal(TerminalHost, App):
             when nothing is unsaved, in a script, and on the main thread,
             where nobody can wait.
         """
-        changes = [] if self.repl.in_script else self.session_changes()
+        changes = [] if self.repl.in_script else self.changes_to_keep()
         if not changes:
             return True
         choice = self._ask(SessionChanges(changes, Path(self.config_path).name, verb))
@@ -3877,7 +3916,10 @@ class SerialTerminal(TerminalHost, App):
 
     def _sync_scripts_button(self) -> None:
         """Update the Scripts button tooltip with file counts and the newest file's age."""
-        btn = self.query_one("#btn-scripts", Button)
+        try:
+            btn = self.query_one("#btn-scripts", Button)
+        except NoMatches:
+            return  # Run button hidden via run_enabled=false
         count = self._count_files(self.repl.scripts_dir, FOLDER_PATTERNS["run"])
         hk = _hotkey_label("btn-scripts")
         suffix = f"{count} available{self._newest_age(self.repl.scripts_dir)}" if count else "empty"
@@ -3885,7 +3927,10 @@ class SerialTerminal(TerminalHost, App):
 
     def _sync_proto_button(self) -> None:
         """Update the Proto button tooltip with file counts and the newest file's age."""
-        btn = self.query_one("#btn-proto", Button)
+        try:
+            btn = self.query_one("#btn-proto", Button)
+        except NoMatches:
+            return  # Proto button hidden via proto_enabled=false (a quick open's default)
         count = self._count_files(self.repl.proto_dir, FOLDER_PATTERNS["proto"])
         hk = _hotkey_label("btn-proto")
         suffix = f"{count} available{self._newest_age(self.repl.proto_dir)}" if count else "empty"
@@ -4360,7 +4405,7 @@ def _run_web_mode(opts: WebArgs) -> None:
     import os
 
     from termapy import env_flags
-    from termapy.plugins import hints_lacking
+    from termapy.plugins import REQUIREMENT_HINTS, hints_lacking
 
     host, port = opts.web
     # The TUI this serves reads the address to know whether its browser is
@@ -4377,6 +4422,13 @@ def _run_web_mode(opts: WebArgs) -> None:
     for hint in hints_lacking("WEB", "TUI"):
         print(f"    - {hint}")
     print(f"  {DEFAULT_CMD_PREFIX}help <command> says under AVAILABLE when a command needs them.")
+    if env_flags.WITHHELD:
+        # Off every row alike, so the list above, a comparison of two rows,
+        # never shows what the operator withheld.
+        print(f"  Withheld by {env_flags.WITHHOLD_VARIABLE}:")
+        for name in env_flags.WITHHELD:
+            hint = REQUIREMENT_HINTS.get(name, "").replace("{prefix}", DEFAULT_CMD_PREFIX)
+            print(f"    - {name}: {hint}")
     if not env_flags.is_loopback_host(host):
         print(f"  Open to the network at {host}. There is no login:")
         print("  anyone who can reach this address can drive the port.")

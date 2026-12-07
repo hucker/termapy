@@ -385,6 +385,7 @@ COMMAND = Command(
             help="Record commands to a .run script (bare {prefix}run.record stops).",
             long_help=_RECORD_LONG_HELP,
             handler=_handler_record,
+            needs=CapabilitySet(edit_files=True),
         ),
         "edit": edit_command("run"),
         "last": Command(

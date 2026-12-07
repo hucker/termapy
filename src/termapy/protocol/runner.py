@@ -19,7 +19,7 @@ from typing import Any
 from termapy import diag_log
 from termapy.config import cap_folder_of, open_serial
 from termapy.defaults import cfg_value
-from termapy.folders import ensure_folder, inside, write_atomic
+from termapy.folders import PROTO_RESULTS, ensure_folder, inside, write_atomic
 from termapy.protocol.core import (
     ProtoScript,
     TestCase,
@@ -341,7 +341,7 @@ def run_proto_tests(
     Args:
         pro_path: Path to the .pro test script file.
         cfg: Config dict with serial settings.
-        output_dir: Directory for JSON output. None = pro_path.parent / "test".
+        output_dir: Directory for JSON output. None = pro_path.parent / PROTO_RESULTS.
         template: Filename template for result file.
 
     Returns:
@@ -365,7 +365,7 @@ def run_proto_tests(
     # Where the results go, refused before the port opens: a script-level
     # json_file overrides the config template.
     if output_dir is None:
-        output_dir = pro_path.parent / "test"
+        output_dir = pro_path.parent / PROTO_RESULTS
     config_name = Path(cfg.get("_config_path", "")).stem or ""
     out_path = result_path(output_dir, script.json_file or template, pro_path.stem, config_name)
 

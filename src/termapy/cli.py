@@ -436,7 +436,7 @@ class CLITerminal(TerminalHost):
         request from ``--stop`` does not ask: it arrives while the prompt
         owns the terminal.
         """
-        changes = self.session_changes()
+        changes = self.changes_to_keep()
         if not changes or self.is_oneshot or self.repl.in_script:
             return True
         if not (self.can_ask or self._assume_yes or self._assume_no):

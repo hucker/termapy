@@ -21,6 +21,7 @@ import json
 import pytest
 
 from termapy.builtins.commands import _run_record
+from termapy.plugins import CapabilitySet
 from termapy.repl import ReplEngine
 
 
@@ -60,6 +61,9 @@ def env(tmp_path, monkeypatch):
     # The engine's own context has no config: name this one, as a
     # frontend does, and ctx.fs's folders follow it.
     eng.ctx.config_path = str(config_path)
+    # A person's session: recording writes a .run file, which needs edit_files.
+    eng.ctx.capabilities = CapabilitySet(edit_files=True)
+    eng.ctx.sync_capabilities()
 
     # Ensure the recorder starts each test idle (defensive against
     # leaks from prior tests in the same session).

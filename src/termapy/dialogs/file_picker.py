@@ -90,6 +90,7 @@ class FilePicker(ModalScreen[tuple | None]):
         gui_apps: bool = True,
         opener: Callable[[str], None] | None = None,
         file_action: FileAction | None = None,
+        can_create: bool = True,
     ) -> None:
         """Build the picker for the files in ``folder``.
 
@@ -106,10 +107,13 @@ class FilePicker(ModalScreen[tuple | None]):
                 file manager appearing.
             file_action: Renames or deletes a file while the picker stays
                 open (``FileAction``); ``None`` disables Rename and Delete.
+            can_create: Whether New is live: the session may write a file
+                a person authors (``ctx.capabilities.edit_files``).
         """
         super().__init__()
         self.folder = folder
         self.read_only = read_only
+        self.can_create = can_create
         self.gui_apps = gui_apps
         self._opener = opener
         self._file_action = file_action
@@ -197,7 +201,7 @@ class FilePicker(ModalScreen[tuple | None]):
                     variant="primary",
                     disabled=empty or not live["edit"],
                 )
-                new_button = Button("New", id=self._part_id("new"))
+                new_button = Button("New", id=self._part_id("new"), disabled=not self.can_create)
                 new_button.styles.background = "darkorchid"
                 yield new_button
                 rename_button = Button(

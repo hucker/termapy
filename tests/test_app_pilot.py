@@ -4152,6 +4152,35 @@ def _showing(app, screen_type: type, selector: str) -> bool:
     return bool(widgets) and widgets.first().region.width > 0
 
 
+@pytest.mark.rule("authored-writes-need-edit-files")
+class TestEditingWithheld:
+    """Without edit_files the TUI opens no editor, whatever asks, and says why."""
+
+    def test_the_config_editor_stays_shut_and_says_why(self, app_factory):
+        """The config editor's one opener refuses: no editor, and the screen names edit_files."""
+        app, _, _ = app_factory()
+
+        async def scenario():
+            from termapy.dialogs import ConfigEditor
+            from termapy.plugins.capabilities import withhold
+
+            async with app.run_test(size=(120, 40)) as pilot:
+                # Arrange -- the row TERMAPY_WITHHOLD=edit_files makes
+                await pilot.pause()
+                app.repl.ctx.capabilities = withhold(app.repl.ctx.capabilities, ["edit_files"])
+                app.repl.ctx.sync_capabilities()
+
+                # Act
+                app._palette_edit_config()
+                said = await until(pilot, lambda: "edit_files" in app._get_screen_text())
+
+                # Assert
+                assert said, "the status line says what editing needs"
+                assert not isinstance(app.screen, ConfigEditor), "no editor opened"
+
+        _run(scenario)
+
+
 class TestUnsavedSettings:
     """A setting the session changed is marked on its button and asked about before the config editor opens."""
 

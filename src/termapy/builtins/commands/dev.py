@@ -540,7 +540,7 @@ COMMAND = Command(
             ],
             help="Convert a vendor register description (CMSIS-SVD) into this config's library and use it here.",
             handler=_handler_import,
-            needs=CapabilitySet.CONFIG_LOADED,
+            needs=CapabilitySet.EDIT_FILES,
         ),
         "regs": Command(
             params=[
@@ -580,7 +580,7 @@ COMMAND = Command(
             ],
             help="Add a library part to this config, with where it sits on this board.",
             handler=_handler_use,
-            needs=CapabilitySet.CONFIG_LOADED,
+            needs=CapabilitySet.EDIT_FILES,
         ),
         "lib": Command(
             params=[_LIB_PATTERN],

@@ -50,6 +50,13 @@ The settings:
   confined to the config folder as an MCP server is (registry
   ``web-network-confined``); served on a loopback address it never applies.
 
+- ``TERMAPY_WITHHOLD``: capability names this process's frontend does not
+  get, separated by commas or spaces (``edit_files,device_writes`` lets a
+  ``--web`` session drive the device without changing a file or the
+  device).  It only takes away: no name grants anything (registry
+  ``withhold-only-narrows``).  A name that is not a capability a frontend
+  can lose is a startup error.
+
 - ``TERMAPY_WEB_HOST``: not a policy a user sets; ``--web`` sets it to the
   address it listens on for the TUI it spawns, so that TUI knows whether its
   browser is on this machine (``web_served_locally``).
@@ -153,9 +160,45 @@ def _read_port_allowlist(
         return PortAllowlist.matching_nothing(text)
 
 
+def _read_names(name: str, *, environ: Mapping[str, str] | None = None) -> tuple[str, ...]:
+    """Read a list of names: separated by commas or spaces, case folded; unset or blank is none.
+
+    Checked against the capabilities by ``withhold_error``, not here:
+    ``plugins.capabilities`` reads this module while it builds its tables.
+    """
+    source = os.environ if environ is None else environ
+    text = (source.get(name) or "").replace(",", " ")
+    return tuple(dict.fromkeys(token.lower() for token in text.split()))
+
+
+def withhold_error(names: tuple[str, ...]) -> str | None:
+    """Why ``names`` is not a list ``TERMAPY_WITHHOLD`` may hold, or None.
+
+    Each must be a capability a frontend's row can lose
+    (``capabilities.ROW_CAPABILITIES``): a typo would otherwise leave the
+    capability granted while the operator believes it withheld.
+
+    Args:
+        names: The names as read (``_read_names``).
+    """
+    if not names:
+        return None
+    from termapy.plugins.capabilities import ROW_CAPABILITIES
+
+    unknown = [name for name in names if name not in ROW_CAPABILITIES]
+    if not unknown:
+        return None
+    return (
+        f"{WITHHOLD_VARIABLE}: unknown capability {', '.join(unknown)} "
+        f"(one of: {', '.join(ROW_CAPABILITIES)})"
+    )
+
+
 def startup_error() -> str | None:
     """The first environment error, or None.  The entry point refuses to start on one."""
-    return STARTUP_ERRORS[0] if STARTUP_ERRORS else None
+    if STARTUP_ERRORS:
+        return STARTUP_ERRORS[0]
+    return withhold_error(WITHHELD)
 
 
 # Module-level constants, frozen at import time.  Re-evaluating these
@@ -184,6 +227,12 @@ MCP_HOST_INFO: bool = _read_gate("TERMAPY_MCP_HOST_INFO")
 # loopback address, and elsewhere only with this set (registry
 # web-network-confined).
 WEB_FS_UNCONFINED: bool = _read_gate("TERMAPY_WEB_FS_UNCONFINED")
+
+# The operator's list of capabilities to take from this process's frontend
+# (registry ``withhold-only-narrows``).  Frozen like the gates; a --web
+# server's TUIs inherit it from the server's shell.
+WITHHOLD_VARIABLE = "TERMAPY_WITHHOLD"
+WITHHELD: tuple[str, ...] = _read_names(WITHHOLD_VARIABLE)
 
 # Not a policy gate: the GUI-apps detection override (see
 # ``plugins.capabilities.detect_gui_apps``).  Read here with the other
@@ -322,5 +371,8 @@ __all__ = [
     "port_policy",
     "STARTUP_ERRORS",
     "startup_error",
+    "WITHHOLD_VARIABLE",
+    "WITHHELD",
+    "withhold_error",
     "mark_under_mcp",
 ]

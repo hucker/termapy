@@ -41,6 +41,7 @@ from __future__ import annotations
 
 import os
 import sys
+from collections.abc import Iterable
 from dataclasses import dataclass, field, fields, replace
 from typing import ClassVar
 
@@ -363,6 +364,34 @@ class CapabilitySet:
         "the process environment (TERMAPY_MCP_ENV_ENABLED=1 under MCP)",
     )
 
+    # Changing what a session works with, as against using it (decision
+    # 2026-12-07).  Every row grants both; the operator takes them away by
+    # listing them in TERMAPY_WITHHOLD, so a session can drive the device
+    # and run what is there without changing it (registry
+    # ``withhold-only-narrows``).
+
+    # What:  Write a file a person authors: a config or its sidecars, or a
+    #        file in a data folder ``folders.FOLDERS`` does not mark
+    #        ``generated`` (run/, proto/, dev/, sym/, firmware/ ...), and
+    #        termapy's own settings.  The output a session makes (captures,
+    #        screenshots, logs, received files) needs nothing.
+    # Where: every frontend, unless withheld (registry
+    #        ``authored-writes-need-edit-files``).
+    edit_files: bool = _restricted(
+        "writing configs, scripts, protocols and device files",
+    )
+
+    # What:  Change the device rather than talk to it: write its memory
+    #        (``/mem.write`` and its kin), send it a file (``/xfer.*.send``),
+    #        or send a command its profile marks ``destructive``.  Device
+    #        text the profile does not know is not gated: termapy cannot
+    #        tell what it does.
+    # Where: every frontend, unless withheld (registry
+    #        ``device-writes-declared``).
+    device_writes: bool = _restricted(
+        "changing the device: its memory, its files, its destructive commands",
+    )
+
     # What:  Host can launch external desktop apps the user must visually
     #        see -- system editor, file viewer, browser, file explorer.
     #        Distinct from ``interactive`` because an SSH user IS
@@ -545,6 +574,19 @@ class CapabilitySet:
     The ``/env`` family.  MCP has it only with ``TERMAPY_MCP_ENV_ENABLED``;
     ``$(env.NAME)`` checks the same field."""
 
+    EDIT_FILES: ClassVar[CapabilitySet]
+    """Writes a file the loaded config's person authors.
+
+    ``config_loaded=True, edit_files=True`` -- ``/cfg.save``, ``/dev.import``,
+    ``/run.record`` and their kin.  A command that makes a config, or edits
+    one with none loaded, declares ``edit_files`` alone."""
+
+    DEVICE_WRITES: ClassVar[CapabilitySet]
+    """Changes the connected device's memory.
+
+    ``serial_connected=True, device_writes=True`` -- ``/mem.write`` and the
+    other ``/mem`` commands that write."""
+
     def satisfied_by(self, provided: CapabilitySet) -> bool:
         """True iff every capability set in ``self`` is also set in ``provided``."""
         return all(not getattr(self, f.name) or getattr(provided, f.name) for f in fields(self))
@@ -588,6 +630,8 @@ CapabilitySet.CONFIG_GUI_APPS = CapabilitySet(config_loaded=True, gui_apps=True)
 CapabilitySet.CAPTURE_START = CapabilitySet(serial_connected=True, capture_idle=True)
 CapabilitySet.MANAGE_FILES = CapabilitySet(config_loaded=True, manage_files=True)
 CapabilitySet.ENV_ACCESS = CapabilitySet(env_access=True)
+CapabilitySet.EDIT_FILES = CapabilitySet(config_loaded=True, edit_files=True)
+CapabilitySet.DEVICE_WRITES = CapabilitySet(serial_connected=True, device_writes=True)
 
 
 # ── Views of the fields ──────────────────────────────────────────────────────
@@ -654,9 +698,25 @@ def refusal_text(command: str, missing: list[str], prefix: str) -> str:
         prefix: The REPL prefix, put before the name and into a hint.
     """
     return (
-        f"{prefix}{command} requires {requires_text(missing, prefix)}; "
-        "not available in this environment"
+        f"{prefix}{command} requires {requires_text(missing, prefix)}; {unavailable_text(missing)}"
     )
+
+
+def unavailable_text(missing: list[str]) -> str:
+    """Why a session lacks ``missing``: the operator withheld it, or the frontend never has it.
+
+    ``withheld by TERMAPY_WITHHOLD`` when the operator's list names every
+    one of them, so the refusal points at the variable rather than at the
+    frontend; otherwise ``not available in this environment``.
+
+    Args:
+        missing: The capability field names a refusal names.
+    """
+    from termapy.env_flags import WITHHELD, WITHHOLD_VARIABLE
+
+    if missing and all(name in WITHHELD for name in missing):
+        return f"withheld by {WITHHOLD_VARIABLE}"
+    return "not available in this environment"
 
 
 def confined_text() -> str:
@@ -687,6 +747,13 @@ def state_message(need: str, prefix: str) -> str:
 
 ATTAINABLE: tuple[str, ...] = tuple(
     spec.name for spec in fields(CapabilitySet) if spec.metadata.get("attainable")
+)
+
+# The capabilities a frontend's row decides, which TERMAPY_WITHHOLD may name:
+# every restrictive field but the session state the gate tracks and what a
+# session attains (registry ``withhold-only-narrows``).
+ROW_CAPABILITIES: tuple[str, ...] = tuple(
+    name for name in REQUIREMENT_HINTS if name not in STATE_MESSAGES and name not in ATTAINABLE
 )
 
 
@@ -785,6 +852,7 @@ def _build_environments() -> dict[str, CapabilitySet]:
         MCP_HOST_INFO,
         OS_CMD_ENABLED,
         WEB_FS_UNCONFINED,
+        WITHHELD,
         web_served_locally,
     )
 
@@ -799,6 +867,8 @@ def _build_environments() -> dict[str, CapabilitySet]:
         ui_settings=True,
         os_shell=OS_CMD_ENABLED,
         env_access=True,
+        edit_files=True,
+        device_writes=True,
         console=True,
         gui_apps=gui,
         file_editor=True,
@@ -815,7 +885,7 @@ def _build_environments() -> dict[str, CapabilitySet]:
     # served to the network (or not served at all, as /help's column in any
     # other frontend) it is not.
     local = web_served_locally() is True
-    return {
+    rows = {
         "TUI": tui,
         # The same TUI served in a browser (--web; Textual's App.is_web):
         # the screen is a web page, so there is no terminal to hand to
@@ -843,6 +913,8 @@ def _build_environments() -> dict[str, CapabilitySet]:
             ui_settings=True,
             os_shell=OS_CMD_ENABLED,
             env_access=True,
+            edit_files=True,
+            device_writes=True,
             console=True,
             cli_repl=True,
             gui_apps=gui,
@@ -857,16 +929,38 @@ def _build_environments() -> dict[str, CapabilitySet]:
         # access beyond the device is sandboxed unless the operator opts in
         # per-class from the server's shell.  What this row leaves out is the
         # MCP policy (decision 2026-12-05): no person at the screen, and none
-        # of the MCP limits but env_access, which its flag grants.
+        # of the MCP limits but env_access, which its flag grants.  It may
+        # change files and the device as a person may, the operator's
+        # TERMAPY_WITHHOLD aside.
         "MCP": CapabilitySet(
             block_until=True,
             session_log=True,
             filesystem_unconfined=MCP_FS_UNCONFINED,
             env_access=MCP_ENV_ENABLED,
+            edit_files=True,
+            device_writes=True,
             host_info=MCP_HOST_INFO,
             usb_tree=usb,
         ),
     }
+    # The operator's TERMAPY_WITHHOLD comes off every row, so /help's
+    # columns show this process's policy, as the opt-ins above do.
+    return {name: withhold(row, WITHHELD) for name, row in rows.items()}
+
+
+def withhold(caps: CapabilitySet, names: Iterable[str]) -> CapabilitySet:
+    """``caps`` without ``names``: TERMAPY_WITHHOLD applied to a row.
+
+    Only ever takes away, so no list can grant what a row withholds
+    (registry ``withhold-only-narrows``).  A name ``ROW_CAPABILITIES`` does not
+    hold is skipped: the entry point has already refused to start on it
+    (``env_flags.startup_error``).
+
+    Args:
+        caps: A frontend's row.
+        names: Capability field names to turn off.
+    """
+    return replace(caps, **{name: False for name in names if name in ROW_CAPABILITIES})
 
 
 # What each frontend publishes: the rows as a host reads them.

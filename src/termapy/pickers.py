@@ -106,7 +106,7 @@ def on_quick_setup(app: SerialTerminal, result: tuple | None) -> None:
             tuple where ``action`` is ``"connect"`` or ``"advanced"``.
             ``None`` if the user canceled.
     """
-    if result is None:
+    if result is None or not app.may_edit():
         return
     action, name, port, baud, custom_baud, add_icon = result
     config_path = str(cfg_path_for_name(name))
@@ -276,6 +276,8 @@ def on_script_picked(app: SerialTerminal, result: tuple | None) -> None:
         path, _ = app.repl.start_script(result[1])
         if path:
             app._run_script(path)
+    elif action in ("new", "edit") and not app.may_edit():
+        return
     elif action == "new":
         app.push_screen(
             ScriptEditor(app.repl.scripts_dir, prefix=cmd_prefix(app.cfg)),
@@ -308,6 +310,8 @@ def on_proto_picked(app: SerialTerminal, result: tuple | None) -> None:
         filename = Path(result[1]).name
         prefix = cmd_prefix(app.cfg)
         app._dispatch_on_thread(f"{prefix}proto.debug {filename}")
+    elif action in ("new", "edit") and not app.may_edit():
+        return
     elif action == "new":
         app.push_screen(
             ProtoEditor(app.repl.proto_dir),

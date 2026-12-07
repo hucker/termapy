@@ -3243,3 +3243,55 @@ message. **Where:** `plugins/capabilities.py`, `defaults.py` (`CfgKey.needs`),
 `builtins/commands/help.py` (a capability page lists the keys needing it), `env_flags.py`,
 `help/mcp-server.md`, `docs/rules.md`, CLAUDE.md,
 `docs/review/2026-12-05-capabilities-by-reason.md`.
+
+## 2026-12-07 — A launch-time list takes capabilities away; changing files and the device are capabilities
+
+Call 4 of the 2026-12-05 review asked whether a `--web` session served to the network should
+lose what MCP loses. Chuck: "The purpose of the web interface is to be able to work remotely so
+having access isn't a bug." A remote viewer is normally the operator, and a capability row
+cannot tell the operator from a stranger, so the WEB row keeps the TUI's capabilities; who can
+reach the port is the network's job (an SSH tunnel to a `localhost` server is treated as local).
+He added: "I can also see it being a way to interact with the system, not change it. Typically
+we handle this with env variables used at the time of launch on the web server."
+
+**One variable, a list of names.** `TERMAPY_WITHHOLD` names capabilities, separated by commas
+or spaces, and every row loses them (`capabilities.withhold`). Chuck chose it over a variable
+per feature: since the 2026-12-05 split each limit is one cell, so a list of cell names gives
+any granularity, and a capability added later can be listed with no new variable. It applies
+to every frontend: a `--web` server's TUIs inherit it, and it can narrow a kiosk TUI or an MCP
+server. It only takes away. Granting stays what it was, one flag per capability with a dated
+decision; taking away cannot open a hole, so it needs none. A name that is not a row's to lose
+(session state, an attainable field, a typo) refuses the start, because a typo would leave the
+capability granted while the operator believes it gone. A refusal says `withheld by
+TERMAPY_WITHHOLD`, and the web banner lists what is withheld, since it compares two rows that
+both lost it (registry `withhold-only-narrows`).
+
+**`edit_files`: writing what a person authors.** "Interact, not change" had no capability:
+today's covered renames and deletes, code folders, on-connect commands, the TUI keys, the
+shell and the environment, never an ordinary edit inside the config's folder. The line was
+already in `FOLDERS`: `generated` marks termapy's output (`ss/`, `cap/`, `prof/`), and every
+other folder holds what a person writes. `edit_files` covers a config, those folders, and
+termapy's own settings; every command that writes one declares it, `ctx.fs.guard_file_write`
+checks a write whose path is an argument (`/proto.crc.<lang> file=`, a redirect into `run/`),
+and output needs nothing. The TUI's editors wrote their files directly, never asking a
+capability, which never mattered under MCP, which has none; now every editor opens through
+`app.may_edit`, the pickers grey out Edit and New, Rename and Delete follow `manage_files`, and
+a leave or a load asks about unsaved settings only when they could be saved
+(`TerminalHost.changes_to_keep`) (registry `authored-writes-need-edit-files`).
+
+**`device_writes`: changing the device.** Chuck: "make the firmware board update and mem.write
+part of it." `/firmware.copy` and `/board.update` turned out to write files only ("termapy
+never writes to the board itself"), so they are `edit_files`. What changes the device is the
+`/mem` writes, `/xfer.*.send`, and device text the active profile marks `destructive` (or with
+a tier this build does not know, as the MCP confirmation already treats it), which is refused
+before it reaches the wire in every frontend. Chuck chose to include both of the latter. Device
+text the profile does not know passes: termapy cannot tell what it does (registry
+`device-writes-declared`).
+
+Every row grants both, so nothing changes without the variable; MCP keeps writing inside the
+config's folder and `/mem.write` with `confirm=true` as before. Both registry rows are
+assumptions for new commands: a test pins today's commands, the write guard and the profile
+check. **Where:** `env_flags.py` (`WITHHELD`, `withhold_error`), `plugins/capabilities.py`,
+`plugins/handles/fs.py`, `repl.py` (`_refuse_device_change`), `terminal_host.py`, `app.py`,
+`pickers.py`, `dialogs/file_picker.py`, `dialogs/config_picker.py`, the declaring commands,
+`help/environment.md`, `help/mcp-server.md`, README.md, `docs/rules.md`, CLAUDE.md.

@@ -162,6 +162,11 @@ FIRMWARE = _BY_NAME["firmware"].name
 # All folder names as a tuple
 FOLDER_NAMES = tuple(f.name for f in FOLDERS)
 
+# The subfolder of proto/ that /proto.run writes its JSON results in:
+# termapy's output inside a folder of what a person writes, so changing it
+# needs no edit_files (registry authored-writes-need-edit-files).
+PROTO_RESULTS = "test"
+
 # Folder name -> glob pattern
 FOLDER_PATTERNS = {f.name: f.pattern for f in FOLDERS}
 

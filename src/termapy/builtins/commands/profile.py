@@ -499,7 +499,7 @@ COMMAND = Command(
                 "-- saving is fine, just a nudge that audit is pending."
             ),
             handler=_handler_save,
-            needs=CapabilitySet(profile_loaded=True),
+            needs=CapabilitySet(profile_loaded=True, edit_files=True),
         ),
         "unload": Command(
             help="Clear the active profile.",

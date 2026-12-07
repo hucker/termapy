@@ -542,7 +542,7 @@ COMMAND = Command(
                 "edit": Command(
                     help="Open state.json in the system editor.",
                     handler=_handler_state_edit,
-                    needs=CapabilitySet.GUI_APPS,
+                    needs=CapabilitySet(gui_apps=True, edit_files=True),
                 ),
             },
             state=True,
@@ -568,7 +568,7 @@ COMMAND = Command(
                 "edit": Command(
                     help="Open config.json in the system editor.",
                     handler=_handler_config_edit,
-                    needs=CapabilitySet.GUI_APPS,
+                    needs=CapabilitySet(gui_apps=True, edit_files=True),
                 ),
             },
             state=True,

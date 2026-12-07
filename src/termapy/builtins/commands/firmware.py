@@ -227,7 +227,7 @@ COMMAND = Command(
         "copy": Command(
             help="Write the shipped sources into the config's firmware/ folder: every module of a language, or one by name; never overwrites.",
             handler=_handler_copy,
-            needs=CapabilitySet.CONFIG_LOADED,
+            needs=CapabilitySet.EDIT_FILES,
             params=[
                 ParamSpec(
                     "name",

@@ -2968,9 +2968,7 @@ def test_rule_markers_name_known_ids():
 
 KNOWN_UNTESTED_COMMANDS: frozenset[str] = frozenset(
     {
-        "app.state.edit",
         "help.target",
-        "xfer.ymodem.send",
     }
 )
 

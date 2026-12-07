@@ -65,6 +65,7 @@ from termapy.plugins.capabilities import (
     refusal_text,
     requires_text,
     state_message,
+    unavailable_text,
 )
 from termapy.plugins.command import (
     GROUP_DEFAULT,
@@ -145,6 +146,7 @@ __all__ = [
     "refusal_text",
     "requires_text",
     "state_message",
+    "unavailable_text",
     # Command + return types + helpers
     "BoundaryException",
     "CmdResult",

@@ -262,6 +262,37 @@ in the server's shell lifts that.  The banner `--web` prints lists what the
 session lacks, and `/help <command>` says so under AVAILABLE, in a WEB
 column, for a command that needs any of it.
 
+### Taking capabilities away (`TERMAPY_WITHHOLD`)
+
+`TERMAPY_WITHHOLD`, set in the shell termapy starts from, names
+capabilities the session does not get, separated by commas or spaces.  It
+is how a `--web` session lets a remote viewer use the bench without
+changing it:
+
+```sh
+TERMAPY_WITHHOLD=edit_files,device_writes termapy --web 192.168.1.50
+```
+
+- `edit_files` is writing what a person authors: configs, scripts,
+  protocols, device files, device code in `firmware/`, termapy's own
+  settings.  Without it the editors stay shut, the pickers grey out Edit
+  and New, and `/cfg.save`, `/firmware.copy`, `/board.update` and their
+  kin are refused.  Captures, screenshots and logs are still written:
+  they are what using a session makes.
+- `device_writes` is changing the device: `/mem.write` and the other
+  `/mem` writes, `/xfer.*.send`, and a command the device's profile marks
+  `safety: destructive`.  Device text the profile does not know still goes
+  through, since termapy cannot tell what it does.
+
+Any capability `/help capability` lists as a frontend's can be named
+(`manage_files`, `os_shell`, `env_access`, ...).  The list only takes
+away: no name gives a session something its frontend lacks.  A name
+termapy does not know refuses to start, so a typo never leaves a
+capability on.  A refusal says `withheld by TERMAPY_WITHHOLD`, and the
+`--web` banner lists what is withheld.  The browser's own TUI processes
+inherit the variable from the server's shell, and it applies the same
+way to the TUI, the CLI and an MCP server.
+
 ### WSL (Windows Subsystem for Linux)
 
 Full support.  Serial ports aren't exposed from Windows to WSL 2 by

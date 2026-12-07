@@ -468,7 +468,7 @@ COMMAND = Command(
             ],
             help="Convert an ELF or a linker map to sym/<cfg>.symbols.json and load it (bare: re-import the same file).",
             handler=_handler_import,
-            needs=CapabilitySet.CONFIG_LOADED,
+            needs=CapabilitySet.EDIT_FILES,
         ),
         "load": Command(
             params=[

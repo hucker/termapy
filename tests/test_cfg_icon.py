@@ -12,6 +12,8 @@ been run, not the .lnk on disk.
 from __future__ import annotations
 
 import json
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -70,6 +72,11 @@ def _set_flag(ctx, name: str) -> None:
 
 
 # ── Pure helpers ─────────────────────────────────────────────────────────────
+
+
+def _shortcut(path: Path, arguments: str) -> None:
+    """Write a stand-in .lnk: a binary header, then ``arguments`` as UTF-16LE, as a shortcut stores them."""
+    path.write_bytes(b"L\x00\x00\x00\x01\x14\x02\x00" + arguments.encode("utf-16-le") + b"\x00\x00")
 
 
 class TestSanitizeFilename:
@@ -407,9 +414,7 @@ class TestWindowsCreate:
 
         def _fake_run(cmd, **kwargs):
             calls.append(cmd)
-            # First call resolves Desktop; second creates the .lnk.
-            if cmd[-1] == _cfg_icon._PS_RESOLVE_DESKTOP:
-                return _FakeProc(0, stdout="C:/Users/test/Desktop\n")
+            # The one PowerShell call creates the .lnk; the Desktop comes from the registry.
             # Shortcut creation script -- success path.
             return _FakeProc(
                 0,
@@ -467,8 +472,6 @@ class TestWindowsCreate:
 
         # Arrange -- simulate PowerShell reporting EXISTS:<path>.
         def _fake_run(cmd, **kwargs):
-            if cmd[-1] == _cfg_icon._PS_RESOLVE_DESKTOP:
-                return _FakeProc(0, stdout="C:/Desktop\n")
             return _FakeProc(
                 1,
                 stderr="EXISTS:C:/Desktop/Demo_Device.lnk",
@@ -491,8 +494,6 @@ class TestWindowsCreate:
         scripts: list[str] = []
 
         def _fake_run(cmd, **kwargs):
-            if cmd[-1] == _cfg_icon._PS_RESOLVE_DESKTOP:
-                return _FakeProc(0, stdout="C:/Desktop\n")
             scripts.append(cmd[-1])
             return _FakeProc(
                 0,
@@ -566,51 +567,18 @@ class TestList:
         assert "Demo Device.app" in names[0], "list contains the termapy bundle"
         assert "Other.app" not in str(result.data), "non-termapy bundle filtered out"
 
-    def test_windows_filters_by_args_containing_termapy(
-        self,
-        cfg_env,
-        monkeypatch,
-    ):
-        """A .lnk is listed only when its arguments mention termapy."""
-        # Arrange -- mock PowerShell to return two .lnks: one ours,
-        # one with no termapy reference.
-        monkeypatch.setattr(_cfg_icon, "_PLATFORM", "win32")
-
-        def _fake_run(cmd, **kwargs):
-            script = cmd[-1] if isinstance(cmd, list) else ""
-            if script == _cfg_icon._PS_RESOLVE_DESKTOP:
-                return _FakeProc(0, stdout="C:/Desktop\n")
-            # Enumerate-shortcuts script.  Tab-separated path + args.
-            return _FakeProc(
-                0,
-                stdout=(
-                    "C:/Desktop/Demo_Device.lnk\t"
-                    '/k ""C:/py.exe" -m termapy "C:/demo.cfg""\n'
-                    "C:/Desktop/notepad.lnk\t\n"
-                ),
-            )
-
-        monkeypatch.setattr(_cfg_icon.subprocess, "run", _fake_run)
-
-        # Need is_dir() to return True so the scanner doesn't bail
-        # early.  _windows_desktop_path is mocked through subprocess
-        # above so this never touches the disk.
-        monkeypatch.setattr(
-            _cfg_icon.Path,
-            "is_dir",
-            lambda self: True,
-        )
+    def test_windows_lists_the_lnks_that_mention_termapy(self, tmp_path):
+        """A Desktop .lnk is listed only when it mentions termapy, read from its bytes."""
+        # Arrange
+        _shortcut(tmp_path / "Demo_Device.lnk", '/k ""C:/py.exe" -m termapy "C:/demo.cfg""')
+        _shortcut(tmp_path / "notepad.lnk", "")
 
         # Act
-        eng, _, _, _ = cfg_env
-        result = eng.dispatch("cfg.icon.list")
+        found = _cfg_icon._scan_windows(tmp_path)
 
         # Assert
-        assert result.success, "list succeeded"
-        names = [record["name"] for record in result.data]
-        assert result.value == len(names) == 1, f"only the termapy .lnk matches, got {names!r}"
-        assert "Demo_Device.lnk" in names[0], "list contains the termapy launcher"
-        assert "notepad" not in str(result.data).lower(), "non-termapy .lnk filtered out"
+        actual = [lnk.name for lnk in found]
+        assert actual == ["Demo_Device.lnk"], "only the termapy shortcut is listed"
 
     def test_empty_when_none_found(self, cfg_env, monkeypatch):
         """No launchers is a success: a count of none, no records, and a visible empty table naming where it looked."""
@@ -704,35 +672,47 @@ class TestFindLauncherForCfg:
             "found path is the bundle dir"
         )
 
-    def test_windows_finds_lnk_by_args_substring(self, cfg_env, monkeypatch):
-        """A .lnk matches when its arguments contain the cfg path."""
-        # Arrange -- mock PowerShell to enumerate one .lnk whose
-        # Arguments embed the cfg path we're searching for.
-        monkeypatch.setattr(_cfg_icon, "_PLATFORM", "win32")
+    def test_windows_finds_the_lnk_holding_the_cfg_path(self, tmp_path):
+        """Of two termapy shortcuts, the one whose arguments hold the cfg path is found; another cfg finds none."""
+        # Arrange
         cfg_file = Path("C:/path/to/demo.cfg")
-
-        def _fake_run(cmd, **kwargs):
-            script = cmd[-1] if isinstance(cmd, list) else ""
-            if script == _cfg_icon._PS_RESOLVE_DESKTOP:
-                return _FakeProc(0, stdout="C:/Desktop\n")
-            return _FakeProc(
-                0,
-                stdout=(f'C:/Desktop/Demo_Device.lnk\t/k ""C:/py.exe" -m termapy "{cfg_file}""\n'),
-            )
-
-        monkeypatch.setattr(_cfg_icon.subprocess, "run", _fake_run)
-        monkeypatch.setattr(
-            _cfg_icon.Path,
-            "is_dir",
-            lambda self: True,
-        )
+        _shortcut(tmp_path / "Demo_Device.lnk", f'/k ""C:/py.exe" -m termapy "{cfg_file}""')
+        _shortcut(tmp_path / "Other.lnk", '/k ""C:/py.exe" -m termapy "C:/path/to/other.cfg""')
 
         # Act
-        found = _cfg_icon.find_launcher_for_cfg(cfg_file)
+        found = _cfg_icon._find_windows_launcher_for_cfg(cfg_file, tmp_path)
+        missing = _cfg_icon._find_windows_launcher_for_cfg(Path("C:/nowhere/none.cfg"), tmp_path)
 
         # Assert
-        assert found is not None, "find matched on substring of cfg_file"
-        assert found == Path("C:/Desktop/Demo_Device.lnk"), "found the right .lnk path"
+        assert found == tmp_path / "Demo_Device.lnk", "the shortcut embedding the cfg path"
+        assert missing is None, "a cfg no shortcut holds finds nothing"
+
+    @pytest.mark.slow
+    @pytest.mark.skipif(
+        sys.platform != "win32", reason="a real shortcut needs Windows' WScript.Shell"
+    )
+    def test_windows_finds_a_real_shortcut(self, tmp_path):
+        """A shortcut WScript.Shell writes, as /cfg.icon does, is found and listed from its bytes."""
+        # Arrange -- the same COM call /cfg.icon makes, so the UTF-16LE text is Windows' own
+        cfg_file = tmp_path / "rig" / "rig.cfg"
+        lnk = tmp_path / "Rig.lnk"
+        arguments = f'/k ""C:/py.exe" -m termapy "{cfg_file}""'
+        script = (
+            "$ws = New-Object -ComObject WScript.Shell;"
+            f"$s = $ws.CreateShortcut({_cfg_icon._ps_quote(lnk)});"
+            "$s.TargetPath = 'C:\\Windows\\System32\\cmd.exe';"
+            f"$s.Arguments = {_cfg_icon._ps_quote(arguments)};"
+            "$s.Save()"
+        )
+        subprocess.run(["powershell", "-NoProfile", "-Command", script], check=True, timeout=60)
+
+        # Act
+        found = _cfg_icon._find_windows_launcher_for_cfg(cfg_file, tmp_path)
+        listed = _cfg_icon._scan_windows(tmp_path)
+
+        # Assert
+        assert found == lnk, "the real shortcut is found by its cfg path"
+        assert listed == [lnk], "and listed as a termapy launcher"
 
 
 class TestRemoveLauncherAt:

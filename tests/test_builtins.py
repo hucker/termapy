@@ -577,13 +577,19 @@ class TestVer:
         )
 
     def test_app_ver_data_is_the_bare_version(self, repl_env):
-        """An agent reads the version itself from the data, not out of the 'termapy v...' line."""
-        # Arrange / Act
+        """An agent reads the version and release date from the data, not out of the 'termapy v...' line."""
+        # Arrange
+        from termapy.release_date import RELEASE_DATE, release_month
+
         engine, _, _, _ = repl_env
+
+        # Act
         result = engine.dispatch("app.ver")
 
         # Assert
-        assert result.value == f"termapy v{result.data['version']}", "the line wraps the version"
+        assert result.data["released"] == RELEASE_DATE, "the data carries the ISO release date"
+        expected = f"termapy v{result.data['version']} ({release_month()})"
+        assert result.value == expected, "the line wraps the version and the release month"
 
     def test_ver_latest_returns_bare_pypi_version(
         self,

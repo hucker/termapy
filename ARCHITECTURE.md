@@ -196,6 +196,7 @@ src/termapy/
 ├── port_format.py          #              The serial-port table: one row per port, the same in every list of ports
 ├── port_server.py          #              Share serial ports on the network over RFC 2217: the core of `termapy --serve`
 ├── proto_debug.py          # (1432 lines) Interactive protocol debug screen
+├── release_date.py         #              The date of this termapy release, and its short spelling for people
 ├── repl.py                 # (3321 lines) REPL engine for termapy - plugin-based command dispatch and scripting
 ├── request_response.py     #              Request/response I/O pipeline for synchronous device exchanges
 ├── response_parsers.py     #              Pure response parsers for the profile response formats
@@ -1203,6 +1204,7 @@ carries the current count).  Every test module and what it covers, from its docs
 | test_quick_open.py                  | Quick open: `termapy PORT [SETTING ...]` opens the port's own config, made at first use and kept                                                   |
 | test_registry.py                    | The engine's registry is one value, replaced whole, with frozen entries and read-only views                                                        |
 | test_release_common.py              | A release ships only what git tracks: the release scripts refuse a stray file in the package folder                                                |
+| test_release_date.py                | The release date `-v`, `/app.ver` and the Help tooltip show                                                                                        |
 | test_repl_cfg.py                    | Tests for the /cfg REPL command: show a key, or set it for the session                                                                             |
 | test_repl_coverage.py               | repl.py corners the engine tests miss -- covering suggest_command, edit_distance, ScriptCtx, directive dispatch paths, and script special commands |
 | test_request_response.py            | Tests for `termapy.request_response.request_response`                                                                                              |

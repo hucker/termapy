@@ -16,14 +16,15 @@ from rich.text import Text
 from termapy.credits_data import tooltip_credits
 from termapy.defaults import DEFAULT_CMD_PREFIX
 from termapy.markup import escape_markup
+from termapy.release_date import release_month
 from termapy.update_check import cached_status
 
 
 def build_help_tooltip(ver: str, hint: str = "", *, prefix: str = DEFAULT_CMD_PREFIX) -> Group:
     """Build the Help-button tooltip as a Rich renderable.
 
-    ``hint`` is the hotkey label (e.g. ``"F1"``) shown in parentheses next
-    to "Show help guide"; empty for none.  Lays the attribution block out
+    ``hint`` is the hotkey label (e.g. ``"F1"``) shown in parentheses after
+    "Click to open the help guide"; empty for none.  Lays the attribution block out
     as a three-column ``Table.grid`` (name / role / author) so it stays
     scannable.  The version-status line reads the cached PyPI check
     (network-free); ``None`` = never checked, so we say nothing.
@@ -64,7 +65,9 @@ def build_help_tooltip(ver: str, hint: str = "", *, prefix: str = DEFAULT_CMD_PR
         grid.add_row(Text(credit.display_name), role, Text(credit.author))
 
     parts: list[RenderableType] = [
-        Text.assemble((f"Termapy v{ver}", "bold"), "  ", (f"Show help guide{hint_str}.", "dim")),
+        Text.assemble((f"Termapy v{ver}", "bold"), f" ({release_month()})"),
+        # What a click does, on its own line, as every other button's tooltip says it.
+        Text(f"Click to open the help guide{hint_str}."),
     ]
     if status_line is not None:
         parts.append(status_line)

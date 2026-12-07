@@ -1627,6 +1627,7 @@ class TestVersionFlag:
         # Arrange
         monkeypatch.setattr("sys.argv", ["termapy", flag])
         from termapy.entry import main
+        from termapy.release_date import release_month
 
         # Act
         with pytest.raises(SystemExit) as exc:
@@ -1642,6 +1643,7 @@ class TestVersionFlag:
         # empty version field is the regression we're guarding.
         version_token = out.strip().split(None, 1)[1]
         assert version_token, "version token is non-empty"
+        assert out.strip().endswith(f"({release_month()})"), "the release month follows the version"
 
     def test_the_verbose_level_is_long_only(self):
         """--verbose sets the verbose output level; -v is the version, never the level."""
@@ -3836,13 +3838,17 @@ class TestJsonOnMachineFlags:
 
     @pytest.mark.rule("json-flag-reaches-the-command")
     def test_version_json_names_the_version(self, capsys, monkeypatch):
-        """--version --json prints one object with the version."""
+        """--version --json prints one object with the version and the ISO release date."""
+        # Arrange
+        from termapy.release_date import RELEASE_DATE
+
         # Act
         code = self._main(monkeypatch, "--version", "--json")
 
         # Assert
         record = json.loads(capsys.readouterr().out)
         assert (code, bool(record["version"])) == (0, True)
+        assert record["released"] == RELEASE_DATE, "the record carries the release date"
 
 
 class TestEditConfined:

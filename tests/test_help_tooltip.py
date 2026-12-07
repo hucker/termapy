@@ -17,6 +17,7 @@ import pytest
 from rich.console import Console
 
 from termapy.help_tooltip import build_help_tooltip
+from termapy.release_date import release_month
 
 
 def _render(renderable) -> str:
@@ -74,3 +75,17 @@ def test_header_shows_version_and_hotkey_hint(tmp_path, monkeypatch):
     out = _render(build_help_tooltip("1.2.3", hint="F1"))
     assert "Termapy v1.2.3" in out, "version in the header"
     assert "(F1)" in out, "hotkey hint rendered when provided"
+    actual = out.splitlines()[0].strip()
+    expected = f"Termapy v1.2.3 ({release_month()})"
+    assert actual == expected, "the release month follows the version"
+
+
+def test_says_what_a_click_does(tmp_path, monkeypatch):
+    """The line under the version says a click opens the help guide, as the other buttons' tooltips do."""
+    _seed_state(tmp_path, monkeypatch, latest_seen="1.0.0")
+
+    lines = _render(build_help_tooltip("1.2.3", hint="F1")).splitlines()
+
+    actual = lines[1].strip()
+    expected = "Click to open the help guide (F1)."
+    assert actual == expected, "the click line stands alone, right under the version"

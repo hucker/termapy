@@ -21,7 +21,7 @@ This will:
 
 1. Sanity-check git state (on main, clean tree, no file git does not track in `src/termapy/`, in sync with origin, tag doesn't exist) and the gates: ruff and ty at zero, nothing for `ruff format` to reformat, no undisciplined suppression added since the last tag
 2. Cut `release/v0.53.2` from main
-3. Bump version in `pyproject.toml` and `mkdocs.yml`; `uv lock --upgrade` so every dependency the manifest does not pin moves to its newest allowed version; re-run the ruff/ty gate against that environment
+3. Bump version in `pyproject.toml` and `mkdocs.yml`, and write the day into `src/termapy/release_date.py` (the date `-v` and the Help tooltip show; the CHANGELOG entry gets the same day); `uv lock --upgrade` so every dependency the manifest does not pin moves to its newest allowed version; re-run the ruff/ty gate against that environment
 4. Audit `uv.lock` for known vulnerabilities (`audit_lock.py`); a finding reviewed as unreachable is passed with `--ignore-vuln <ID>`
 5. Run the hw_loopback suite (`tests/test_hw_loopback.py`) with `--require-hw-loopback`, serially and without coverage; it refuses unless the suite passes on the attached TX-RX-jumpered adapter (`TERMAPY_HW_LOOPBACK_SN`, default `BG03U7VTA`). `--skip-hw-loopback` releases without it, on the command line on purpose
 6. Refresh the release-updated counts: per-module line counts in `ARCHITECTURE.md`, the test count and ty badge in `README.md`, the suppression count. Coverage is not one of them: the Codecov badge, measured by CI on every push, is the one coverage number
@@ -32,7 +32,7 @@ This will:
 11. Run `tox`, whose commands are the same two passes, on every Python in its env list except the one step 10 just ran, stopping at the first version that fails (`--fail-fast`); that version still reports every failure it found
 12. Build HTML help with `uvx zensical build`
 13. Commit the HTML rebuild
-14. Commit the version bump + lock + CHANGELOG + counts as `Release v0.53.2`
+14. Commit the version bump + release date + lock + CHANGELOG + counts as `Release v0.53.2`
 
 Then review the diff and rewrite the CHANGELOG stub into a real user-facing summary:
 

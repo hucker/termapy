@@ -11,7 +11,8 @@ Usage:
 What it does:
     1. Sanity-check git state (on main, clean, in sync with origin)
     2. Cut release/v<version> branch from main
-    3. Bump version in pyproject.toml and mkdocs.yml, upgrade uv.lock,
+    3. Bump version in pyproject.toml and mkdocs.yml, write today into
+       src/termapy/release_date.py, upgrade uv.lock,
        re-check ruff/ty against the upgraded environment
     4. Audit uv.lock for known vulnerabilities (scripts/audit_lock.py)
     5. Run the hw_loopback suite with --require-hw-loopback (refuses
@@ -123,6 +124,27 @@ def bump_mkdocs(version: str) -> None:
         die("could not find `site_name: Termapy Help v...` in mkdocs.yml")
     path.write_text(new_text, encoding="utf-8")
     ok(f"mkdocs.yml -> v{version}")
+
+
+def bump_release_date(today: str) -> None:
+    """Write ``today`` as ``RELEASE_DATE``, the date ``-v`` and the Help tooltip show.
+
+    The same ``today`` heads the CHANGELOG entry (``insert_changelog_stub``),
+    so the two cannot disagree (``tests/test_release_date.py``).
+    """
+    path = REPO_ROOT / "src" / "termapy" / "release_date.py"
+    text = path.read_text(encoding="utf-8")
+    new_text, n = re.subn(
+        r'^RELEASE_DATE = "[^"]+"',
+        f'RELEASE_DATE = "{today}"',
+        text,
+        count=1,
+        flags=re.MULTILINE,
+    )
+    if n != 1:
+        die('could not find a single `RELEASE_DATE = "..."` line in release_date.py')
+    path.write_text(new_text, encoding="utf-8")
+    ok(f"release_date.py -> {today}")
 
 
 def refresh_uv_lock() -> None:
@@ -539,8 +561,8 @@ def _read_previous_vendor_count(path: Path) -> int | None:
     return int(m.group(1))
 
 
-def insert_changelog_stub(version: str) -> None:
-    """Insert a CHANGELOG stub for the new version, populated with git log."""
+def insert_changelog_stub(version: str, today: str) -> None:
+    """Insert a CHANGELOG stub for the new version, headed ``today``, populated with git log."""
     path = REPO_ROOT / "CHANGELOG.md"
     text = path.read_text(encoding="utf-8")
 
@@ -556,7 +578,6 @@ def insert_changelog_stub(version: str) -> None:
     else:
         commits = run_out(["git", "log", "--oneline", "--no-merges"])
 
-    today = dt.date.today().isoformat()
     bullet_lines = []
     for line in commits.splitlines():
         line = line.strip()
@@ -771,6 +792,7 @@ def commit_release(version: str) -> None:
     files = [
         "pyproject.toml",
         "mkdocs.yml",
+        "src/termapy/release_date.py",
         "uv.lock",
         "CHANGELOG.md",
         "README.md",
@@ -835,8 +857,11 @@ def main() -> None:
     cut_release_branch(version)
 
     step(3, "Bumping version files and upgrading uv.lock...")
+    # One day for the release date and the CHANGELOG heading (step 9).
+    today = dt.date.today().isoformat()
     bump_pyproject(version)
     bump_mkdocs(version)
+    bump_release_date(today)
     refresh_uv_lock()
     # The upgraded lock changes what is installed, and ty's count follows
     # the environment (see assert_zero_lint), so the gate runs once more
@@ -888,7 +913,7 @@ def main() -> None:
     refresh_usb_vendor_table()
 
     step(9, "Inserting CHANGELOG stub...")
-    insert_changelog_stub(version)
+    insert_changelog_stub(version, today)
 
     step(10, "Running pytest...")
     run_pytest()

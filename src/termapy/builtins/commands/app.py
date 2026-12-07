@@ -243,11 +243,13 @@ def _installed_version() -> str:
 
 
 def _handler_ver(ctx: PluginContext, args: str) -> CmdResult:
-    """Print the installed termapy version: the line is the value, the bare version the data."""
+    """Print the installed termapy version and its release month: the line is the value, the bare fields the data."""
+    from termapy.release_date import RELEASE_DATE, release_month
+
     ver = _installed_version()
-    ver_str = f"termapy v{ver}"
+    ver_str = f"termapy v{ver} ({release_month()})"
     ctx.io.result(ver_str)
-    return CmdResult.ok(value=ver_str, data={"version": ver})
+    return CmdResult.ok(value=ver_str, data={"version": ver, "released": RELEASE_DATE})
 
 
 def _handler_ver_latest(ctx: PluginContext, args: str) -> CmdResult:
@@ -574,7 +576,7 @@ COMMAND = Command(
             state=True,
         ),
         "ver": Command(
-            help="Print termapy version (installed).",
+            help="Print the installed termapy version and its release month.",
             intro="The termapy version: what is installed, and the newest release on PyPI.",
             handler=_handler_ver,
             sub_commands={

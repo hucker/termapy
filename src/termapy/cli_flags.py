@@ -627,22 +627,26 @@ def _print_sessions(crumbs: Iterable[Crumb]) -> None:
 
 
 def run_version(opts: VersionArgs) -> NoReturn:
-    """``--version``: print the installed version and exit 0; ``{\"version\": ...}`` with ``--json``.
+    """``--version``: print the installed version and its release month, exit 0; a record with ``--json``.
 
+    The text is ``termapy 0.83.0 (Nov 2026)``; ``--json`` gives
+    ``{"version": ..., "released": "2026-11-29"}``, the date in ISO form.
     ``importlib.metadata`` costs about 50 ms to import and is read only
     here (registry ``flag-paths-light``); a git clone that was never
     installed has no metadata and says ``unknown``.
     """
     from importlib.metadata import PackageNotFoundError, version
 
+    from termapy.release_date import RELEASE_DATE, release_month
+
     try:
         installed = version("termapy")
     except PackageNotFoundError:
         installed = "unknown"
     if opts.json:
-        print(json.dumps({"version": installed}))
+        print(json.dumps({"version": installed, "released": RELEASE_DATE}))
     else:
-        print(f"termapy {installed}")
+        print(f"termapy {installed} ({release_month()})")
     sys.exit(0)
 
 

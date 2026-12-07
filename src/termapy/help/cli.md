@@ -468,7 +468,7 @@ is a usage error rather than an option that is never read.
 
 | Flag              | What it does                                                  |
 | ----------------- | ------------------------------------------------------------- |
-| `-v`, `-V`, `--version` | Print the installed version and exit. Same as `-e /app.ver`. |
+| `-v`, `-V`, `--version` | Print the installed version and its release month (`termapy 0.83.0 (Nov 2026)`) and exit; with `--json`, `{"version": ..., "released": "2026-11-29"}`. Same as `-e /app.ver`. |
 | `--check`         | Validate a config, named or by path, print JSON status, exit. A port is not a config, so it makes no quick config. |
 | `-p`, `--ports [PATTERN]` | List the serial ports (see [`--ports`](#--ports-whats-plugged-in-right-now) above). Same as `-e /port.list`. |
 | `-w`, `--watch [ports\|sessions]` | Print port events as they happen (see [`--watch`](#--watch-live-log-of-port-events) above); `sessions` prints what the running termapys do (see [`--watch sessions`](#--watch-sessions-what-they-do-live) above). |

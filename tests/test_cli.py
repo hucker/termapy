@@ -11,6 +11,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+from person_capabilities import person_capabilities
 
 from termapy.cli import CLITerminal
 from termapy.cli_modes import PortsArgs, WatchPortsArgs
@@ -477,9 +478,7 @@ class TestEditCfgCallableInCli:
         """With gui_apps granted, edit.cfg opens the live config path exactly once."""
         # Arrange -- force the gui_apps gate open and capture the impl
         # call without spawning a real editor.
-        from termapy.plugins import CapabilitySet
-
-        cli.ctx.capabilities = CapabilitySet(interactive=True, gui_apps=True, file_editor=True)
+        cli.ctx.capabilities = person_capabilities(gui_apps=True, file_editor=True)
         cli.ctx.sync_capabilities()
         opened = []
         cli.ctx.fs._open_file_impl = lambda path: opened.append(path)
@@ -498,9 +497,7 @@ class TestEditCfgCallableInCli:
     def test_edit_needs_the_extension(self, cli):
         """/edit foo bails even when run/foo.run exists; its folders are mixed, so it needs foo.run."""
         # Arrange
-        from termapy.plugins import CapabilitySet
-
-        cli.ctx.capabilities = CapabilitySet(interactive=True, gui_apps=True, file_editor=True)
+        cli.ctx.capabilities = person_capabilities(gui_apps=True, file_editor=True)
         cli.ctx.sync_capabilities()
         opened = []
         cli.ctx.fs._open_file_impl = lambda path: opened.append(path)

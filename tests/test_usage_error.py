@@ -11,6 +11,7 @@ disagree.
 import json
 
 import pytest
+from person_capabilities import person_capabilities
 
 from termapy.plugins import Command, UsageError, format_usage
 from termapy.plugins.params import ParamSpec
@@ -174,8 +175,10 @@ class TestDispatchRendersUsage:
 
     def test_migrated_builtin_env_set(self, engine):
         """/env.set given only a name now raises UsageError and renders its declaration."""
-        # Arrange
+        # Arrange -- a person's session, which has the environment
         eng, output, cfg = engine
+        eng.ctx.capabilities = person_capabilities()
+        eng.ctx.sync_capabilities()
 
         # Act -- /env.set with missing value is the migrated arity path
         result = eng.dispatch("env.set ONLYNAME")

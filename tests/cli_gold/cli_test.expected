@@ -282,12 +282,17 @@ CAPABILITIES
   symbols_loaded        - a loaded symbol table  [session state: No symbols loaded.]
   capture_idle          - no capture already running  [session state: Capture already active - use /cap.stop first.]
   script_idle           - no script running  [session state: Not available in a script.]
-  interactive           - an interactive session (a human at a terminal; not MCP)  [TUI WEB CLI]
+  interactive           - a person at the screen (the TUI or the CLI; never MCP)  [TUI WEB CLI]
+  manage_files          - renaming, deleting and replacing files (never under MCP)  [TUI WEB CLI]
+  code_folder_writes    - writes into plugin/ and viz/, whose Python runs at the next load (never under MCP)  [TUI WEB CLI]
+  on_connect_commands   - setting a command a person's session runs at connect (never under MCP, which has mcp_on_connect_cmd)  [TUI WEB CLI]
+  ui_settings           - changing the TUI's buttons, title bar and output pane (never under MCP)  [TUI WEB CLI]
+  os_shell              - a shell for /os (TERMAPY_OS_CMD_ENABLED=1 at a terminal; never under MCP)  [none]
+  env_access            - the process environment (TERMAPY_MCP_ENV_ENABLED=1 under MCP)  [TUI WEB CLI]
   gui_apps              - a local desktop that can open apps the user sees  [TUI WEB CLI]
   file_editor           - an editor for project files (the TUI's own, or a desktop's)  [TUI WEB CLI]
   session_log           - a session log (the TUI's or the MCP server's; the CLI keeps none)  [TUI WEB MCP]
   filesystem_unconfined - host-wide file access (TERMAPY_MCP_FS_UNCONFINED=1 under MCP, TERMAPY_WEB_FS_UNCONFINED=1 for --web on the network)  [TUI CLI]
-  network_egress        - outbound network access (TERMAPY_MCP_NET_EGRESS=1 under MCP)  [TUI WEB CLI]
   host_info             - a view of the host machine (TERMAPY_MCP_HOST_INFO=1 under MCP)  [TUI WEB CLI]
   usb_tree              - an OS whose USB tree termapy reads (Windows or Linux)  [TUI WEB CLI MCP]
 
@@ -2599,7 +2604,7 @@ PARAMETERS
 
 AVAILABLE
   TUI: yes   WEB: yes   CLI: yes (current)   MCP: no
-  (MCP does not provide: interactive)
+  (MCP does not provide: manage_files)
 
   /help cap.rename --verbose shows the rest: status, where it runs, see also.
   === section: spy log stays in cap ===

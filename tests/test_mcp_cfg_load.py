@@ -388,5 +388,5 @@ class TestMcpCfgDelete:
         result = _run_mcp(host, "/cfg.delete beta", confirm=confirm)
 
         # Assert
-        assert "interactive" in result["error"], result["error"]
+        assert "manage_files" in result["error"], result["error"]
         assert cfg_b.exists(), "beta is untouched"

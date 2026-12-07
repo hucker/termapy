@@ -3179,3 +3179,67 @@ counts, which only the matrix read. **Behavior removed:** the generated listing 
 test by id, and of the ids no test pins. **Where:** `tests/traceability.py`,
 `tests/test_traceability.py`, `docs/traceability.md`, `docs/rules.md`, CLAUDE.md,
 `scripts/README.md`, `tests/README.md`.
+
+## 2026-12-05 — A capability names one reason, and the MCP row is the MCP policy
+
+Decision 2026-11-03 rested the MCP limits on one capability: "`interactive` already means a
+person at a terminal." It came to mean four things: a person reading a screen (`/cls`,
+`/grep`), a person typing (`/run.last`), the MCP limits (`/os`, every rename and delete), and
+reasons nobody wrote down (`/seq`, `/credits`). With one capability behind every limit, none
+could be relaxed alone, and four checks went around the table: the write guards and `/cfg`'s
+on-connect keys tested `interactive` in code, `/env` read a process flag, and `/os` checked
+its environment variable in its handler, so `/help` listed `/os` as available when it was
+off. Chuck: "I'm worried that having a bunch of rules for what can happen in MCP. I can see
+arguments for allowing most features with the exception of directly manipulating the tui
+interface." He named the fix: frontends provide the capabilities plugins require, so
+compatibility is worked out from the declarations, not repeated logic.
+
+Each capability now has one reason. `interactive` keeps one: a person at the screen. Each
+MCP limit is its own: `manage_files` (rename, delete, or replace a file outside the config's
+folder), `code_folder_writes`, `on_connect_commands`, `ui_settings` and `os_shell`, which the
+TUI and CLI rows grant and the MCP row withholds, with `env_access` beside them, which MCP
+has only with `TERMAPY_MCP_ENV_ENABLED`. A command or config key declares what it needs, the
+dispatch gate, `/help` and the MCP catalog read the one row, and relaxing a limit is one cell
+of it, decided in an entry like this one (registry `mcp-row-is-the-policy`). `os_shell` is
+`TERMAPY_OS_CMD_ENABLED` in the TUI and CLI rows, so with the variable off `/help` says no
+frontend has it.
+
+Config keys declare `needs` the way commands do (registry `cfg-key-needs-declared`):
+`CfgKey.runs_unasked` became a need for `on_connect_commands`, and `/cfg` checks every key
+the same way. The names are strings, so reading the schema loads no command system. The
+keys only the TUI reads need `ui_settings`, which settles the question parked on
+2026-12-04 (`feat/cfg-set-json` had let MCP set `custom_buttons`): an MCP client does not
+change the TUI a person will see. Chuck chose the nine read only by `app.py` or
+`title_bar.py`; the CLI's `cli_prompt` and `cli_completion`, `vt100_hint` and `default_ui`
+stay settable.
+
+Why each is withheld, in Chuck's words the next day: "I need this tool to be useful and
+safe. Useful means it can access the device via MCP. We have a system in place for that with
+the profile. We limit the use of the OS command because we should... an agent can run os
+commands if the user has enabled bash or equivalent." Under MCP termapy supplies the device:
+ports, profiles with their safety tiers, captures, protocol tests, memory. The host belongs
+to the agent's own tools, which the MCP client's permission system governs action by action,
+so withholding `os_shell`, `manage_files`, `code_folder_writes` and `env_access` costs a
+user nothing: one who wants the agent to have a shell or to manage files grants it through
+the client, and termapy is not a second route around that permission. `on_connect_commands`
+and `ui_settings` are withheld for the other reason: they act later, in a person's own
+session, where no client permission reaches. Elicitation, when it is built, is for a
+destructive device command, not for reopening a host action.
+
+What 2026-11-03 decided still holds. No flag gives MCP any limit, and the test that MCP
+never gains `interactive` became a test of the row, which lists every capability MCP
+withholds, so a change fails until the list moves with it. `manage_files` stays off under
+MCP (Chuck: keep it off). The commands whose `interactive` may have no reason (`/credits`,
+`/seq`, `/demo`, `/xfer.*`, and `/log.start` and `/log.stop`, "over MCP the log is never
+stopped") stay as they are, each a one-line change later. A `--web` session served to the
+network still copies the TUI row's limits; that is its own decision. These are still limits
+on termapy's own commands, not containment.
+
+**Behavior removed:** `network_egress`, which no command read (the port policy reads
+`TERMAPY_MCP_NET_EGRESS` where a port opens), leaves `/help capability`; `/os` with the
+variable off answers with the gate's refusal, naming the variable, instead of its own
+message. **Where:** `plugins/capabilities.py`, `defaults.py` (`CfgKey.needs`),
+`builtins/commands/cfg.py`, `env.py`, `os_cmd.py`, `log.py`, `plugins/handles/fs.py`,
+`builtins/commands/help.py` (a capability page lists the keys needing it), `env_flags.py`,
+`help/mcp-server.md`, `docs/rules.md`, CLAUDE.md,
+`docs/review/2026-12-05-capabilities-by-reason.md`.

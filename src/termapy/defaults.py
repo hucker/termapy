@@ -126,10 +126,15 @@ class CfgKey:
         session_flag: The key starts the session flag of the same name
             (``ctx.ns("flags")``): every load seeds the flag from it, and
             ``/cfg`` sets both, so the key is what its setter reports.
-        runs_unasked: A person's session runs the value as a command with
-            no one asking (at every connect), so an MCP client never sets
-            it (registry ``mcp-no-auto-run``).  ``mcp_on_connect_cmd``,
-            which runs only under MCP, is not one.
+        needs: The capabilities ``/cfg`` needs to set it, by field name of
+            ``plugins.capabilities.CapabilitySet`` (names, not a set, so
+            reading the schema loads no command system): what a command
+            declares as ``needs=``, refused the same way (registry
+            ``cfg-key-needs-declared``).  A command a person's session runs
+            at connect needs ``on_connect_commands`` (registry
+            ``mcp-no-auto-run``; ``mcp_on_connect_cmd``, which runs only
+            under MCP, does not); a key only the TUI reads needs
+            ``ui_settings``.
         applies: When a change takes effect, one of ``CFG_APPLIES``;
             ``None`` for a section, which ``/cfg`` sets one leaf at a time.
             Keyword-only with no default, so every row says it (registry
@@ -146,7 +151,7 @@ class CfgKey:
     preview: Callable[[str], str] | None = None
     managed: bool = False
     session_flag: bool = False
-    runs_unasked: bool = False
+    needs: tuple[str, ...] = ()
     applies: CfgApplies | None = field(kw_only=True)
 
 
@@ -180,6 +185,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         "color",
         help="Color of the title bar and the output border.",
         hint="CSS name (blue, red, green) or hex (#ff6600). Empty = blue.",
+        needs=("ui_settings",),
         applies="now",
     ),
     # Port -- pyserial constructor arguments
@@ -272,7 +278,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         "on_connect_cmd",
         "",
         "command",
-        runs_unasked=True,
+        needs=("on_connect_commands",),
         help="Command run after every connect, in every frontend.",
         hint="One command; for several, a .run file. Example: {prefix}run welcome",
         applies="connect",
@@ -281,7 +287,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         "tui_on_connect_cmd",
         "",
         "command",
-        runs_unasked=True,
+        needs=("on_connect_commands",),
         help="Extra command after connecting in the TUI, after on_connect_cmd.",
         hint="One command; for several, a .run file. For TUI-only setup.",
         applies="connect",
@@ -290,7 +296,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         "cli_on_connect_cmd",
         "",
         "command",
-        runs_unasked=True,
+        needs=("on_connect_commands",),
         help="Extra command after connecting in the CLI, after on_connect_cmd.",
         hint="One command; for several, a .run file. For CLI-only setup.",
         applies="connect",
@@ -500,6 +506,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         min=1,
         help="Lines the output pane keeps; past this the oldest drop off.",
         hint="Positive integer. Default: 10000",
+        needs=("ui_settings",),
         applies="start",
     ),
     CfgKey(
@@ -725,6 +732,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         "bool",
         help="Show the Cfg button in the title bar.",
         hint="true, false",
+        needs=("ui_settings",),
         applies="start",
     ),
     CfgKey(
@@ -733,6 +741,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         "bool",
         help="Show the Run button in the title bar.",
         hint="true, false",
+        needs=("ui_settings",),
         applies="start",
     ),
     CfgKey(
@@ -741,6 +750,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         "bool",
         help="Show the Proto button in the title bar.",
         hint="true, false",
+        needs=("ui_settings",),
         applies="start",
     ),
     CfgKey(
@@ -749,6 +759,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         "bool",
         help="Show the Record button by the prompt (toggles {prefix}run.record).",
         hint="true, false",
+        needs=("ui_settings",),
         applies="start",
     ),
     CfgKey(
@@ -757,6 +768,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         "bool",
         help="Grey out Edit, Rename and Delete in the cfg, run and proto pickers.",
         hint="true, false. {prefix}cfg still changes in-memory values.",
+        needs=("ui_settings",),
         applies="now",
     ),
     CfgKey(
@@ -766,6 +778,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         choices=CUSTOM_BUTTON_SIDES,
         help="Where custom buttons go: the bottom bar or a left or right column.",
         hint=f"{', '.join(CUSTOM_BUTTON_SIDES)}. A column scrolls when it holds more than fit.",
+        needs=("ui_settings",),
         applies="now",
     ),
     CfgKey(
@@ -808,6 +821,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         "list",
         help="Toolbar buttons of your own, each running a command.",
         hint="Each has: enabled, name, command, tooltip. See help: custom-buttons.",
+        needs=("ui_settings",),
         applies="now",
     ),
 )

@@ -13,12 +13,12 @@ import json
 from dataclasses import dataclass, field
 
 import pytest
+from person_capabilities import person_capabilities
 from rich.text import Text
 
 from termapy.help_dynamic import green, is_state_line
 from termapy.markup import escape_markup, markup_to_plain, received_json_markup
 from termapy.plugins import (
-    CapabilitySet,
     InternalHandle,
     IOHandle,
     PluginContext,
@@ -79,7 +79,7 @@ def session(tmp_path):
         config_path=str(config_path),
         internal=InternalHandle(plugins=engine.commands, dispatch=engine.dispatch),
         io=IOHandle(_write=screen.write, _write_markup=screen.write_markup),
-        capabilities=CapabilitySet(interactive=True, filesystem_unconfined=True),
+        capabilities=person_capabilities(),
         dispatch=engine.dispatch,
     )
     engine.set_context(ctx)

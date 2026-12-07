@@ -18,9 +18,10 @@ from __future__ import annotations
 import json
 
 import pytest
+from person_capabilities import person_capabilities
 
 from termapy.defaults import cfg_value
-from termapy.plugins import CapabilitySet, InternalHandle, PluginContext
+from termapy.plugins import InternalHandle, PluginContext
 from termapy.repl import ReplEngine
 
 
@@ -72,11 +73,7 @@ def repl_env(tmp_path, monkeypatch):
         config_path=str(config_path),
         internal=internal_handle,
         io=IOHandle(_write=write, _write_markup=write_markup),
-        capabilities=CapabilitySet(
-            interactive=True,
-            gui_apps=True,
-            serial_connected=True,
-        ),
+        capabilities=person_capabilities(gui_apps=True, serial_connected=True),
     )
     engine.set_context(ctx)
     # dispatch_full reads ctx.ns("flags")["echo"] as a precondition; init it

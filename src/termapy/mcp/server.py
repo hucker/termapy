@@ -1565,10 +1565,10 @@ def run_mcp_stdio(opts: McpArgs) -> None:
         sys.exit(1)
 
     # Latch the process into MCP mode before any command can run so the
-    # ctx-less $(env.NAME) transform and the /env handlers refuse
-    # environment access unless TERMAPY_MCP_ENV_ENABLED is set.  Done
-    # here (the sole --mcp entry) rather than in MCPHost.__init__ so
-    # unit tests that construct a host don't flip the global.
+    # port policy, which has no context, holds MCP's ports to the allow
+    # list.  Done here (the sole --mcp entry) rather than in
+    # MCPHost.__init__ so unit tests that construct a host don't flip the
+    # global.
     from termapy.env_flags import mark_under_mcp
 
     mark_under_mcp()

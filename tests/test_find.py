@@ -17,9 +17,9 @@ from __future__ import annotations
 import json
 
 import pytest
+from person_capabilities import person_capabilities
 
 from termapy.builtins.commands import find as _find
-from termapy.plugins import CapabilitySet
 from termapy.repl import ReplEngine
 from termapy.scripting import find_matches
 
@@ -48,9 +48,9 @@ def env(tmp_path, monkeypatch):
     flags = eng.ctx.ns("flags")
     flags["output_level"] = "verbose"
     # /find is gated by `needs=CapabilitySet(interactive=True)`; the
-    # bare ReplEngine fixture starts with no capabilities, so opt in
-    # here the same way test_builtins / test_cli do.
-    eng.ctx.capabilities = CapabilitySet(interactive=True)
+    # bare ReplEngine fixture starts with no capabilities, so it gets a
+    # person's, the same way test_builtins / test_cli do.
+    eng.ctx.capabilities = person_capabilities()
 
     # Stub get_screen_text to return a fixed scrollback so tests
     # don't depend on actual terminal rendering.

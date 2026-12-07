@@ -6,24 +6,23 @@ import os
 import re
 from typing import TYPE_CHECKING
 
-from termapy.env_flags import env_access_blocked
 from termapy.help_dynamic import compose, green
 from termapy.matching import matches
-from termapy.plugins import CmdResult, Column, Command, Transform, UsageError
+from termapy.plugins import (
+    CapabilitySet,
+    CmdResult,
+    Column,
+    Command,
+    Transform,
+    UsageError,
+    requires_text,
+)
 
 if TYPE_CHECKING:
     from termapy.plugins import PluginContext
 
 # The namespace holding the session's environment, name -> value.
 _ENV_NS = "env"
-
-# Shared refusal message so the command handlers and the transform speak
-# with one voice about why env access is off.
-_MCP_BLOCKED_MSG = (
-    "Environment access is disabled under MCP.  Set "
-    "TERMAPY_MCP_ENV_ENABLED=1 in the server's shell to enable "
-    "$(env.NAME) expansion and the env commands."
-)
 
 
 def _env(ctx: PluginContext) -> dict[str, str]:
@@ -60,12 +59,13 @@ def _cli_transform(ctx: PluginContext, text: str) -> str:
     Returns:
         String with known placeholders replaced.
     """
-    # Under MCP without opt-in, refuse to expand rather than leak a
-    # single variable at a time (/print $(env.AWS_SECRET_ACCESS_KEY)).
-    # Only raise when the text actually contains a placeholder, so
-    # ordinary commands pass through untouched.
-    if env_access_blocked() and "$(env." in text:
-        raise ValueError(_MCP_BLOCKED_MSG)
+    # Without env_access (MCP with no opt-in), refuse to expand rather than
+    # leak a single variable at a time (/print $(env.AWS_SECRET_ACCESS_KEY));
+    # the /env commands declare the same capability.  Only raise when the
+    # text actually contains a placeholder, so ordinary commands pass
+    # through untouched.
+    if not ctx.capabilities.env_access and "$(env." in text:
+        raise ValueError(f"$(env.NAME) requires {requires_text(['env_access'], ctx.prefix)}")
 
     def _replace(m: re.Match) -> str:
         name = m.group(1)
@@ -101,8 +101,6 @@ def _handler_list(ctx: PluginContext, args: str) -> CmdResult:
         ctx: Plugin context for output.
         args: Optional name pattern to filter by.
     """
-    if env_access_blocked():
-        return CmdResult.fail(msg=_MCP_BLOCKED_MSG)
     pattern = args.strip()
     # A list answer (registry list-one-format).  The data is the
     # name -> value mapping, so a consumer looks a name up.
@@ -136,8 +134,6 @@ def _handler_set(ctx: PluginContext, args: str) -> CmdResult:
         ctx: Plugin context for output.
         args: ``"NAME value"`` string (both required).
     """
-    if env_access_blocked():
-        return CmdResult.fail(msg=_MCP_BLOCKED_MSG)
     parts = args.strip().split(None, 1)
     if len(parts) < 2:
         raise UsageError()
@@ -158,8 +154,6 @@ def _handler_reload(ctx: PluginContext, args: str) -> CmdResult:
         ctx: Plugin context for output.
         args: Unused.
     """
-    if env_access_blocked():
-        return CmdResult.fail(msg=_MCP_BLOCKED_MSG)
     env = ctx.ns(_ENV_NS)
     env.clear()
     env.update(os.environ)
@@ -201,6 +195,7 @@ COMMAND = Command(
     args="{pattern}",
     handler=_handler_list,
     shows=True,
+    needs=CapabilitySet.ENV_ACCESS,
     help="Print environment variables for $(env.NAME) expansion (alias: {prefix}env.list).",
     intro=(
         "Use the process environment in commands and configs as $(env.NAME), so a "
@@ -214,17 +209,20 @@ COMMAND = Command(
             long_help=_env_state_line,
             handler=_handler_list,
             shows=True,
+            needs=CapabilitySet.ENV_ACCESS,
         ),
         "set": Command(
             args="<name> <value>",
             help="Set a variable until the next config load (in-memory only).",
             long_help=_env_state_line,
             handler=_handler_set,
+            needs=CapabilitySet.ENV_ACCESS,
         ),
         "reload": Command(
             help="Re-snapshot the process environment.",
             long_help=_env_state_line,
             handler=_handler_reload,
+            needs=CapabilitySet.ENV_ACCESS,
         ),
     },
 )

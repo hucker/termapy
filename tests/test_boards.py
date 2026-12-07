@@ -28,6 +28,7 @@ from pathlib import Path
 
 import pytest
 from mem_wire_cases import WIRE_ERRORS, masked, row
+from person_capabilities import person_capabilities
 
 from termapy.boards import (
     ARDUINO,
@@ -669,9 +670,7 @@ def _interactive(env: Env, *, confirm=None) -> None:
     engine = env.engine
     env.engine.ctx.internal.dispatch = lambda line: engine.dispatch(line, report=False)
     env.engine.ctx.internal.apply_cfg = engine._apply_cfg
-    env.engine.ctx.capabilities = CapabilitySet(
-        filesystem_unconfined=True, interactive=True, confirm_dialog=confirm is not None
-    )
+    env.engine.ctx.capabilities = person_capabilities(confirm_dialog=confirm is not None)
     env.engine.ctx.sync_capabilities()
     if confirm is not None:
         env.engine.ctx.ui._confirm_impl = confirm

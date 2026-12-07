@@ -102,6 +102,21 @@ real hardware.
   and a test about enumeration itself patches `comports`
   (`tests/test_port_noninvasive.py`).
 
+## Capabilities in tests
+
+A host that stands for a person gets `person_capabilities()`
+(`tests/person_capabilities.py`). That is the CLI row of
+`capabilities.BASE_ENVIRONMENTS` with the cells this machine decides
+(`gui_apps`, `file_editor`, `os_shell`, `usb_tree`) turned off, so a test
+answers the same everywhere. A test turns on what it needs:
+`person_capabilities(gui_apps=True)`.
+
+A capability the TUI and CLI rows gain reaches every such fixture through
+the row. A fixture that lists a person's capabilities by hand misses it,
+which broke six tests when the MCP limits got capabilities of their own
+(decision 2026-12-05). A test about one gate builds the set it is about,
+with `CapabilitySet(...)` or a real host with one cell replaced.
+
 ## Rules and the tests that pin them
 
 - A test that pins a rule carries `@pytest.mark.rule("<id>")`, one marker

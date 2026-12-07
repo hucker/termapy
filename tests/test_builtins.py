@@ -3,12 +3,14 @@
 import json
 import os
 import time
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
+from person_capabilities import person_capabilities
 
 from termapy.migration import CURRENT_CONFIG_VERSION, VERSION_KEY
-from termapy.plugins import CapabilitySet, InternalHandle, PluginContext
+from termapy.plugins import InternalHandle, PluginContext
 from termapy.plugins.capabilities import STATE_MESSAGES
 from termapy.repl import ReplEngine
 
@@ -68,17 +70,17 @@ def repl_env(tmp_path, monkeypatch):
         config_path=str(config_path),
         internal=internal_handle,
         io=IOHandle(_write=write, _write_markup=write_markup),
-        # Test fixture publishes every capability so command-by-command
-        # tests can exercise any handler.  Specific capability-gate tests
-        # use their own restricted ctx (see test_engine.TestDispatchCapabilities).
-        capabilities=CapabilitySet(
+        # A person at the CLI, plus what command-by-command tests need
+        # beyond it, so they can exercise any handler.  Specific
+        # capability-gate tests use their own restricted ctx (see
+        # test_engine.TestDispatchCapabilities).
+        capabilities=person_capabilities(
             block_until=True,
-            confirm_dialog=True,
             screen_capture=True,
             serial_connected=True,
-            interactive=True,
             gui_apps=True,
             session_log=True,
+            os_shell=True,
         ),
         # Wire ctx.dispatch so a handler that runs another command reaches
         # its handler instead of hitting the default no-op lambda.
@@ -2204,18 +2206,18 @@ class TestShow:
 # -- /os ------------------------------------------------------------------
 
 
-class TestOs:
-    def test_os_enabled(self, repl_env, monkeypatch):
-        """With the env gate open, /os runs the shell command and captures its stdout."""
-        # Arrange -- /os gating moved from cfg to env-var-only in v19;
-        # patch the module-level constant the handler reads.  Use the
-        # module-object form because builtins.commands is a namespace
-        # package (no __init__.py), which trips dotted-path
-        # monkeypatching.
-        from termapy.builtins.commands import os_cmd
+def _grant_shell(cli) -> None:
+    """Give the CLI the os_shell capability TERMAPY_OS_CMD_ENABLED grants, whatever this machine sets."""
+    ctx = cli.repl.ctx
+    ctx.capabilities = replace(ctx.capabilities, os_shell=True)
+    ctx.sync_capabilities()
 
+
+class TestOs:
+    def test_os_enabled(self, repl_env):
+        """With os_shell granted (the fixture's), /os runs the shell command and captures its stdout."""
+        # Arrange
         engine, _, _, output = repl_env
-        monkeypatch.setattr(os_cmd, "OS_CMD_ENABLED", True)
 
         # Act
         engine.dispatch("os echo hello_from_os")
@@ -2224,13 +2226,10 @@ class TestOs:
         texts = [text for text, _ in output]
         assert any("hello_from_os" in text for text in texts), "shell output captured"
 
-    def test_os_no_args(self, repl_env, monkeypatch):
-        """With the gate open, bare /os gets past the gate to the arg check and reports usage."""
+    def test_os_no_args(self, repl_env):
+        """With os_shell granted, bare /os gets past the gate to the arg check and reports usage."""
         # Arrange
-        from termapy.builtins.commands import os_cmd
-
         engine, _, _, output = repl_env
-        monkeypatch.setattr(os_cmd, "OS_CMD_ENABLED", True)
 
         # Act
         engine.dispatch("os")
@@ -2238,12 +2237,10 @@ class TestOs:
         # Assert
         assert any("Usage" in t for t, _ in output), "usage message"
 
-    def test_a_nonzero_exit_fails_with_its_code(self, cli, monkeypatch):
+    def test_a_nonzero_exit_fails_with_its_code(self, cli):
         """A shell command that exits nonzero fails the line, and the error names the exit code."""
         # Arrange
-        from termapy.builtins.commands import os_cmd
-
-        monkeypatch.setattr(os_cmd, "OS_CMD_ENABLED", True)
+        _grant_shell(cli)
 
         # Act -- `exit 3` means the same to cmd.exe and to sh
         result = cli.repl.dispatch_full("/os exit 3")
@@ -2252,12 +2249,10 @@ class TestOs:
         assert result.success is False, "a nonzero exit is a failure, not an ok beside red text"
         assert result.error == "Command failed (exit code 3)"
 
-    def test_a_nonzero_exit_stops_the_script(self, cli, tmp_path, monkeypatch, capsys):
+    def test_a_nonzero_exit_stops_the_script(self, cli, tmp_path, capsys):
         """The line after a failed /os in a script never runs: it usually depends on the command having worked."""
         # Arrange
-        from termapy.builtins.commands import os_cmd
-
-        monkeypatch.setattr(os_cmd, "OS_CMD_ENABLED", True)
+        _grant_shell(cli)
         script = tmp_path / "check.run"
         script.write_text("/os exit 3\n/print reached-the-end\n", encoding="utf-8")
 
@@ -2269,12 +2264,10 @@ class TestOs:
         assert "Command failed (exit code 3)" in out, "the failure is reported"
         assert "reached-the-end" not in out, "a failed shell command stops the script"
 
-    def test_the_next_script_runs_after_a_stopped_one(self, cli, tmp_path, monkeypatch, capsys):
+    def test_the_next_script_runs_after_a_stopped_one(self, cli, tmp_path, capsys):
         """A script stopped by a failed /os leaves the next one free to run to its end, a zero exit included."""
         # Arrange
-        from termapy.builtins.commands import os_cmd
-
-        monkeypatch.setattr(os_cmd, "OS_CMD_ENABLED", True)
+        _grant_shell(cli)
         failing = tmp_path / "failing.run"
         failing.write_text("/os exit 3\n", encoding="utf-8")
         passing = tmp_path / "passing.run"

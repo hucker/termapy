@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 import pytest
+from person_capabilities import person_capabilities
 
 from termapy.config import check_cfg_value
 from termapy.defaults import DEFAULT_CFG, cfg_key_paths, cfg_value
@@ -43,6 +44,8 @@ def repl_env(tmp_path):
         config_path=str(config_path),
         internal=internal_handle,
         io=IOHandle(_write=write, _write_markup=write),
+        # A person's session: /cfg sets the TUI's own keys (custom_buttons_side).
+        capabilities=person_capabilities(),
     )
     engine.set_context(ctx)
     return engine, cfg, config_path, output

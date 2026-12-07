@@ -10,7 +10,14 @@ from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from termapy.defaults import CFG_HELP, applies_line, cfg_key_path, cfg_key_paths, cfg_value
+from termapy.defaults import (
+    CFG_HELP,
+    CFG_KEYS,
+    applies_line,
+    cfg_key_path,
+    cfg_key_paths,
+    cfg_value,
+)
 from termapy.help_dynamic import green, is_state_line
 from termapy.idioms import (
     ANY_COMMAND_FLAGS,
@@ -183,15 +190,17 @@ def _synopsis_with_idioms(args: str) -> list[Piece]:
     return pieces
 
 
-def _write_refs(ctx: PluginContext, title: str, names: Sequence[str]) -> None:
-    """A section of commands on one line, each a link to its help page."""
+def _write_refs(
+    ctx: PluginContext, title: str, names: Sequence[str], *, commands: bool = True
+) -> None:
+    """A section of commands (or, with ``commands=False``, config keys) on one line, each a link to its help page."""
     ctx.io.output_markup("")
     ctx.io.output_markup(_section_markup(title))
     refs = [Piece("  ")]
     for index, ref in enumerate(names):
         if index:
             refs.append(Piece(", "))
-        refs.append(Piece(ctx.prefix + ref, _help_link(ref), _CMD))
+        refs.append(Piece(ctx.prefix + ref if commands else ref, _help_link(ref), _CMD))
     ctx.io.output_markup_segments(refs)
 
 
@@ -381,12 +390,17 @@ def _required_capability_rows(needs: CapabilitySet) -> list[tuple[str, str]]:
 
 def _capability_link(name: str) -> Link:
     """A click on a capability's name opens its page; the hover adds who provides it."""
-    return Link(f"help {name}", tip=f"Provided by: {' '.join(provided_by(name))}")
+    return Link(f"help {name}", tip=f"Provided by: {' '.join(provided_by(name)) or 'none'}")
 
 
 def _commands_needing(plugins: Mapping, name: str) -> list[str]:
     """The commands declaring capability ``name``, from the registry, never a claim."""
     return sorted(cmd for cmd, plugin in plugins.items() if getattr(plugin.needs, name))
+
+
+def _keys_needing(name: str) -> list[str]:
+    """The config keys declaring capability ``name`` (``CfgKey.needs``), in schema order."""
+    return [record.path for record in CFG_KEYS if name in record.needs]
 
 
 def _session_state_text(ctx: PluginContext, name: str) -> str | None:
@@ -403,7 +417,8 @@ def _render_capability_list(ctx: PluginContext) -> None:
     ctx.io.output_markup(_section_markup("CAPABILITIES"))
     width = max(len(name) for name in REQUIREMENT_HINTS)
     for name, hint in REQUIREMENT_HINTS.items():
-        where = _session_state_text(ctx, name) or " ".join(provided_by(name))
+        # No frontend at all: a machine setting is off (os_shell).
+        where = _session_state_text(ctx, name) or " ".join(provided_by(name)) or "none"
         ctx.io.output_markup_segments(
             [
                 Piece("  "),
@@ -438,12 +453,16 @@ def _render_capability_page(ctx: PluginContext, name: str) -> None:
         provided = "  ".join(
             f"{env} (current)" if env == ctx.environment else env for env in provided_by(name)
         )
+        provided = provided or "none"
         ctx.io.output_markup(f"  Provided by: {escape_markup(provided)}")
     answer = "yes" if getattr(_effective_capabilities(ctx), name) else "no"
     ctx.io.output_markup_segments([Piece("  This session: "), Piece(answer)])
     needing = _commands_needing(ctx.internal.plugins, name)
     if needing:
         _write_refs(ctx, "NEEDED BY", needing)
+    keys = _keys_needing(name)
+    if keys:
+        _write_refs(ctx, "CONFIG KEYS NEEDING IT", keys, commands=False)
     ctx.io.output_markup("")
     ctx.io.output_markup(_section_markup("SEE ALSO"))
     ctx.io.output_markup_segments(

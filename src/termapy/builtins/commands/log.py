@@ -536,7 +536,7 @@ COMMAND = Command(
             help=_DELETE_HELP,
             long_help=_DELETE_LONG_HELP,
             handler=_handler_delete,
-            needs=CapabilitySet.SESSION_LOG.union(CapabilitySet.INTERACTIVE),
+            needs=CapabilitySet.SESSION_LOG.union(CapabilitySet.MANAGE_FILES),
             safety="destructive",
         ),
         "diag": Command(

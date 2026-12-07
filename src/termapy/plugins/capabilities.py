@@ -301,16 +301,67 @@ class CapabilitySet:
         attainable=True,
     )
 
-    # What:  An interactive session -- a human at a terminal with
-    #        persistent scrollback, modal dialog support, or in-band UI
-    #        chrome (mode switch, screen clear, line numbers).  Also
-    #        the home of legacy aliases retained for human typing
-    #        convenience (``/echo`` -> ``/term.echo``).
+    # What:  A person at the screen: scrollback to search, a screen to
+    #        clear, a session to end or switch, a prompt to replay.  One
+    #        reason only; each MCP limit is a capability of its own below
+    #        (decision 2026-12-05).
     # Where: TUI, CLI (whether running locally or over SSH).  Not MCP --
-    #        an LLM client has no interactive session, and no flag ever grants
-    #        it one: /os and every rename and delete rest on this (registries
-    #        os-never-under-mcp, mcp-no-file-management).
-    interactive: bool = _restricted("an interactive session (a human at a terminal; not MCP)")
+    #        an LLM client has no screen.
+    interactive: bool = _restricted("a person at the screen (the TUI or the CLI; never MCP)")
+
+    # The MCP limits (decision 2026-12-05).  Each names one thing a person's
+    # session may do and an MCP client may not; the TUI and CLI rows grant
+    # it, the MCP row withholds it, and no flag widens MCP's row for any but
+    # ``env_access`` (registry ``mcp-row-is-the-policy``).
+
+    # What:  Rename or delete a file, or replace one outside the config's
+    #        folder (``ctx.fs.guard_file_write``).
+    # Where: TUI, CLI.  Not MCP: an agent's mistake there is a person's
+    #        lost work (registry mcp-no-file-management).
+    manage_files: bool = _restricted("renaming, deleting and replacing files (never under MCP)")
+
+    # What:  Write into ``plugin/`` or ``viz/``, whose Python runs at the
+    #        next load (``ctx.fs.guard_code_folder``).
+    # Where: TUI, CLI.  Not MCP: code written there would run outside
+    #        every other fence (registry mcp-no-code-writes).
+    code_folder_writes: bool = _restricted(
+        "writes into plugin/ and viz/, whose Python runs at the next load (never under MCP)",
+    )
+
+    # What:  Leave a command a person's session runs at connect with no
+    #        one asking: a config key that declares it (``on_connect_cmd``)
+    #        or a config file written whole (``ctx.fs.guard_file_write``).
+    # Where: TUI, CLI.  Not MCP, which has ``mcp_on_connect_cmd`` for its
+    #        own sessions (registry mcp-no-auto-run).
+    on_connect_commands: bool = _restricted(
+        "setting a command a person's session runs at connect "
+        "(never under MCP, which has mcp_on_connect_cmd)",
+    )
+
+    # What:  Change what a person's TUI shows and what its buttons run:
+    #        the config keys only the TUI reads (``custom_buttons``, the
+    #        title-bar buttons, ``max_lines``), which declare it.
+    # Where: TUI, CLI.  Not MCP: it never sees the TUI it would change
+    #        (registry cfg-key-needs-declared).
+    ui_settings: bool = _restricted(
+        "changing the TUI's buttons, title bar and output pane (never under MCP)",
+    )
+
+    # What:  Run a shell command (``/os``).
+    # Where: TUI, CLI, when ``TERMAPY_OS_CMD_ENABLED`` is set in the shell
+    #        termapy starts from; a config cannot grant it, because a hostile
+    #        config would grant itself.  Never MCP, whatever the shell says
+    #        (registry os-never-under-mcp).
+    os_shell: bool = _restricted(
+        "a shell for {prefix}os (TERMAPY_OS_CMD_ENABLED=1 at a terminal; never under MCP)",
+    )
+
+    # What:  Read the process environment: ``/env`` and ``$(env.NAME)``,
+    #        where secrets often live.
+    # Where: TUI, CLI.  MCP only when ``TERMAPY_MCP_ENV_ENABLED`` is set.
+    env_access: bool = _restricted(
+        "the process environment (TERMAPY_MCP_ENV_ENABLED=1 under MCP)",
+    )
 
     # What:  Host can launch external desktop apps the user must visually
     #        see -- system editor, file viewer, browser, file explorer.
@@ -359,16 +410,6 @@ class CapabilitySet:
     filesystem_unconfined: bool = _restricted(
         "host-wide file access (TERMAPY_MCP_FS_UNCONFINED=1 under MCP, "
         "TERMAPY_WEB_FS_UNCONFINED=1 for --web on the network)",
-    )
-
-    # What:  Handler may open a NETWORK connection -- pyserial
-    #        serial-over-URL "ports" (``socket://``, ``rfc2217://``).
-    # Where: CLI, TUI.  MCP only when ``TERMAPY_MCP_NET_EGRESS`` is set.
-    # No command reads it now: config.open_serial reads the flag itself, through
-    # env_flags.port_policy, for every route (decision 2026-11-11).  Removing
-    # the field is a follow-up chore.
-    network_egress: bool = _restricted(
-        "outbound network access (TERMAPY_MCP_NET_EGRESS=1 under MCP)",
     )
 
     # What:  Handler may describe the host machine beyond the allowed
@@ -425,11 +466,12 @@ class CapabilitySet:
     runs instead of every handler re-checking."""
 
     INTERACTIVE: ClassVar[CapabilitySet]
-    """Needs a human at an interactive session (``interactive=True``).
+    """Needs a person at the screen (``interactive=True``).
 
-    Persistent scrollback, modal dialogs, in-band UI chrome.  TUI and CLI
-    (local or over SSH) provide it; MCP does not -- an LLM client has no
-    interactive session."""
+    Scrollback to search, a screen to clear, a session to end or switch.
+    TUI and CLI (local or over SSH) provide it; MCP does not -- an LLM
+    client has no screen.  Not an MCP limit: those have capabilities of
+    their own (``MANAGE_FILES``, ``os_shell``, ...)."""
 
     GUI_APPS: ClassVar[CapabilitySet]
     """Can launch desktop apps the user can SEE (``gui_apps=True``).
@@ -493,9 +535,15 @@ class CapabilitySet:
     MANAGE_FILES: ClassVar[CapabilitySet]
     """Renames or deletes a file of the loaded config: a person's job.
 
-    ``config_loaded=True, interactive=True`` -- every folder's ``.rename`` and
-    ``.delete``.  MCP never holds it, so ``confirm=true`` cannot unlock one and
-    no nesting form reaches one (registry ``mcp-no-file-management``)."""
+    ``config_loaded=True, manage_files=True`` -- every folder's ``.rename``
+    and ``.delete``.  MCP never holds it, so ``confirm=true`` cannot unlock one
+    and no nesting form reaches one (registry ``mcp-no-file-management``)."""
+
+    ENV_ACCESS: ClassVar[CapabilitySet]
+    """Reads or changes the session's environment snapshot (``env_access=True``).
+
+    The ``/env`` family.  MCP has it only with ``TERMAPY_MCP_ENV_ENABLED``;
+    ``$(env.NAME)`` checks the same field."""
 
     def satisfied_by(self, provided: CapabilitySet) -> bool:
         """True iff every capability set in ``self`` is also set in ``provided``."""
@@ -538,7 +586,8 @@ CapabilitySet.BLOCK_UNTIL = CapabilitySet(block_until=True)
 CapabilitySet.SERIAL_INTERACTIVE = CapabilitySet(serial_connected=True, interactive=True)
 CapabilitySet.CONFIG_GUI_APPS = CapabilitySet(config_loaded=True, gui_apps=True)
 CapabilitySet.CAPTURE_START = CapabilitySet(serial_connected=True, capture_idle=True)
-CapabilitySet.MANAGE_FILES = CapabilitySet(config_loaded=True, interactive=True)
+CapabilitySet.MANAGE_FILES = CapabilitySet(config_loaded=True, manage_files=True)
+CapabilitySet.ENV_ACCESS = CapabilitySet(env_access=True)
 
 
 # ── Views of the fields ──────────────────────────────────────────────────────
@@ -731,9 +780,10 @@ def _build_environments() -> dict[str, CapabilitySet]:
     # mirror it here so /help AVAILABLE reflects the running policy.
     from termapy.env_flags import (
         GUI_OVERRIDE,
+        MCP_ENV_ENABLED,
         MCP_FS_UNCONFINED,
         MCP_HOST_INFO,
-        MCP_NET_EGRESS,
+        OS_CMD_ENABLED,
         WEB_FS_UNCONFINED,
         web_served_locally,
     )
@@ -743,6 +793,12 @@ def _build_environments() -> dict[str, CapabilitySet]:
     # per dispatch (ReplEngine._effective_capabilities).
     tui = CapabilitySet(
         interactive=True,
+        manage_files=True,
+        code_folder_writes=True,
+        on_connect_commands=True,
+        ui_settings=True,
+        os_shell=OS_CMD_ENABLED,
+        env_access=True,
         console=True,
         gui_apps=gui,
         file_editor=True,
@@ -751,7 +807,6 @@ def _build_environments() -> dict[str, CapabilitySet]:
         screen_capture=True,
         confirm_dialog=True,
         filesystem_unconfined=True,
-        network_egress=True,
         host_info=True,
         usb_tree=usb,
     )
@@ -782,25 +837,32 @@ def _build_environments() -> dict[str, CapabilitySet]:
         # is the system's, so it needs the desktop.
         "CLI": CapabilitySet(
             interactive=True,
+            manage_files=True,
+            code_folder_writes=True,
+            on_connect_commands=True,
+            ui_settings=True,
+            os_shell=OS_CMD_ENABLED,
+            env_access=True,
             console=True,
             cli_repl=True,
             gui_apps=gui,
             file_editor=gui,
             confirm_dialog=True,
             filesystem_unconfined=True,
-            network_egress=True,
             host_info=True,
             usb_tree=usb,
         ),
         # MCP (stdio server): no human, no display.  Each call runs on a
         # worker the asyncio lock serializes, so /expect may block.  Host
         # access beyond the device is sandboxed unless the operator opts in
-        # per-class from the server's shell.
+        # per-class from the server's shell.  What this row leaves out is the
+        # MCP policy (decision 2026-12-05): no person at the screen, and none
+        # of the MCP limits but env_access, which its flag grants.
         "MCP": CapabilitySet(
             block_until=True,
             session_log=True,
             filesystem_unconfined=MCP_FS_UNCONFINED,
-            network_egress=MCP_NET_EGRESS,
+            env_access=MCP_ENV_ENABLED,
             host_info=MCP_HOST_INFO,
             usb_tree=usb,
         ),

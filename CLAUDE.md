@@ -124,17 +124,21 @@ The rules in one line each; each id is a `docs/rules.md` row.
   `escape_markup()` or is named `_markup` (`markup-escape`); a Textual
   widget gets `markup=False` or a `rich.text.Text` (`widget-text-literal`).
   Non-terminal consumers get `markup.markup_to_plain()`.
-- **MCP is conservative and no flag widens it** (decision 2026-11-03): no
-  shell (`os-never-under-mcp`), no rename or delete
-  (`mcp-no-file-management`), no write into `plugin/` or `viz/`
-  (`mcp-no-code-writes`), nothing a person's session runs unasked
-  (`mcp-no-auto-run`), the machine beyond the allowed devices only by opt-in
-  (`mcp-host-info-opt-in`), a `spy://` log only in `cap/`
+- **MCP's policy is its row** (decisions 2026-11-03, 2026-12-05): the
+  capabilities the MCP row of `BASE_ENVIRONMENTS` withholds are its limits,
+  each with one reason, and no flag grants one (`mcp-row-is-the-policy`): no
+  shell (`os_shell`, `os-never-under-mcp`), no rename or delete
+  (`CapabilitySet.MANAGE_FILES`, `mcp-no-file-management`), no write into `plugin/` or
+  `viz/` (`code_folder_writes`, `mcp-no-code-writes`), nothing a person's
+  session runs unasked (`on_connect_commands`, `mcp-no-auto-run`), no TUI
+  setting (`ui_settings`); the machine beyond the allowed devices only by
+  opt-in (`mcp-host-info-opt-in`), a `spy://` log only in `cap/`
   (`spy-log-in-cap`); its config is found by rule (`mcp-finds-its-config`).
-  A new rename or delete declares `CapabilitySet.MANAGE_FILES`; a command
-  that writes a user-named file calls `ctx.fs.guard_code_folder` and
-  `ctx.fs.guard_file_write`. Never grant MCP `interactive`. These limit
-  termapy's own commands; they are not containment.
+  A command or config key declares the capability it needs (`needs=`,
+  `CfgKey.needs`; `cfg-key-needs-declared`); a check in code reads the named
+  field, never `interactive` for a limit. A command that writes a user-named
+  file calls `ctx.fs.guard_code_folder` and `ctx.fs.guard_file_write`.
+  These limit termapy's own commands; they are not containment.
 - **Capabilities.** A frontend is a row of `BASE_ENVIRONMENTS`
   (`web-is-an-environment`, `web-network-confined`). Raw primitives
   (`subprocess`, `webbrowser`, `input()`, `platform`) live only in their

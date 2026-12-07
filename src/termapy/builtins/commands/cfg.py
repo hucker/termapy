@@ -163,8 +163,8 @@ def _typed_value(ctx: PluginContext, container: Mapping, key: str, value_str: st
         ValueError: The key is termapy's own or a section, the text is not
             the key's type (a ``Type error``) or not JSON for a list key, or
             the check refuses the value.
-        MissingCapability: A path value escapes the MCP sandbox, or the key
-            runs a command in a person's session and no person is here.
+        MissingCapability: A path value escapes the MCP sandbox, or the
+            session lacks a capability the key declares (``CfgKey.needs``).
     """
     record = cfg_key(key)
     if record is not None and record.managed:
@@ -174,13 +174,18 @@ def _typed_value(ctx: PluginContext, container: Mapping, key: str, value_str: st
         # guards (the port policy on serial.port).
         leaves = ", ".join(path for path in cfg_key_paths() if path.startswith(f"{record.path}."))
         raise ValueError(f"Section: {key} (set its keys one at a time: {leaves})")
-    if record is not None and record.runs_unasked and not ctx.capabilities.interactive:
-        # Saved, it would run at a person's next connect with their reach,
-        # outside every MCP fence (registry mcp-no-auto-run).
-        raise MissingCapability(
-            f"{key} runs at a person's every connect: an MCP client cannot set it "
-            "(mcp_on_connect_cmd runs only under MCP)."
-        )
+    if record is not None and record.needs:
+        # A key needs what it declares, as a command does (registry
+        # cfg-key-needs-declared): saved, on_connect_cmd would run at a
+        # person's next connect with their reach (mcp-no-auto-run), and
+        # custom_buttons would change the TUI a person sees.
+        needs = CapabilitySet(**dict.fromkeys(record.needs, True))
+        missing = needs.missing_from(ctx.capabilities)
+        if missing:
+            raise MissingCapability(
+                f"{key} requires {requires_text(missing, ctx.prefix)}; "
+                "not available in this environment"
+            )
     if record is not None and record.kind == "path" and value_str:
         # A path key turns a later read or load into a file primitive
         # (log_file -> /log.dump), so it is held to the MCP sandbox.
@@ -994,7 +999,7 @@ COMMAND = Command(
                 "Its desktop launcher, if any, goes too."
             ),
             handler=_handler_delete,
-            needs=CapabilitySet.INTERACTIVE,
+            needs=CapabilitySet(manage_files=True),
             safety="destructive",
         ),
         "save": Command(
@@ -1023,7 +1028,7 @@ COMMAND = Command(
                 "any, is removed -- {prefix}cfg.icon makes a new one."
             ),
             handler=_handler_rename,
-            needs=CapabilitySet.INTERACTIVE,
+            needs=CapabilitySet(manage_files=True),
         ),
         "info": Command(
             args="",

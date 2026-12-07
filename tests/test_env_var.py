@@ -1,8 +1,10 @@
 """Tests for the env_var built-in transform and commands."""
 
+import json
 import os
 
 import pytest
+from person_capabilities import person_capabilities
 
 from termapy.builtins.commands.env import (
     _cli_transform,
@@ -14,7 +16,8 @@ from termapy.builtins.commands.env import (
 from termapy.plugins import PluginContext, UsageError
 
 # One session's context, which every test here shares; ``_ENV`` is its live snapshot.
-_CTX = PluginContext()
+# A person's, so it has env_access, as the TUI and the CLI do.
+_CTX = PluginContext(capabilities=person_capabilities())
 _ENV = _env(_CTX)
 
 
@@ -274,104 +277,72 @@ class TestEnvCommands:
         )
 
 
-class TestMcpEnvGate:
-    """Under MCP, environment access is off unless TERMAPY_MCP_ENV_ENABLED.
+class TestEnvAccessGate:
+    """Without ``env_access`` (MCP without TERMAPY_MCP_ENV_ENABLED), environment access is off.
 
     The gate exists because an MCP client is a remote/automated peer and
     env vars routinely hold secrets: a bare /env would dump them all,
-    and $(env.NAME) would leak them one at a time.  Interactive hosts
-    (CLI/TUI) are never gated -- the marker (`_under_mcp`) is only set by
-    the --mcp server entry.
+    and $(env.NAME) would leak them one at a time.  The /env commands
+    declare the capability (``CapabilitySet.ENV_ACCESS``) and the transform
+    checks the same field, so the MCP row decides both.
     """
 
-    def _ctx(self):
-        output = []
-        from termapy.plugins import IOHandle
+    def _cli(self, tmp_path, *, env_access: bool):
+        """A CLI whose row has ``env_access`` as given: the CLI's own, or MCP's without its flag."""
+        from dataclasses import replace
 
-        return (
-            PluginContext(
-                io=IOHandle(_write=lambda t, c=None: output.append((t, c))),
-                _namespaces=_CTX._namespaces,
-            ),
-            output,
-        )
+        from termapy.cli import CLITerminal
+        from termapy.defaults import default_cfg
 
-    def test_not_under_mcp_allows_everything(self, monkeypatch):
-        """Off MCP, expansion and /env listing both work with no opt-in flag."""
-        # Arrange -- default process state: not under MCP.
-        from termapy import env_flags
+        path = tmp_path / "c" / "c.cfg"
+        path.parent.mkdir()
+        path.write_text(json.dumps(default_cfg()), encoding="utf-8")
+        cli = CLITerminal(default_cfg(), str(path), no_color=True, term_width=120)
+        cli.repl.ctx.capabilities = replace(cli.repl.ctx.capabilities, env_access=env_access)
+        cli.repl.ctx.sync_capabilities()
+        return cli
 
-        monkeypatch.setattr(env_flags, "_under_mcp", False)
-        _ENV["GATE_PORT"] = "COM5"
-        ctx, _ = self._ctx()
-        # Act / Assert -- transform expands, /env lists.
-        assert _cli_transform(_CTX, "open $(env.GATE_PORT)") == "open COM5", (
-            "CLI/TUI path expands env normally"
-        )
-        assert _handler_list(ctx, "GATE_PORT").success, "/env works off-MCP"
-
-    def test_under_mcp_without_flag_blocks_transform(self, monkeypatch):
-        """Under MCP without the flag, $(env.NAME) raises instead of leaking a secret."""
-        # Arrange -- under MCP, opt-in flag off.
-        from termapy import env_flags
-
-        monkeypatch.setattr(env_flags, "_under_mcp", True)
-        monkeypatch.setattr(env_flags, "MCP_ENV_ENABLED", False)
-        _ENV["SECRET_TOKEN"] = "shhh"
-        # Act / Assert -- single-var leak refused.
-        with pytest.raises(ValueError, match="disabled under MCP"):
-            _cli_transform(_CTX, "/print $(env.SECRET_TOKEN)")
-
-    def test_under_mcp_without_flag_passes_plain_text(self, monkeypatch):
-        """The MCP gate trips only on placeholders; plain commands still flow through."""
-        # Arrange -- a command with no placeholder must still flow.
-        from termapy import env_flags
-
-        monkeypatch.setattr(env_flags, "_under_mcp", True)
-        monkeypatch.setattr(env_flags, "MCP_ENV_ENABLED", False)
-        # Act / Assert -- no $(env.) => untouched, no raise.
-        assert _cli_transform(_CTX, "rev") == "rev", "plain commands are unaffected by the env gate"
-
-    def test_under_mcp_without_flag_blocks_env_list(self, monkeypatch):
-        """Under MCP the bare /env dump is refused, and the error names the opt-in flag."""
+    def test_with_env_access_expands_and_lists(self, tmp_path):
+        """With env_access, expansion and /env listing both work."""
         # Arrange
-        from termapy import env_flags
+        _ENV["GATE_PORT"] = "COM5"
+        cli = self._cli(tmp_path, env_access=True)
 
-        monkeypatch.setattr(env_flags, "_under_mcp", True)
-        monkeypatch.setattr(env_flags, "MCP_ENV_ENABLED", False)
-        ctx, _ = self._ctx()
-        # Act -- the mass-dump command.
-        result = _handler_list(ctx, "")
+        # Act / Assert
+        assert _cli_transform(_CTX, "open $(env.GATE_PORT)") == "open COM5"
+        assert cli.repl.dispatch_full("/env.list PATH").success, "/env works with the capability"
+
+    def test_without_env_access_blocks_transform(self):
+        """Without env_access, $(env.NAME) raises instead of leaking a secret, naming the capability."""
+        # Arrange
+        bare = PluginContext()
+        _ENV["SECRET_TOKEN"] = "shhh"
+
+        # Act / Assert
+        with pytest.raises(ValueError, match="env_access"):
+            _cli_transform(bare, "/print $(env.SECRET_TOKEN)")
+
+    def test_without_env_access_passes_plain_text(self):
+        """The gate trips only on placeholders; plain commands still flow through."""
+        assert _cli_transform(PluginContext(), "rev") == "rev", "plain commands are unaffected"
+
+    def test_without_env_access_refuses_env_list(self, tmp_path):
+        """The bare /env dump is refused by dispatch, and the error names the MCP opt-in flag."""
+        # Arrange
+        cli = self._cli(tmp_path, env_access=False)
+
+        # Act
+        result = cli.repl.dispatch_full("/env")
+
         # Assert
-        assert not result.success, "/env refused under MCP"
+        assert not result.success, "/env refused without env_access"
         assert "TERMAPY_MCP_ENV_ENABLED" in result.error, "refusal names the opt-in flag"
 
-    def test_under_mcp_with_flag_allows(self, monkeypatch):
-        """TERMAPY_MCP_ENV_ENABLED restores both expansion and /env under MCP."""
-        # Arrange -- operator opted in.
+    def test_the_rows_grant_it(self):
+        """The TUI and the CLI have env_access; MCP has it exactly when its flag is set."""
         from termapy import env_flags
+        from termapy.plugins.capabilities import environment_capabilities
 
-        monkeypatch.setattr(env_flags, "_under_mcp", True)
-        monkeypatch.setattr(env_flags, "MCP_ENV_ENABLED", True)
-        _ENV["OPTIN_PORT"] = "COM9"
-        ctx, _ = self._ctx()
-        # Act / Assert
-        assert _cli_transform(_CTX, "open $(env.OPTIN_PORT)") == "open COM9", (
-            "opt-in restores $(env.NAME) expansion under MCP"
-        )
-        assert _handler_list(ctx, "OPTIN_PORT").success, "/env works with opt-in"
-
-    def test_mark_under_mcp_latches(self, monkeypatch):
-        """mark_under_mcp() flips env access to blocked when the opt-in flag is off."""
-        # Arrange -- start clean.
-        from termapy import env_flags
-
-        monkeypatch.setattr(env_flags, "_under_mcp", False)
-        monkeypatch.setattr(env_flags, "MCP_ENV_ENABLED", False)
-        assert env_flags.env_access_blocked() is False, "off-MCP not blocked"
-        # Act -- the server entry's one-way latch.
-        env_flags.mark_under_mcp()
-        # Assert
-        assert env_flags.env_access_blocked() is True, (
-            "marking MCP mode (no flag) blocks env access"
-        )
+        assert environment_capabilities("TUI").env_access is True
+        assert environment_capabilities("CLI").env_access is True
+        assert environment_capabilities("MCP").env_access is env_flags.MCP_ENV_ENABLED

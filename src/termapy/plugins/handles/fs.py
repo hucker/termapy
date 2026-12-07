@@ -214,11 +214,12 @@ class FilesystemHandle:
             )
 
     def guard_code_folder(self, folder: Path) -> None:
-        """Refuse a write into a folder termapy imports code from, with no person present.
+        """Refuse a write into a folder termapy imports code from, without ``code_folder_writes``.
 
         Python in ``plugin/`` or ``viz/`` runs at the next load, so an MCP
         client writing there would step around every other gate.  Unlike the
-        sandbox above, no flag lifts this (registry ``mcp-no-code-writes``).
+        sandbox above, no flag grants MCP the capability (registry
+        ``mcp-no-code-writes``).
 
         Below the config root every part of the path counts, because
         ``plugin/sub/`` is still in ``plugin/``.  Above the root a folder named
@@ -230,9 +231,9 @@ class FilesystemHandle:
 
         Raises:
             MissingCapability: The folder is or sits in one that holds code, and
-                the host has no interactive session.
+                the host lacks ``code_folder_writes``.
         """
-        if self.capabilities.interactive:
+        if self.capabilities.code_folder_writes:
             return
         resolved = folder.resolve()
         config_folder = self._config_folder()
@@ -270,7 +271,7 @@ class FilesystemHandle:
             raise MissingCapability(f"File in use: {path.name} (the running capture writes it)")
 
     def guard_file_write(self, path: Path) -> None:
-        """Refuse a file write that changes what is not the client's, with no person present.
+        """Refuse a file write that changes what the host may not: another's file, or a config.
 
         In every frontend a name some OS cannot hold is refused first
         (``validate_portable_name``, registry ``names-portable``), before
@@ -281,35 +282,37 @@ class FilesystemHandle:
         (``guard_capture_file``).  Inside its config's folder an MCP client
         may write over a file, as a person can (decision 2026-11-05).
         Outside it a file is not the config's to change, by replacing it or
-        by adding to it, and no flag lifts this (registry
-        ``mcp-no-code-writes``).  Nor does a file write make a config file,
-        whose on-connect commands a person's session runs with no one asking
-        (registry ``mcp-no-auto-run``).  A code folder is
-        ``guard_code_folder``'s answer.
+        by adding to it, without ``manage_files``, which no flag grants MCP
+        (registry ``mcp-no-code-writes``).  Nor does a file write make a
+        config file, whose on-connect commands a person's session runs with
+        no one asking, without ``on_connect_commands`` (registry
+        ``mcp-no-auto-run``).  A code folder is ``guard_code_folder``'s
+        answer.
 
         Args:
             path: The file about to be written or appended to.
 
         Raises:
             MissingCapability: The file's name is one some OS cannot hold;
-                the running capture writes the file; or the host has no
-                interactive session and the file exists outside the config's
-                folder or with no config loaded, or is a config file.
+                the running capture writes the file; the host lacks
+                ``manage_files`` and the file exists outside the config's
+                folder or with no config loaded; or it lacks
+                ``on_connect_commands`` and the file is a config file.
         """
         reason = validate_portable_name(path.name)
         if reason is not None:
             raise MissingCapability(reason)
         self.guard_capture_file(path)
-        if self.capabilities.interactive:
-            return
-        if path.exists():
+        if not self.capabilities.manage_files and path.exists():
             config_folder = self._config_folder()
             if config_folder is None or not is_inside(path, config_folder):
                 raise MissingCapability(
                     f"File exists: {path.name} "
                     "(an MCP client never changes a file outside the config's folder)"
                 )
-        if _as_windows_writes(path.name).endswith(CONFIG_SUFFIX):
+        if not self.capabilities.on_connect_commands and _as_windows_writes(path.name).endswith(
+            CONFIG_SUFFIX
+        ):
             raise MissingCapability(
                 f"File {path.name} would be a config file, whose on-connect commands run "
                 "in a person's session: an MCP client never writes one."

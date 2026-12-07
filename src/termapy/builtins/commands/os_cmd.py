@@ -2,10 +2,11 @@
 
 Named os_cmd.py because 'os.py' would shadow Python's os module.
 
-Gated by the ``TERMAPY_OS_CMD_ENABLED`` env var, NOT a cfg key.
+Gated by the ``os_shell`` capability, which the TUI and CLI rows grant
+when the ``TERMAPY_OS_CMD_ENABLED`` env var is set, NOT a cfg key.
 The cfg cannot grant /os to itself -- a hostile cfg flipping its
 own gate would defeat the policy.  Set the env var once in your
-shell session (or never, leaving /os disabled).
+shell session (or never, leaving /os disabled).  MCP never has it.
 """
 
 from __future__ import annotations
@@ -13,7 +14,6 @@ from __future__ import annotations
 import subprocess
 from typing import TYPE_CHECKING
 
-from termapy.env_flags import OS_CMD_ENABLED
 from termapy.plugins import CapabilitySet, CmdResult, Command, UsageError
 
 if TYPE_CHECKING:
@@ -39,9 +39,10 @@ def _failed(ctx: PluginContext, msg: str) -> CmdResult:
 def _handler(ctx: PluginContext, args: str) -> CmdResult:
     """Run a shell command and display its output.
 
-    Gated by the ``TERMAPY_OS_CMD_ENABLED`` env var (any boolean token,
-    read once at startup by ``env_flags``).  Runs the command via
-    ``subprocess.run()`` with a 10-second timeout.  Stdout is
+    Gated by the ``os_shell`` capability, which ``TERMAPY_OS_CMD_ENABLED``
+    (any boolean token, read once at startup by ``env_flags``) grants the
+    TUI and the CLI.  Runs the command via ``subprocess.run()`` with a
+    10-second timeout.  Stdout is
     displayed in white, stderr in red.  A nonzero exit code or the
     timeout fails the line and stops a running script.
 
@@ -49,15 +50,6 @@ def _handler(ctx: PluginContext, args: str) -> CmdResult:
         ctx: Plugin context for output.
         args: Shell command string to execute.
     """
-    if not OS_CMD_ENABLED:
-        return CmdResult.fail(
-            msg=(
-                f"{ctx.prefix}os is disabled.  Set TERMAPY_OS_CMD_ENABLED=1 in "
-                "your shell to enable.  (Was a cfg key through v0.65; "
-                "retired to env-var-only because the cfg cannot defend "
-                "against the cfg.)"
-            )
-        )
     if not args.strip():
         raise UsageError()
     try:
@@ -103,5 +95,5 @@ Examples:
   {prefix}os python --version   - check Python version
   {prefix}os ping -c 1 host     - network test""",
     handler=_handler,
-    needs=CapabilitySet.INTERACTIVE,  # shell exec; interactive only
+    needs=CapabilitySet(os_shell=True),
 )

@@ -181,9 +181,9 @@ class TestMcpGate:
         confirmed = _run(host, "/cap.delete *", confirm=True)
 
         # Assert
-        assert "interactive" in asked["error"], "the capability refusal, from dispatch"
+        assert "manage_files" in asked["error"], "the capability refusal, from dispatch"
         assert not isinstance(asked["data"], dict), "a confirm request would invite a useless retry"
-        assert "interactive" in confirmed["error"], "and the same answer with confirm=true"
+        assert "manage_files" in confirmed["error"], "and the same answer with confirm=true"
         assert capture.exists(), "the capture is still there"
 
     @pytest.mark.rule("destructive-declared")

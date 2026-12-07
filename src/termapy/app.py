@@ -3916,7 +3916,10 @@ class SerialTerminal(TerminalHost, App):
 
     def _sync_scripts_button(self) -> None:
         """Update the Scripts button tooltip with file counts and the newest file's age."""
-        btn = self.query_one("#btn-scripts", Button)
+        try:
+            btn = self.query_one("#btn-scripts", Button)
+        except NoMatches:
+            return  # Run button hidden via run_enabled=false
         count = self._count_files(self.repl.scripts_dir, FOLDER_PATTERNS["run"])
         hk = _hotkey_label("btn-scripts")
         suffix = f"{count} available{self._newest_age(self.repl.scripts_dir)}" if count else "empty"
@@ -3924,7 +3927,10 @@ class SerialTerminal(TerminalHost, App):
 
     def _sync_proto_button(self) -> None:
         """Update the Proto button tooltip with file counts and the newest file's age."""
-        btn = self.query_one("#btn-proto", Button)
+        try:
+            btn = self.query_one("#btn-proto", Button)
+        except NoMatches:
+            return  # Proto button hidden via proto_enabled=false (a quick open's default)
         count = self._count_files(self.repl.proto_dir, FOLDER_PATTERNS["proto"])
         hk = _hotkey_label("btn-proto")
         suffix = f"{count} available{self._newest_age(self.repl.proto_dir)}" if count else "empty"

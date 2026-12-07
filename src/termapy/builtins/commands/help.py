@@ -10,7 +10,14 @@ from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from termapy.defaults import CFG_HELP, cfg_key_path, cfg_key_paths, cfg_value
+from termapy.defaults import (
+    CFG_HELP,
+    CFG_KEYS,
+    applies_line,
+    cfg_key_path,
+    cfg_key_paths,
+    cfg_value,
+)
 from termapy.help_dynamic import green, is_state_line
 from termapy.idioms import (
     ANY_COMMAND_FLAGS,
@@ -183,15 +190,17 @@ def _synopsis_with_idioms(args: str) -> list[Piece]:
     return pieces
 
 
-def _write_refs(ctx: PluginContext, title: str, names: Sequence[str]) -> None:
-    """A section of commands on one line, each a link to its help page."""
+def _write_refs(
+    ctx: PluginContext, title: str, names: Sequence[str], *, commands: bool = True
+) -> None:
+    """A section of commands (or, with ``commands=False``, config keys) on one line, each a link to its help page."""
     ctx.io.output_markup("")
     ctx.io.output_markup(_section_markup(title))
     refs = [Piece("  ")]
     for index, ref in enumerate(names):
         if index:
             refs.append(Piece(", "))
-        refs.append(Piece(ctx.prefix + ref, _help_link(ref), _CMD))
+        refs.append(Piece(ctx.prefix + ref if commands else ref, _help_link(ref), _CMD))
     ctx.io.output_markup_segments(refs)
 
 
@@ -284,7 +293,7 @@ def _used_by_rows(prefix: str, users: Sequence[tuple[str, str]]) -> list[list[Pi
 
 
 def _render_cfg_key_page(ctx: PluginContext, path: str) -> None:
-    """The page of a config key: what it means, its value, the commands that use it and how, where a change lasts."""
+    """The page of a config key: what it means, its value and when a change to it takes effect, the commands that use it and how, where a change lasts."""
     prefix = ctx.prefix
     entry = CFG_HELP[path.rpartition(".")[2]]
     desc = interpolate_help(entry[0], prefix)
@@ -300,6 +309,9 @@ def _render_cfg_key_page(ctx: PluginContext, path: str) -> None:
     ctx.io.output_markup(f"  {escape_markup(line)}")
     if valid:
         ctx.io.output_markup(f"  [{_SEP}]Valid: {escape_markup(valid)}[/]")
+    applies = applies_line(path)
+    if applies:
+        ctx.io.output_markup(f"  [{_SEP}]{escape_markup(applies)}[/]")
     # FILE: the mechanism behind the value -- the active config, a JSON
     # file in its own folder, and the key's spelling in it.
     file_name = _cfg_file_name(ctx)
@@ -378,12 +390,17 @@ def _required_capability_rows(needs: CapabilitySet) -> list[tuple[str, str]]:
 
 def _capability_link(name: str) -> Link:
     """A click on a capability's name opens its page; the hover adds who provides it."""
-    return Link(f"help {name}", tip=f"Provided by: {' '.join(provided_by(name))}")
+    return Link(f"help {name}", tip=f"Provided by: {' '.join(provided_by(name)) or 'none'}")
 
 
 def _commands_needing(plugins: Mapping, name: str) -> list[str]:
     """The commands declaring capability ``name``, from the registry, never a claim."""
     return sorted(cmd for cmd, plugin in plugins.items() if getattr(plugin.needs, name))
+
+
+def _keys_needing(name: str) -> list[str]:
+    """The config keys declaring capability ``name`` (``CfgKey.needs``), in schema order."""
+    return [record.path for record in CFG_KEYS if name in record.needs]
 
 
 def _session_state_text(ctx: PluginContext, name: str) -> str | None:
@@ -400,7 +417,8 @@ def _render_capability_list(ctx: PluginContext) -> None:
     ctx.io.output_markup(_section_markup("CAPABILITIES"))
     width = max(len(name) for name in REQUIREMENT_HINTS)
     for name, hint in REQUIREMENT_HINTS.items():
-        where = _session_state_text(ctx, name) or " ".join(provided_by(name))
+        # No frontend at all: a machine setting is off (os_shell).
+        where = _session_state_text(ctx, name) or " ".join(provided_by(name)) or "none"
         ctx.io.output_markup_segments(
             [
                 Piece("  "),
@@ -435,12 +453,16 @@ def _render_capability_page(ctx: PluginContext, name: str) -> None:
         provided = "  ".join(
             f"{env} (current)" if env == ctx.environment else env for env in provided_by(name)
         )
+        provided = provided or "none"
         ctx.io.output_markup(f"  Provided by: {escape_markup(provided)}")
     answer = "yes" if getattr(_effective_capabilities(ctx), name) else "no"
     ctx.io.output_markup_segments([Piece("  This session: "), Piece(answer)])
     needing = _commands_needing(ctx.internal.plugins, name)
     if needing:
         _write_refs(ctx, "NEEDED BY", needing)
+    keys = _keys_needing(name)
+    if keys:
+        _write_refs(ctx, "CONFIG KEYS NEEDING IT", keys, commands=False)
     ctx.io.output_markup("")
     ctx.io.output_markup(_section_markup("SEE ALSO"))
     ctx.io.output_markup_segments(
@@ -978,18 +1000,19 @@ def _render_help_list(ctx: PluginContext, name: str, plugin: PluginInfo) -> None
     """End the page with the table of the list ``help_list`` names, indented like a section.
 
     ``/help cfg`` shows the configs and ``/help run`` the scripts: the
-    command's own list, so its rows, and what a click on a name does
+    command's own list, run bare through dispatch as CURRENT STATE runs a
+    command (``read_state``), so its rows, and what a click on a name does
     (registry ``links-are-data``), are that list's.  A folder of hundreds
     of screenshots shows its newest ``_HELP_LIST_ROWS``, the title still
     counting them all, then a link to the whole list.  Left off when the
     list cannot run now (``/help run`` with no config loaded) or holds
     nothing.
     """
-    list_name = f"{name}.{plugin.help_list}"
-    child = ctx.internal.plugins.get(list_name) if plugin.help_list else None
-    if child is None or child.needs.missing_from(_effective_capabilities(ctx)):
+    read_state = ctx.internal.read_state
+    if not plugin.help_list or read_state is None:
         return
-    view = child.handler(ctx, "").view
+    list_name = f"{name}.{plugin.help_list}"
+    view = read_state(list_name).view
     if not isinstance(view, TableView) or not view.records:
         return
     ctx.io.output_markup("")

@@ -536,7 +536,7 @@ COMMAND = Command(
             help=_DELETE_HELP,
             long_help=_DELETE_LONG_HELP,
             handler=_handler_delete,
-            needs=CapabilitySet(session_log=True, config_loaded=True, interactive=True),
+            needs=CapabilitySet.SESSION_LOG.union(CapabilitySet.MANAGE_FILES),
             safety="destructive",
         ),
         "diag": Command(
@@ -619,7 +619,7 @@ COMMAND = Command(
             handler=_handler_start,
             # Interactive like /log.stop, the command it undoes: over MCP the
             # log is never stopped.
-            needs=CapabilitySet(session_log=True, config_loaded=True, interactive=True),
+            needs=CapabilitySet.SESSION_LOG.union(CapabilitySet.INTERACTIVE),
             safety="mutable",
         ),
         "stop": Command(
@@ -627,7 +627,7 @@ COMMAND = Command(
             help=_STOP_HELP,
             long_help=_STOP_LONG_HELP,
             handler=_handler_stop,
-            needs=CapabilitySet(session_log=True, config_loaded=True, interactive=True),
+            needs=CapabilitySet.SESSION_LOG.union(CapabilitySet.INTERACTIVE),
             safety="mutable",
         ),
     },

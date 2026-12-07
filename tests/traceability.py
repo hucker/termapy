@@ -2,14 +2,12 @@
 
 A test that pins a rule says so with ``@pytest.mark.rule("<id>")``: one marker
 per rule, ``pytestmark`` for a whole module.  The id is a row of the rule
-registry (``docs/rules.md``) or a section of a spec that labels its sections
-with ids (``docs/param-spec-implementation.md`` today); a requirements file
-added later is one more row of :data:`SOURCES`.  ``conftest.py`` refuses a
+registry (``docs/rules.md``), the one row of :data:`SOURCES` today; a
+requirements document added later is one more row.  ``conftest.py`` refuses a
 marker that names nothing at collection and runs the tests of one id under
 ``--rule``; ``test_architecture.py`` checks the reverse, that every test a
-registry row names carries the row's marker; ``scripts/sync_traceability.py``
-renders the index into ``docs/traceability-matrix.md``.  ``docs/traceability.md`` is
-the process and the plan.
+registry row names carries the row's marker.  ``docs/traceability.md`` is the
+process and the plan.
 """
 
 from __future__ import annotations
@@ -56,26 +54,14 @@ def registry_ids(text: str) -> set[str]:
     return {row.get("id", "") for row in registry_rows(text)}
 
 
-def spec_ids(text: str, prefix: str) -> set[str]:
-    """The ids of a spec that heads a section ``### <id>`` or cites one as ``**<id>**``.
-
-    Every id starts with ``prefix``, the spec's own namespace, so a bold phrase
-    that happens to be kebab-case is not an id.
-    """
-    pattern = re.compile(rf"(?m)(?:^### |\*\*)({re.escape(prefix)}[a-z0-9-]+)")
-    return set(pattern.findall(text))
-
-
 @dataclass(frozen=True)
 class IdSource:
     """A document whose ids a ``rule`` marker may name.
 
-    ``title`` heads the document's section of the traceability matrix;
     ``what`` says what one of its ids is, in a refusal.
     """
 
     path: Path
-    title: str
     what: str
     parse: Callable[[str], set[str]]
 
@@ -84,15 +70,7 @@ class IdSource:
         return self.parse(self.path.read_text(encoding="utf-8"))
 
 
-SOURCES: tuple[IdSource, ...] = (
-    IdSource(DOCS / "rules.md", "Registry", "a rule registry row", registry_ids),
-    IdSource(
-        DOCS / "param-spec-implementation.md",
-        "Spec",
-        "a param spec section",
-        lambda text: spec_ids(text, "param-"),
-    ),
-)
+SOURCES: tuple[IdSource, ...] = (IdSource(DOCS / "rules.md", "a rule registry row", registry_ids),)
 
 
 def known_ids() -> dict[str, str]:
@@ -125,41 +103,8 @@ def marker_problems(
 # ── The marker index ──────────────────────────────────────────────────────────
 #
 # Read from the source with ``ast``, never by importing a test module, so the
-# guard and the matrix see every test file the same way pytest's collection
+# guards see every test file the same way pytest's collection
 # does and need no fixtures to do it.
-
-
-@dataclass
-class NodeMarks:
-    """One test node's rule ids: its own decorators' and the ones it inherits from above.
-
-    ``functions`` counts the test functions a class holds, nested classes
-    included; it is 0 for a function.
-    """
-
-    own: set[str] = field(default_factory=set)
-    inherited: set[str] = field(default_factory=set)
-    functions: int = 0
-
-    @property
-    def ids(self) -> set[str]:
-        """Every id in effect on the node."""
-        return self.own | self.inherited
-
-
-@dataclass
-class ModuleMarks:
-    """One test module's markers: the module's own ids, each Test class's and each test function's."""
-
-    file: str
-    module_ids: set[str] = field(default_factory=set)
-    classes: dict[str, NodeMarks] = field(default_factory=dict)
-    functions: dict[str, NodeMarks] = field(default_factory=dict)
-
-    @property
-    def test_functions(self) -> int:
-        """How many test functions the module holds."""
-        return len(self.functions)
 
 
 @dataclass
@@ -171,8 +116,7 @@ class MarkIndex:
     ``markers`` is every ``rule`` marker literal with where it stands and its
     arguments, for the check that each names a known id; ``problems`` is a
     shape that reads as marked but is not: a second ``pytestmark`` assignment,
-    which replaces the first at import.  ``modules`` keeps each file's marks
-    whole, for the matrix.
+    which replaces the first at import.
     """
 
     functions: dict[str, set[str]] = field(default_factory=dict)
@@ -180,7 +124,6 @@ class MarkIndex:
     files: dict[str, set[str]] = field(default_factory=dict)
     markers: list[tuple[str, tuple[object, ...]]] = field(default_factory=list)
     problems: list[str] = field(default_factory=list)
-    modules: list[ModuleMarks] = field(default_factory=list)
 
 
 def rule_calls(expr: ast.expr) -> list[tuple[object, ...]]:
@@ -205,21 +148,9 @@ def ids_named(calls: list[tuple[object, ...]]) -> set[str]:
     return {args[0] for args in calls if len(args) == 1 and isinstance(args[0], str)}
 
 
-def _count_test_functions(body: list[ast.stmt]) -> int:
-    count = 0
-    for node in body:
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith(
-            "test"
-        ):
-            count += 1
-        elif isinstance(node, ast.ClassDef) and node.name.startswith("Test"):
-            count += _count_test_functions(node.body)
-    return count
-
-
-def index_module(tree: ast.Module, rel: str, index: MarkIndex) -> ModuleMarks:
-    """Add one test module's tests to ``index``; returns the module's marks."""
-    marks = ModuleMarks(rel)
+def index_module(tree: ast.Module, rel: str, index: MarkIndex) -> None:
+    """Add one test module's tests to ``index``."""
+    module_ids: set[str] = set()
     assignments = 0
     for node in tree.body:
         is_pytestmark = isinstance(node, ast.Assign) and any(
@@ -230,13 +161,13 @@ def index_module(tree: ast.Module, rel: str, index: MarkIndex) -> ModuleMarks:
             assignments += 1
             calls = rule_calls(node.value)
             index.markers.extend((rel, args) for args in calls)
-            marks.module_ids.update(ids_named(calls))
+            module_ids.update(ids_named(calls))
     if assignments > 1:
         index.problems.append(
             f"{rel}: {assignments} pytestmark assignments; only the last applies, so merge "
             "them into one list"
         )
-    index.files[rel] = marks.module_ids
+    index.files[rel] = module_ids
 
     def walk(body: list[ast.stmt], inherited: set[str], prefix: str) -> None:
         for node in body:
@@ -252,18 +183,12 @@ def index_module(tree: ast.Module, rel: str, index: MarkIndex) -> ModuleMarks:
             index.markers.extend((f"{rel}::{qualname}", args) for args in calls)
             own = ids_named(calls)
             if isinstance(node, ast.ClassDef):
-                marks.classes[qualname] = NodeMarks(
-                    own, set(inherited), _count_test_functions(node.body)
-                )
                 index.classes.setdefault(node.name, set()).update(inherited | own)
                 walk(node.body, inherited | own, f"{qualname}.")
             else:
-                marks.functions[qualname] = NodeMarks(own, set(inherited))
                 index.functions.setdefault(node.name, set()).update(inherited | own)
 
-    walk(tree.body, set(marks.module_ids), "")
-    index.modules.append(marks)
-    return marks
+    walk(tree.body, set(module_ids), "")
 
 
 def index_tests(tests_dir: Path = TESTS) -> MarkIndex:
@@ -272,42 +197,3 @@ def index_tests(tests_dir: Path = TESTS) -> MarkIndex:
     for path in sorted(tests_dir.rglob("test_*.py")):
         index_module(ast.parse(path.read_text(encoding="utf-8")), path.name, index)
     return index
-
-
-# ── The matrix's view of the index ────────────────────────────────────────────
-
-
-@dataclass
-class FileEntry:
-    """What one test file contributes to one id, without repeating what a node inherits.
-
-    ``module`` says the whole module carries the id (``module_functions`` tests);
-    ``classes`` are the Test classes that carry it themselves, each with its
-    test count; ``functions`` the tests that carry it themselves.
-    """
-
-    module: bool = False
-    module_functions: int = 0
-    classes: list[tuple[str, int]] = field(default_factory=list)
-    functions: list[str] = field(default_factory=list)
-
-
-def matrix_entries(index: MarkIndex) -> dict[str, dict[str, FileEntry]]:
-    """``{id: {file: entry}}`` for every id a marker under tests/ names."""
-    entries: dict[str, dict[str, FileEntry]] = {}
-
-    def entry(rule_id: str, file: str) -> FileEntry:
-        return entries.setdefault(rule_id, {}).setdefault(file, FileEntry())
-
-    for module in index.modules:
-        for rule_id in module.module_ids:
-            found = entry(rule_id, module.file)
-            found.module = True
-            found.module_functions = module.test_functions
-        for qualname, marks in module.classes.items():
-            for rule_id in marks.own - marks.inherited:
-                entry(rule_id, module.file).classes.append((qualname, marks.functions))
-        for qualname, marks in module.functions.items():
-            for rule_id in marks.own - marks.inherited:
-                entry(rule_id, module.file).functions.append(qualname)
-    return entries

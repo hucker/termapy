@@ -1,9 +1,9 @@
 # Traceability
 
-**Status: experimental.** Traceability is new (2026-11-08): the marker, the id
-sources and the matrix may change shape as requirement documents join, and what
-is traced today is the rule registry and one spec, not requirements. The matrix
-is an entry point, never a coverage claim.
+**Status: experimental.** Traceability is new (2026-11-08): the marker and the
+id sources may change shape as requirement documents join, and what is traced
+today is the rule registry alone, not requirements. A marker is an entry point,
+never a coverage claim.
 
 How a test says what it pins, and where that is going. The first half is what
 runs today; the second is the plan, and says so.
@@ -24,16 +24,14 @@ the module pins several (a second assignment would replace the first, and the
 guard says so). Most tests pin no rule and carry no marker. The docstring header stays prose, what the
 test pins in words; the marker carries the id, so the id has one owner.
 
-An id is one of:
+An id is a row of the rule registry, [`rules.md`](rules.md): the rules the
+code relies on, each with a kind (a **guarantee** has a test that enforces it
+everywhere, an **assumption** holds by review) and the test or tests that pin
+it.
 
-- a row of the rule registry, [`rules.md`](rules.md): the rules the code relies
-  on, each with a kind (a **guarantee** has a test that enforces it everywhere,
-  an **assumption** holds by review) and the test or tests that pin it;
-- a section of a spec that labels its sections with ids, today
-  [`param-spec-implementation.md`](param-spec-implementation.md) (`param-...`).
-
-The sources are one table, `SOURCES` in `tests/traceability.py`, each with the
-parser that finds its ids. A new document with ids is one more row there.
+The id sources are one table, `SOURCES` in `tests/traceability.py`, each with
+the parser that finds its ids. The registry is its one row today; a
+requirement document becomes one more (the plan below).
 
 What keeps it honest, all in `uv run pytest`:
 
@@ -48,26 +46,10 @@ What keeps it honest, all in `uv run pytest`:
   carries a registered id.
 - **A misspelled marker name fails** under `--strict-markers`, which is in the
   suite's `addopts`.
-- **The matrix is current.** `tests/test_traceability.py` fails when
-  `traceability-matrix.md` no longer matches the markers (registry
-  `traceability-matrix-generated`).
-
-The matrix, [`traceability-matrix.md`](traceability-matrix.md), is generated
-from the markers by `scripts/sync_traceability.py`: first a table of the ids no
-test pins, then one section per id source, the registry today and each spec,
-with every test that pins each id by file and the tests the registry row names
-marked as the guard or its probe. A requirements file added to `SOURCES` gets
-its own section with no change to the script. It is never edited by hand:
-
-```sh
-uv run python scripts/sync_traceability.py
-```
 
 A registry row names only the guard, the test whose failure means the rule is
-broken anywhere, and its probe; the instance tests that once filled the
-`enforced by` column are the matrix's, read from their markers.
-
-To work on one rule:
+broken anywhere, and its probe; every other test that pins the rule is found
+from its marker, by pytest. To work on one rule:
 
 ```sh
 uv run pytest --rule bare-declared -n 0 --no-cov   # every test that pins it
@@ -93,12 +75,13 @@ marker and into code by a reference still to be chosen:
 - **Architectural requirements**: the shape the code keeps, most of which the
   registry's `structure` and `concurrency` rows already state.
 - **Performance requirements**: what termapy keeps up with and how fast it
-  answers (the throughput numbers in `docs/measurements/serial-throughput.md` are the first measurements).
+  answers (the throughput numbers in
+  `docs/measurements/serial-throughput.md` are the first measurements).
 - **Security requirements**: what an MCP client can never reach, which the
   registry's `mcp-*` and `os-never-under-mcp` rows state today.
 
 Each file becomes a row of `SOURCES` when it exists; a requirement with no
-tagged test is then a question the matrix can ask, and the answer is a test or
-a stated reason. None of these files exists yet, and nothing here claims any
+tagged test is then a question a test can ask, and the answer is a test or a
+stated reason. None of these files exists yet, and nothing here claims any
 coverage: the mechanism is in place so that each one can be added as a document
 and a marker, not as a new system.

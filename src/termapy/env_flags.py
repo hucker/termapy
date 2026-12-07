@@ -167,13 +167,16 @@ MCP_ENV_ENABLED: bool = _read_gate("TERMAPY_MCP_ENV_ENABLED")
 # Per-class opt-ins that lift the MCP host sandbox.  Default off: an MCP
 # client is a remote/automated peer, so host access beyond the device is
 # refused unless the operator opts in from the server's shell.  Each maps
-# to one restrictive capability the MCP host grants only when set (see
-# mcp/server.py); interactive hosts (CLI/TUI) grant both unconditionally.
+# to one restrictive capability the MCP row grants only when set
+# (``plugins.capabilities._build_environments``); interactive hosts (CLI/TUI)
+# grant them unconditionally.  MCP_NET_EGRESS maps to no capability: the
+# port policy reads it where a port opens (``port_policy``).
+#   MCP_ENV_ENABLED   -> env_access (/env and $(env.NAME))
 #   MCP_FS_UNCONFINED -> filesystem_unconfined (paths outside the cfg dir)
-#   MCP_NET_EGRESS    -> network_egress (serial-over-URL socket://, rfc2217://)
+#   MCP_NET_EGRESS    -> the port policy (serial-over-URL socket://, rfc2217://)
+#   MCP_HOST_INFO     -> host_info (the whole USB bus, port holders, fingerprint)
 MCP_FS_UNCONFINED: bool = _read_gate("TERMAPY_MCP_FS_UNCONFINED")
 MCP_NET_EGRESS: bool = _read_gate("TERMAPY_MCP_NET_EGRESS")
-#   MCP_HOST_INFO     -> host_info (the whole USB bus, port holders, fingerprint)
 MCP_HOST_INFO: bool = _read_gate("TERMAPY_MCP_HOST_INFO")
 
 # The same opt-in for a --web session served to the network, whose viewer is
@@ -269,11 +272,11 @@ def web_served_locally() -> bool | None:
 
 
 # Runtime marker (NOT a frozen policy constant): set once by the MCP
-# server entry point so ctx-less code -- specifically the $(env.NAME)
-# transform, a pure string function with no PluginContext -- can tell it
-# is running under --mcp.  Command handlers that DO have a ctx can read
-# ``ctx.capabilities.interactive`` instead; this exists for the paths
-# that can't.  Left False for CLI/TUI/tests, so they are never gated.
+# server entry point so code with no PluginContext -- the port policy, read
+# where a port opens or the USB tree is listed -- can tell it is running
+# under --mcp.  Code that has a ctx reads ``ctx.capabilities`` instead (the
+# MCP row, decision 2026-12-05); this exists for the paths that can't.  Left
+# False for CLI/TUI/tests, so they are never gated.
 _under_mcp: bool = False
 
 
@@ -302,18 +305,6 @@ def port_policy() -> PortPolicy:
     )
 
 
-def env_access_blocked() -> bool:
-    """True when process-environment access must be refused right now.
-
-    The policy: block iff we are under MCP and the operator has not
-    opted in via ``TERMAPY_MCP_ENV_ENABLED``.  Interactive hosts
-    (``_under_mcp`` False) are never blocked.  Consulted by both the
-    ``/env*`` command handlers and the ``$(env.NAME)`` transform so the
-    two share one decision.
-    """
-    return _under_mcp and not MCP_ENV_ENABLED
-
-
 __all__ = [
     "TRUSTED_PLUGINS_ONLY",
     "OS_CMD_ENABLED",
@@ -332,5 +323,4 @@ __all__ = [
     "STARTUP_ERRORS",
     "startup_error",
     "mark_under_mcp",
-    "env_access_blocked",
 ]

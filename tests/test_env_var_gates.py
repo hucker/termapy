@@ -7,11 +7,13 @@ a hostile cfg setting its own flag):
     When truthy, filesystem-discovered plugin folders are skipped;
     only built-ins (in site-packages) load.
   - ``TERMAPY_OS_CMD_ENABLED`` -- replaces the retired
-    ``os_cmd_enabled`` cfg key for /os shell escapes.
+    ``os_cmd_enabled`` cfg key for /os shell escapes; the TUI and CLI
+    rows grant ``os_shell`` from it.
 
 Both are evaluated once at import time and cached as module-level
-constants.  Tests use monkeypatch to override the cached constants
-where the *behavior* needs to differ, rather than re-running module
+constants.  Where the *behavior* needs to differ, a test gives a host
+the capability set the variable would make (``os_shell``), or
+patches the cached constant with ``monkeypatch``, rather than re-running module
 imports inside the test process; a test that shows the variable itself
 reaches its gate runs a fresh interpreter with the variable set or
 cleared, so it never depends on the machine's own environment.
@@ -33,6 +35,7 @@ from pathlib import Path
 import pytest
 
 from termapy import env_flags
+from termapy.defaults import default_cfg
 from termapy.migration import (
     CURRENT_CONFIG_VERSION,
     DEPRECATED_CFG,
@@ -148,90 +151,70 @@ class TestStartupRefusal:
         assert "Traceback" not in result.stderr, "a message, never a stack trace"
 
 
+def _cli(tmp_path, cfg: dict | None = None, *, os_shell: bool):
+    """A CLI whose row has ``os_shell`` as given, as TERMAPY_OS_CMD_ENABLED would set it."""
+    from dataclasses import replace
+
+    from termapy.cli import CLITerminal
+    from termapy.defaults import default_cfg
+
+    cfg = {**default_cfg(), **(cfg or {})}
+    path = tmp_path / "c" / "c.cfg"
+    path.parent.mkdir()
+    path.write_text(json.dumps(cfg), encoding="utf-8")
+    cli = CLITerminal(cfg, str(path), no_color=True, term_width=120)
+    cli.repl.ctx.capabilities = replace(cli.repl.ctx.capabilities, os_shell=os_shell)
+    cli.repl.ctx.sync_capabilities()
+    return cli
+
+
 class TestOsCmdGate:
-    """/os reads OS_CMD_ENABLED from env_flags, not from cfg."""
+    """/os needs os_shell, which the TUI and CLI rows take from TERMAPY_OS_CMD_ENABLED, never from cfg."""
 
-    def test_disabled_blocks_os(self, monkeypatch):
-        """With the gate off /os refuses, and the error names TERMAPY_OS_CMD_ENABLED."""
+    def test_disabled_blocks_os(self, tmp_path):
+        """Without os_shell dispatch refuses /os, and the error names TERMAPY_OS_CMD_ENABLED."""
         # Arrange
-        from termapy.builtins.commands import os_cmd
-
-        monkeypatch.setattr(os_cmd, "OS_CMD_ENABLED", False)
-
-        captured: list[str] = []
-
-        class _IO:
-            def output(self, text, *_a, **_kw):
-                captured.append(text)
-
-        class _Ctx:
-            io = _IO()
-            prefix = "/"
+        cli = _cli(tmp_path, os_shell=False)
 
         # Act
-        result = os_cmd._handler(_Ctx(), "echo hi")  # pyright: ignore[reportArgumentType]  # ty: ignore[invalid-argument-type] -- a fake context
+        result = cli.repl.dispatch_full("/os echo hi")
 
         # Assert
-        assert result.success is False, "blocked when env flag false"
+        assert result.success is False, "refused without the capability"
         assert "TERMAPY_OS_CMD_ENABLED" in result.error, (
             "error names the env var so the user can self-rescue"
         )
 
-    def test_enabled_runs_command(self, monkeypatch):
-        """With the gate on /os runs the child and streams its stdout through io.output."""
+    def test_enabled_runs_command(self, tmp_path, capsys):
+        """With os_shell /os runs the child and prints its stdout."""
         # Arrange
-        from termapy.builtins.commands import os_cmd
-
-        monkeypatch.setattr(os_cmd, "OS_CMD_ENABLED", True)
-
-        captured: list[str] = []
-
-        class _IO:
-            def output(self, text, *_a, **_kw):
-                captured.append(text)
-
-        class _Ctx:
-            io = _IO()
-            prefix = "/"
+        cli = _cli(tmp_path, os_shell=True)
 
         # Act -- a portable echo via python so the test works on Windows
-        result = os_cmd._handler(_Ctx(), "python -c \"print('zz_marker')\"")  # pyright: ignore[reportArgumentType]  # ty: ignore[invalid-argument-type] -- a fake context
+        result = cli.repl.dispatch_full("/os python -c \"print('zz_marker')\"")
 
         # Assert
-        assert result.success is True, "succeeds when env flag true"
-        assert any("zz_marker" in line for line in captured), (
-            "child stdout reached the io.output channel"
-        )
+        assert result.success is True, result.error
+        assert "zz_marker" in capsys.readouterr().out, "child stdout reached the output"
 
-    def test_cfg_key_is_ignored(self, monkeypatch):
-        """Setting os_cmd_enabled in a runtime cfg dict no longer enables /os.
+    def test_cfg_key_is_ignored(self, tmp_path):
+        """os_cmd_enabled in a runtime cfg grants nothing: the rows read the env var alone.
 
         The cfg cannot grant /os to itself.  Even if some legacy code path
-        leaves the key in the dict, the handler does not read it.
+        leaves the key in the dict, no row reads it.
         """
         # Arrange -- env says no, "cfg" says yes; env wins.
-        from termapy.builtins.commands import os_cmd
-
-        monkeypatch.setattr(os_cmd, "OS_CMD_ENABLED", False)
-
-        class _IO:
-            def output(self, *_a, **_kw):
-                pass
-
-        class _Ctx:
-            io = _IO()
-            prefix = "/"
-            cfg = {"os_cmd_enabled": True}  # noise; should be ignored
+        cli = _cli(tmp_path, {"os_cmd_enabled": True}, os_shell=False)
 
         # Act
-        result = os_cmd._handler(_Ctx(), "echo nope")  # pyright: ignore[reportArgumentType]  # ty: ignore[invalid-argument-type] -- a fake context
+        result = cli.repl.dispatch_full("/os echo nope")
 
         # Assert
         assert result.success is False, "cfg key cannot grant /os"
 
     @pytest.mark.slow  # fresh interpreter: the gate is read once, at import
     @pytest.mark.parametrize(("env_value", "expected_runs"), [("1", True), (None, False)])
-    def test_the_variable_opens_and_closes_the_gate(self, env_value, expected_runs):
+    def test_the_variable_opens_and_closes_the_gate(self, tmp_path, env_value, expected_runs):
         """TERMAPY_OS_CMD_ENABLED=1 at process start lets /os run; without it /os refuses, whatever this machine sets."""
         # Arrange -- a subprocess, so the variable is read at import as in a
         # real launch, and set or cleared here rather than inherited.
@@ -242,15 +225,14 @@ class TestOsCmdGate:
         env = {k: v for k, v in os.environ.items() if k != "TERMAPY_OS_CMD_ENABLED"}
         if env_value is not None:
             env["TERMAPY_OS_CMD_ENABLED"] = env_value
+        cfg_path = tmp_path / "c" / "c.cfg"
+        cfg_path.parent.mkdir()
+        cfg_path.write_text(json.dumps(default_cfg()), encoding="utf-8")
         probe = (
-            "from termapy.builtins.commands import os_cmd\n"
-            "class _IO:\n"
-            "    def output(self, text, *_a, **_kw):\n"
-            "        print('OUT', text)\n"
-            "class _Ctx:\n"
-            "    io = _IO()\n"
-            "    prefix = '/'\n"
-            "result = os_cmd._handler(_Ctx(), 'echo zz_marker')\n"
+            "from termapy.cli import CLITerminal\n"
+            "from termapy.defaults import default_cfg\n"
+            f"cli = CLITerminal(default_cfg(), {str(cfg_path)!r}, no_color=True)\n"
+            "result = cli.repl.dispatch_full('/os echo zz_marker')\n"
             "print('SUCCESS', result.success)\n"
             "print('ERROR', result.error)\n"
         )

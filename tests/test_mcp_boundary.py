@@ -8,13 +8,14 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import copy
 import json
 import os
 import shutil
 import subprocess
 import sys
 from collections.abc import Iterator
-from dataclasses import replace
+from dataclasses import fields, replace
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -25,8 +26,10 @@ from termapy.builtins.commands.proto import _write_crc_codegen_files
 from termapy.cli import CLITerminal
 from termapy.defaults import CFG_KEYS, DEFAULT_CFG, CfgKey, default_cfg
 from termapy.mcp.server import MCPHost
+from termapy.plugins import PluginContext
 from termapy.plugins.capabilities import (
     ENVIRONMENTS,
+    REQUIREMENT_HINTS,
     CapabilitySet,
     MissingCapability,
     environment_capabilities,
@@ -189,11 +192,24 @@ class TestNoShell:
         """With TERMAPY_OS_CMD_ENABLED on and confirm=true, no route to /os runs a shell."""
         assert route not in shells_that_ran, f"{route} reached the shell under MCP"
 
-    @pytest.mark.rule("os-never-under-mcp")
-    def test_the_mcp_host_is_never_interactive(self, host):
-        """Every gate here rests on this, so granting MCP interactive must be a loud decision."""
-        assert host.ctx.capabilities.interactive is False, "the running host"
-        assert ENVIRONMENTS["MCP"].interactive is False, "the table /help and the catalog read"
+    @pytest.mark.rule("mcp-row-is-the-policy")
+    def test_the_mcp_row_withholds_every_limit(self, host):
+        """Every MCP limit rests on its row, so granting one must be a loud decision."""
+        for name in _MCP_LIMITS:
+            assert getattr(host.ctx.capabilities, name) is False, f"the running host has {name}"
+            assert getattr(ENVIRONMENTS["MCP"], name) is False, (
+                f"/help and the catalog grant {name}"
+            )
+
+    @pytest.mark.rule("mcp-row-is-the-policy")
+    def test_the_mcp_row_lacks_only_what_is_listed(self):
+        """A capability the MCP row newly lacks or gains fails here until the lists, and a decision, say so."""
+        # Act
+        lacking = {name for name in REQUIREMENT_HINTS if not getattr(ENVIRONMENTS["MCP"], name)}
+
+        # Assert
+        expected = set(_MCP_LIMITS) | set(_MCP_HAS_NO)
+        assert lacking - set(_MCP_BY_SETTING) == expected
 
     @pytest.mark.rule("web-is-an-environment")
     def test_the_host_publishes_the_mcp_row(self, host):
@@ -201,15 +217,44 @@ class TestNoShell:
         assert host.ctx.capabilities == environment_capabilities("MCP"), "one owner"
         assert host.ctx.environment == "MCP", "the column /help marks current"
 
+    @pytest.mark.rule("os-never-under-mcp")
     def test_a_refusal_names_the_reason(self, host):
-        """/os under MCP answers with the capability it lacks, not the flag, because the flag would not help."""
+        """/os under MCP answers with the capability it lacks, which says no flag gives it to MCP."""
         # Act
         result = _call(host, "/os echo hi")
 
         # Assert
         assert result["success"] is False
-        assert "interactive" in result["error"], result["error"]
-        assert "TERMAPY_OS_CMD_ENABLED" not in result["error"], "no hint that a flag could open it"
+        assert "os_shell" in result["error"], result["error"]
+        assert "never under MCP" in result["error"], (
+            "the flag would not help, and the refusal says so"
+        )
+
+
+# What the MCP row withholds whatever the server's shell sets (decision
+# 2026-12-05): a person at the screen, and each MCP limit.
+_MCP_LIMITS = (
+    "interactive",
+    "manage_files",
+    "code_folder_writes",
+    "on_connect_commands",
+    "ui_settings",
+    "os_shell",
+)
+
+# What an MCP server is not: a terminal, a screen, a desktop.
+_MCP_HAS_NO = (
+    "confirm_dialog",
+    "screen_capture",
+    "tui_mode",
+    "console",
+    "cli_repl",
+    "gui_apps",
+    "file_editor",
+)
+
+# What the MCP row takes from a flag in the server's shell, or from the OS.
+_MCP_BY_SETTING = ("env_access", "filesystem_unconfined", "host_info", "usb_tree")
 
 
 def _file_management(plugins: dict) -> dict:
@@ -224,14 +269,14 @@ def _file_management(plugins: dict) -> dict:
 def _not_guarded(plugins: dict) -> list[str]:
     """The rename and delete commands a host with no person could run."""
     return sorted(
-        name for name, plugin in _file_management(plugins).items() if not plugin.needs.interactive
+        name for name, plugin in _file_management(plugins).items() if not plugin.needs.manage_files
     )
 
 
 class TestNoRenameOrDelete:
     @pytest.mark.rule("mcp-no-file-management")
     def test_every_rename_and_delete_needs_a_person(self, host):
-        """A command whose verb is rename or delete declares interactive, in every family."""
+        """A command whose verb is rename or delete declares manage_files, in every family."""
         # Act
         plugins = host.repl.commands
 
@@ -287,7 +332,7 @@ class TestNoRenameOrDelete:
         result = _call(host, line, confirm=True)
 
         # Assert
-        assert "interactive" in result["error"], result["error"]
+        assert "manage_files" in result["error"], result["error"]
         assert (_folder(host).parent / "other" / "other.cfg").exists(), "the folder is still there"
 
 
@@ -531,15 +576,16 @@ class TestReplacing:
 
 
 def _unmarked_command_keys(keys: tuple[CfgKey, ...]) -> list[str]:
-    """The ``command`` keys whose ``runs_unasked`` mark disagrees with where they run.
+    """The ``command`` keys whose ``on_connect_commands`` need disagrees with where they run.
 
     A key named ``mcp_*`` runs only under MCP; every other command key runs in
-    a person's session too, so it must carry the mark.
+    a person's session too, so it must declare the need.
     """
     return [
         record.path
         for record in keys
-        if record.kind == "command" and record.runs_unasked == record.path.startswith("mcp_")
+        if record.kind == "command"
+        and ("on_connect_commands" in record.needs) == record.path.startswith("mcp_")
     ]
 
 
@@ -555,16 +601,22 @@ class TestNoAutoRun:
 
         # Assert
         assert actual == [], (
-            "mark each with runs_unasked=True, or name it mcp_* if only MCP runs it"
+            'declare needs=("on_connect_commands",) on each, or name it mcp_* if only MCP runs it'
         )
 
     @pytest.mark.rule("mcp-no-auto-run")
     def test_the_mark_guard_fires_on_a_probe(self):
-        """A new web_on_connect_cmd without the mark, and an MCP key with it, are both caught."""
+        """A new web_on_connect_cmd without the need, and an MCP key with it, are both caught."""
         # Arrange
         probe = (
-            CfgKey("web_on_connect_cmd", "", "command"),
-            CfgKey("mcp_on_connect_cmd", "", "command", runs_unasked=True),
+            CfgKey("web_on_connect_cmd", "", "command", applies="connect"),
+            CfgKey(
+                "mcp_on_connect_cmd",
+                "",
+                "command",
+                needs=("on_connect_commands",),
+                applies="connect",
+            ),
         )
 
         # Act
@@ -644,6 +696,71 @@ class TestNoAutoRun:
         assert "would be a config file" in result["error"], result["error"]
         assert config.read_text(encoding="utf-8") == before, "the config is untouched"
         assert not (_folder(host).parent / "made").exists(), "and no new config was made"
+
+
+def _unknown_needs(keys: tuple[CfgKey, ...]) -> list[str]:
+    """``key: name`` for every name a key's ``needs`` holds that no capability field has."""
+    known = {spec.name for spec in fields(CapabilitySet)}
+    return [
+        f"{record.path}: {name}" for record in keys for name in record.needs if name not in known
+    ]
+
+
+_KEYS_WITH_NEEDS = [record.path for record in CFG_KEYS if record.needs]
+
+
+class TestKeyNeeds:
+    @pytest.mark.rule("cfg-key-needs-declared")
+    def test_every_need_names_a_capability(self):
+        """A key's needs are capability names, so a typo fails here rather than gating nothing."""
+        assert _unknown_needs(CFG_KEYS) == []
+
+    @pytest.mark.rule("cfg-key-needs-declared")
+    def test_the_needs_guard_fires_on_a_probe(self):
+        """A misspelled need is caught; a real one is not."""
+        # Arrange
+        probe = (
+            CfgKey("a", 0, "int", needs=("ui_setting",), applies="now"),
+            CfgKey("b", 0, "int", needs=("ui_settings",), applies="now"),
+        )
+
+        # Act
+        actual = _unknown_needs(probe)
+
+        # Assert
+        assert actual == ["a: ui_setting"]
+
+    @pytest.mark.rule("cfg-key-needs-declared")
+    @pytest.mark.parametrize("key", _KEYS_WITH_NEEDS)
+    def test_a_key_mcp_lacks_the_need_of_is_refused(self, host, key):
+        """/cfg refuses a client every key whose need the MCP row withholds, and the session keeps its value."""
+        # Arrange
+        before = copy.deepcopy(host.ctx.cfg.get(key))
+
+        # Act
+        result = _call(host, f"/cfg {key} 1")
+
+        # Assert
+        assert result["success"] is False, f"/cfg {key} was set under MCP"
+        assert "not available in this environment" in result["error"], result["error"]
+        assert host.ctx.cfg.get(key) == before, "the session holds nothing to save"
+
+    @pytest.mark.rule("cfg-key-needs-declared")
+    def test_a_person_sets_a_ui_key(self, tmp_path):
+        """The CLI is a person at their own machine, so custom_buttons_side is theirs to set."""
+        # Arrange
+        path = tmp_path / "c" / "c.cfg"
+        path.parent.mkdir()
+        path.write_text(json.dumps(default_cfg()))
+        cli = CLITerminal(default_cfg(), str(path), no_color=True, term_width=120)
+        cli.repl.global_root = tmp_path
+
+        # Act
+        result = cli.repl.dispatch_full("/cfg custom_buttons_side right")
+
+        # Assert
+        assert result.success is True, result.error
+        assert cli.repl.ctx.cfg["custom_buttons_side"] == "right"
 
 
 _PROTO_TEST = """
@@ -848,11 +965,17 @@ class TestDemoTraffic:
         assert plugin.read_text(encoding="utf-8") == _MINE, "the file is untouched"
 
 
+def _session_fs(config_folder: Path, capabilities: CapabilitySet) -> FilesystemHandle:
+    """The ``ctx.fs`` of a session on the config in ``config_folder``, named for it."""
+    config_path = config_folder / f"{config_folder.name}.cfg"
+    return PluginContext(config_path=str(config_path), capabilities=capabilities).fs
+
+
 class TestTheGuards:
     def test_a_person_passes_both(self, tmp_path):
-        """A host with a person is the caller on their own machine, so neither guard refuses."""
+        """A person's host (the CLI's row) is the caller on their own machine, so neither guard refuses."""
         # Arrange
-        handle = FilesystemHandle(capabilities=CapabilitySet.INTERACTIVE)
+        handle = FilesystemHandle(capabilities=environment_capabilities("CLI"))
         existing = tmp_path / "plugin" / "x.py"
         existing.parent.mkdir()
         existing.write_text("x", encoding="utf-8")
@@ -868,7 +991,7 @@ class TestTheGuards:
         """Windows writes c.cfg for each of these, inside the config's folder or not."""
         # Arrange
         root = tmp_path / "termapy_cfg"
-        handle = FilesystemHandle(capabilities=CapabilitySet(), cap_dir=root / "c" / "cap")
+        handle = _session_fs(root / "c", CapabilitySet())
 
         # Act / Assert
         with pytest.raises(MissingCapability, match="would be a config file"):
@@ -889,7 +1012,7 @@ class TestTheGuards:
         """The trailing dot and the stream suffix Windows drops are refused by the name rule, before the disk, for an agent and a person alike."""
         # Arrange
         root = tmp_path / "termapy_cfg"
-        handle = FilesystemHandle(capabilities=capabilities, cap_dir=root / "c" / "cap")
+        handle = _session_fs(root / "c", capabilities)
 
         # Act / Assert
         with pytest.raises(MissingCapability) as refused:
@@ -910,7 +1033,7 @@ class TestTheGuards:
         """guard_file_write lets a file in the config's folder be written over, at any depth."""
         # Arrange
         root = tmp_path / "termapy_cfg"
-        handle = FilesystemHandle(capabilities=CapabilitySet(), cap_dir=root / "c" / "cap")
+        handle = _session_fs(root / "c", CapabilitySet())
         deep = root / "c" / "proto" / "test" / "x.json"
         deep.parent.mkdir(parents=True)
         deep.write_text("x", encoding="utf-8")
@@ -923,7 +1046,7 @@ class TestTheGuards:
         """guard_file_write refuses a sibling config's file, a file at the root, and anything above it."""
         # Arrange
         root = tmp_path / "project" / "termapy_cfg"
-        handle = FilesystemHandle(capabilities=CapabilitySet(), cap_dir=root / "c" / "cap")
+        handle = _session_fs(root / "c", CapabilitySet())
         path = root / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("x", encoding="utf-8")
@@ -960,7 +1083,7 @@ class TestTheGuards:
         """plugin/sub/ is still in plugin/, in a config's layer and in the global one at the config root."""
         # Arrange
         root = tmp_path / "termapy_cfg"
-        handle = FilesystemHandle(capabilities=CapabilitySet(), cap_dir=root / "c" / "cap")
+        handle = _session_fs(root / "c", CapabilitySet())
 
         # Act / Assert
         with pytest.raises(MissingCapability, match="holds code"):
@@ -970,7 +1093,7 @@ class TestTheGuards:
         """A folder named plugin above the config root is where a project lives, so its captures still work."""
         # Arrange
         root = tmp_path / "plugin" / "viz" / "termapy_cfg"
-        handle = FilesystemHandle(capabilities=CapabilitySet(), cap_dir=root / "c" / "cap")
+        handle = _session_fs(root / "c", CapabilitySet())
 
         # Act / Assert
         handle.guard_code_folder(root / "c" / "cap")

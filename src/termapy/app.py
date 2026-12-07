@@ -1761,13 +1761,8 @@ class SerialTerminal(TerminalHost, App):
         self._leave_breadcrumb()
         self.history = read_history(self._history_path())
         self._history_nav.reset()
+        # Every ctx.fs folder follows it.
         self.repl.ctx.config_path = path
-        # Every path the handle declares, so none is left on the old config.
-        self.repl.ctx.fs.ss_dir = self.repl.ss_dir
-        self.repl.ctx.fs.scripts_dir = self.repl.scripts_dir
-        self.repl.ctx.fs.proto_dir = self.repl.proto_dir
-        self.repl.ctx.fs.cap_dir = self.repl.cap_dir
-        self.repl.ctx.fs.prof_dir = self.repl.prof_dir
         self._update_title()
         self._apply_border_color()
         self._sync_hw_visibility()
@@ -3210,10 +3205,10 @@ class SerialTerminal(TerminalHost, App):
         return link_id
 
     def _write_link_segments(self, segments: Sequence[Piece], color: str | None = "dim") -> None:
-        """Write one line whose linked pieces can be clicked (``IOHandle.output_segments``).
+        """Write one line whose linked pieces can be clicked (``IOHandle._write_segments``).
 
         With a ``color`` the line reads as a ``_status`` line in it (a
-        table row); with None, as a markup line, each piece in its own
+        table row, ``result_segments``); with None, as a markup line, each piece in its own
         style (a help row, ``output_markup_segments``).  A linked piece is underlined and its
         click action names the link's id, never its command, so no text
         from a record (a file name, say) ever reaches an action string.

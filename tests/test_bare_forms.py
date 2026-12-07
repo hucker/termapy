@@ -233,3 +233,23 @@ def test_an_unknown_picker_fails_at_construction():
     """A typo in picker= fails loud at load, naming the picker, instead of opening nothing."""
     with pytest.raises(ValueError, match="unknown picker 'runs'"):
         PluginInfo(name="x", args="", help="h", handler=lambda ctx, args: None, picker="runs")
+
+
+def test_bare_term_lists_its_family_and_sends_nothing(cli):
+    """Bare /term on a connected port answers with its subcommand table, never a line to the device."""
+    # Act
+    actual = cli.repl.dispatch_full("/term")
+
+    # Assert
+    names = [record["command"] for record in actual.data or []]
+    assert actual.success, actual.error
+    assert "term.echo" in names, "the family table, not a line sent to the device"
+
+
+def test_term_space_form_runs_the_subcommand(cli):
+    """/term echo on runs /term.echo on, as every family's space form does."""
+    # Act
+    actual = cli.repl.dispatch_full("/term echo on")
+
+    # Assert
+    assert (actual.success, actual.value) == (True, True)

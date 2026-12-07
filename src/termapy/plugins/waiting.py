@@ -11,8 +11,9 @@ returns True, which is how a command waits for something rather than for
 a time.
 
 A wait typed at the prompt is the outermost cancellable operation, so it
-clears a stop an earlier Escape left set; inside a script the stop belongs
-to the script and is honored (registry ``plugin-never-clears-stop``).
+clears a stop an earlier Escape left set; inside a script or a paste the
+stop belongs to that run and is honored.  ``claim_stop`` is that rule, the
+one place a command clears the stop (registry ``plugin-never-clears-stop``).
 """
 
 from __future__ import annotations
@@ -22,6 +23,8 @@ from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING, Literal
 
 if TYPE_CHECKING:
+    import threading
+
     from termapy.plugins.context import PluginContext
 
 # Progress redraw and stop-check interval.
@@ -31,6 +34,28 @@ TICK_S = 0.25
 PROGRESS_MIN_S = 1.0
 
 Outcome = Literal["met", "elapsed", "stopped"]
+
+
+def claim_stop(ctx: PluginContext) -> threading.Event | None:
+    """The script-stop event, cleared when this command is the outermost cancellable operation.
+
+    Typed at the prompt, a stop an earlier Escape left set would end the
+    command before it starts, so it is cleared.  Inside a script or a
+    paste (``in_sequence``) the stop belongs to that run and stays:
+    clearing it erased the Escape that should end the run (review
+    2026-11-26, E20).  Every command that waits on the stop takes it here,
+    so no plugin clears it itself (registry ``plugin-never-clears-stop``).
+
+    Args:
+        ctx: The command's context.
+
+    Returns:
+        The event to wait on, or None in a host without one.
+    """
+    stop = ctx.internal.script_stop_event
+    if stop is not None and not ctx.internal.in_sequence():
+        stop.clear()
+    return stop
 
 
 def wait(
@@ -59,9 +84,7 @@ def wait(
         ``"met"`` when ``until`` returned True, ``"elapsed"`` when the time
         ran out, ``"stopped"`` when a stop or Ctrl+C ended it.
     """
-    stop = ctx.internal.script_stop_event
-    if stop is not None and not ctx.internal.in_script():
-        stop.clear()
+    stop = claim_stop(ctx)
     shows = ctx.output_level in ("normal", "verbose") and (seconds >= PROGRESS_MIN_S or label)
     progress = ctx.internal.delay_progress if shows else None
     t0 = time.monotonic()
@@ -99,9 +122,7 @@ def print_lines(ctx: PluginContext, lines: Sequence[str], color: str = "dim") ->
     seconds in the TUI, and Escape, the "escape to cancel" the prompt
     shows, or the CLI's Ctrl+C ends it with a line saying how far it got.
     The command's value is the whole text still; only the screen stops.
-    Typed at the prompt it clears a stop an earlier Escape left set, as
-    ``wait`` does; inside a script the stop is the script's (registry
-    ``plugin-never-clears-stop``).
+    It takes the stop through ``claim_stop``, as ``wait`` does.
 
     Args:
         ctx: The command's context: its stop event and output.
@@ -111,9 +132,7 @@ def print_lines(ctx: PluginContext, lines: Sequence[str], color: str = "dim") ->
     Returns:
         How many lines were printed.
     """
-    stop = ctx.internal.script_stop_event
-    if stop is not None and not ctx.internal.in_script():
-        stop.clear()
+    stop = claim_stop(ctx)
     printed = 0
     try:
         for line in lines:

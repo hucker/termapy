@@ -110,6 +110,37 @@ demo> /cfg echo
   off
 demo> /term.echo
   off
+demo> /term
+  Runtime display and session toggles: what is echoed and shown, line
+  endings, encoding and how answers are formatted; sending to the device
+  as typed (send, raw, ctrl); and the terminal's title.
+
+  /term - 22 subcommands
+  COMMAND                DESCRIPTION
+  ---------------------  -------------------------------------------------------------------------------------
+  /term.title            Show or set the terminal's title: the tab in VS Code, Windows Terminal or iTerm.
+  /term.echo             Local echo of device commands sent to the wire (cfg echo).
+  /term.echo_repl        Local echo of REPL/slash commands like /cfg (session only).
+  /term.color            Toggle color in the output: termapy's own and the device's ANSI.
+  /term.send             Send literal text to the serial port (with line ending).
+  /term.raw              Send raw text to serial (no transforms or line ending).
+  /term.ctrl             Send a control character to the device (c is Ctrl-C, byte 03).
+  /term.line_no          Toggle line numbers in serial output (TUI only).
+  /term.completion       Toggle the CLI prompt's Tab completion, auto-suggest and help toolbar (CLI only).
+  /term.traffic          Show live TX/RX byte counts in the bottom bar (TUI only).
+  /term.eol              Show or set the line ending sent with commands (cr/lf/crlf/none).
+  /term.output           Show or set the global output level (silent/quiet/normal/verbose).
+  /term.timestamps       Toggle [HH:MM:SS.mmm] timestamp prefix on each line.
+  /term.hex              Toggle hex display of incoming bytes.
+  /term.request          Toggle the session's JSON request/response mode.
+  /term.json_fmt         Show how JSON shows on screen: its highlighting and its indent.
+  /term.send_bare_enter  Send line ending on empty Enter (for press-to-continue prompts).
+  /term.control_keys     Let Ctrl+C, Ctrl+D, Ctrl+Z and Escape reach the device in the TUI (on by default).
+  /term.encoding         Show or set byte-decoding encoding (utf-8, latin-1, ascii, cp437).
+  /term.info             Snapshot every /term.* toggle, and the bytes sent and received since the port opened.
+  /term.usb_db           Report freshness of the bundled USB vendor database.
+  /term.log              Append a line to the session log without echoing to screen.
+  [56/522] /term (261us)
 demo> /cfg echo true
   on
 demo> /cfg output_level quiet
@@ -129,6 +160,7 @@ NAME
 VALUE
   output_level = "normal"
   Valid: silent, quiet, normal, verbose
+  Takes effect: now
 
 FILE
   demo.cfg  "output_level": "normal"
@@ -238,8 +270,6 @@ DESCRIPTION
 CAPABILITIES
   block_until           - a thread that may block (.run scripts only)  [session state]
   confirm_dialog        - a Yes/Cancel prompt (the TUI's dialog, the CLI's y/n)  [TUI WEB CLI]
-  ui_notify             - the TUI's toast notifications  [TUI WEB]
-  status_bar            - the TUI's status line  [TUI WEB]
   screen_capture        - the TUI's render surface (screenshots, screen text)  [TUI WEB]
   tui_mode              - the TUI (switch with /app.tui)  [TUI WEB]
   console               - the terminal this process runs in; a browser tab has none  [TUI CLI]
@@ -252,12 +282,17 @@ CAPABILITIES
   symbols_loaded        - a loaded symbol table  [session state: No symbols loaded.]
   capture_idle          - no capture already running  [session state: Capture already active - use /cap.stop first.]
   script_idle           - no script running  [session state: Not available in a script.]
-  interactive           - an interactive session (a human at a terminal; not MCP)  [TUI WEB CLI]
+  interactive           - a person at the screen (the TUI or the CLI; never MCP)  [TUI WEB CLI]
+  manage_files          - renaming, deleting and replacing files (never under MCP)  [TUI WEB CLI]
+  code_folder_writes    - writes into plugin/ and viz/, whose Python runs at the next load (never under MCP)  [TUI WEB CLI]
+  on_connect_commands   - setting a command a person's session runs at connect (never under MCP, which has mcp_on_connect_cmd)  [TUI WEB CLI]
+  ui_settings           - changing the TUI's buttons, title bar and output pane (never under MCP)  [TUI WEB CLI]
+  os_shell              - a shell for /os (TERMAPY_OS_CMD_ENABLED=1 at a terminal; never under MCP)  [none]
+  env_access            - the process environment (TERMAPY_MCP_ENV_ENABLED=1 under MCP)  [TUI WEB CLI]
   gui_apps              - a local desktop that can open apps the user sees  [TUI WEB CLI]
   file_editor           - an editor for project files (the TUI's own, or a desktop's)  [TUI WEB CLI]
   session_log           - a session log (the TUI's or the MCP server's; the CLI keeps none)  [TUI WEB MCP]
   filesystem_unconfined - host-wide file access (TERMAPY_MCP_FS_UNCONFINED=1 under MCP, TERMAPY_WEB_FS_UNCONFINED=1 for --web on the network)  [TUI CLI]
-  network_egress        - outbound network access (TERMAPY_MCP_NET_EGRESS=1 under MCP)  [TUI WEB CLI]
   host_info             - a view of the host machine (TERMAPY_MCP_HOST_INFO=1 under MCP)  [TUI WEB CLI]
   usb_tree              - an OS whose USB tree termapy reads (Windows or Linux)  [TUI WEB CLI MCP]
 
@@ -351,6 +386,22 @@ demo> /cfg eol_rx nope
   Error: Invalid eol_rx: nope (use auto/cr/crlf/lf)
 demo> /cfg termapy_cfg_ver 99
   Error: Managed key: termapy_cfg_ver (termapy writes it)
+demo> $(BUTTONS) <- /cfg custom_buttons
+  $(BUTTONS) = [{"enabled": true, "name": "Demo Help", "command": "{prefix}cls\\n{prefix}help", "tooltip": "Show all commands (termapy + device)"}, {"enabled": true, "name": "AT Demo", "command": "{prefix}cls\\n{prefix}run at_demo.run", "tooltip": "Run all AT commands with delays"}, {"enabled": true, "name": "Info", "command": "{prefix}cfg.info", "tooltip": "Project info"}, {"enabled": true, "name": "Probe", "command": "{prefix}probe", "tooltip": "Demo plugin: query the device"}, {"enabled": true, "name": "TempPlot", "command": "{prefix}temp_plot 30", "tooltip": "Demo plugin: temperature sparkline"}]
+demo> /cfg custom_buttons [{"enabled": true, "name": "Go", "command": "/print go", "tooltip": "Say go."}]
+  [{"enabled": true, "name": "Go", "command": "/print go", "tooltip": "Say go."}]
+demo> /cfg custom_buttons
+  [{"enabled": true, "name": "Go", "command": "/print go", "tooltip": "Say go."}]
+demo> /cfg custom_buttons [{"name": "Go"
+  Error: Invalid custom_buttons: [{"name": "Go" (not JSON: Expecting ',' delimiter at column 15)
+demo> /cfg custom_buttons [1, 2]
+  Error: Invalid custom_buttons: [1, 2] (must be a JSON list of objects)
+demo> /cfg json_fmt {"indent": 4}
+  Error: Section: json_fmt (set its keys one at a time: json_fmt.highlight, json_fmt.indent)
+demo> /cfg custom_buttons $(BUTTONS)
+  [{"enabled": true, "name": "Demo Help", "command": "{prefix}cls\\n{prefix}help", "tooltip": "Show all commands (termapy + device)"}, {"enabled": true, "name": "AT Demo", "command": "{prefix}cls\\n{prefix}run at_demo.run", "tooltip": "Run all AT commands with delays"}, {"enabled": true, "name": "Info", "command": "{prefix}cfg.info", "tooltip": "Project info"}, {"enabled": true, "name": "Probe", "command": "{prefix}probe", "tooltip": "Demo plugin: query the device"}, {"enabled": true, "name": "TempPlot", "command": "{prefix}temp_plot 30", "tooltip": "Demo plugin: temperature sparkline"}]
+demo> /var.clear
+  Cleared 1 variable(s).
 demo> /print === section: config dump ===
   === section: config dump ===
 demo> /cfg.dump
@@ -1037,6 +1088,7 @@ NAME
 VALUE
   echo = true  (default false)
   Valid: true, false
+  Takes effect: now
 
 FILE
   demo.cfg  "echo": true
@@ -1111,9 +1163,11 @@ DESCRIPTION
 
   The value is read as the key's type: a number, text, a boolean word
   (/help boolean), or one of a key's fixed values in any case
-  (parity, json_fmt.indent, custom_buttons_side, ...).
+  (parity, json_fmt.indent, custom_buttons_side, ...).  A list key
+  (custom_buttons) takes JSON, the rest of the line.
   A key inside a section is named by its path (json_fmt.indent) or,
-  when no other section has one, its own name (baud_rate).
+  when no other section has one, its own name (baud_rate); a section
+  is set one key at a time.
   A change lasts for this session; /cfg.save keeps it in the
   config file.
 
@@ -1637,6 +1691,7 @@ NAME
 VALUE
   max_grep_lines = 100
   Valid: Positive integer. Default: 100
+  Takes effect: now
 
 FILE
   demo.cfg  "max_grep_lines": 100
@@ -2295,7 +2350,7 @@ STATUS
   stable - tested and part of the standard release
 
 SYNOPSIS
-  /ss.list {<pattern>}
+  /ss.list {pattern}
 
 DESCRIPTION (developer)
     List the screenshots in the config's ss/ folder, newest first, with size and age; a pattern picks the names.
@@ -2549,7 +2604,7 @@ PARAMETERS
 
 AVAILABLE
   TUI: yes   WEB: yes   CLI: yes (current)   MCP: no
-  (MCP does not provide: interactive)
+  (MCP does not provide: manage_files)
 
   /help cap.rename --verbose shows the rest: status, where it runs, see also.
   === section: spy log stays in cap ===

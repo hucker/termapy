@@ -1,4 +1,4 @@
-"""The rule marker's checks and the matrix: an unknown id is refused at collection, ``--rule`` selects by id, the index reads every marker shape, and the generated matrix stays current.
+"""The rule marker's checks: an unknown id is refused at collection, ``--rule`` selects by id, and the index reads every marker shape.
 
 The id sources, their parsers and the marker index are pinned directly; the
 two session-level behaviors are driven as real child pytest runs over a
@@ -22,17 +22,11 @@ from traceability import (
     index_module,
     known_ids,
     marker_problems,
-    matrix_entries,
     registry_ids,
-    spec_ids,
 )
 
 TESTS = Path(__file__).parent
 REPO = TESTS.parent
-_SCRIPTS_DIR = REPO / "scripts"
-sys.path.insert(0, str(_SCRIPTS_DIR))
-
-from sync_traceability import MATRIX, main, render_matrix  # noqa: E402 -- path set above
 
 pytestmark = pytest.mark.rule("rules-registry")
 
@@ -50,29 +44,23 @@ class TestIdSources:
         )
         assert registry_ids(table) == {"one-rule", "two-rule"}
 
-    def test_spec_ids_are_headings_and_bold_citations_in_the_prefix(self):
-        """A spec id is a ``###`` heading or a ``**bold**`` citation starting with the spec's prefix."""
-        text = (
-            "### param-decl-dataclass\n"
-            "body (spec: **param-decl-validation**)\n"
-            "**long-term** plans and `param-not-bold` in code\n"
-            "## param-not-a-section\n"
-        )
-        assert spec_ids(text, "param-") == {"param-decl-dataclass", "param-decl-validation"}, (
-            "a bold kebab phrase outside the prefix and a level-2 heading are not ids"
-        )
-
     def test_every_source_exists_and_holds_ids(self):
         """Each id source in the table is a real document with at least one id."""
         for source in SOURCES:
             assert source.path.is_file(), f"{source.path} is an id source that is not there"
             assert source.ids(), f"{source.path} holds no ids"
 
-    def test_known_ids_span_the_registry_and_the_spec(self):
-        """The one id set a marker may name holds a registry row and a spec section alike."""
+    def test_known_ids_hold_every_registry_row(self):
+        """Every row of the registry is an id a marker may name, reported as a registry row."""
+        # Arrange
+        rows = registry_ids((REPO / "docs" / "rules.md").read_text(encoding="utf-8"))
+
+        # Act
         ids = known_ids()
+
+        # Assert
+        assert rows <= set(ids), "every registry row is a known id"
         assert ids["rules-registry"] == "a rule registry row"
-        assert ids["param-decl-validation"] == "a param spec section"
 
 
 class TestMarkerProblems:
@@ -118,7 +106,7 @@ _PROBE_MODULE = (
 
 
 class TestMarkerIndex:
-    """The ast index behind the guard and the matrix reads every marker shape as pytest applies it."""
+    """The ast index behind the guards reads every marker shape as pytest applies it."""
 
     def test_marker_index_sees_every_shape_on_a_probe(self):
         """A module pytestmark, a class marker and a function marker are read, inherited downward, and each literal is recorded."""
@@ -126,7 +114,7 @@ class TestMarkerIndex:
         index = MarkIndex()
 
         # Act
-        marks = index_module(ast.parse(_PROBE_MODULE), "probe.py", index)
+        index_module(ast.parse(_PROBE_MODULE), "probe.py", index)
 
         # Assert
         assert index.files == {"probe.py": {"mod-rule"}}
@@ -143,8 +131,6 @@ class TestMarkerIndex:
             ("probe.py::TestThing.test_method", ("fn-rule",)),
             ("probe.py::test_bare", ()),
         ], "every rule() literal is recorded where it stands, the malformed one included"
-        assert marks.classes["TestThing"].functions == 2, "a class knows how many tests it holds"
-        assert marks.test_functions == 4
 
     def test_second_pytestmark_guard_fires_on_a_probe(self):
         """A module with two pytestmark assignments is flagged: the second replaces the first at import."""
@@ -165,83 +151,6 @@ class TestMarkerIndex:
         assert index.problems == [
             "probe.py: 2 pytestmark assignments; only the last applies, so merge them into one list"
         ]
-
-    def test_matrix_entries_list_each_node_once_without_what_it_inherits(self):
-        """An id reaches the matrix from the node that carries it: the module, a class or a function, never twice."""
-        # Arrange
-        index = MarkIndex()
-        index_module(ast.parse(_PROBE_MODULE), "probe.py", index)
-
-        # Act
-        entries = matrix_entries(index)
-
-        # Assert
-        assert entries["mod-rule"]["probe.py"].module is True
-        assert entries["mod-rule"]["probe.py"].module_functions == 4
-        assert entries["mod-rule"]["probe.py"].classes == [], (
-            "the class inherits mod-rule, so it is not listed again"
-        )
-        assert entries["cls-rule"]["probe.py"].classes == [("TestThing", 2)]
-        assert entries["fn-rule"]["probe.py"].functions == ["TestThing.test_method"]
-
-
-@pytest.mark.rule("traceability-matrix-generated")
-class TestMatrix:
-    """The generated matrix matches the markers, and its rendering says what each test is to a rule."""
-
-    def test_the_matrix_is_in_sync(self):
-        """docs/traceability-matrix.md matches the markers under tests/ and the registry's rows."""
-        assert main(["--check"]) == 0, (
-            f"{MATRIX.name} was hand-edited or a marker changed; "
-            "run: uv run python scripts/sync_traceability.py"
-        )
-
-    def test_matrix_render_on_a_probe(self):
-        """A section names each test by file, marks the row's guard and probe, counts a module and a class, and says when nothing pins an id."""
-        # Arrange
-        index = MarkIndex()
-        index_module(ast.parse(_PROBE_MODULE), "probe.py", index)
-        rows = [
-            {
-                "id": "fn-rule",
-                "kind": "guarantee",
-                "category": "structure",
-                "enforced by": "`test_method`; probe `test_bare`",
-            },
-            {"id": "mod-rule", "kind": "assumption", "category": "data", "enforced by": "review"},
-            {
-                "id": "lonely-rule",
-                "kind": "assumption",
-                "category": "data",
-                "enforced by": "review",
-            },
-        ]
-
-        # Act
-        text = render_matrix(rows, [("Spec", "spec.md", {"cls-rule", "spec-only"})], index)
-
-        # Assert
-        assert (
-            "Ids: 5: 3 registry rows (guarantees 1, assumptions 2), 2 spec sections in `spec.md`. "
-            "Pinned by at least one test: 3. Pinned by none: 2."
-        ) in text
-        assert (
-            "## Pinned by no test\n\n| id | source | kind |\n|---|---|---|\n"
-            "| `lonely-rule` | `rules.md` | assumption, data |\n"
-            "| `spec-only` | `spec.md` | spec section |\n"
-        ) in text, "the unpinned ids are one table up front, the registry's first"
-        assert (
-            "### `fn-rule` (guarantee, structure)\n\n- `probe.py`: `TestThing.test_method` **guard**\n"
-        ) in text, "the function the row names is the guard"
-        assert (
-            "### `mod-rule` (assumption, data)\n\n- `probe.py`: the module (4 functions)\n" in text
-        )
-        assert "### `lonely-rule` (assumption, data)\n\n- no tagged test\n" in text
-        assert (
-            "## Spec (`spec.md`)\n\n### `cls-rule` (spec section)\n\n- `probe.py`: `TestThing` (2 functions)\n"
-            in text
-        )
-        assert "### `spec-only` (spec section)\n\n- no tagged test\n" in text
 
 
 def _child_pytest(scratch: Path, *args: str) -> subprocess.CompletedProcess[str]:

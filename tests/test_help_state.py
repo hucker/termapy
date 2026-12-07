@@ -1,6 +1,7 @@
 """A command declares that its bare form reports state, and /help shows the answer (registry state-read-immutable).
 
-``Command.state`` is validated at construction and copied to ``PluginInfo``;
+``Command.state`` is validated at construction and copied to ``PluginInfo``,
+which infers it from a setting's synopsis;
 ``ReplEngine.read_state`` runs the bare form silently and keeps its view;
 ``/help <cmd>`` renders it as CURRENT STATE, capped, with a link to the whole.
 The guards that hold every tagged command to its promise are in
@@ -56,7 +57,7 @@ def _state_lines(page: str) -> list[str]:
 
 def _tag(cli: CLITerminal, handler) -> None:
     """Register ``handler`` as the state command ``/thing``."""
-    cli.repl.register_hook("thing", "", "A thing.", handler, state=True)
+    cli.repl.register_hook(Command(name="thing", help="A thing.", handler=handler, state=True))
 
 
 def _answering(result: CmdResult):
@@ -76,11 +77,41 @@ def _unused(ctx, args):
 
 class TestTheDeclaration:
     def test_it_defaults_off_and_reaches_the_plugin_info(self, cli):
-        """The loader copies the tag: /term.eol carries it, a command that acts does not, and it is not shows."""
+        """The tag reaches the PluginInfo: /term.eol and /cfg.list carry it, a command that acts does not, and it is not shows."""
         plugins = cli.repl.commands
         assert plugins["term.eol"].state is True, "a bare-query setting is tagged"
+        assert plugins["cfg.list"].state is True, "a declared list is tagged"
         assert plugins["term.send"].state is False, "a command that acts is not"
         assert plugins["term.eol"].shows is False, "bare it reports, with an argument it acts"
+
+    @pytest.mark.rule("state-declared")
+    def test_a_settings_synopsis_is_its_declaration(self, cli):
+        """A synopsis ending toggle} or cycle} reports state undeclared, loaded or registered as a hook; one needing an argument does not."""
+        # Arrange
+        from termapy.plugins.loader import _flatten_command
+
+        setting = Command(name="flag", help="h", args="{on|off|toggle}", handler=_unused)
+
+        # Act
+        loaded = _flatten_command(setting, "flag", "", "built-in")[0]
+        cli.repl.register_hook(
+            Command(name="mode", args="{a|b|cycle}", help="A mode.", handler=_unused)
+        )
+        per_item = PluginInfo(name="x", args="<item> {on|off|toggle}", help="h", handler=_unused)
+
+        # Assert
+        assert setting.state is False, "the declaration is left as written"
+        assert loaded.state is True, "the loader's record reports state"
+        assert cli.repl.commands["mode"].state is True, "and so does a host's hook"
+        assert per_item.state is False, "a required argument leaves no bare query"
+
+    @pytest.mark.rule("state-declared")
+    def test_a_setting_that_acts_bare_is_refused(self):
+        """A setting's synopsis promises a bare query, so a safety tier above safe fails as a declared state= does."""
+        with pytest.raises(ValueError, match="a setting's synopsis is for a command whose bare"):
+            PluginInfo(
+                name="x", args="{on|off|toggle}", help="h", handler=_unused, safety="mutable"
+            )
 
     @pytest.mark.rule("state-read-immutable")
     def test_a_command_that_acts_cannot_declare_it(self):
@@ -106,8 +137,8 @@ class TestTheDeclaration:
             Command(name="x", help="h", handler=_unused, state=True, **declared)
 
     def test_an_optional_argument_can_declare_it(self):
-        """A setting's {on|off|toggle} and a {<name>} group leave the bare form runnable."""
-        actual = Command(name="x", help="h", args="{<name>}", handler=_unused, state=True)
+        """A setting's {on|off|toggle} and an optional {count=<N>} leave the bare form runnable."""
+        actual = Command(name="x", help="h", args="{count=<N>}", handler=_unused, state=True)
         assert actual.state is True
 
     def test_a_hook_is_held_to_the_same_rule(self):
@@ -397,6 +428,44 @@ class TestTheRead:
         envelope = json.loads(out)
         assert "  on" in envelope["output_lines"], "the session's answer"
         assert out.count('"cmd"') == 1, "one envelope"
+
+
+class TestTheHelpList:
+    def test_the_list_is_read_as_dispatch_runs_it(self, cli, capsys):
+        """A page's list runs through read_state: its parameter defaults are bound and its own prose stays off the page."""
+        # Arrange
+        from termapy.plugins.loader import _flatten_command
+
+        def _handler_list(ctx, args):
+            """List as many things as the limit says, after a line of prose."""
+            ctx.io.output("chatter")
+            records = [{"name": f"thing{i}"} for i in range(ctx.arg("limit"))]
+            columns = (Column("NAME", lambda record: record["name"]),)
+            return CmdResult.table("things", "thing", columns, records)
+
+        tool = Command(
+            name="tool",
+            help="Use the tool.",
+            bare_sub="list",
+            sub_commands={
+                "list": Command(
+                    help="List the things.",
+                    handler=_handler_list,
+                    params=[ParamSpec("limit", "int", default=2)],
+                    state=True,
+                )
+            },
+        )
+        for info in _flatten_command(tool, "tool", "", "built-in"):
+            cli.repl.register_plugin(info)
+
+        # Act
+        page = _page(cli, capsys, "/help tool")
+
+        # Assert
+        assert "THINGS" in page, "the bare form's list ends the page, undeclared"
+        assert ("thing1" in page, "thing2" in page) == (True, False), "the default limit is bound"
+        assert "chatter" not in page, "the list's own prose goes nowhere"
 
 
 class TestThePortSettings:

@@ -211,12 +211,12 @@ sends to the device) waits in the input line for Enter.
 | `/profile.load <path>`    | Load a device profile and set the active_profile namespace                  |
 | `/profile.load cmd=<command>` | Fetch a profile from the connected device (replaces the retired `/include`) |
 | `/profile.load`           | Reload the current source (file or device cmd, whichever was last used)     |
-| `/profile.save {<path>}`  | Write the active profile to disk (default: `<cfg_dir>/<cfg_name>.profile.json`) |
+| `/profile.save {path}`    | Write the active profile to disk (default: `<cfg_dir>/<cfg_name>.profile.json`) |
 | `/profile.unload`         | Clear the active profile                                                    |
 | `/profile.validate <path>`| Validate an MCP device profile against the schema                           |
 | `/proto`                  | TUI bare: open the Proto picker. CLI bare: list proto/.                     |
 | `/proto.crc.calc <n> {d}` | Compute CRC over hex bytes, quoted text, or a file                          |
-| `/proto.crc.detect {<frames>...}` | Name the catalog CRC on a batch of frames' trailing bytes            |
+| `/proto.crc.detect {frames}...` | Name the catalog CRC on a batch of frames' trailing bytes            |
 | `/proto.crc.find bin=<hex>\|asc=<text>\|cmd=<trigger>` | Identify the CRC algorithm from a captured packet, or from a trigger's response |
 | `/proto.crc.info <name>`  | Show CRC algorithm parameters and description                               |
 | `/proto.crc.list {pat}`   | List CRC algorithms (optional [name pattern](#name-patterns))               |

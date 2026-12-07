@@ -364,12 +364,15 @@ class TestSessionLog:
         assert log_path is not None and log_path.name == "test.mcp.log", "beside the cfg, its stem"
         assert Path(named["value"]) == log_path.resolve(), "$(CFG.LOG_FILE) is the same file"
 
-    @pytest.mark.parametrize("command", ["log.delete", "log.stop", "log.start"])
-    def test_an_agent_cannot_delete_or_pause_its_log(self, host, command):
-        """/log.delete, /log.stop and /log.start need an interactive session: an agent cannot erase or pause the log of what it did."""
+    @pytest.mark.parametrize(
+        ("command", "need"),
+        [("log.delete", "manage_files"), ("log.stop", "interactive"), ("log.start", "interactive")],
+    )
+    def test_an_agent_cannot_delete_or_pause_its_log(self, host, command, need):
+        """/log.delete needs manage_files, /log.stop and /log.start a person: an agent cannot erase or pause the log of what it did."""
         result = asyncio.run(host.run_command_async(f"/{command}", "normal", 5.0))
         assert result["success"] is False
-        assert "interactive" in result["error"]
+        assert need in result["error"]
 
 
 # ── run_command happy paths ─────────────────────────────────────────────────

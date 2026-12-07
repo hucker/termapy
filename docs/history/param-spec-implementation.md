@@ -255,7 +255,8 @@ Synthesize the synopsis string from `params` when `Command.args == ""` and
 
 - required → `name=<type-hint>` or `<name>` for positional
 - optional → wrapped in `{...}`, matching the existing help convention documented on
-  `Command.args`
+  `Command.args`: `{name=<type-hint>}`, or `{name}` for positional
+- variadic → `...` after the positional: `<name>...` or `{name}...`
 - rest param rendered last with the existing `(must be last)` annotation
 - duration hint is `<dur>`, enum hint is `a|b|c` (canonicals)
 

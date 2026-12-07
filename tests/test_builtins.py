@@ -3,12 +3,14 @@
 import json
 import os
 import time
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
+from person_capabilities import person_capabilities
 
 from termapy.migration import CURRENT_CONFIG_VERSION, VERSION_KEY
-from termapy.plugins import CapabilitySet, InternalHandle, PluginContext
+from termapy.plugins import InternalHandle, PluginContext
 from termapy.plugins.capabilities import STATE_MESSAGES
 from termapy.repl import ReplEngine
 
@@ -68,19 +70,17 @@ def repl_env(tmp_path, monkeypatch):
         config_path=str(config_path),
         internal=internal_handle,
         io=IOHandle(_write=write, _write_markup=write_markup),
-        # Test fixture publishes every capability so command-by-command
-        # tests can exercise any handler.  Specific capability-gate tests
-        # use their own restricted ctx (see test_engine.TestDispatchCapabilities).
-        capabilities=CapabilitySet(
+        # A person at the CLI, plus what command-by-command tests need
+        # beyond it, so they can exercise any handler.  Specific
+        # capability-gate tests use their own restricted ctx (see
+        # test_engine.TestDispatchCapabilities).
+        capabilities=person_capabilities(
             block_until=True,
-            confirm_dialog=True,
-            ui_notify=True,
-            status_bar=True,
             screen_capture=True,
             serial_connected=True,
-            interactive=True,
             gui_apps=True,
             session_log=True,
+            os_shell=True,
         ),
         # Wire ctx.dispatch so a handler that runs another command reaches
         # its handler instead of hitting the default no-op lambda.
@@ -295,18 +295,15 @@ class TestRunDocstring:
     """
 
     @staticmethod
-    def _wire_scripts_dir(engine, tmp_path) -> Path:
-        """Point ``ctx.fs.scripts_dir`` at a real tmp dir.
+    def _run_folder(engine, tmp_path) -> Path:
+        """Make the config's ``run/`` folder, ``ctx.fs.scripts_dir``, and return it.
 
-        The ``repl_env`` fixture builds a minimal PluginContext that
-        defaults ``ctx.fs.scripts_dir`` to ``Path(".")``; production
-        wires it to ``<config_dir>/run`` via ``TerminalHost``.  These
-        tests dispatch through the engine, so they need the path to
-        resolve to an actual writeable dir.
+        The ``repl_env`` fixture's context names its config in ``tmp_path``,
+        and ``ctx.fs`` reads every folder from that path.
         """
-        scripts_dir = tmp_path / "run"
+        scripts_dir = engine.ctx.fs.scripts_dir
+        assert scripts_dir == tmp_path / "run", "the fixture's config is in tmp_path"
         scripts_dir.mkdir(exist_ok=True)
-        engine.ctx.fs.scripts_dir = scripts_dir
         return scripts_dir
 
     def test_run_list_shows_title_alongside_filename(
@@ -317,7 +314,7 @@ class TestRunDocstring:
         """A header row labels the columns; undocumented scripts list with no trailing padding."""
         # Arrange -- two scripts, one with a docstring and one without.
         engine, _, _, output = repl_env
-        scripts_dir = self._wire_scripts_dir(engine, tmp_path)
+        scripts_dir = self._run_folder(engine, tmp_path)
         (scripts_dir / "documented.run").write_text(
             "# Short summary of what this does.\n/echo hello\n"
         )
@@ -350,7 +347,7 @@ class TestRunDocstring:
         """Order is by mtime, not name, in both the listing and the scriptable value."""
         # Arrange -- two scripts; the one that sorts FIRST by name is an hour old.
         engine, _, _, output = repl_env
-        scripts_dir = self._wire_scripts_dir(engine, tmp_path)
+        scripts_dir = self._run_folder(engine, tmp_path)
         older = scripts_dir / "a_older.run"
         older.write_bytes(b"/echo old\n")
         newer = scripts_dir / "z_newer.run"
@@ -378,7 +375,7 @@ class TestRunDocstring:
         """A bare name gains .run; clobbering, leaving run/ and a missing file are refused."""
         # Arrange
         engine, _, _, output = repl_env
-        scripts_dir = self._wire_scripts_dir(engine, tmp_path)
+        scripts_dir = self._run_folder(engine, tmp_path)
         (scripts_dir / "old.run").write_bytes(b"/echo hi\n")
         (scripts_dir / "taken.run").write_bytes(b"/echo no\n")
 
@@ -404,7 +401,7 @@ class TestRunDocstring:
         """/run.rename old new finds run/old.run; the old name's .run is optional too."""
         # Arrange
         engine, _, _, output = repl_env
-        scripts_dir = self._wire_scripts_dir(engine, tmp_path)
+        scripts_dir = self._run_folder(engine, tmp_path)
         (scripts_dir / "old.run").write_bytes(b"/echo hi\n")
 
         # Act
@@ -422,7 +419,7 @@ class TestRunDocstring:
         """A dot in the new name is part of the name: v1.3 becomes v1.3.run, and x.pro becomes x.pro.run."""
         # Arrange
         engine, _, _, _ = repl_env
-        scripts_dir = self._wire_scripts_dir(engine, tmp_path)
+        scripts_dir = self._run_folder(engine, tmp_path)
         (scripts_dir / "v1.2.run").write_bytes(b"/echo hi\n")
 
         # Act
@@ -440,7 +437,7 @@ class TestRunDocstring:
     def test_run_rename_wrong_arity_is_a_usage_error(self, repl_env, tmp_path):
         """One arg to /run.rename yields the dispatcher's usage line from declared params."""
         engine, _, _, _ = repl_env
-        self._wire_scripts_dir(engine, tmp_path)
+        self._run_folder(engine, tmp_path)
         result = engine.dispatch("run.rename only_one")
         assert not result.success and "Usage" in result.error, (
             "the dispatcher renders usage from the declared params"
@@ -453,7 +450,7 @@ class TestRunDocstring:
         both, since the name already has its own column."""
         # Arrange
         engine, _, _, output = repl_env
-        scripts_dir = self._wire_scripts_dir(engine, tmp_path)
+        scripts_dir = self._run_folder(engine, tmp_path)
         (scripts_dir / "tour.run").write_bytes(
             b"# tour.run -- the whole API in one screen\n#\n# More detail.\n/echo hi\n"
         )
@@ -478,7 +475,7 @@ class TestRunDocstring:
         """With wants_data, /run.list returns raw records (byte count, mtime) and prints nothing."""
         # Arrange
         engine, _, _, output = repl_env
-        scripts_dir = self._wire_scripts_dir(engine, tmp_path)
+        scripts_dir = self._run_folder(engine, tmp_path)
         (scripts_dir / "documented.run").write_bytes(b"# Short summary.\n/echo hello\n")
         engine.ctx.wants_data = True
 
@@ -505,7 +502,7 @@ class TestRunDocstring:
         """/run.help takes a bare stem and returns the whole comment block, not just the summary."""
         # Arrange
         engine, _, _, output = repl_env
-        scripts_dir = self._wire_scripts_dir(engine, tmp_path)
+        scripts_dir = self._run_folder(engine, tmp_path)
         (scripts_dir / "doc.run").write_text(
             "# First line summary.\n# Second line of details.\n/echo body\n"
         )
@@ -532,7 +529,7 @@ class TestRunDocstring:
         """A script with no comment block fails loudly so the caller knows to read the file."""
         # Arrange
         engine, _, _, _ = repl_env
-        scripts_dir = self._wire_scripts_dir(engine, tmp_path)
+        scripts_dir = self._run_folder(engine, tmp_path)
         (scripts_dir / "plain.run").write_text("/echo no docstring\n")
 
         # Act
@@ -549,7 +546,7 @@ class TestRunDocstring:
         """An unknown script name fails with 'not found' rather than an empty docstring."""
         # Arrange
         engine, _, _, _ = repl_env
-        self._wire_scripts_dir(engine, tmp_path)
+        self._run_folder(engine, tmp_path)
 
         # Act
         result = engine.dispatch("run.help totally_made_up")
@@ -2209,18 +2206,18 @@ class TestShow:
 # -- /os ------------------------------------------------------------------
 
 
-class TestOs:
-    def test_os_enabled(self, repl_env, monkeypatch):
-        """With the env gate open, /os runs the shell command and captures its stdout."""
-        # Arrange -- /os gating moved from cfg to env-var-only in v19;
-        # patch the module-level constant the handler reads.  Use the
-        # module-object form because builtins.commands is a namespace
-        # package (no __init__.py), which trips dotted-path
-        # monkeypatching.
-        from termapy.builtins.commands import os_cmd
+def _grant_shell(cli) -> None:
+    """Give the CLI the os_shell capability TERMAPY_OS_CMD_ENABLED grants, whatever this machine sets."""
+    ctx = cli.repl.ctx
+    ctx.capabilities = replace(ctx.capabilities, os_shell=True)
+    ctx.sync_capabilities()
 
+
+class TestOs:
+    def test_os_enabled(self, repl_env):
+        """With os_shell granted (the fixture's), /os runs the shell command and captures its stdout."""
+        # Arrange
         engine, _, _, output = repl_env
-        monkeypatch.setattr(os_cmd, "OS_CMD_ENABLED", True)
 
         # Act
         engine.dispatch("os echo hello_from_os")
@@ -2229,13 +2226,10 @@ class TestOs:
         texts = [text for text, _ in output]
         assert any("hello_from_os" in text for text in texts), "shell output captured"
 
-    def test_os_no_args(self, repl_env, monkeypatch):
-        """With the gate open, bare /os gets past the gate to the arg check and reports usage."""
+    def test_os_no_args(self, repl_env):
+        """With os_shell granted, bare /os gets past the gate to the arg check and reports usage."""
         # Arrange
-        from termapy.builtins.commands import os_cmd
-
         engine, _, _, output = repl_env
-        monkeypatch.setattr(os_cmd, "OS_CMD_ENABLED", True)
 
         # Act
         engine.dispatch("os")
@@ -2243,12 +2237,10 @@ class TestOs:
         # Assert
         assert any("Usage" in t for t, _ in output), "usage message"
 
-    def test_a_nonzero_exit_fails_with_its_code(self, cli, monkeypatch):
+    def test_a_nonzero_exit_fails_with_its_code(self, cli):
         """A shell command that exits nonzero fails the line, and the error names the exit code."""
         # Arrange
-        from termapy.builtins.commands import os_cmd
-
-        monkeypatch.setattr(os_cmd, "OS_CMD_ENABLED", True)
+        _grant_shell(cli)
 
         # Act -- `exit 3` means the same to cmd.exe and to sh
         result = cli.repl.dispatch_full("/os exit 3")
@@ -2257,12 +2249,10 @@ class TestOs:
         assert result.success is False, "a nonzero exit is a failure, not an ok beside red text"
         assert result.error == "Command failed (exit code 3)"
 
-    def test_a_nonzero_exit_stops_the_script(self, cli, tmp_path, monkeypatch, capsys):
+    def test_a_nonzero_exit_stops_the_script(self, cli, tmp_path, capsys):
         """The line after a failed /os in a script never runs: it usually depends on the command having worked."""
         # Arrange
-        from termapy.builtins.commands import os_cmd
-
-        monkeypatch.setattr(os_cmd, "OS_CMD_ENABLED", True)
+        _grant_shell(cli)
         script = tmp_path / "check.run"
         script.write_text("/os exit 3\n/print reached-the-end\n", encoding="utf-8")
 
@@ -2274,12 +2264,10 @@ class TestOs:
         assert "Command failed (exit code 3)" in out, "the failure is reported"
         assert "reached-the-end" not in out, "a failed shell command stops the script"
 
-    def test_the_next_script_runs_after_a_stopped_one(self, cli, tmp_path, monkeypatch, capsys):
+    def test_the_next_script_runs_after_a_stopped_one(self, cli, tmp_path, capsys):
         """A script stopped by a failed /os leaves the next one free to run to its end, a zero exit included."""
         # Arrange
-        from termapy.builtins.commands import os_cmd
-
-        monkeypatch.setattr(os_cmd, "OS_CMD_ENABLED", True)
+        _grant_shell(cli)
         failing = tmp_path / "failing.run"
         failing.write_text("/os exit 3\n", encoding="utf-8")
         passing = tmp_path / "passing.run"

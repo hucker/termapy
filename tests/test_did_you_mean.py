@@ -374,7 +374,7 @@ def _clicking(demo) -> list[list]:
 
 @pytest.mark.rule("links-are-data")
 def test_a_bare_reference_to_a_list_runs(demo):
-    """ "try /dev.lib" runs on a click, because {<pattern>} is optional, not required."""
+    """ "try /dev.lib" runs on a click, because {pattern} is optional, not required."""
     lines = _clicking(demo)
     demo.repl.dispatch_full("/dev.use zzzzzzzz")
     links = [piece.link for piece in lines[-1] if piece.link is not None]

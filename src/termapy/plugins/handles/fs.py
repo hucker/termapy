@@ -1,13 +1,14 @@
-"""FilesystemHandle -- per-config directories and file-open primitive.
+"""FilesystemHandle -- the active config's data folders, the write guards and the file opener.
 
-Reachable as ``ctx.fs.*``.  Domain: the five per-config directories
-(``ss``, ``scripts``, ``proto``, ``cap``, ``prof``) and the system
-file-open primitive.
+Reachable as ``ctx.fs.*``.  Domain: every data folder in
+``folders.FOLDERS`` under the active config's folder, the guards a write
+passes, and the system file-open primitive.
 
-Self-contained dataclass: paths and the ``open_file`` callable are
-fields.  Capability gating for ``open_file`` reads from the
-``capabilities`` field (a snapshot of the host's CapabilitySet,
-populated by ``PluginContext.__post_init__``).
+Self-contained dataclass: the active config's path (wired by
+``PluginContext.__post_init__``) and the ``open_file`` callable (wired by
+the host) are callable fields.  Capability gating reads from the
+``capabilities`` field (a snapshot of the host's CapabilitySet, populated
+by ``PluginContext.__post_init__``).
 """
 
 from __future__ import annotations
@@ -18,11 +19,17 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from termapy.folders import (
+    CAP,
     CONFIG_SUFFIX,
     PLUGIN,
+    PROF,
+    PROTO,
+    RUN,
+    SS,
     VIZ,
     inside,
     is_inside,
+    spec_for,
     validate_portable_name,
 )
 from termapy.plugins.capabilities import CapabilitySet, MissingCapability, confined_text
@@ -38,21 +45,20 @@ def _as_windows_writes(name: str) -> str:
 
 @dataclass
 class FilesystemHandle:
-    """Per-config directory paths + system file opener (gated by ``gui_apps``).
+    """The active config's data folders + system file opener (gated by ``gui_apps``).
 
-    Plugins read paths via ``ctx.fs.cap_dir`` (etc.) and open files
-    via ``ctx.fs.open_file(path)``.  ``open_file`` requires the
+    Plugins read a folder via ``ctx.fs.folder(CAP)``, any ``FOLDERS`` key,
+    or one of the five named shorthands (``ctx.fs.cap_dir``), and open
+    files via ``ctx.fs.open_file(path)``.  ``open_file`` requires the
     ``gui_apps`` capability -- on a headless or SSH-without-X11 host
     the system opener succeeds silently while opening on the wrong
     machine, which is worse than a clear refusal.
     """
 
-    # Per-config directory paths.
-    ss_dir: Path = field(default_factory=lambda: Path("."))
-    scripts_dir: Path = field(default_factory=lambda: Path("."))
-    proto_dir: Path = field(default_factory=lambda: Path("."))
-    cap_dir: Path = field(default_factory=lambda: Path("."))
-    prof_dir: Path = field(default_factory=lambda: Path("."))
+    # The active config's file, "" with none.  PluginContext wires it to
+    # ctx.config_path, so a config switch sets one value and every folder
+    # follows: no host re-points a folder.
+    _config_path: Callable[[], str] = lambda: ""
 
     # Backing callables for the gated open_file and reveal_file: the one
     # way the desktop's opener is reached (registry raw-primitive-one-home).
@@ -65,6 +71,48 @@ class FilesystemHandle:
     # Capability snapshot for the gates.  PluginContext sets this in
     # __post_init__ to its own CapabilitySet.
     capabilities: CapabilitySet = field(default_factory=CapabilitySet)
+
+    def folder(self, name: str) -> Path:
+        """The active config's data folder ``name``, any ``folders.FOLDERS`` key; ``.`` with no config.
+
+        A location, whether or not the folder exists: asking creates nothing
+        (registry ``reads-never-write``).  A write makes it at the write,
+        ``ensure_folder(ctx.fs.folder(CAP)) / name`` (registry
+        ``folders-ensure-only``).
+
+        Raises:
+            ValueError: ``name`` is not a ``FOLDERS`` key.
+        """
+        spec = spec_for(name)
+        if spec is None:
+            raise ValueError(f"Unknown folder: {name!r}")
+        config_path = self._config_path()
+        return Path(config_path).parent / spec.name if config_path else Path(".")
+
+    @property
+    def ss_dir(self) -> Path:
+        """The screenshot folder, ``folder(SS)``."""
+        return self.folder(SS)
+
+    @property
+    def scripts_dir(self) -> Path:
+        """The ``.run`` script folder, ``folder(RUN)``."""
+        return self.folder(RUN)
+
+    @property
+    def proto_dir(self) -> Path:
+        """The ``.pro`` protocol script folder, ``folder(PROTO)``."""
+        return self.folder(PROTO)
+
+    @property
+    def cap_dir(self) -> Path:
+        """The capture folder, ``folder(CAP)``."""
+        return self.folder(CAP)
+
+    @property
+    def prof_dir(self) -> Path:
+        """The ``/run.profile`` timing folder, ``folder(PROF)``."""
+        return self.folder(PROF)
 
     def _require_gui_apps(self, method: str) -> None:
         """Raise MissingCapability unless the host provides ``gui_apps``.
@@ -108,14 +156,6 @@ class FilesystemHandle:
     # here so containment is a single checkable invariant, not a
     # per-command discipline (which historically some commands got and
     # some missed).  See docs and the security audit.
-    _FOLDER_ATTRS = {
-        "cap": "cap_dir",
-        "scripts": "scripts_dir",
-        "proto": "proto_dir",
-        "prof": "prof_dir",
-        "ss": "ss_dir",
-    }
-
     def resolve(self, name: str, folder: str) -> Path:
         """Resolve a caller-supplied file name against a per-config folder.
 
@@ -129,8 +169,8 @@ class FilesystemHandle:
 
         Args:
             name: Caller-supplied file name or path.
-            folder: Which per-config folder -- one of ``"cap"``,
-                ``"scripts"``, ``"proto"``, ``"prof"``, ``"ss"``.
+            folder: Which data folder, a ``folders.FOLDERS`` key (``CAP``,
+                ``RUN``, ...), as ``folder()`` takes.
 
         Returns:
             The resolved absolute ``Path``.
@@ -141,10 +181,7 @@ class FilesystemHandle:
                 a clean ``CmdResult.fail``).
             ValueError: unknown ``folder``.
         """
-        attr = self._FOLDER_ATTRS.get(folder)
-        if attr is None:
-            raise ValueError(f"Unknown folder: {folder!r}")
-        base = Path(getattr(self, attr))
+        base = self.folder(folder)
         target = inside(base, name)
         if target is not None:
             return target
@@ -177,11 +214,12 @@ class FilesystemHandle:
             )
 
     def guard_code_folder(self, folder: Path) -> None:
-        """Refuse a write into a folder termapy imports code from, with no person present.
+        """Refuse a write into a folder termapy imports code from, without ``code_folder_writes``.
 
         Python in ``plugin/`` or ``viz/`` runs at the next load, so an MCP
         client writing there would step around every other gate.  Unlike the
-        sandbox above, no flag lifts this (registry ``mcp-no-code-writes``).
+        sandbox above, no flag grants MCP the capability (registry
+        ``mcp-no-code-writes``).
 
         Below the config root every part of the path counts, because
         ``plugin/sub/`` is still in ``plugin/``.  Above the root a folder named
@@ -193,9 +231,9 @@ class FilesystemHandle:
 
         Raises:
             MissingCapability: The folder is or sits in one that holds code, and
-                the host has no interactive session.
+                the host lacks ``code_folder_writes``.
         """
-        if self.capabilities.interactive:
+        if self.capabilities.code_folder_writes:
             return
         resolved = folder.resolve()
         config_folder = self._config_folder()
@@ -233,7 +271,7 @@ class FilesystemHandle:
             raise MissingCapability(f"File in use: {path.name} (the running capture writes it)")
 
     def guard_file_write(self, path: Path) -> None:
-        """Refuse a file write that changes what is not the client's, with no person present.
+        """Refuse a file write that changes what the host may not: another's file, or a config.
 
         In every frontend a name some OS cannot hold is refused first
         (``validate_portable_name``, registry ``names-portable``), before
@@ -244,41 +282,43 @@ class FilesystemHandle:
         (``guard_capture_file``).  Inside its config's folder an MCP client
         may write over a file, as a person can (decision 2026-11-05).
         Outside it a file is not the config's to change, by replacing it or
-        by adding to it, and no flag lifts this (registry
-        ``mcp-no-code-writes``).  Nor does a file write make a config file,
-        whose on-connect commands a person's session runs with no one asking
-        (registry ``mcp-no-auto-run``).  A code folder is
-        ``guard_code_folder``'s answer.
+        by adding to it, without ``manage_files``, which no flag grants MCP
+        (registry ``mcp-no-code-writes``).  Nor does a file write make a
+        config file, whose on-connect commands a person's session runs with
+        no one asking, without ``on_connect_commands`` (registry
+        ``mcp-no-auto-run``).  A code folder is ``guard_code_folder``'s
+        answer.
 
         Args:
             path: The file about to be written or appended to.
 
         Raises:
             MissingCapability: The file's name is one some OS cannot hold;
-                the running capture writes the file; or the host has no
-                interactive session and the file exists outside the config's
-                folder or with no config loaded, or is a config file.
+                the running capture writes the file; the host lacks
+                ``manage_files`` and the file exists outside the config's
+                folder or with no config loaded; or it lacks
+                ``on_connect_commands`` and the file is a config file.
         """
         reason = validate_portable_name(path.name)
         if reason is not None:
             raise MissingCapability(reason)
         self.guard_capture_file(path)
-        if self.capabilities.interactive:
-            return
-        if path.exists():
+        if not self.capabilities.manage_files and path.exists():
             config_folder = self._config_folder()
             if config_folder is None or not is_inside(path, config_folder):
                 raise MissingCapability(
                     f"File exists: {path.name} "
                     "(an MCP client never changes a file outside the config's folder)"
                 )
-        if _as_windows_writes(path.name).endswith(CONFIG_SUFFIX):
+        if not self.capabilities.on_connect_commands and _as_windows_writes(path.name).endswith(
+            CONFIG_SUFFIX
+        ):
             raise MissingCapability(
                 f"File {path.name} would be a config file, whose on-connect commands run "
                 "in a person's session: an MCP client never writes one."
             )
 
     def _config_folder(self) -> Path | None:
-        """The active config's folder, or ``None`` with no config, when the data folders are ``.``."""
-        cap_dir = Path(self.cap_dir)
-        return None if cap_dir == Path(".") else cap_dir.resolve().parent
+        """The active config's folder, resolved, or ``None`` with no config, when the data folders are ``.``."""
+        config_path = self._config_path()
+        return Path(config_path).parent.resolve() if config_path else None

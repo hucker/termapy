@@ -225,8 +225,8 @@ def pytest_addoption(parser) -> None:
         default=None,
         metavar="ID",
         help=(
-            "Run only the tests marked @pytest.mark.rule(ID): a docs/rules.md row or a "
-            "spec section id (tests/traceability.py SOURCES; docs/traceability.md)."
+            "Run only the tests marked @pytest.mark.rule(ID): a docs/rules.md row "
+            "(tests/traceability.py SOURCES; docs/traceability.md)."
         ),
     )
     parser.addoption(

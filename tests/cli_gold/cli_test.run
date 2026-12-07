@@ -73,6 +73,8 @@ $(BE) <- /port.baud_rate --json
 /cfg echo false
 /cfg echo
 /term.echo
+# Bare /term lists its subcommands, as every family does.
+/term
 /cfg echo true
 # A key that starts a session flag moves it, and the setter reports it.
 /cfg output_level quiet
@@ -101,6 +103,16 @@ $(BE) <- /port.baud_rate --json
 /cfg encoding nope
 /cfg eol_rx nope
 /cfg termapy_cfg_ver 99
+# A list key takes JSON, the rest of the line; a capture of it sets it back.
+$(BUTTONS) <- /cfg custom_buttons
+/cfg custom_buttons [{"enabled": true, "name": "Go", "command": "/print go", "tooltip": "Say go."}]
+/cfg custom_buttons
+/cfg custom_buttons [{"name": "Go"
+/cfg custom_buttons [1, 2]
+# A section is set one key at a time.
+/cfg json_fmt {"indent": 4}
+/cfg custom_buttons $(BUTTONS)
+/var.clear
 
 # ── REPL: config dump (full JSON) ───────────────────────────────────────────
 /print === section: config dump ===

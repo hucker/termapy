@@ -2,8 +2,7 @@
 
 Reachable as ``ctx.io.*``.  Domain: writing to terminal, log file,
 notifications, status bar, screen-clear.  These are the universally
-available output sinks; the TUI-strict variants of ``notify`` /
-``status_bar`` / ``clear_screen`` live on :class:`UIHandle`.
+available output sinks.
 
 **Handler-facing API:** plugin handlers should call ``result(text)``,
 ``output(text)``, or ``status(text)`` -- the three semantic channels
@@ -51,11 +50,9 @@ if TYPE_CHECKING:
 class IOHandle:
     """Output operations: write/markup/log/result/output/status/notify/status_bar/clear_screen.
 
-    Always-works fallback semantics for ``notify``, ``status_bar``, and
-    ``clear_screen`` -- they degrade gracefully in non-TUI environments
-    (CLI prints ``[notice] text``, MCP no-ops).  Use :class:`UIHandle`
-    for TUI-strict variants that raise ``MissingCapability`` when the
-    environment can't actually deliver them.
+    ``notify``, ``status_bar`` and ``clear_screen`` work everywhere:
+    they degrade gracefully in non-TUI environments (CLI prints
+    ``[notice] text``, MCP no-ops).
     """
 
     # ── Plain-text output (engine-internal primitives) ───────────────
@@ -67,7 +64,7 @@ class IOHandle:
     _write_markup: Callable = lambda text: None
     # A frontend that can click (the TUI) renders linked pieces itself,
     # (pieces, color): an output line in ``color``, or a markup line when
-    # color is None.  None means it can't, and the two ``*_segments``
+    # color is None.  None means it can't, and the ``*_segments``
     # channels write the plain text or the markup instead.
     _write_segments: Callable | None = None
     # How many columns a table row may take here (registry
@@ -129,14 +126,6 @@ class IOHandle:
         if self._shows(RESULT_MIN_RANK):
             self._write_pieces(segments, color)
 
-    def output_segments(self, segments: Sequence[Piece], color: str = "dim") -> None:
-        """Write one ``output`` line built from pieces, some clickable.  Shown at normal+.
-
-        The detail twin of :meth:`result_segments`.
-        """
-        if self._shows(OUTPUT_MIN_RANK):
-            self._write_pieces(segments, color)
-
     def can_click(self) -> bool:
         """Whether this frontend renders links: the TUI does; the CLI, MCP and a capture join the text."""
         return self._write_segments is not None
@@ -167,10 +156,9 @@ class IOHandle:
     def output_markup_segments(self, segments: Sequence[Piece]) -> None:
         """Write one ``output_markup`` line built from pieces, each in its own style: a help row.
 
-        The markup twin of :meth:`output_segments`: a frontend that can
-        click gets the pieces (``color`` None says "a markup line"), and
-        everywhere else they are the escaped markup the line always was.
-        Shown at normal+.
+        A frontend that can click gets the pieces (``color`` None says "a
+        markup line"), and everywhere else they are the escaped markup the
+        line always was.  Shown at normal+.
         """
         if not self._shows(OUTPUT_MIN_RANK):
             return

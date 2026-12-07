@@ -67,6 +67,7 @@ from termapy.folders import (
 )
 from termapy.plugins import CapabilitySet, CmdResult, Column, Command, UsageError
 from termapy.plugins.params import ParamSpec
+from termapy.plugins.waiting import claim_stop
 from termapy.run_docstring import extract_docstring
 
 if TYPE_CHECKING:
@@ -286,9 +287,9 @@ def _replay(ctx: PluginContext, lines: list[str]) -> CmdResult:
 
     The gate keeps ``/run.last`` out of scripts (``script_idle``) and this
     refuses one inside a replay, so a replay is always the outermost
-    cancellable operation: it clears a stale stop before it starts and
-    consumes the one that ends it, as ``/repeat`` does at the prompt
-    (registry ``plugin-never-clears-stop``).  Echo is forced on for the
+    cancellable operation: through ``waiting.claim_stop`` it clears a stale
+    stop before it starts and consumes the one that ends it, as ``/repeat``
+    does (registry ``plugin-never-clears-stop``).  Echo is forced on for the
     replay and put back after, as ``/run --echo`` forces it for a run.  The
     value to put back waits in a namespace, so a replayed ``/cfg.load`` takes
     it with everything else and the new config's start stands (registry
@@ -297,11 +298,7 @@ def _replay(ctx: PluginContext, lines: list[str]) -> CmdResult:
     global _replaying
     if _replaying:
         return CmdResult.fail(msg="A replay is already running.")
-    stop = ctx.internal.script_stop_event
-    # A paste holding this line owns the stop (in_sequence): leave it be.
-    outermost = not ctx.internal.in_sequence()
-    if stop is not None and outermost:
-        stop.clear()
+    stop = claim_stop(ctx)
     flags = ctx.ns("flags")
     saved = ctx.ns(_REPLAY_NS)
     saved["echo_repl"] = flags.get("echo_repl", False)
@@ -321,8 +318,7 @@ def _replay(ctx: PluginContext, lines: list[str]) -> CmdResult:
         if "echo_repl" in saved:
             flags["echo_repl"] = saved.pop("echo_repl")
     if ran < len(lines):
-        if stop is not None and outermost:
-            stop.clear()
+        claim_stop(ctx)
         ctx.io.result(f"Replay stopped after {ran} of {len(lines)} commands.")
     return CmdResult.ok(value=ran)
 
@@ -362,7 +358,6 @@ COMMAND = Command(
     flags={"--echo": "Echo each command line as it runs (a script is quiet by default)."},
     files="run",
     picker="run",
-    help_list="list",
     sub_commands={
         "help": Command(
             args="{script}",

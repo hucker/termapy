@@ -50,8 +50,10 @@ def _run_cli_script(script_name: str, tmp_path: Path) -> subprocess.CompletedPro
         ],
         capture_output=True,
         # gui_apps as on the desktop the gold was recorded on, so a headless
-        # runner answers /log.diag.show with its name check, not the gate.
-        env={**os.environ, "TERMAPY_GUI": "1"},
+        # runner answers /log.diag.show with its name check, not the gate;
+        # /os off whatever this machine's shell sets, so /help capability
+        # lists os_shell the same everywhere.
+        env={**os.environ, "TERMAPY_GUI": "1", "TERMAPY_OS_CMD_ENABLED": "0"},
         text=True,
         # About 15 s idle; past 30 s under tox's parallel load on Python 3.11.
         timeout=120,

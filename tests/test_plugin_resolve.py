@@ -21,6 +21,7 @@ from termapy import diag_log
 from termapy.plugins import (
     CapabilitySet,
     CmdResult,
+    Command,
     InternalHandle,
     IOHandle,
     PluginContext,
@@ -236,10 +237,9 @@ class TestProtection:
         )
         engine, output = _build(root, str(config_path))
         engine.register_hook(
-            "hello",
-            "",
-            "app-owned",
-            lambda ctx, args: CmdResult.ok(value="app"),
+            Command(
+                name="hello", help="app-owned", handler=lambda ctx, args: CmdResult.ok(value="app")
+            ),
             source="app",
         )
 
@@ -511,7 +511,8 @@ class TestLoadReport:
         _write_plugin(config_path.parent / "plugin", "hello.py", _command_plugin("hello"))
         engine, _ = _build(root, str(config_path))
         engine.register_hook(
-            "hello", "", "app", lambda ctx, args: CmdResult.ok(value="app"), source="app"
+            Command(name="hello", help="app", handler=lambda ctx, args: CmdResult.ok(value="app")),
+            source="app",
         )
 
         # Act

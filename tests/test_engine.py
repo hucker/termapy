@@ -9,8 +9,17 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from termapy.plugins import CapabilitySet, CmdResult, PluginContext, PluginInfo, TransformInfo
+from termapy.plugins import (
+    CapabilitySet,
+    CmdResult,
+    Command,
+    PluginContext,
+    PluginInfo,
+    TransformInfo,
+)
 from termapy.plugins.capabilities import STATE_MESSAGES
+from termapy.plugins.loader import _flatten_command
+from termapy.plugins.params import ParamSpec
 from termapy.repl import ReplEngine, _parse_flags, _resolve_flag
 
 
@@ -228,12 +237,80 @@ class TestRegisterPlugin:
         handler = MagicMock()
 
         # Act
-        eng.register_hook("my_test", "<arg>", "Test hook.", handler)
+        eng.register_hook(Command(name="my_test", args="<arg>", help="Test hook.", handler=handler))
 
         # Assert
         assert "my_test" in eng.commands, "hook registered as plugin"
         assert eng.commands["my_test"].args == "<arg>", "args preserved"
         assert eng.commands["my_test"].source == "built-in", "default source"
+
+    def test_a_hook_is_built_as_a_loaded_command_is(self, engine):
+        """A hook's entries are the loader's for the same Command, so every field reaches a hook."""
+        # Arrange
+        eng, _ = engine
+
+        def _handler(ctx, args):
+            """Answer nothing."""
+            return CmdResult.ok(value="")
+
+        command = Command(
+            name="probe",
+            help="Probe.",
+            handler=_handler,
+            intro="A family of probes.",
+            maturity="preview",
+            safety="mutable",
+            runs_lines=True,
+            sub_commands={
+                "set": Command(
+                    help="Set.",
+                    params=[ParamSpec("value", type="int", positional=True)],
+                    handler=_handler,
+                    uses_port=True,
+                ),
+            },
+        )
+        expected = {info.name: info for info in _flatten_command(command, "probe", "", "app")}
+
+        # Act
+        eng.register_hook(command, source="app")
+
+        # Assert
+        actual = {name: eng.commands[name] for name in expected}
+        assert actual == expected, "a hook and a loaded plugin go through one flatten path"
+
+    def test_a_dotted_hook_joins_its_family(self, engine):
+        """A dotted hook takes its family's group and maturity, as a loaded subcommand does, and its parent lists it."""
+        # Arrange
+        eng, _ = engine
+
+        def _handler(ctx, args):
+            """Answer nothing."""
+            return CmdResult.ok(value="")
+
+        eng.register_hook(
+            Command(
+                name="family", help="Family.", handler=_handler, group="tools", maturity="preview"
+            )
+        )
+
+        # Act
+        eng.register_hook(Command(name="family.sub", help="Sub.", handler=_handler))
+
+        # Assert
+        sub = eng.commands["family.sub"]
+        assert (sub.group, sub.maturity) == ("tools", "preview"), "the family's, not the defaults"
+        assert eng.commands["family"].children == ("family.sub",), "the parent lists the hook"
+
+    def test_a_hook_with_nothing_to_run_is_refused(self, engine):
+        """A hook with no handler and no subcommands fails at registration and registers nothing."""
+        # Arrange
+        eng, _ = engine
+
+        # Act / Assert
+        with pytest.raises(ValueError, match="a hook needs a handler or subcommands"):
+            eng.register_hook(Command(name="empty", help="Empty."))
+        assert "empty" not in eng.commands, "nothing half-registered"
 
 
 # -- _apply_cfg -------------------------------------------------------------
@@ -1980,7 +2057,9 @@ class TestJsonFlag:
             ctx.io.output("the detail")
             return CmdResult.ok(value="the answer")
 
-        eng.register_hook("shape_probe", "", "Answer with a detail line.", _handler)
+        eng.register_hook(
+            Command(name="shape_probe", help="Answer with a detail line.", handler=_handler)
+        )
         output.clear()
 
         # Act

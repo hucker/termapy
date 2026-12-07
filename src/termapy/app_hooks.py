@@ -5,7 +5,7 @@ methods on ``SerialTerminal`` in ``app.py``.  Each handler now takes
 the app as its first argument and reaches widget / engine / cfg
 state via ``app.X``.  Hooks that need TUI capabilities (modals,
 screen capture, GUI editors) still only run in TUI mode -- the
-``CapabilitySet`` declarations on each ``register_hook`` enforce
+``CapabilitySet`` declarations on each hook's ``Command`` enforce
 that.
 
 Pattern: each ``_hook_X`` is a free function ``(app, ctx, args)``.
@@ -24,7 +24,7 @@ from typing import TYPE_CHECKING
 
 from termapy.folder_ops import stamped_path
 from termapy.folders import ensure_folder
-from termapy.plugins import CapabilitySet, CmdResult, UsageError
+from termapy.plugins import CapabilitySet, CmdResult, Command, UsageError
 from termapy.scripting import (
     parse_count_arg,
     select_lines,
@@ -130,20 +130,24 @@ def register_tui_hooks(app: SerialTerminal) -> None:
         return app._switch_to_vt100(demo=True)
 
     app.repl.register_hook(
-        "ss.svg",
-        "{name}",
-        "Save SVG screenshot. Name defaults to 'screenshot'.",
-        _bind(app, _hook_ss_svg),
+        Command(
+            name="ss.svg",
+            args="{name}",
+            help="Save SVG screenshot. Name defaults to 'screenshot'.",
+            handler=_bind(app, _hook_ss_svg),
+            needs=CapabilitySet.SCREEN_CAPTURE,
+        ),
         source="app",
-        needs=CapabilitySet.SCREEN_CAPTURE,
     )
     app.repl.register_hook(
-        "ss.txt",
-        "{name} {N}",
-        "Save text screenshot; N>0 last N lines, N<0 first N.",
-        _bind(app, _hook_ss_txt),
+        Command(
+            name="ss.txt",
+            args="{name} {N}",
+            help="Save text screenshot; N>0 last N lines, N<0 first N.",
+            handler=_bind(app, _hook_ss_txt),
+            needs=CapabilitySet.SCREEN_CAPTURE,
+        ),
         source="app",
-        needs=CapabilitySet.SCREEN_CAPTURE,
     )
     # /run and its sub_commands (.help, .list, .dump, .show, .explore,
     # .profile) are owned by the run.py builtin -- its
@@ -152,19 +156,22 @@ def register_tui_hooks(app: SerialTerminal) -> None:
     # /app.tui, /app.cli and /app.vt100 are the app builtin's; the TUI's
     # act behind them is ctx.ui.switch_ui (SerialTerminal._switch_ui).
     app.repl.register_hook(
-        "demo.vt100",
-        "",
-        "Switch to the VT100 widget-tour demo device (Ctrl-] returns).",
-        _switch_to_vt100_demo,
+        Command(
+            name="demo.vt100",
+            help="Switch to the VT100 widget-tour demo device (Ctrl-] returns).",
+            handler=_switch_to_vt100_demo,
+            needs=CapabilitySet(tui_mode=True, console=True),
+        ),
         source="app",
-        needs=CapabilitySet(tui_mode=True, console=True),
     )
     app.repl.register_hook(
-        "help.open",
-        "{topic}",
-        "Open help in the browser.",
-        app._hook_help_open,  # TerminalHost's: the CLI's handler too
+        Command(
+            name="help.open",
+            args="{topic}",
+            help="Open help in the browser.",
+            handler=app._hook_help_open,  # TerminalHost's: the CLI's handler too
+            needs=CapabilitySet.GUI_APPS,
+            shows=True,
+        ),
         source="app",
-        needs=CapabilitySet.GUI_APPS,
-        shows=True,
     )

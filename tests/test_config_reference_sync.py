@@ -1,10 +1,10 @@
 """Guard the config field-reference table against drift.
 
 ``src/termapy/help/config.md`` has a `<!-- config-reference -->` table whose
-Field + Default columns and alignment are generated from ``DEFAULT_CFG`` by
-``scripts/update_doc_configs.py`` (the Description column is hand-written and
-preserved).  This test asserts the table is in sync so a renamed / added /
-removed cfg key can't leave a stale table behind.
+Field, Default and Takes effect columns and alignment are generated from
+``CFG_KEYS`` by ``scripts/update_doc_configs.py`` (the Description column is
+hand-written and preserved).  This test asserts the table is in sync so a
+renamed / added / removed cfg key can't leave a stale table behind.
 
 If this test fails: run ``python scripts/update_doc_configs.py`` and fill in
 any ``TODO: describe this key`` row it adds for a new key.
@@ -27,7 +27,7 @@ sys.path.insert(0, str(_SCRIPTS_DIR))
 class TestConfigReferenceSync:
     @pytest.mark.rule("demo-cfg-mirrors-defaults")
     def test_reference_table_in_sync(self):
-        """The generated Field/Default columns must match DEFAULT_CFG."""
+        """The generated Field, Default and Takes effect columns match CFG_KEYS."""
         # Arrange / Act -- check mode writes nothing; returns drifted files.
         from update_doc_configs import sync_reference_tables
 
@@ -53,7 +53,7 @@ class TestConfigReferenceSync:
             for line in config_md.read_text(encoding="utf-8").splitlines()
             if line.startswith("| `serial.baud_rate`")
         )
-        description = row.split("|")[3]
+        description = row.split("|")[-2]  # the last cell
 
         # Act
         listed = tuple(int(number) for number in re.findall(r"\b\d{3,}\b", description))

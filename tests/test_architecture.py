@@ -2199,7 +2199,7 @@ def test_reading_a_commands_state_changes_nothing(tmp_path, capsys):
 def test_state_read_guard_fires_on_a_probe(tmp_path, capsys):
     """A bare form that sets a flag, writes a file, sends bytes, prints or answers nothing is named."""
     # Arrange
-    from termapy.plugins import CmdResult
+    from termapy.plugins import CmdResult, Command
 
     cli = _connected_demo(tmp_path)
     folder = Path(cli.config_path).parent
@@ -2235,7 +2235,9 @@ def test_state_read_guard_fires_on_a_probe(tmp_path, capsys):
 
     handlers = [sets_a_flag, writes_a_file, sends_bytes, prints, answers_nothing, is_clean]
     for handler in handlers:
-        cli.repl.register_hook(handler.__name__, "", "h", handler, state=True)
+        cli.repl.register_hook(
+            Command(name=handler.__name__, help="h", handler=handler, state=True)
+        )
 
     # Act
     try:
@@ -2253,8 +2255,9 @@ def test_state_read_guard_fires_on_a_probe(tmp_path, capsys):
 #
 # The shapes that promise a bare query: a setting's synopsis (``{on|off|toggle}``
 # or ``{...|cycle}``), an ``.info`` page, and a ``cfg=`` phrase saying "bare
-# shows it".  Each declares ``state=True`` or says here why /help must not run
-# it.  The list only shrinks.
+# shows it".  A setting's synopsis IS its declaration (``PluginInfo`` infers
+# ``state``), so no setting writes ``state=True``; the other shapes declare it
+# or say here why /help must not run them.  The list only shrinks.
 STATE_EXEMPT: dict[str, str] = {
     "app.ver.info": "fetches the newest release from PyPI",
     "cfg.info": "writes the project report to the config's folder",
@@ -2267,12 +2270,12 @@ STATE_EXEMPT: dict[str, str] = {
 
 def _reports_state(name: str, info: Any) -> bool:
     """Whether a declaration promises that the bare form is a query; a required argument means it has none."""
-    from termapy.plugins.command import has_required_arg
+    from termapy.plugins.command import has_required_arg, is_setting_synopsis
 
     if has_required_arg(info.args):
         return False
     return (
-        info.args.endswith(("toggle}", "cycle}"))
+        is_setting_synopsis(info.args)
         or name.rsplit(".", 1)[-1] == "info"
         or any("bare shows it" in use for use in info.cfg.values())
     )
@@ -2301,14 +2304,15 @@ def _state_declaration_problems(
 
 @pytest.mark.rule("state-declared")
 def test_commands_that_report_state_declare_it(tmp_path):
-    """Every setting and .info page declares state=True, or STATE_EXEMPT says why /help must not run it."""
+    """Every setting reports state from its synopsis, and every .info page declares it or STATE_EXEMPT says why /help must not run it."""
     # Arrange / Act
     undeclared, disagreeing = _state_declaration_problems(_frontend_plugins(tmp_path))
 
     # Assert
     assert undeclared == [], (
         "these promise a bare query, so /help can show their state; declare state=True, or "
-        "add the name to STATE_EXEMPT with the reason a help page must not run it:\n  "
+        "add the name to STATE_EXEMPT with the reason a help page must not run it (a setting "
+        "listed here means PluginInfo no longer infers state from its synopsis):\n  "
         + "\n  ".join(undeclared)
     )
     assert disagreeing == [], f"frontends disagree on state= for: {disagreeing}"
@@ -2354,6 +2358,93 @@ def test_state_exemptions_are_not_stale(tmp_path):
         )
     )
     assert stale == [], f"drop these from STATE_EXEMPT: {stale}"
+
+
+def _command_nodes(name: str, node: Any) -> list[tuple[str, Any]]:
+    """``(dotted name, Command)`` for ``node`` and every subcommand under it, as declared."""
+    return [(name, node)] + [
+        pair
+        for sub_name, sub in (node.sub_commands or {}).items()
+        for pair in _command_nodes(f"{name}.{sub_name}", sub)
+    ]
+
+
+def _declared_commands() -> list[tuple[str, Any]]:
+    """Every command node the plugin folders' ``COMMAND`` exports declare, as their modules wrote them."""
+    import importlib
+    import importlib.util
+
+    from termapy.plugins import Command
+
+    def module_of(path: Path) -> Any:
+        if path.is_relative_to(SRC):
+            # The package name, so a module the loader already ran is reused.
+            return importlib.import_module(
+                ".".join(path.relative_to(SRC.parent).with_suffix("").parts)
+            )
+        spec = importlib.util.spec_from_file_location(f"_declared_{path.stem}", path)
+        assert spec is not None and spec.loader is not None, f"{path} is a module"
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+
+    nodes: list[tuple[str, Any]] = []
+    for folder in PLUGIN_FOLDERS:
+        for path in sorted(folder.glob("*.py")):
+            if path.name.startswith("_"):
+                continue
+            command = getattr(module_of(path), "COMMAND", None)
+            if isinstance(command, Command) and command.name:
+                nodes += _command_nodes(command.name, command)
+    return nodes
+
+
+def _redundant_state_declarations(nodes: Iterable[tuple[str, Any]]) -> list[str]:
+    """Commands that write ``state=True`` where their synopsis already says it."""
+    from termapy.plugins.command import is_setting_synopsis, usage_synopsis
+
+    return sorted(
+        name for name, node in nodes if node.state and is_setting_synopsis(usage_synopsis(node))
+    )
+
+
+@pytest.mark.rule("state-declared")
+def test_no_setting_repeats_the_state_its_synopsis_says():
+    """A synopsis ending toggle} or cycle} is the state declaration, so no plugin folder's command writes state=True beside it."""
+    # Arrange / Act
+    redundant = _redundant_state_declarations(_declared_commands())
+
+    # Assert
+    assert redundant == [], (
+        "a setting's synopsis already says state=True (PluginInfo infers it); "
+        "drop the declaration from:\n  " + "\n  ".join(redundant)
+    )
+
+
+@pytest.mark.rule("state-declared")
+def test_redundant_state_guard_fires_on_a_probe():
+    """The guard names a setting that writes state=True, and passes an inferred setting and a declared list."""
+    # Arrange
+    from termapy.plugins import Command
+
+    def _handler(ctx, args):
+        """Never run."""
+
+    root = Command(
+        name="a",
+        help="h",
+        sub_commands={
+            "flag": Command(help="h", args="{on|off|toggle}", handler=_handler, state=True),
+            "mode": Command(help="h", args="{x|y|cycle}", handler=_handler),
+            "list": Command(help="h", args="{pattern}", handler=_handler, state=True),
+        },
+    )
+
+    # Act
+    redundant = _redundant_state_declarations(_command_nodes("a", root))
+
+    # Assert
+    assert redundant == ["a.flag"], "the repeated declaration is named; the others are not"
 
 
 # ── Port names are compared one way ───────────────────────────────────────────
@@ -2732,8 +2823,7 @@ def test_headerless_allowlist_has_no_stale_entries():
 # suite enforce, each row a stable id, a kind (guarantee = a named test, or
 # assumption = review only) and the test.  A test says which rule it pins with
 # ``@pytest.mark.rule("<id>")`` (docs/traceability.md); tests/traceability.py
-# reads the markers from the source and scripts/sync_traceability.py renders
-# them into docs/traceability-matrix.md.  The guards below keep the table and the
+# reads the markers from the source.  The guards below keep the table and the
 # tests agreeing both ways: a row's tests exist and carry the row's marker, a
 # guard in this file carries a registered id, and every marker names an id one
 # of the sources holds -- so a renamed test cannot leave a row pointing at
@@ -2998,7 +3088,6 @@ _CRCGLOT = "its output is crcglot's catalogue or generated code, which changes w
 NOT_IN_GOLD: dict[str, str] = {
     "app.config": _PATH,
     "app.tui": "ends the CLI run: the mode loop opens the TUI next",
-    "term": "bare /term sends 'help term' to the device (review 2026-10-15, open)",
     "app.config.dump": "prints the user's app-wide config, which differs per machine",
     "app.config.edit": _OPENS_APP,
     "app.explore": _OPENS_APP,
@@ -4306,7 +4395,6 @@ _OUTPUT_SINKS = frozenset(
         "result_markup",
         "status",
         "status_markup",
-        "output_segments",
         "output_markup_segments",
         "_write",
         "_write_markup",
@@ -5680,9 +5768,6 @@ GATED_CALLS: dict[tuple[str, str], tuple[str, ...]] = {
     ("fs", "open_file"): ("gui_apps",),
     ("fs", "reveal_file"): ("gui_apps",),
     ("ui", "confirm"): ("confirm_dialog",),
-    ("ui", "notify"): ("ui_notify",),
-    ("ui", "status_bar"): ("status_bar",),
-    ("ui", "clear_screen"): ("tui_mode",),
     ("ui", "screenshot"): ("screen_capture",),
     # gui_apps implies file_editor in every frontend: a file only the system
     # editor opens (.log, .py) declares the desktop instead.
@@ -5966,10 +6051,15 @@ def _command_tokens() -> frozenset[str]:
                 isinstance(node, ast.Call)
                 and _call_name(node).endswith("register_hook")
                 and node.args
+                and isinstance(node.args[0], ast.Call)
             ):
-                first = node.args[0]
-                if isinstance(first, ast.Constant) and isinstance(first.value, str):
-                    tokens.add(first.value.split(".")[0])
+                for keyword in node.args[0].keywords:
+                    if (
+                        keyword.arg == "name"
+                        and isinstance(keyword.value, ast.Constant)
+                        and isinstance(keyword.value.value, str)
+                    ):
+                        tokens.add(keyword.value.value.split(".")[0])
     return frozenset(tokens)
 
 
@@ -6136,6 +6226,103 @@ def test_prefix_allowlist_has_no_stale_entries():
 
     # Assert
     assert stale == [], f"no longer spell a command; remove from ALLOWED_PREFIX_SPELLINGS: {stale}"
+
+
+# ── ctx-dispatch-prefixed ──────────────────────────────────────────────────────
+#
+# ctx.dispatch takes a line as typed, so a line without the prefix is device
+# text (/repeat cmd=AT sends AT through it); ctx.internal.dispatch reads one as
+# a command.  Bare /term once ran ctx.dispatch("help term") and sent
+# "help term" to the device.
+
+# A line's first word, as dispatch splits a command from its family and arguments.
+_FIRST_WORD = re.compile(r"[\s.]")
+
+
+def _is_plugin_context(node: ast.AST) -> bool:
+    """Whether ``node`` is a plugin context: ``ctx``, or an attribute named ``ctx`` (``self.ctx``)."""
+    return (isinstance(node, ast.Name) and node.id == "ctx") or (
+        isinstance(node, ast.Attribute) and node.attr == "ctx"
+    )
+
+
+def _unprefixed_ctx_dispatches(tree: ast.AST, rel: str, tokens: frozenset[str]) -> list[str]:
+    """Every ``ctx.dispatch`` handed a literal line whose first word names a command, as code spells one.
+
+    A plain string, or an f-string's leading text; a line that starts with
+    ``{ctx.prefix}`` has no leading text and passes, as does a device line
+    (``AT``), which names no command.
+    """
+    found: list[str] = []
+    for node in ast.walk(tree):
+        if not (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "dispatch"
+            and _is_plugin_context(node.func.value)
+        ):
+            continue
+        lines = [*node.args[:1], *(kw.value for kw in node.keywords if kw.arg == "cmd")]
+        for line in lines:
+            text = _leading_literal(line)
+            if text is not None and _FIRST_WORD.split(text.strip(), maxsplit=1)[0] in tokens:
+                found.append(f"{rel}:{node.lineno}  ctx.dispatch({text!r})")
+    return found
+
+
+@pytest.mark.rule("ctx-dispatch-prefixed")
+def test_ctx_dispatch_lines_carry_the_prefix():
+    """A command a plugin runs through ctx.dispatch carries the prefix; without it the line goes to the device."""
+    # Arrange
+    tokens = _command_tokens()
+    examples = SRC.parent.parent / "examples" / "plugins"
+    paths = [*_package_python_files(), *sorted(examples.glob("*.py"))]
+
+    # Act
+    violations = [
+        hit
+        for path in paths
+        for hit in _unprefixed_ctx_dispatches(
+            ast.parse(path.read_text(encoding="utf-8")),
+            path.relative_to(SRC.parent.parent).as_posix(),
+            tokens,
+        )
+    ]
+
+    # Assert
+    assert violations == [], (
+        "ctx.dispatch reads a line without the prefix as device text; write "
+        'f"{ctx.prefix}<command>", or run the command with ctx.internal.dispatch:\n  '
+        + "\n  ".join(violations)
+    )
+
+
+@pytest.mark.rule("ctx-dispatch-prefixed")
+def test_ctx_dispatch_guard_fires_on_a_probe():
+    """The scan flags an unprefixed command line and passes the prefix, a device line, a variable and the engine's door."""
+    # Arrange
+    probe = (
+        'ctx.dispatch("help term")\n'
+        'self.ctx.dispatch(f"mem.dump {address}")\n'
+        'ctx.dispatch(cmd="cfg")\n'
+        'ctx.dispatch(f"{ctx.prefix}help term")\n'
+        'app.ctx.dispatch(f"{prefix}cfg.icon")\n'
+        'ctx.dispatch(cmd_prefix(cfg) + "help")\n'
+        'ctx.dispatch("AT+GMR")\n'
+        "ctx.dispatch(line)\n"
+        'ctx.internal.dispatch("help term")\n'
+        'self.repl.dispatch("help term")\n'
+    )
+    tokens = frozenset({"help", "mem", "cfg"})
+
+    # Act
+    actual = [
+        hit.split("  ")[0] for hit in _unprefixed_ctx_dispatches(ast.parse(probe), "probe", tokens)
+    ]
+
+    # Assert
+    expected = ["probe:1", "probe:2", "probe:3"]
+    assert sorted(actual) == expected, "the three unprefixed command lines, nothing else"
 
 
 # ── help-group-declared ───────────────────────────────────────────────────────
@@ -7044,9 +7231,9 @@ def test_silent_broad_catch_allowlist_has_no_stale_entries():
 #
 # The shared stop event belongs to the script: a plugin that ``clear()``s it
 # erases a stop the user just requested.  The engine clears it as an outermost
-# script starts, and three operations at the prompt may, each the outermost
-# cancellable operation when it runs and each clearing only outside a script;
-# every other clear is a bug.
+# script starts, a paste as it starts, and a command through
+# ``waiting.claim_stop``, which clears it only at the prompt; every other
+# clear is a bug.
 
 STOP_EVENT_NAMES = ("script_stop_event", "_script_stop")
 
@@ -7061,16 +7248,8 @@ STOP_CLEAR_ALLOWED: dict[tuple[str, str], str] = {
     ): "a paste at the prompt is the outermost cancellable operation; cleared only outside a script",
     (
         "plugins/waiting.py",
-        "wait",
-    ): "the shared wait behind /delay, /repeat, /proto.run and /port.connect timeout=; cleared only outside a script",
-    (
-        "plugins/waiting.py",
-        "print_lines",
-    ): "the shared print behind /cfg.file and the .dump family; cleared only outside a script",
-    (
-        "builtins/commands/run.py",
-        "_replay",
-    ): "/run.last at the prompt; the gate keeps it out of scripts and the handler out of a replay",
+        "claim_stop",
+    ): "the one rule for a command: cleared at the prompt, never inside a script or a paste",
 }
 
 

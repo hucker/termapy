@@ -21,6 +21,7 @@ from pathlib import Path
 import pytest
 
 from termapy.defaults import default_cfg
+from termapy.plugins import PluginContext
 from termapy.plugins.capabilities import CapabilitySet, MissingCapability
 from termapy.plugins.handles.fs import FilesystemHandle
 
@@ -28,12 +29,14 @@ from termapy.plugins.handles.fs import FilesystemHandle
 
 
 def _handle(tmp_path, *, unconfined: bool) -> FilesystemHandle:
-    cap = tmp_path / "cfg" / "cap"
-    cap.mkdir(parents=True)
-    return FilesystemHandle(
-        cap_dir=cap,
+    """The ``ctx.fs`` of a session on ``tmp_path/cfg/cfg.cfg``, its ``cap/`` made."""
+    config_path = tmp_path / "cfg" / "cfg.cfg"
+    (config_path.parent / "cap").mkdir(parents=True)
+    ctx = PluginContext(
+        config_path=str(config_path),
         capabilities=CapabilitySet(filesystem_unconfined=unconfined),
     )
+    return ctx.fs
 
 
 class TestResolveContainment:
@@ -137,14 +140,13 @@ def _mcp_host(tmp_path):
 
 class TestMcpHostSandboxed:
     def test_host_is_sandboxed_by_default(self, tmp_path):
-        """With no opt-in flags, MCP lacks both fs and network caps, and the fs handle agrees."""
+        """With no opt-in flag, MCP lacks host-wide file access, and the fs handle agrees."""
         # Arrange / Act
         host = _mcp_host(tmp_path)
-        # Assert -- both restrictive caps off by default.
+        # Assert -- off by default.
         assert host.ctx.capabilities.filesystem_unconfined is False, (
             "MCP filesystem is sandboxed by default"
         )
-        assert host.ctx.capabilities.network_egress is False, "MCP network egress is off by default"
         # And the fs handle snapshot agrees (sync_capabilities ran).
         assert host.ctx.fs.capabilities.filesystem_unconfined is False, (
             "fs handle snapshot reflects the sandbox"

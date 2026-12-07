@@ -26,6 +26,7 @@ from termapy.config import (
     validate_config,
 )
 from termapy.defaults import (
+    CFG_APPLIES,
     CFG_CHOICES,
     CFG_HELP,
     CFG_KEYS,
@@ -123,6 +124,19 @@ class TestTheTable:
         for record in (*CFG_KEYS, *CUSTOM_BUTTON_FIELDS):
             assert record.kind in CFG_CHECKS, f"{record.path}: unknown kind {record.kind}"
             assert record.help, f"{record.path} has no help line"
+
+    @pytest.mark.rule("cfg-applies-declared")
+    def test_every_key_says_when_a_change_takes_effect(self):
+        """Every key and button field names one moment of CFG_APPLIES; only a section, which /cfg sets one leaf at a time, names none."""
+        # Act
+        actual = {
+            record.path: record.applies
+            for record in (*CFG_KEYS, *CUSTOM_BUTTON_FIELDS)
+            if record.applies not in ((None,) if record.kind == "section" else CFG_APPLIES)
+        }
+
+        # Assert
+        assert actual == {}, "give each a moment of defaults.CfgApplies; a section takes None"
 
     @pytest.mark.rule("cfg-help-names-commands")
     def test_a_keys_help_names_only_registered_commands(self):
@@ -426,6 +440,12 @@ class TestTheLoadWarnings:
     def test_a_section_of_the_wrong_shape_warns_and_does_not_crash(self):
         """A hand-edited serial that is not an object used to raise; it is a warning like any other."""
         assert validate_config({"serial": 5}) == ["serial: must be a JSON object, got 5"]
+
+    def test_a_button_list_holding_a_non_object_warns(self):
+        """custom_buttons is a list of objects: the TUI reads each button by field, so a bare number is a finding."""
+        actual = validate_config({"custom_buttons": [{"name": "Go"}, 1]})
+        expected = ['custom_buttons: must be a JSON list of objects, got [{"name": "Go"}, 1]']
+        assert actual == expected
 
     def test_a_long_value_is_cut(self):
         """A warning stays one readable line whatever the file holds."""

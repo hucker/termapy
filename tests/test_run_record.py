@@ -57,10 +57,9 @@ def env(tmp_path, monkeypatch):
     # this, but this test bypasses TerminalHost).
     eng.ctx.internal.add_post_dispatch_observer = eng.add_post_dispatch_observer
     eng.ctx.internal.remove_post_dispatch_observer = eng.remove_post_dispatch_observer
-    # Tests dispatch via the engine, so scripts_dir on ctx.fs needs
-    # to point at the real on-disk path; PluginContext defaults it
-    # to Path('.').
-    eng.ctx.fs.scripts_dir = scripts_dir
+    # The engine's own context has no config: name this one, as a
+    # frontend does, and ctx.fs's folders follow it.
+    eng.ctx.config_path = str(config_path)
 
     # Ensure the recorder starts each test idle (defensive against
     # leaks from prior tests in the same session).

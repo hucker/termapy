@@ -2,9 +2,7 @@
 
 Reachable as ``ctx.ui.*``.  Every gated method here checks a
 capability and raises :class:`MissingCapability` if the host can't
-actually deliver it -- contrast with :class:`IOHandle` which provides
-always-works fallbacks for ``notify`` / ``status_bar`` /
-``clear_screen``.
+actually deliver it.
 
 Self-contained dataclass: every operation is a callable field that
 the host wires at construction time.  Capability gating reads from
@@ -14,9 +12,6 @@ populated by ``PluginContext.__post_init__``).
 Method-to-capability map:
 
   - ``confirm``           -> ``confirm_dialog`` (also implies ``block_until``)
-  - ``notify``            -> ``ui_notify``
-  - ``status_bar``        -> ``status_bar``
-  - ``clear_screen``      -> ``tui_mode``
   - ``screenshot``        -> ``screen_capture``
   - ``get_screen_text``   -> ``screen_capture``
   - ``exit_app``          -> (not gated; ends the session in the TUI
@@ -30,7 +25,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from termapy.plugins.capabilities import CapabilitySet, MissingCapability
 
@@ -49,14 +44,11 @@ def _no_switch_ui(mode: str) -> CmdResult:
 
 @dataclass
 class UIHandle:
-    """TUI-strict operations: confirm dialog, notifications, screenshots, exit."""
+    """TUI-strict operations: confirm dialog, screenshots, exit, switching the UI."""
 
     # Backing callables.  Defaults are no-ops; hosts wire concrete
     # implementations.
     _confirm_impl: Callable = lambda message: False
-    _notify_impl: Callable = lambda text, **kw: None
-    _status_bar_impl: Callable = lambda text, timeout=5.0: None
-    _clear_screen_impl: Callable = lambda: None
     _save_screenshot_impl: Callable = lambda path: None
     _get_screen_text_impl: Callable = lambda: ""
     _exit_app_impl: Callable = lambda: None
@@ -88,38 +80,6 @@ class UIHandle:
         """
         self._require("confirm_dialog", "confirm")
         return self._confirm_impl(message)
-
-    # ── Toast / status bar / clear screen (TUI-strict variants) ──────
-
-    def notify(self, text: str, **kw: Any) -> None:
-        """Show a real Textual toast.  Use ``ctx.io.notify`` for the always-works fallback.
-
-        Raises:
-            MissingCapability: if the environment doesn't provide
-                ``ui_notify``.
-        """
-        self._require("ui_notify", "notify")
-        self._notify_impl(text, **kw)
-
-    def status_bar(self, text: str, timeout: float = 5.0) -> None:
-        """Set transient text in the bottom status line.
-
-        Raises:
-            MissingCapability: if the environment doesn't provide
-                ``status_bar``.
-        """
-        self._require("status_bar", "status_bar")
-        self._status_bar_impl(text, timeout)
-
-    def clear_screen(self) -> None:
-        """Clear the TUI's scrollback and reset the line counter.
-
-        Raises:
-            MissingCapability: if the environment doesn't provide
-                ``tui_mode``.
-        """
-        self._require("tui_mode", "clear_screen")
-        self._clear_screen_impl()
 
     # ── Screen capture ───────────────────────────────────────────────
 

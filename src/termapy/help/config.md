@@ -75,6 +75,27 @@ A change by `/cfg <key> <value>` or a `/term.*` setter
 lasts the session; `/cfg.save` writes it to the file, in every frontend, as
 the editor's Save does in the TUI.
 
+**Lists and sections from the REPL.** `/cfg` reads a list key's value as
+JSON, the rest of the line, and sets the whole list for the session:
+`/cfg custom_buttons [{"enabled": true, "name": "Info", "command": "/cfg.info", "tooltip": "Project info"}]`.
+It answers with the list as one line of JSON, the text
+`$(X) <- /cfg custom_buttons` captures and `/cfg custom_buttons $(X)` takes
+back. Text that is not JSON, or JSON that is not a list of objects, is
+refused and the list stays as it was. A section (`serial`, `json_fmt`,
+`ndjson_field_routing`) is set one key at a time (`/cfg json_fmt.indent 4`),
+so each key keeps its own check.
+
+**When a change takes effect.** Each key says when a change to it first
+shows, on its `/help <key>` page, in the editor's help panel and in the
+Takes effect column of the field reference below: **now**; **at the next
+connect**, for a key read when the port opens (the port settings, the
+on-connect commands); **at the next load**, for a key read while a config
+loads, as a start does (`auto_connect`); or **at the next start**, for a
+key read once, when termapy starts (`default_ui`, `max_lines`). In the TUI,
+`/cfg` reconnects a connected port at once when it changes a port setting,
+and the editor's Save is a load that keeps a connected port, so after a
+Save only a start key still waits.
+
 **Unsaved session settings.** A setting button whose value the session changed
 from the file ends in `*` (`Echo on*`). Exiting, loading a config and the editor's
 Save (a load) each end the session's changes, so in the TUI, when the session holds
@@ -213,72 +234,72 @@ reported as a type warning.
 
 ## Config field reference
 
-<!-- config-reference:start (Field + Default columns and alignment are synced from DEFAULT_CFG by scripts/update_doc_configs.py; edit only the Description column) -->
-| Field                         | Default                       | Description |
-| ----------------------------- | ----------------------------- | --- |
-| `title`                       | `""`                          | Title bar text (defaults to config filename) |
-| `border_color`                | `""`                          | Title bar and output border color (CSS name or hex like `#ff6600`; empty is blue). A title-bar button that would blend into it is drawn a shade apart, and a name the TUI cannot draw is a config warning |
-| `serial.port`                 | `""`                          | Port spec. Accepts a literal device (`"COM4"`, `"/dev/ttyUSB0"` or its short name `"ttyUSB0"`), a USB serial number (`"A1B2C3D4"`), a `\|`-separated fallback chain (`"A1B2C3D4\|COM3"`), a reserved name (`"DEMO"`), or a pyserial URL (`"rfc2217://host:2217"`). See [ports.md](ports.md) for the grammar. Auto-detected when only one port is connected. |
-| `serial.baud_rate`            | `115200`                      | Serial baud rate, one of the standard rates so a mistyped one is refused: 110, 300, 600, 1200, 2400, 4800, 9600, 14400, 19200, 28800, 38400, 57600, 115200, 230400, 460800, 921600. Any other rate from 300 up needs `custom_baud` |
-| `serial.custom_baud`          | `false`                       | Allow a baud rate off the standard list (>= 300); modern drivers take arbitrary rates. A command that sets a rate asks for one with `custom=true`, which sets this for the session |
-| `serial.byte_size`            | `8`                           | Data bits per byte (5, 6, 7, or 8) |
-| `serial.parity`               | `N`                           | Parity: None, Even, Odd, Mark, or Space |
-| `serial.stop_bits`            | `1`                           | Stop bits (1, 1.5, or 2) |
-| `serial.flow_control`         | `none`                        | `none`, `rtscts`, `xonxoff`, or `manual` (shows DTR/RTS/Break buttons) |
-| `auto_connect`                | `false`                       | Connect automatically when the app starts |
-| `auto_reconnect`              | `false`                       | Retry connection every 2.5s if the port drops or fails to open |
-| `on_connect_cmd`              | `""`                          | One command to run after connecting (all frontends); for several, `/run <name>` and a `.run` file |
-| `tui_on_connect_cmd`          | `""`                          | Extra command to run after connecting in TUI mode (after `on_connect_cmd`) |
-| `cli_on_connect_cmd`          | `""`                          | Extra command to run after connecting in CLI mode (after `on_connect_cmd`) |
-| `mcp_on_connect_cmd`          | `""`                          | Extra command to run after connecting in MCP mode. Common: `echo off` / `color off` to silence device at the source (MCP already strips ANSI; `/term.color on` re-enables) |
-| `encoding`                    | `utf-8`                       | Character encoding (utf-8, latin-1, ascii, cp437) |
-| `eol`                         | `"\r"`                        | Appended to each sent command: `\r`, `\r\n`, or `\n` |
-| `tx_char_delay_ms`            | `0`                           | Delay in ms after each character of a line sent to the device (TeraTerm's transmit delay, msec/char), for a device that drops bytes sent back to back; `0` = off. File transfers, `/proto` and `/term.raw` are never paced |
-| `tx_line_delay_ms`            | `0`                           | Delay in ms after each line sent to the device (TeraTerm's msec/line); `0` = off |
-| `tx_chunking`                 | `true`                        | Hand a large send to the driver in 192-byte pieces, so large, high-speed transfers arrive intact (measured on an FT232R: 4 KB writes lost lines at 750000 baud and up, 192-byte writes lost none; see [Serial ports](ports.md#large-sends-go-out-in-pieces)). `false` sends each write whole |
-| `eol_rx`                      | `auto`                        | Receive newline: split output into lines. `auto`/`cr`/`lf`/`crlf` (set: /term.eol.rx) |
-| `eol_markers`                 | `false`                       | Show dim `\r` `\n` markers in serial output for debugging |
-| `send_bare_enter`             | `false`                       | Send line ending on empty Enter (for "press enter to continue" prompts) |
-| `cmd_delay_ms`                | `0`                           | Milliseconds after each of the TUI's on-connect commands |
-| `multiline_paste`             | `true`                        | A paste of several lines into the prompt sends every line, as if typed (TeraTerm's paste); `false` pastes only the first line (see [Toolbar](toolbar.md)) |
-| `multiline_paste_delay_ms`    | `10`                          | Delay in ms between the lines of a multi-line paste (TeraTerm's default); `0` = none |
-| `control_keys`                | `true`                        | In the TUI, Ctrl+C with nothing selected, Ctrl+D and Ctrl+Z on an empty prompt, and Escape with nothing running on an empty prompt go to the device; `false` keeps them termapy's (copy, delete, clear) in every session (set for one session: /term.control_keys) |
-| `echo`                        | `false`                       | Echo device commands sent to the wire (bare + `/term.send`). Runtime: `/term.echo {on\|off\|toggle}` |
-| `echo_fmt`                    | `[purple]$(CFG)> {cmd}[/]`    | Rich markup format for echoed commands. A style Rich cannot draw, or markup that does not parse, is a config warning, and the echo uses the default |
-| `timestamps`                  | `false`                       | Prefix lines with `[HH:MM:SS.mmm]` |
-| `line_no`                     | `false`                       | Show line numbers in serial output |
-| `hex`                         | `false`                       | Display received bytes as hex instead of text |
-| `color`                       | `true`                        | Color in the output, termapy's own and the device's ANSI |
-| `output_level`                | `normal`                      | How loud commands are: `silent`, `quiet`, `normal` or `verbose` |
-| `max_lines`                   | `10000`                       | Scrollback buffer size |
-| `max_grep_lines`              | `100`                         | Maximum lines shown by `/grep` |
-| `protocol`                    | `text`                        | Wire format the device speaks: `"text"` (lines as typed) or `"ndjson"` (one JSON per line). With `"ndjson"`, each device command in JSON mode (`/term.request on`, `--json`, MCP) is sent as `{"cmd":...,"args":...,"id":N}` and answered by the line carrying that id |
-| `ndjson_field_routing`        | `{...}`                       | NDJSON field names. `response_id` (default `id`) is the field a JSON-mode request's id goes in and its reply echoes; `error_field` and `event_field` are not read |
-| `request_mode`                | `false`                       | Turn bare device commands into synchronous request/response (see `/term.request`) |
-| `request_err_pattern`         | `(?i)^(ERROR\|ERR\|FAULT)\\b` | Regex detecting device-side errors in `request_mode` responses. Empty disables. Override per-session via `/term.request on err=<regex>` |
-| `strip_device_echo`           | `false`                       | Drop a half-duplex device's echoed command from `request_mode` responses (opt in per device) |
-| `json_fmt.highlight`          | `true`                        | Highlight JSON on screen: `request_mode` and `--json` answers, and each JSON line a device sends. Shows only with color on (`/term.color`). A pipe or a file gets plain JSON. Set: `/term.json_fmt.highlight` |
-| `json_fmt.indent`             | `2`                           | Spaces per level for JSON on screen: `0` (one line), `2` or `4`. A pipe or a file always gets one line per JSON value, for a program reading stdout line by line. Set: `/term.json_fmt.indent` |
-| `profile_path`                | `""`                          | Device profile loaded at every connect, in the TUI, the CLI and MCP; a bare name is beside the config.  Empty = only MCP loads one, `<name>.profile.json` by convention |
-| `validate_typed_args`         | `false`                       | Opt-in: validate bare-command `typed_args` against the active profile's type registry. Off = raw access; on = mirrors MCP (bad values fail before the wire). |
-| `default_response_timeout_ms` | `1000`                        | Fallback wait (ms) for a profile command lacking its own `response.timeout_ms` |
-| `log_file`                    | `""`                          | The TUI's session log path (defaults to `<name>.log` in config subfolder; a relative path is under the config's folder); MCP logs to `<name>.mcp.log` beside it, the CLI keeps none |
-| `file_xfer_root`              | `""`                          | Root directory for file transfer (empty = `cap/`). See [File Transfer](file-transfer.md). |
-| `proto_frame_gap_ms`          | `50`                          | Silence gap (ms) to detect end of a binary frame |
-| `proto_results_template`      | `{name}_results.json`         | Filename template for protocol test JSON results |
-| `default_ui`                  | `tui`                         | Default UI mode: `tui`, `cli`, or `vt100` |
-| `quiet_start`                 | `true`                        | Start quietly: the symbol table and device files by full path, `Connected: <port>` and any problem on screen; the load table, the full connect line and the resolved port go to the log (`/cfg.loaded` shows the table again). `false` shows them too |
-| `vt100_hint`                  | `true`                        | Show a VS Code key-capture tip in `--vt100` mode (set `false` to hide) |
-| `cmd_prefix`                  | `/`                           | Prefix for local REPL commands |
-| `cli_prompt`                  | `"$(CFG)> "`                  | Prompt string in CLI mode (supports variables) |
-| `cli_completion`              | `true`                        | Enable CLI tab completion, auto-suggest, and help toolbar |
-| `cfg_enabled`                 | `true`                        | Show the Cfg button in the title bar |
-| `run_enabled`                 | `true`                        | Show the Run button in the title bar |
-| `proto_enabled`               | `true`                        | Show the Proto button in the title bar |
-| `record_enabled`              | `true`                        | Show the Record button next to the REPL prompt (toggles `/run.record`) |
-| `config_read_only`            | `false`                       | Disable Edit button in pickers (`/cfg` still changes in-memory values) |
-| `custom_buttons_side`         | `bottom`                      | Where custom buttons sit: `bottom` in the bottom bar, or `left` / `right` for a column on that edge of the output, which holds many more (see [Custom Buttons](custom-buttons.md)) |
-| `custom_buttons`              | `[5 entries]`                 | Custom button objects (see [Custom Buttons](custom-buttons.md)) |
+<!-- config-reference:start (Field, Default and Takes effect columns and alignment are synced from CFG_KEYS by scripts/update_doc_configs.py; edit only the Description column) -->
+| Field                         | Default                       | Takes effect        | Description |
+| ----------------------------- | ----------------------------- | ------------------- | --- |
+| `title`                       | `""`                          | now                 | Title bar text (defaults to config filename) |
+| `border_color`                | `""`                          | now                 | Title bar and output border color (CSS name or hex like `#ff6600`; empty is blue). A title-bar button that would blend into it is drawn a shade apart, and a name the TUI cannot draw is a config warning |
+| `serial.port`                 | `""`                          | at the next connect | Port spec. Accepts a literal device (`"COM4"`, `"/dev/ttyUSB0"` or its short name `"ttyUSB0"`), a USB serial number (`"A1B2C3D4"`), a `\|`-separated fallback chain (`"A1B2C3D4\|COM3"`), a reserved name (`"DEMO"`), or a pyserial URL (`"rfc2217://host:2217"`). See [ports.md](ports.md) for the grammar. Auto-detected when only one port is connected. |
+| `serial.baud_rate`            | `115200`                      | at the next connect | Serial baud rate, one of the standard rates so a mistyped one is refused: 110, 300, 600, 1200, 2400, 4800, 9600, 14400, 19200, 28800, 38400, 57600, 115200, 230400, 460800, 921600. Any other rate from 300 up needs `custom_baud` |
+| `serial.custom_baud`          | `false`                       | now                 | Allow a baud rate off the standard list (>= 300); modern drivers take arbitrary rates. A command that sets a rate asks for one with `custom=true`, which sets this for the session |
+| `serial.byte_size`            | `8`                           | at the next connect | Data bits per byte (5, 6, 7, or 8) |
+| `serial.parity`               | `N`                           | at the next connect | Parity: None, Even, Odd, Mark, or Space |
+| `serial.stop_bits`            | `1`                           | at the next connect | Stop bits (1, 1.5, or 2) |
+| `serial.flow_control`         | `none`                        | at the next connect | `none`, `rtscts`, `xonxoff`, or `manual` (shows DTR/RTS/Break buttons) |
+| `auto_connect`                | `false`                       | at the next load    | Connect automatically when the app starts |
+| `auto_reconnect`              | `false`                       | now                 | Retry connection every 2.5s if the port drops or fails to open |
+| `on_connect_cmd`              | `""`                          | at the next connect | One command to run after connecting (all frontends); for several, `/run <name>` and a `.run` file |
+| `tui_on_connect_cmd`          | `""`                          | at the next connect | Extra command to run after connecting in TUI mode (after `on_connect_cmd`) |
+| `cli_on_connect_cmd`          | `""`                          | at the next connect | Extra command to run after connecting in CLI mode (after `on_connect_cmd`) |
+| `mcp_on_connect_cmd`          | `""`                          | at the next connect | Extra command to run after connecting in MCP mode. Common: `echo off` / `color off` to silence device at the source (MCP already strips ANSI; `/term.color on` re-enables) |
+| `encoding`                    | `utf-8`                       | now                 | Character encoding (utf-8, latin-1, ascii, cp437) |
+| `eol`                         | `"\r"`                        | now                 | Appended to each sent command: `\r`, `\r\n`, or `\n` |
+| `tx_char_delay_ms`            | `0`                           | now                 | Delay in ms after each character of a line sent to the device (TeraTerm's transmit delay, msec/char), for a device that drops bytes sent back to back; `0` = off. File transfers, `/proto` and `/term.raw` are never paced |
+| `tx_line_delay_ms`            | `0`                           | now                 | Delay in ms after each line sent to the device (TeraTerm's msec/line); `0` = off |
+| `tx_chunking`                 | `true`                        | now                 | Hand a large send to the driver in 192-byte pieces, so large, high-speed transfers arrive intact (measured on an FT232R: 4 KB writes lost lines at 750000 baud and up, 192-byte writes lost none; see [Serial ports](ports.md#large-sends-go-out-in-pieces)). `false` sends each write whole |
+| `eol_rx`                      | `auto`                        | now                 | Receive newline: split output into lines. `auto`/`cr`/`lf`/`crlf` (set: /term.eol.rx) |
+| `eol_markers`                 | `false`                       | now                 | Show dim `\r` `\n` markers in serial output for debugging |
+| `send_bare_enter`             | `false`                       | now                 | Send line ending on empty Enter (for "press enter to continue" prompts) |
+| `cmd_delay_ms`                | `0`                           | at the next connect | Milliseconds after each of the TUI's on-connect commands |
+| `multiline_paste`             | `true`                        | now                 | A paste of several lines into the prompt sends every line, as if typed (TeraTerm's paste); `false` pastes only the first line (see [Toolbar](toolbar.md)) |
+| `multiline_paste_delay_ms`    | `10`                          | now                 | Delay in ms between the lines of a multi-line paste (TeraTerm's default); `0` = none |
+| `control_keys`                | `true`                        | now                 | In the TUI, Ctrl+C with nothing selected, Ctrl+D and Ctrl+Z on an empty prompt, and Escape with nothing running on an empty prompt go to the device; `false` keeps them termapy's (copy, delete, clear) in every session (set for one session: /term.control_keys) |
+| `echo`                        | `false`                       | now                 | Echo device commands sent to the wire (bare + `/term.send`). Runtime: `/term.echo {on\|off\|toggle}` |
+| `echo_fmt`                    | `[purple]$(CFG)> {cmd}[/]`    | now                 | Rich markup format for echoed commands. A style Rich cannot draw, or markup that does not parse, is a config warning, and the echo uses the default |
+| `timestamps`                  | `false`                       | now                 | Prefix lines with `[HH:MM:SS.mmm]` |
+| `line_no`                     | `false`                       | now                 | Show line numbers in serial output |
+| `hex`                         | `false`                       | now                 | Display received bytes as hex instead of text |
+| `color`                       | `true`                        | now                 | Color in the output, termapy's own and the device's ANSI |
+| `output_level`                | `normal`                      | now                 | How loud commands are: `silent`, `quiet`, `normal` or `verbose` |
+| `max_lines`                   | `10000`                       | at the next start   | Scrollback buffer size |
+| `max_grep_lines`              | `100`                         | now                 | Maximum lines shown by `/grep` |
+| `protocol`                    | `text`                        | now                 | Wire format the device speaks: `"text"` (lines as typed) or `"ndjson"` (one JSON per line). With `"ndjson"`, each device command in JSON mode (`/term.request on`, `--json`, MCP) is sent as `{"cmd":...,"args":...,"id":N}` and answered by the line carrying that id |
+| `ndjson_field_routing`        | `{...}`                       | now                 | NDJSON field names. `response_id` (default `id`) is the field a JSON-mode request's id goes in and its reply echoes; `error_field` and `event_field` are not read |
+| `request_mode`                | `false`                       | now                 | Turn bare device commands into synchronous request/response (see `/term.request`) |
+| `request_err_pattern`         | `(?i)^(ERROR\|ERR\|FAULT)\\b` | now                 | Regex detecting device-side errors in `request_mode` responses. Empty disables. Override per-session via `/term.request on err=<regex>` |
+| `strip_device_echo`           | `false`                       | now                 | Drop a half-duplex device's echoed command from `request_mode` responses (opt in per device) |
+| `json_fmt.highlight`          | `true`                        | now                 | Highlight JSON on screen: `request_mode` and `--json` answers, and each JSON line a device sends. Shows only with color on (`/term.color`). A pipe or a file gets plain JSON. Set: `/term.json_fmt.highlight` |
+| `json_fmt.indent`             | `2`                           | now                 | Spaces per level for JSON on screen: `0` (one line), `2` or `4`. A pipe or a file always gets one line per JSON value, for a program reading stdout line by line. Set: `/term.json_fmt.indent` |
+| `profile_path`                | `""`                          | at the next connect | Device profile loaded at every connect, in the TUI, the CLI and MCP; a bare name is beside the config.  Empty = only MCP loads one, `<name>.profile.json` by convention |
+| `validate_typed_args`         | `false`                       | now                 | Opt-in: validate bare-command `typed_args` against the active profile's type registry. Off = raw access; on = mirrors MCP (bad values fail before the wire). |
+| `default_response_timeout_ms` | `1000`                        | now                 | Fallback wait (ms) for a profile command lacking its own `response.timeout_ms` |
+| `log_file`                    | `""`                          | at the next load    | The TUI's session log path (defaults to `<name>.log` in config subfolder; a relative path is under the config's folder); MCP logs to `<name>.mcp.log` beside it, the CLI keeps none |
+| `file_xfer_root`              | `""`                          | now                 | Root directory for file transfer (empty = `cap/`). See [File Transfer](file-transfer.md). |
+| `proto_frame_gap_ms`          | `50`                          | now                 | Silence gap (ms) to detect end of a binary frame |
+| `proto_results_template`      | `{name}_results.json`         | now                 | Filename template for protocol test JSON results |
+| `default_ui`                  | `tui`                         | at the next start   | Default UI mode: `tui`, `cli`, or `vt100` |
+| `quiet_start`                 | `true`                        | at the next connect | Start quietly: the symbol table and device files by full path, `Connected: <port>` and any problem on screen; the load table, the full connect line and the resolved port go to the log (`/cfg.loaded` shows the table again). `false` shows them too |
+| `vt100_hint`                  | `true`                        | at the next start   | Show a VS Code key-capture tip in `--vt100` mode (set `false` to hide) |
+| `cmd_prefix`                  | `/`                           | now                 | Prefix for local REPL commands |
+| `cli_prompt`                  | `"$(CFG)> "`                  | now                 | Prompt string in CLI mode (supports variables) |
+| `cli_completion`              | `true`                        | now                 | Enable CLI tab completion, auto-suggest, and help toolbar |
+| `cfg_enabled`                 | `true`                        | at the next start   | Show the Cfg button in the title bar |
+| `run_enabled`                 | `true`                        | at the next start   | Show the Run button in the title bar |
+| `proto_enabled`               | `true`                        | at the next start   | Show the Proto button in the title bar |
+| `record_enabled`              | `true`                        | at the next start   | Show the Record button next to the REPL prompt (toggles `/run.record`) |
+| `config_read_only`            | `false`                       | now                 | Disable Edit button in pickers (`/cfg` still changes in-memory values) |
+| `custom_buttons_side`         | `bottom`                      | now                 | Where custom buttons sit: `bottom` in the bottom bar, or `left` / `right` for a column on that edge of the output, which holds many more (see [Custom Buttons](custom-buttons.md)) |
+| `custom_buttons`              | `[5 entries]`                 | now                 | Custom button objects (see [Custom Buttons](custom-buttons.md)) |
 <!-- config-reference:end -->
 
 ## Connection behavior

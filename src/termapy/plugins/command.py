@@ -64,6 +64,7 @@ from termapy.plugins.views import (
     TextLine,
     pieces_markup,
 )
+from termapy.scripting import SETTING_CYCLE, SETTING_TOGGLE
 
 if TYPE_CHECKING:
     from termapy.plugins.context import PluginContext
@@ -219,9 +220,9 @@ def validate_synopsis(args: str) -> str:
 # A command declares what it is FOR, and ``/help`` lays itself out from the
 # declarations (registry ``help-group-declared``).  A group names a purpose,
 # never how advanced a command is or where it came from (decision
-# 2026-12-01).  The vocabulary is open: these six are what the built-ins
-# use, not a permitted list, so a plugin may declare a group of its own and
-# get its own row, or join one of these and sit among the built-ins that
+# 2026-12-01).  The vocabulary is open: the groups the built-ins declare are
+# not a permitted list, so a plugin may declare a group of its own and get
+# its own row, or join a built-in's group and sit among the commands that
 # declared it.
 
 # The group shown in full; every other group is one folded row.
@@ -231,11 +232,6 @@ GROUP_TERMINAL = "terminal"
 # built-in declares its group (a test reads the declarations), so this is
 # where a folder plugin lands unless it asks to be folded.
 GROUP_DEFAULT = GROUP_TERMINAL
-
-# The groups the built-ins use.  Not a whitelist -- ``/help`` reads the
-# groups the loaded commands actually declare -- but the names to reach
-# for first, so related commands land together instead of near-missing.
-GROUPS = (GROUP_TERMINAL, "protocol", "devices", "scripting", "files", "system")
 
 # How settled a command is (registry ``maturity-declared-once``).  A
 # command declares one, its subcommands inherit it from the nearest
@@ -263,7 +259,7 @@ def validate_group(group: str) -> str:
 
     A group is a bare lowercase word: letters, digits, ``-`` and ``_``.
     The shape is checked so a name cannot collide with ``/help``'s own
-    syntax or render oddly; the NAME is not checked against ``GROUPS``,
+    syntax or render oddly; the NAME is not checked against any list,
     because a plugin declaring a group of its own is the point.
 
     Returns:
@@ -544,7 +540,9 @@ class Command:
     Attributes:
         help: One-line description shown by ``/help``.
         name: Command name (lowercase). Required at root level, empty
-            for sub_commands entries (name comes from the dict key).
+            for sub_commands entries (name comes from the dict key).  A
+            host's hook gives its full name, dotted to join a family
+            (``"ss.svg"``, ``ReplEngine.register_hook``).
         args: Argument spec for help display. ``""`` = no args,
             ``"{opt}"`` = optional, ``"<required>"`` = required.
         long_help: Extended help shown by ``/help <cmd>``.  May be a string
@@ -580,10 +578,13 @@ class Command:
             clear message naming what's missing.  See ``CapabilitySet``
             for the full vocabulary.
         safety: Safety tier, the profile vocabulary -- ``safe`` (default),
-            ``readonly``, ``mutable``, ``destructive``.  Over MCP a
-            destructive command needs ``confirm=true`` exactly like a
-            destructive profile entry; the TUI and CLI never gate (the
-            human is at the keyboard).  Validated at construction.
+            ``readonly``, ``mutable``, ``destructive``.  Only
+            ``destructive`` changes what happens: over MCP the command
+            needs ``confirm=true``, exactly like a destructive profile
+            entry; the TUI and CLI never gate (the human is at the
+            keyboard).  ``readonly`` and ``mutable`` act as ``safe`` does;
+            any tier but ``safe`` is listed in the MCP catalog and rules
+            out ``shows`` and ``state``.  Validated at construction.
         files: The ``folders.FOLDERS`` folder (``"run"``, ``"proto"``,
             ...) whose files the FIRST argument names, so frontends can
             suggest them as the user types.  ``""`` (default) means the
@@ -610,17 +611,23 @@ class Command:
             renders the bare form from this and from ``bare_sub``.
             Validated at load.
         help_list: The subcommand whose table ends this command's
-            ``/help`` page -- ``/help cfg`` shows the configs
+            ``/help`` page -- ``/help log`` shows the logs
             (``help_list="list"``), each name clickable as in the list.
-            Must name a declared subcommand that runs bare, requiring no
-            argument (an optional filter is fine); the loader fails loud
-            otherwise.
+            ``/help`` runs it bare as it reads state
+            (``ReplEngine.read_state``).  Must name a declared subcommand
+            that runs bare, requiring no argument (an optional filter is
+            fine); the loader fails loud otherwise.  Undeclared, it is the
+            subcommand a bare call runs (``bare_sub``, or the picker's
+            list) when that declares ``state``: ``/help cfg`` ends with
+            ``/cfg.list`` and ``/help firmware`` with ``/firmware.lib``
+            undeclared, while ``/mem``'s bare ``/mem.info`` is no state
+            read and ends no page.
         group: What the command is FOR, which is how ``/help`` lays
             itself out: ``GROUP_TERMINAL`` is shown in full and every
             other group folds to one clickable row (registry
             ``help-group-declared``).  Declared on a ROOT command only;
-            subcommands inherit it.  ``GROUPS`` are the names the
-            built-ins use, but the vocabulary is OPEN -- a plugin may
+            subcommands inherit it.  The vocabulary is OPEN -- a plugin
+            may join a group the built-ins declare (``/help`` lists them),
             declare one of its own, or declare ``terminal`` and appear
             among the built-ins that did.  Only the shape is validated.
             Defaults to ``GROUP_DEFAULT``.
@@ -643,14 +650,20 @@ class Command:
             STATE (registry ``state-read-immutable``).  Not the same as
             ``shows``: ``/term.echo`` reports state bare and acts with an
             argument, so a click on it must not run it.  Not inherited.
-            Requires ``safety="safe"``, no ``picker`` and no required
-            argument, checked at construction.
+            A setting's synopsis implies it (``is_setting_synopsis``:
+            ``{on|off|toggle}``, ``{a|b|cycle}``), so it is declared only
+            where the synopsis does not say so: a list, an ``.info`` page,
+            ``/port.baud_rate {value|cycle} {custom=<bool>}`` (registry
+            ``state-declared``).  Requires ``safety="safe"``, no ``picker``
+            and no required argument, checked at construction.
         runs_lines: True when the command runs lines it is given rather than
             using the port itself: a script (``/run``), a ``cmd=`` value
             (``/repeat``).  The gate cannot answer for those lines and the
             handler never checks the port, so this is what makes a one-shot
             open it first (registry ``oneshot-connects-on-need``); a
             handler that checks the port itself declares ``uses_port``.
+            Unlike ``uses_port``, it licenses no port check in the handler,
+            and a one-shot whose port will not open stops before running it.
         uses_port: True when the command uses the open port only for some
             of its arguments (``/proto.crc.find cmd=`` sends, ``bin=`` does
             not), so the gate cannot answer for it: its handler checks
@@ -660,7 +673,10 @@ class Command:
             A one-shot opens the port before running it, as it does for a
             command whose ``needs`` say ``serial_connected`` (registry
             ``oneshot-connects-on-need``).  A command that always sends
-            declares the need instead.
+            declares the need instead.  Unlike ``runs_lines``, a one-shot
+            whose port will not open still runs it, since the handler
+            answers for the port (``ReplEngine.answers_without_port``), and
+            ``/help`` shows it a hedged ``serial_connected`` row.
         intro: What this family of commands is for, in a sentence or two of
             plain words.  Shown above the list when a bare call lists the
             subcommands, and first on the ``/help`` page.  Requires
@@ -1043,8 +1059,9 @@ class PluginInfo:
             ``Command.picker``.
         bare_sub: Subcommand a bare invocation runs (after ``picker``,
             where the host has none), inherited from ``Command.bare_sub``.
-        help_list: Subcommand whose table ends the ``/help`` page,
-            inherited from ``Command.help_list``.
+        help_list: Subcommand whose table ends the ``/help`` page:
+            ``Command.help_list``, else the bare call's own subcommand when
+            it reports state, resolved at load.
         group: What the command is for, inherited from ``Command.group``
             -- on a subcommand, from its ROOT, so a family stays
             together however deep it nests.  ``/help`` lays the landscape
@@ -1054,8 +1071,9 @@ class PluginInfo:
             ``"stable"`` (registry ``maturity-declared-once``).
         shows: ``Command.shows``: it only shows or opens, so a click on a
             link to it runs it.
-        state: ``Command.state``: its bare form reports current state, so
-            ``/help`` runs it for CURRENT STATE.
+        state: ``Command.state``, or True for a setting's synopsis
+            (``is_setting_synopsis``): its bare form reports current
+            state, so ``/help`` runs it for CURRENT STATE.
         uses_port: ``Command.uses_port``: it may use the open port, by
             argument, so a one-shot connects first.
         runs_lines: ``Command.runs_lines``: it runs lines it is given, so a
@@ -1126,6 +1144,9 @@ class PluginInfo:
         _store(self, "children", tuple(self.children))
         _store(self, "flags", MappingProxyType(dict(self.flags)))
         _store(self, "params", tuple(self.params))
+        if is_setting_synopsis(self.args):
+            # A setting's bare form reports it: the synopsis says so, once.
+            _store(self, "state", True)
         _validate_state(self)
 
     @property
@@ -1158,17 +1179,29 @@ INTRO_WIDTH = 72
 def has_required_arg(args: str) -> bool:
     """True when a synopsis names an argument outside every ``{optional}`` group.
 
-    ``/dev.lib``'s ``{<pattern>}`` is optional; ``/sym.search``'s
+    ``/dev.lib``'s ``{pattern}`` is optional; ``/sym.search``'s
     ``<pattern>`` is not, so a bare call to it is a usage error.
     """
     return "<" in _OPTIONAL_GROUP.sub("", args)
+
+
+def is_setting_synopsis(args: str) -> bool:
+    """True when a synopsis is a setting's: it ends ``toggle}`` or ``cycle}`` and requires nothing.
+
+    A setting changes with an argument and, bare, reports its value
+    (``/term.echo {on|off|toggle}``, ``/term.eol {cr|lf|crlf|none|cycle}``),
+    so its synopsis is its ``state`` declaration (registry ``state-declared``).
+    """
+    endings = (f"{SETTING_TOGGLE}}}", f"{SETTING_CYCLE}}}")
+    return args.endswith(endings) and not has_required_arg(args)
 
 
 def _validate_state(command: Command | PluginInfo) -> None:
     """Refuse a ``state`` declaration ``/help`` could not run bare and silently.
 
     One check for both records, so a host's ``register_hook`` is held to
-    what a loaded command is.
+    what a loaded command is, and for a setting's synopsis, which implies
+    ``state``.
 
     Raises:
         ValueError: The command acts, opens a dialog bare, or needs an argument.
@@ -1176,13 +1209,14 @@ def _validate_state(command: Command | PluginInfo) -> None:
     if not command.state:
         return
     label = f"/{command.name or '<command>'}"
+    declared = "a setting's synopsis" if is_setting_synopsis(command.args) else "state="
     if command.safety != "safe":
         raise ValueError(
-            f"{label}: state= is for a command whose bare form changes nothing, "
+            f"{label}: {declared} is for a command whose bare form changes nothing, "
             f"and safety {command.safety!r} says this one does"
         )
     if command.picker:
-        raise ValueError(f"{label}: state= runs the bare form, and this one opens a picker")
+        raise ValueError(f"{label}: {declared} runs the bare form, and this one opens a picker")
     if has_required_arg(command.args) or any(spec.required for spec in command.params):
         raise ValueError(f"{label}: state= runs the bare form, and this one needs an argument")
 

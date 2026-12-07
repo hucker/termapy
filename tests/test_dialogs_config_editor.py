@@ -20,7 +20,7 @@ from rich.text import Text
 from textual.app import App
 from textual.widgets import Button, Input, Label, Static, TextArea
 
-from termapy.defaults import CFG_HELP, DEFAULT_CFG, DEFAULT_CMD_PREFIX, default_cfg
+from termapy.defaults import CFG_HELP, DEFAULT_CFG, DEFAULT_CMD_PREFIX, applies_line, default_cfg
 from termapy.dialogs._common import find_occurrences, pick_occurrence
 from termapy.dialogs.config_editor import ConfigEditor
 from termapy.dialogs.confirm_dialog import ConfirmDialog
@@ -163,6 +163,40 @@ class TestHelpLine:
                 editor.cursor_location = (_title_row(editor), 0)
                 await pilot.pause()
                 assert "Used by" not in _plain(screen.query_one("#config-help", Static))
+
+        _run(scenario)
+
+    @pytest.mark.rule("cfg-applies-declared")
+    def test_the_help_line_says_when_a_change_takes_effect(self, tmp_path):
+        """On a key the panel says when a change takes effect, as /help <key> does; on a section, which has no moment, nothing."""
+
+        async def scenario():
+            cfg, path = _write_cfg(tmp_path)
+            app = _Host()
+            async with app.run_test() as pilot:
+                # Act
+                screen, _ = await _open(app, pilot, cfg, path, highlight_key="auto_connect")
+                help_widget = screen.query_one("#config-help", Static)
+                await until(pilot, lambda: "auto_connect" in _plain(help_widget))
+
+                # Assert
+                expected = applies_line("auto_connect")
+                assert expected in _plain(help_widget).splitlines(), _plain(help_widget)
+
+                # Act -- the serial section's line
+                editor = screen.query_one("#config-editor", TextArea)
+                editor.cursor_location = (
+                    next(
+                        row
+                        for row in range(editor.document.line_count)
+                        if '"serial"' in str(editor.get_line(row))
+                    ),
+                    0,
+                )
+                await until(pilot, lambda: "pyserial" in _plain(help_widget))
+
+                # Assert
+                assert "Takes effect" not in _plain(help_widget), _plain(help_widget)
 
         _run(scenario)
 

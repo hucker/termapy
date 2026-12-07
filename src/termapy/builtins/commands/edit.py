@@ -142,7 +142,7 @@ COMMAND = Command(
             help="Open the session log in the system viewer.",
             handler=_handler_log,
             shows=True,
-            needs=CapabilitySet(session_log=True, config_loaded=True, gui_apps=True),
+            needs=CapabilitySet.SESSION_LOG.union(CapabilitySet.GUI_APPS),
         ),
         "info": Command(
             help="Open the info report in the system viewer.",

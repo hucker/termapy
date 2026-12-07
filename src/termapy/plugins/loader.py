@@ -5,10 +5,11 @@ Scans a directory for ``.py`` files exporting a ``COMMAND``,
 lifecycle functions.  Returns a ``LoadResult`` bundling everything
 found, plus skipped files and errors.
 
-The single entry point is :func:`load_plugins_from_dir`.  Internals
-(``_load_plugin_file``, ``_flatten_command``, ``_make_interior_handler``)
-are package-private; tests reach them only when exercising the loader
-itself.
+The entry points are :func:`load_plugins_from_dir`, for a folder, and
+:func:`command_entries`, for one ``Command`` a host registers as a hook
+(``ReplEngine.register_hook``).  Internals (``_load_plugin_file``,
+``_flatten_command``, ``_make_interior_handler``) are package-private;
+tests reach them only when exercising the loader itself.
 """
 
 from __future__ import annotations
@@ -16,6 +17,7 @@ from __future__ import annotations
 import importlib.util
 import sys
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -246,6 +248,33 @@ def _load_plugin_file(
     return plugins, transforms, directives, lifecycle_hooks, converters
 
 
+def command_entries(
+    command: Command, source: str, parent: PluginInfo | None = None
+) -> list[PluginInfo]:
+    """The registry entries for a host's ``command`` and its subcommands, built as a plugin's are.
+
+    A hook goes through ``_flatten_command``, the one copy of the
+    ``Command`` to ``PluginInfo`` field list, so a field a ``Command``
+    gains reaches a hook with no code of its own.  ``command.name`` is the
+    full name and may be dotted (``"ss.svg"``) to join the family whose
+    entry is ``parent``: like a loaded subcommand, the hook takes that
+    family's group, and its maturity unless it declares one.
+
+    Args:
+        command: The hook's declaration.
+        source: Label for the hook's origin (``"app"`` for a frontend's).
+        parent: The registered entry a dotted name joins, or None.
+
+    Returns:
+        The entries, the command's own first; empty when it declares no
+        handler and no subcommands.
+    """
+    prefix, _, name = command.name.rpartition(".")
+    if parent is None:
+        return _flatten_command(command, name, prefix, source)
+    return _flatten_command(command, name, prefix, source, parent.group, parent.maturity)
+
+
 def _flatten_command(
     node: Command,
     name: str,
@@ -275,6 +304,9 @@ def _flatten_command(
     nearest declaration wins, either way (``/sym`` preview, one
     ``/sym.x`` prototype), and an undeclared root is stable (registry
     ``maturity-declared-once``).
+
+    An undeclared ``help_list`` defaults to the subcommand a bare call
+    runs, when that reports state (``_bare_state_child``).
 
     Args:
         node: Command instance with help/handler/sub_commands.
@@ -355,8 +387,30 @@ def _flatten_command(
         runs_lines=node.runs_lines,
         intro=node.intro,
     )
+    if not info.help_list:
+        info = replace(info, help_list=_bare_state_child(info, result))
     result.insert(0, info)
     return result
+
+
+def _bare_state_child(info: PluginInfo, descendants: list[PluginInfo]) -> str:
+    """The subcommand ``info``'s bare call runs, when it reports state; ``""`` otherwise.
+
+    What an undeclared ``help_list`` defaults to: ``/cfg`` bare runs
+    ``/cfg.list`` where the host has no picker, and that list ends
+    ``/help cfg`` too.  A bare form that is no state read is never run for
+    a help page: ``/mem.info`` talks to the device, ``/port.list`` walks
+    the ports.
+
+    Args:
+        info: The command, its ``bare_command`` resolved.
+        descendants: Its subcommands' entries, already flattened.
+    """
+    parent, _, sub = info.bare_command.rpartition(".")
+    if parent != info.name:
+        return ""
+    child = next((entry for entry in descendants if entry.name == info.bare_command), None)
+    return sub if child is not None and child.state else ""
 
 
 def _check_child(full_name: str, children: list[str], key: str, sub: str) -> None:

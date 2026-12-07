@@ -45,6 +45,10 @@ Each button object has these fields:
 ]
 ```
 
+From the prompt, `/cfg custom_buttons` shows the list as JSON, and
+`/cfg custom_buttons [...]` replaces it for the session with the JSON that
+follows; `/cfg.save` keeps it.
+
 ## Command format
 
 - Plain text is sent to the serial device (e.g. `"ATZ"`)

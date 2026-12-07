@@ -35,6 +35,7 @@ from termapy.config import (
 from termapy.defaults import (
     MANAGED_CFG_KEYS,
     STANDARD_BAUD_RATES,
+    applies_line,
     cfg_key,
     cfg_key_path,
     cmd_prefix,
@@ -442,11 +443,15 @@ class ConfigEditor(ModalScreen[tuple | None]):
 
         status_markup, error_markup = self._validate_value(key, raw_val)
 
-        # Build help text: line number, description, valid values, current value, error/preview
+        # Build help text: line number, description, valid values, when a
+        # change takes effect, current value, error/preview
         warning_markup = "[bold red]DO NOT EDIT[/] - " if key in MANAGED_CFG_KEYS else ""
         heading = [f"[dim]Line {row + 1:d}:[/] {warning_markup}[dim]{escape_markup(desc)}[/]"]
         if valid:
             heading.append(f"Valid: [dim italic]{escape_markup(valid)}[/]")
+        applies = applies_line(key)
+        if applies:
+            heading.append(f"[dim]{escape_markup(applies)}[/]")
         lines = [*heading, f"Value: {status_markup}"]
         if error_markup:
             lines.append(error_markup)

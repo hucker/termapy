@@ -225,7 +225,7 @@ def _handler(ctx: PluginContext, args: str) -> CmdResult:
 
     ctx.ui.confirm("Sure?")  # TUI-only dialog (gated)
 
-    ctx.dispatch("/var.set X 5")  # re-route a command
+    ctx.dispatch(f"{ctx.prefix}var.set X 5")  # run a line as typed
     ns = ctx.ns("my_plugin")  # session-scoped storage (a dict)
     ns["counter"] = ns.get("counter", 0) + 1
     ctx.io.output(f"Usage: {ctx.prefix}foo")  # active REPL prefix (from cfg)
@@ -270,9 +270,6 @@ Gated methods today:
 - `ctx.internal.edit_file` -- requires `file_editor` (and the system
   editor it falls back to, `gui_apps`)
 - `ctx.ui.confirm` -- requires `confirm_dialog` (implies `block_until`)
-- `ctx.ui.notify` -- requires `ui_notify` (use `ctx.io.notify` for the
-  always-works fallback)
-- `ctx.ui.clear_screen` -- requires `tui_mode` (use `ctx.io.clear_screen`)
 - `ctx.ui.screenshot` -- requires `screen_capture` (no fallback)
 - `ctx.wait_for_match` -- requires `block_until`
 
@@ -566,7 +563,7 @@ def _handler_read(ctx: PluginContext, args: str) -> CmdResult:
     name = args.strip()
     if name not in _SENSORS:
         raise UsageError(f"Unknown sensor: {name}")
-    ctx.io.output_segments(
+    ctx.io.output_markup_segments(
         [
             Piece(f"{name}: see "),
             Piece(f"{ctx.prefix}sensors", Link("sensors")),
@@ -635,7 +632,9 @@ def _handler(ctx: PluginContext, args: str) -> CmdResult:
 ```
 
 Synopsis: `{on|off|toggle}` for a boolean; `{val1|val2|...|cycle}` for an enum
-(use `scripting.next_in_cycle` to advance). A TUI button that flips on click
+(use `scripting.next_in_cycle` to advance). That synopsis also declares that
+the bare form reports the setting, so its help page shows the value (see
+below) with no `state=True` to write. A TUI button that flips on click
 dispatches the explicit `toggle`/`cycle` verb, not the bare command. Your `help=`
 line is also the tooltip on every link to your command, with nothing more to
 write. `/help`
@@ -913,7 +912,7 @@ plain methods for unstructured text (with optional color) and the
 | `ctx.io.result(text, color)` | quiet+ | The command's answer. A table or status page returned as `CmdResult.table` or `CmdResult.record` is printed here by dispatch, so quiet shows it. |
 | `ctx.io.output(text, color)` | normal+ | Detail beside the answer: context lines, file contents. |
 | `ctx.io.result_segments(pieces)` | quiet+ | Like `result()`, built from pieces that may be links. |
-| `ctx.io.output_segments(pieces)` | normal+ | Like `output()`, built from pieces that may be links. |
+| `ctx.io.output_markup_segments(pieces)` | normal+ | Like `output_markup()`, built from pieces that may be links, each in its own style. |
 | `ctx.io.status(text)` | verbose only | Progress chatter, debug-y notes. |
 | `ctx.io.result_markup(text)` | quiet+ | Like `result()` but text is Rich markup. |
 | `ctx.io.output_markup(text)` | normal+ | Like `output()` but text is Rich markup. |
@@ -977,11 +976,13 @@ either directly.
 
 | Member | Description |
 | --- | --- |
-| `ctx.fs.ss_dir` | Screenshots directory (Path) |
-| `ctx.fs.scripts_dir` | Scripts directory (Path) |
-| `ctx.fs.proto_dir` | Protocol test scripts directory (Path) |
-| `ctx.fs.cap_dir` | Captures directory (Path) |
-| `ctx.fs.prof_dir` | Profile output directory (Path) |
+| `ctx.fs.folder(name)` | The active config's data folder `name` (Path), for any `folders.FOLDERS` key such as `folders.SYM`; asking creates nothing, so a write calls `ensure_folder` first |
+| `ctx.fs.resolve(file, folder)` | A typed file name inside the data folder `folder` (Path), refusing one that escapes it where the session is confined |
+| `ctx.fs.ss_dir` | Screenshots folder, `folder(SS)` (Path) |
+| `ctx.fs.scripts_dir` | Scripts folder, `folder(RUN)` (Path) |
+| `ctx.fs.proto_dir` | Protocol test scripts folder, `folder(PROTO)` (Path) |
+| `ctx.fs.cap_dir` | Captures folder, `folder(CAP)` (Path) |
+| `ctx.fs.prof_dir` | Profile output folder, `folder(PROF)` (Path) |
 | `ctx.fs.open_file(path)` | Open in system viewer/editor (gated on `gui_apps`) |
 | `ctx.fs.reveal_file(path)` | Show in the file manager, selected (gated on `gui_apps`) |
 
@@ -993,9 +994,6 @@ the matching capability on `Command.needs`.
 | Member | Capability gate |
 | --- | --- |
 | `ctx.ui.confirm(message)` | `confirm_dialog` (implies `block_until`) |
-| `ctx.ui.notify(text)` | `ui_notify` |
-| `ctx.ui.status_bar(text)` | `status_bar` |
-| `ctx.ui.clear_screen()` | `tui_mode` |
 | `ctx.ui.screenshot(path)` | `screen_capture` |
 | `ctx.ui.get_screen_text()` | `screen_capture` |
 | `ctx.ui.exit_app()` | none: ends the TUI or CLI session, does nothing over MCP |
@@ -1011,6 +1009,14 @@ the matching capability on `Command.needs`.
 | `ctx.plugin_cfg(name)` | Get a per-plugin persistent config dict (per config: it follows a config switch) |
 | `ctx.is_oneshot()` | True when running under `--exec` (one-shot CLI mode) |
 | `ctx.internal` | The engine and host services; the built-ins use it freely, and so may yours |
+
+A line without the prefix means a different thing at each door:
+
+| Call | A line without the prefix is | Use it to |
+| --- | --- | --- |
+| `ctx.dispatch(line)` | Device text, as if typed | Run a line someone wrote (`/repeat cmd=`); a command goes in as `f"{ctx.prefix}help term"` |
+| `ctx.internal.dispatch(line)` | A command | Run another command from your handler: `ctx.internal.dispatch("help term")` |
+| `ctx.serial.send(text)` | Device text, always | Send a device line, even one that shares a command's name |
 
 ## Subcommands
 
@@ -1041,8 +1047,11 @@ picker's own list (`/run.list`), so a command that takes a script name,
 as `/tool.run` does, declares `picker="run"` and needs no bare branch.
 `/help` prints the declarations as the command's bare form.
 Declare `help_list="list"` to end `/help tool` with that subcommand's
-table, as `/help cfg` ends with the configs; it must take no arguments,
-since `/help` runs it bare, and the loader refuses one that does.
+table, as `/help log` ends with the logs; it must take no arguments,
+since `/help` runs it bare, and the loader refuses one that does. A
+family whose bare form already runs a list declaring `state=True`
+(`bare_sub="list"`, or a picker's list) ends its page with that list
+with nothing more to declare, as `/help cfg` ends with the configs.
 
 ## Example plugins
 

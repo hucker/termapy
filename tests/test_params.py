@@ -1,7 +1,7 @@
 """Tests for declarative command parameters (plugins/params.py + dispatch).
 
-Each class carries the spec section it pins as a ``rule`` marker; the ids are
-docs/param-spec-implementation.md's, an id source in tests/traceability.py.
+Each class carries the rule it pins as a ``rule`` marker, a ``param-*`` row of
+docs/rules.md.
 """
 
 from __future__ import annotations
@@ -306,6 +306,22 @@ class TestSynopsisAndBlock:
         params = [ParamSpec("var", "str", default="x", hint="<name>")]
         actual = synthesize_synopsis(params)
         assert actual == "{var=<name>}", "hint= overrides the generic <value> str hint"
+
+    def test_an_optional_positional_reads_as_a_hand_written_one(self):
+        """An optional positional is {name} and an optional variadic {name}...; a required one stays <name>."""
+        # Arrange
+        fixed = [
+            ParamSpec("target", positional=True, required=True),
+            ParamSpec("len", "int", positional=True),
+        ]
+        repeated = [ParamSpec("frames", positional=True, variadic=True)]
+
+        # Act
+        actual = (synthesize_synopsis(fixed), synthesize_synopsis(repeated))
+
+        # Assert
+        expected = ("<target> {len}", "{frames}...")
+        assert actual == expected, "the grammar's {opt} and <req>, never {<name>}"
 
     def test_parameters_block_shows_defaults_and_flags(self):
         """The PARAMETERS block shows defaults and marks a required rest param."""

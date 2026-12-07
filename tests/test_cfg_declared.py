@@ -79,9 +79,13 @@ class TestTheDeclaration:
         assert plugins["cls"].cfg == {}
 
     def test_a_hook_lands_its_declaration(self, cli):
-        """register_hook(cfg=) reaches the PluginInfo as a Command's does."""
+        """A hook's cfg= reaches its PluginInfo as a loaded command's does."""
         # Act
-        cli.repl.register_hook("probe", "", "A probe.", _handler, cfg={"title": "names the window"})
+        cli.repl.register_hook(
+            Command(
+                name="probe", help="A probe.", handler=_handler, cfg={"title": "names the window"}
+            )
+        )
 
         # Assert
         assert cli.repl.commands["probe"].cfg == {"title": "names the window"}
@@ -133,6 +137,26 @@ class TestHelpPages:
         assert "/grep  caps the matches shown" in page
         assert "A change by /cfg max_grep_lines <value> lasts the session" in page
         assert "/cfg.save keeps it in c.cfg." in page
+
+    @pytest.mark.rule("cfg-applies-declared")
+    @pytest.mark.parametrize(
+        ("key", "expected"),
+        [
+            ("max_grep_lines", "Takes effect: now"),
+            ("serial.baud_rate", "Takes effect: at the next connect"),
+            ("auto_connect", "Takes effect: at the next load"),
+            ("default_ui", "Takes effect: at the next start"),
+        ],
+    )
+    def test_a_key_page_says_when_a_change_takes_effect(self, cli, capsys, key, expected):
+        """A key page says under its value when a change takes effect, in the one wording of each moment."""
+        # Act
+        page = _page(cli, capsys, f"/help {key}")
+
+        # Assert
+        lines = [line.strip() for line in page.splitlines()]
+        assert expected in lines, page
+        assert lines.index("VALUE") < lines.index(expected) < lines.index("FILE"), page
 
     def test_a_bare_leaf_resolves_to_the_nested_key(self, cli, capsys):
         """/help baud_rate is the serial.baud_rate page, with the setters and readers that declared it."""

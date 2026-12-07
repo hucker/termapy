@@ -16,6 +16,7 @@ from dataclasses import replace
 import pytest
 
 from termapy import env_flags
+from termapy.plugins import PluginContext
 from termapy.plugins.capabilities import (
     BASE_ENVIRONMENTS,
     ENVIRONMENTS,
@@ -27,7 +28,6 @@ from termapy.plugins.capabilities import (
     environment_capabilities,
     hints_lacking,
 )
-from termapy.plugins.handles.fs import FilesystemHandle
 
 pytestmark = pytest.mark.rule("web-is-an-environment")
 
@@ -111,7 +111,7 @@ def test_served_to_the_network_keeps_files_in_the_config_folder(monkeypatch, tmp
 
     # Act
     web = environment_capabilities("WEB")
-    handle = FilesystemHandle(cap_dir=tmp_path / "cap", capabilities=web)
+    handle = PluginContext(config_path=str(tmp_path / "web.cfg"), capabilities=web).fs
 
     # Assert
     assert web.filesystem_unconfined is False, "confined, as an MCP server is"
@@ -141,7 +141,7 @@ def test_the_web_opt_in_lifts_the_confinement(monkeypatch):
 def test_a_confinement_refusal_names_every_opt_in(tmp_path):
     """A refused escape says the session is confined and names each confined host's opt-in from the one hint, never MCP alone."""
     # Arrange -- a session with no host-wide file access, whichever host it is
-    handle = FilesystemHandle(cap_dir=tmp_path, capabilities=CapabilitySet())
+    handle = PluginContext(config_path=str(tmp_path / "rig.cfg"), capabilities=CapabilitySet()).fs
 
     # Act
     with pytest.raises(MissingCapability) as refused_path:

@@ -102,15 +102,29 @@ real hardware.
   and a test about enumeration itself patches `comports`
   (`tests/test_port_noninvasive.py`).
 
+## Capabilities in tests
+
+A host that stands for a person gets `person_capabilities()`
+(`tests/person_capabilities.py`). That is the CLI row of
+`capabilities.BASE_ENVIRONMENTS` with the cells this machine decides
+(`gui_apps`, `file_editor`, `os_shell`, `usb_tree`) turned off, so a test
+answers the same everywhere. A test turns on what it needs:
+`person_capabilities(gui_apps=True)`.
+
+A capability the TUI and CLI rows gain reaches every such fixture through
+the row. A fixture that lists a person's capabilities by hand misses it,
+which broke six tests when the MCP limits got capabilities of their own
+(decision 2026-12-05). A test about one gate builds the set it is about,
+with `CapabilitySet(...)` or a real host with one cell replaced.
+
 ## Rules and the tests that pin them
 
 - A test that pins a rule carries `@pytest.mark.rule("<id>")`, one marker
-  per rule, `pytestmark` for a whole module. The id is a `docs/rules.md` row
-  or a spec section id from an id source in `tests/traceability.py`;
-  collection refuses any other. The header stays prose and never carries the
-  id.
-- `docs/traceability-matrix.md` is generated from the markers by
-  `scripts/sync_traceability.py` and opens with the ids no test pins.
+  per rule, `pytestmark` for a whole module. The id is a `docs/rules.md` row,
+  the one id source in `tests/traceability.py`; collection refuses any other.
+  The header stays prose and never carries the id.
+- `uv run pytest --rule <id> --co -q` lists every test that pins a rule;
+  drop `--co -q` (and add `-n 0 --no-cov`) to run them.
 - The guards in `tests/test_architecture.py` keep allowlists that only
   shrink, each with a stale-entry test: `KNOWN_UNTESTED_COMMANDS` (a new
   command ships with a test naming it, `command-has-test`),

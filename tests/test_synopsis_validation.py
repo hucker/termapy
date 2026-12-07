@@ -12,6 +12,7 @@ import pytest
 
 from termapy.plugins import (
     CmdResult,
+    Command,
     PluginInfo,
     builtins_dir,
     load_plugins_from_dir,
@@ -102,7 +103,9 @@ class TestChokepoint:
 
         # Act / Assert
         with pytest.raises(ValueError, match="invalid args synopsis"):
-            eng.register_hook("badhook", "{{filename}}", "help", _noop)
+            eng.register_hook(
+                Command(name="badhook", args="{{filename}}", help="help", handler=_noop)
+            )
 
 
 # -- registry conformance --------------------------------------------------------

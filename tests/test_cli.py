@@ -11,6 +11,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+from person_capabilities import person_capabilities
 
 from termapy.cli import CLITerminal
 from termapy.cli_modes import PortsArgs, WatchPortsArgs
@@ -149,6 +150,23 @@ class TestOutput:
 
 
 class TestDelay:
+    @pytest.mark.rule("plugin-never-clears-stop")
+    def test_inside_a_paste_delay_leaves_the_stop_to_the_paste(self, cli):
+        """An Escape during a paste ends a pasted /delay at once and stays set, so the paste ends too."""
+        # Arrange -- a paste is sending lines, and Escape has asked for a stop
+        stop = cli.repl._script_stop
+        cli.repl.pasting = True
+        stop.set()
+        try:
+            # Act
+            cli.repl.dispatch_full("/delay 500ms")
+
+            # Assert
+            assert stop.is_set(), "the paste still sees the stop and ends"
+        finally:
+            cli.repl.pasting = False
+            stop.clear()
+
     def test_short_delay(self, cli, capsys):
         """A valid duration like 10ms waits, reports success with the seconds, and says it is done."""
         # Act
@@ -460,9 +478,7 @@ class TestEditCfgCallableInCli:
         """With gui_apps granted, edit.cfg opens the live config path exactly once."""
         # Arrange -- force the gui_apps gate open and capture the impl
         # call without spawning a real editor.
-        from termapy.plugins import CapabilitySet
-
-        cli.ctx.capabilities = CapabilitySet(interactive=True, gui_apps=True, file_editor=True)
+        cli.ctx.capabilities = person_capabilities(gui_apps=True, file_editor=True)
         cli.ctx.sync_capabilities()
         opened = []
         cli.ctx.fs._open_file_impl = lambda path: opened.append(path)
@@ -481,9 +497,7 @@ class TestEditCfgCallableInCli:
     def test_edit_needs_the_extension(self, cli):
         """/edit foo bails even when run/foo.run exists; its folders are mixed, so it needs foo.run."""
         # Arrange
-        from termapy.plugins import CapabilitySet
-
-        cli.ctx.capabilities = CapabilitySet(interactive=True, gui_apps=True, file_editor=True)
+        cli.ctx.capabilities = person_capabilities(gui_apps=True, file_editor=True)
         cli.ctx.sync_capabilities()
         opened = []
         cli.ctx.fs._open_file_impl = lambda path: opened.append(path)

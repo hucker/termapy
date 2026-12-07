@@ -11,7 +11,9 @@ import pytest
 from serial import SerialException
 
 from termapy.capture import CaptureEngine
-from termapy.plugins import CmdResult, InternalHandle, LifecycleHook, PluginContext
+from termapy.defaults import default_cfg
+from termapy.folders import FOLDERS
+from termapy.plugins import CmdResult, Command, InternalHandle, LifecycleHook, PluginContext
 from termapy.plugins.capabilities import STATE_MESSAGES
 from termapy.repl import ReplEngine
 from termapy.serial_engine import SerialEngine
@@ -220,7 +222,7 @@ class TestBuildPluginContext:
         host.engine.serial_port.write.assert_called_once_with(b"\x01\x02")
 
     def test_directories_wired(self, host):
-        """ctx.fs data-folder paths (ss, run, proto, cap, prof) match the REPL's."""
+        """Every ctx.fs data folder, one per FOLDERS row, is under the host's config folder."""
         # Arrange
         api = host._build_internal_handle()
 
@@ -228,11 +230,9 @@ class TestBuildPluginContext:
         ctx = host._build_plugin_context(api)
 
         # Assert
-        assert ctx.fs.ss_dir == host.repl.ss_dir, "ss_dir matches repl"
-        assert ctx.fs.scripts_dir == host.repl.scripts_dir, "scripts_dir matches repl"
-        assert ctx.fs.proto_dir == host.repl.proto_dir, "proto_dir matches repl"
-        assert ctx.fs.cap_dir == host.repl.cap_dir, "cap_dir matches repl"
-        assert ctx.fs.prof_dir == host.repl.prof_dir, "prof_dir matches repl"
+        actual = {spec.name: ctx.fs.folder(spec.name) for spec in FOLDERS}
+        expected = {spec.name: Path(host.config_path).parent / spec.name for spec in FOLDERS}
+        assert actual == expected, "each folder is its row under the config's folder"
 
     def test_is_connected_wired(self, host):
         """ctx.serial.is_connected reads live engine state, set after the context was built."""
@@ -262,6 +262,26 @@ class TestBuildPluginContext:
 
         # Assert
         assert actual is True, "confirm delegates to host._confirm (returns True in stub)"
+
+
+class TestALoadMovesTheFolders:
+    """A config load sets the config's path once, and every ctx.fs folder follows it."""
+
+    def test_every_folder_is_the_loaded_configs(self, cli, tmp_path):
+        """After /cfg.load, each FOLDERS row resolves under the new config's folder, none under the old."""
+        # Arrange
+        second = tmp_path / "second" / "second.cfg"
+        second.parent.mkdir()
+        second.write_text(json.dumps({**default_cfg(), "auto_connect": False}), encoding="utf-8")
+
+        # Act
+        result = cli.repl.dispatch(f"cfg.load {second}")
+
+        # Assert
+        assert result.success, result.error
+        actual = {spec.name: cli.repl.ctx.fs.folder(spec.name) for spec in FOLDERS}
+        expected = {spec.name: second.parent / spec.name for spec in FOLDERS}
+        assert actual == expected, "every folder follows the load"
 
 
 # -- _init_flags -------------------------------------------------------------
@@ -444,10 +464,7 @@ class TestDispatch:
         host.repl.set_context(host.ctx)
         host._init_flags()  # echo state irrelevant to this delegation test
         host.repl.register_hook(
-            "ping",
-            "",
-            "test",
-            lambda ctx, args: CmdResult.ok(value="pong"),
+            Command(name="ping", help="test", handler=lambda ctx, args: CmdResult.ok(value="pong")),
             source="test",
         )
 

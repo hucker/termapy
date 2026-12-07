@@ -753,12 +753,8 @@ class TerminalHost:
             _remove_tx_observer=self.engine.remove_tx_observer,
         )
 
+        # The data folders follow ctx.config_path (PluginContext wires it).
         fs = FilesystemHandle(
-            ss_dir=self.repl.ss_dir,
-            scripts_dir=self.repl.scripts_dir,
-            proto_dir=self.repl.proto_dir,
-            cap_dir=self.repl.cap_dir,
-            prof_dir=self.repl.prof_dir,
             # The desktop's opener, behind the handle's gui_apps gates: the
             # one place either raw launcher is wired (registry
             # raw-primitive-one-home).
@@ -769,7 +765,7 @@ class TerminalHost:
 
         ui = UIHandle(
             _confirm_impl=lambda msg: self._confirm(msg),
-            # TUI subclass overrides _notify_impl, _status_bar_impl, etc.
+            # The frontends wire the rest they provide (screenshot, screen text, exit, switch_ui).
         )
 
         ctx = PluginContext(

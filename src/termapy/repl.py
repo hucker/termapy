@@ -54,17 +54,16 @@ from termapy.load_report import LoadReport, Record
 from termapy.markup import escape_markup, json_markup, markup_to_plain
 from termapy.matching import closest, did_you_mean
 from termapy.plugins import (
-    GROUP_DEFAULT,
     LEVEL_FLAGS,
     OUTPUT_LEVELS,
     BoundaryException,
     CapabilitySet,
     CmdResult,
+    Command,
     DirectiveInfo,
     DirectiveResult,
     LifecycleHook,
     LoadResult,
-    LongHelp,
     MissingCapability,
     PluginContext,
     PluginInfo,
@@ -88,6 +87,7 @@ from termapy.plugins.command import (
     resolve_long_help,
     synopsis_pieces,
 )
+from termapy.plugins.loader import command_entries
 from termapy.plugins.output_levels import RESULT_MIN_RANK
 from termapy.plugins.params import parse_params
 from termapy.plugins.registry import LiveMapping, LiveSequence, Registry, RegistryDraft
@@ -1554,99 +1554,45 @@ class ReplEngine:
         """
         return cmd_prefix(self._cfg_data)
 
-    def register_hook(
-        self,
-        name: str,
-        args: str,
-        help_text: str,
-        handler: Callable,
-        source: str = "built-in",
-        long_help: LongHelp = "",
-        raw_args: bool = False,
-        flags: dict[str, str] | None = None,
-        needs: CapabilitySet | None = None,
-        files: str = "",
-        picker: str = "",
-        group: str = "",
-        shows: bool = False,
-        cfg: dict[str, str] | None = None,
-        state: bool = False,
-        intro: str = "",
-    ) -> None:
-        """Register an app-coupled command as a plugin.
+    def register_hook(self, command: Command, source: str = "built-in") -> None:
+        """Register a host's command, declared as a plugin's ``Command`` is.
 
         Bridge for commands that need Textual access (screenshots, connect,
-        etc.). The handler receives (ctx, args) like any plugin. If *name*
-        is dotted (e.g. ``"ss.svg"``), the parent's children list is updated
-        automatically.
+        etc.). The handler receives (ctx, args) like any plugin, and the
+        entries are built the loader's way (``loader.command_entries``), so
+        every ``Command`` field reaches a hook.  A dotted name (``"ss.svg"``)
+        joins its parent's family: it takes the family's group and maturity,
+        as a loaded subcommand does (registry ``help-group-declared``), and
+        the parent lists it as a child.  A hook owns its whole subtree: a
+        registered command under its name is removed.
 
         Args:
-            name: Command name (e.g. ``"connect"`` or ``"ss.svg"``).
-            args: Argument spec string for help display.
-            help_text: One-line description for /help output.
-            handler: Callable(ctx, args) invoked when the command runs.
+            command: The declaration; ``name`` is the full command name
+                (``"connect"`` or ``"ss.svg"``).
             source: Label for origin (default "built-in").
-            long_help: Extended help for ``/help <cmd>`` (default "").
-                May be a string or a callable ``(PluginContext) -> str``
-                for dynamic DESCRIPTION rendering. See ``resolve_long_help``.
-            raw_args: Skip REPL transforms for this command (default False).
-            flags: First-class flag declarations (see ``Command.flags``).
-            needs: Environment capabilities the handler requires
-                (see ``CapabilitySet``).
-            files: Data folder the first argument's file lives in
-                (see ``Command.files``).
-            picker: Picker a bare invocation opens (see ``Command.picker``).
-            shows: It only shows or opens (see ``Command.shows``).
-            group: What the command is for (see ``Command.group``).  A
-                dotted name inherits its parent's group, as a loaded
-                subcommand inherits its root's; ``""`` on a root command
-                means ``GROUP_DEFAULT``.
-            cfg: The config keys it depends on, each with how it uses the
-                value (see ``Command.cfg``).
-            state: Its bare form reports current state (see ``Command.state``).
-            intro: What this family is for (see ``Command.intro``).
+
+        Raises:
+            ValueError: The declaration has no handler and no subcommands, or
+                a field fails its check.
         """
+        name = command.name.lower()
+        parent_name = name.rpartition(".")[0]
         with self._editing_registry() as draft:
             commands = draft.commands
-            # Tree override: remove all children of this command from plugins.
-            # When a hook takes ownership of a command, it owns the full subtree.
-            prefix = name + "."
-            for child in [n for n in commands if n.startswith(prefix)]:
+            parent = commands.get(parent_name) if parent_name else None
+            entries = command_entries(command, source, parent)
+            if not entries:
+                raise ValueError(f"/{name}: a hook needs a handler or subcommands")
+            # Tree override: when a hook takes ownership of a command, it owns
+            # the full subtree.
+            for child in [n for n in commands if n.startswith(name + ".")]:
                 del commands[child]
-
-            # A family belongs to one group: a dotted hook takes its parent's,
-            # as a loaded subcommand takes its root's (registry
-            # ``help-group-declared``).
-            if not group and "." in name:
-                parent = commands.get(name.rsplit(".", 1)[0])
-                if parent is not None:
-                    group = parent.group
-
-            commands[name] = PluginInfo(
-                name=name,
-                args=args,
-                help=help_text,
-                handler=handler,
-                long_help=long_help,
-                source=source,
-                raw_args=raw_args,
-                flags=dict(flags) if flags else {},
-                needs=needs if needs is not None else CapabilitySet(),
-                files=files,
-                picker=picker,
-                group=group or GROUP_DEFAULT,
-                shows=shows,
-                cfg=dict(cfg) if cfg else {},
-                state=state,
-                intro=intro,
-            )
+            for info in entries:
+                commands[info.name] = info
             # A dotted name joins its parent's children: a new parent entry,
             # since every entry is frozen.
-            if "." in name:
-                parent_name = name.rsplit(".", 1)[0]
-                parent = commands.get(parent_name)
-                if parent and name not in parent.children:
-                    commands[parent_name] = replace(parent, children=(*parent.children, name))
+            if parent is not None and name not in parent.children:
+                commands[parent_name] = replace(parent, children=(*parent.children, name))
 
     def help_summary(self, name: str) -> str:
         """The line ``/help <name>`` opens with, in ``/help``'s lookup order, or ``""``.
@@ -2918,7 +2864,7 @@ class ReplEngine:
             # Adding the extension keeps the path in the folder resolve()
             # checked, so containment holds.
             try:
-                path = default_file_name(self.ctx.fs.resolve(filename, "scripts"), FOLDER_EXTS[RUN])
+                path = default_file_name(self.ctx.fs.resolve(filename, RUN), FOLDER_EXTS[RUN])
             except MissingCapability as e:
                 return None, CmdResult.fail(msg=str(e))
             if not path.is_file():

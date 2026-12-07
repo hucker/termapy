@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 from termapy.plugins import CmdResult, Command
 from termapy.plugins.params import ParamSpec
+from termapy.plugins.waiting import claim_stop
 
 if TYPE_CHECKING:
     from termapy.plugins import PluginContext
@@ -14,13 +15,13 @@ if TYPE_CHECKING:
 
 def _is_stopped(ctx: PluginContext) -> bool:
     """Check if /stop has been requested."""
-    ev = getattr(ctx.internal, "script_stop_event", None)
+    ev = ctx.internal.script_stop_event
     return ev is not None and ev.is_set()
 
 
 def _interruptible_sleep(ctx: PluginContext, seconds: float) -> bool:
     """Sleep in 100ms chunks, returning True if stopped early."""
-    ev = getattr(ctx.internal, "script_stop_event", None)
+    ev = ctx.internal.script_stop_event
     if ev is not None:
         # wait() returns True if the event is set (stopped)
         return ev.wait(timeout=seconds)
@@ -52,17 +53,9 @@ def _handler(ctx: PluginContext, args: str) -> CmdResult:
 
     from termapy.variables import set_user_var, unset_user_var
 
-    ev = getattr(ctx.internal, "script_stop_event", None)
-    # The stop flag is the SCRIPT's, not ours.  Clearing it is only correct
-    # when /repeat is itself the outermost cancellable operation -- typed at
-    # the prompt, where a stale set() from an earlier Escape would otherwise
-    # abort this run before it starts.  Inside a script, clearing erases a
-    # stop the user just asked for: the UI acknowledges it, /repeat swallows
-    # it, and the script runs to completion anyway; and inside a paste,
-    # clearing it erased the Escape that should end the paste.
-    in_script = bool(ctx.internal.in_sequence())
-    if ev is not None and not in_script:
-        ev.clear()
+    # Typed at the prompt, a stale stop from an earlier Escape is cleared;
+    # inside a script or a paste the stop is that run's and stays.
+    claim_stop(ctx)
 
     stopped = False
     ran = 0
@@ -82,11 +75,10 @@ def _handler(ctx: PluginContext, args: str) -> CmdResult:
         unset_user_var(ctx, var_name)
 
     if stopped:
-        # Same rule on the way out: inside a script the stop must survive so
-        # the enclosing run aborts too (repl.run_script checks it before each
-        # line).  Interactively there is no enclosing run, so consume it.
-        if ev is not None and not in_script:
-            ev.clear()
+        # Same rule on the way out: inside a script or a paste the stop must
+        # survive so the enclosing run ends too; at the prompt there is no
+        # enclosing run, so it is consumed.
+        claim_stop(ctx)
         ctx.io.result(f"Repeat stopped after {ran}/{count} iterations.")
         # Return how many iterations actually ran so scripts can detect
         # cancellation (ran < count) vs full completion.

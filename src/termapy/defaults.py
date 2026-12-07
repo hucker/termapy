@@ -10,9 +10,9 @@ Pure data - no logic, no I/O, no dependencies beyond migration version.
 
 import copy
 from collections.abc import Callable, Collection, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from types import MappingProxyType
-from typing import Any
+from typing import Any, Literal, get_args
 
 from termapy.migration import CURRENT_CONFIG_VERSION, VERSION_KEY
 
@@ -93,6 +93,13 @@ def _preview_markup(raw_val: str) -> str:
 
 # ── The schema ──────────────────────────────────────────────────────────────
 
+# When a change to a key, by /cfg or the config editor's Save, first changes
+# what termapy does: at once, at the next connect (read when the port opens),
+# at the next load (read while a config loads, as a start does) or at the
+# next start (read once per process).  The earliest reader of a key decides.
+CfgApplies = Literal["now", "connect", "load", "start"]
+CFG_APPLIES: tuple[str, ...] = get_args(CfgApplies)
+
 
 @dataclass(frozen=True)
 class CfgKey:
@@ -119,10 +126,19 @@ class CfgKey:
         session_flag: The key starts the session flag of the same name
             (``ctx.ns("flags")``): every load seeds the flag from it, and
             ``/cfg`` sets both, so the key is what its setter reports.
-        runs_unasked: A person's session runs the value as a command with
-            no one asking (at every connect), so an MCP client never sets
-            it (registry ``mcp-no-auto-run``).  ``mcp_on_connect_cmd``,
-            which runs only under MCP, is not one.
+        needs: The capabilities ``/cfg`` needs to set it, by field name of
+            ``plugins.capabilities.CapabilitySet`` (names, not a set, so
+            reading the schema loads no command system): what a command
+            declares as ``needs=``, refused the same way (registry
+            ``cfg-key-needs-declared``).  A command a person's session runs
+            at connect needs ``on_connect_commands`` (registry
+            ``mcp-no-auto-run``; ``mcp_on_connect_cmd``, which runs only
+            under MCP, does not); a key only the TUI reads needs
+            ``ui_settings``.
+        applies: When a change takes effect, one of ``CFG_APPLIES``;
+            ``None`` for a section, which ``/cfg`` sets one leaf at a time.
+            Keyword-only with no default, so every row says it (registry
+            ``cfg-applies-declared``).
     """
 
     path: str
@@ -135,7 +151,8 @@ class CfgKey:
     preview: Callable[[str], str] | None = None
     managed: bool = False
     session_flag: bool = False
-    runs_unasked: bool = False
+    needs: tuple[str, ...] = ()
+    applies: CfgApplies | None = field(kw_only=True)
 
 
 # Every key, and the layout of every config file: termapy writes a config in
@@ -151,6 +168,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         help="Format version, marking the file as termapy's; termapy updates it.",
         hint="Current version: " + str(CURRENT_CONFIG_VERSION),
         managed=True,
+        applies="load",
     ),
     # Identity
     CfgKey(
@@ -159,6 +177,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         "str",
         help="Text in the center of the title bar.",
         hint="Empty = config filename. Supports $(env.NAME).",
+        applies="now",
     ),
     CfgKey(
         "border_color",
@@ -166,6 +185,8 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         "color",
         help="Color of the title bar and the output border.",
         hint="CSS name (blue, red, green) or hex (#ff6600). Empty = blue.",
+        needs=("ui_settings",),
+        applies="now",
     ),
     # Port -- pyserial constructor arguments
     CfgKey(
@@ -174,6 +195,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         "section",
         help="pyserial connection settings; edit the nested keys below.",
         hint="Nested: port, baud_rate, byte_size, parity, stop_bits, flow_control.",
+        applies=None,
     ),
     CfgKey(
         "serial.port",
@@ -181,6 +203,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         "port",
         help="Port name, USB serial number, SN|COM3 fallback, DEMO, or a URL.",
         hint=_list_ports,
+        applies="connect",
     ),
     CfgKey(
         "serial.baud_rate",
@@ -188,6 +211,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         "baud",
         help="Line speed in bits per second; must match the device.",
         hint="Standard: 110 to 921600, 115200 most common. Others: custom_baud.",
+        applies="connect",
     ),
     CfgKey(
         "serial.custom_baud",
@@ -195,6 +219,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         "bool",
         help="Allow a baud_rate off the standard list; without it one is refused.",
         hint="true, false",
+        applies="now",
     ),
     CfgKey(
         "serial.byte_size",
@@ -203,6 +228,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         choices=VALID_BYTE_SIZES,
         help="Data bits per character; 8 for nearly every modern device.",
         hint="5, 6, 7, 8. Default: 8",
+        applies="connect",
     ),
     CfgKey(
         "serial.parity",
@@ -211,6 +237,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         choices=VALID_PARITIES,
         help="Parity bit on each character; must match the device, usually N.",
         hint="N (None), E (Even), O (Odd), M (Mark), S (Space). Default: N",
+        applies="connect",
     ),
     CfgKey(
         "serial.stop_bits",
@@ -219,6 +246,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         choices=VALID_STOP_BITS,
         help="Stop bits ending each character; must match the device, usually 1.",
         hint="1, 1.5, 2. Default: 1",
+        applies="connect",
     ),
     CfgKey(
         "serial.flow_control",
@@ -227,6 +255,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         choices=VALID_FLOW_CONTROLS,
         help="How the port paces data: RTS/CTS wires, XON/XOFF bytes, or neither.",
         hint="none, rtscts, xonxoff, manual (shows DTR/RTS/Break buttons)",
+        applies="connect",
     ),
     # Connecting
     CfgKey(
@@ -235,6 +264,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         "bool",
         help="Open the port as soon as termapy starts.",
         hint="true, false",
+        applies="load",
     ),
     CfgKey(
         "auto_reconnect",
@@ -242,30 +272,34 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         "bool",
         help="Retry every 2.5 s when the port drops or fails to open.",
         hint="true, false",
+        applies="now",
     ),
     CfgKey(
         "on_connect_cmd",
         "",
         "command",
-        runs_unasked=True,
+        needs=("on_connect_commands",),
         help="Command run after every connect, in every frontend.",
         hint="One command; for several, a .run file. Example: {prefix}run welcome",
+        applies="connect",
     ),
     CfgKey(
         "tui_on_connect_cmd",
         "",
         "command",
-        runs_unasked=True,
+        needs=("on_connect_commands",),
         help="Extra command after connecting in the TUI, after on_connect_cmd.",
         hint="One command; for several, a .run file. For TUI-only setup.",
+        applies="connect",
     ),
     CfgKey(
         "cli_on_connect_cmd",
         "",
         "command",
-        runs_unasked=True,
+        needs=("on_connect_commands",),
         help="Extra command after connecting in the CLI, after on_connect_cmd.",
         hint="One command; for several, a .run file. For CLI-only setup.",
+        applies="connect",
     ),
     CfgKey(
         "mcp_on_connect_cmd",
@@ -273,6 +307,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         "command",
         help="Extra command after connecting under MCP, after on_connect_cmd.",
         hint="One command; for several, a .run file. Common: device echo off.",
+        applies="connect",
     ),
     # Line text: what goes out, how it comes back
     CfgKey(
@@ -281,6 +316,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         "encoding",
         help="Turns device bytes into text and back (set: {prefix}term.encoding).",
         hint="Common: utf-8, latin-1, ascii, cp437. Default: utf-8",
+        applies="now",
     ),
     CfgKey(
         "eol",
@@ -288,6 +324,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         "eol",
         help="Line ending added to each line sent to the device ({prefix}term.eol).",
         hint=r'"\r" CR (default), "\n" LF, "\r\n" CRLF; also \0 \x03 \x04.',
+        applies="now",
     ),
     # Transmit delay (TeraTerm's msec/char and msec/line): a device line
     # goes out one character at a time, this many ms apart, and waits this
@@ -300,6 +337,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         min=0,
         help="Pause in ms after each character of a line sent to the device.",
         hint="0 = off. For a device that drops bytes sent back to back.",
+        applies="now",
     ),
     CfgKey(
         "tx_line_delay_ms",
@@ -308,6 +346,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         min=0,
         help="Pause in ms after each line sent to the device.",
         hint="0 = off. Lines only: binary sends are never paced.",
+        applies="now",
     ),
     # A write longer than serial_port.TX_CHUNK_BYTES (192) reaches the driver
     # in pieces that size.  Measured 2026-11-10 on an FT232R: 4 KB writes lost
@@ -318,6 +357,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         "bool",
         help="Hand a large send to the driver in 192-byte pieces.",
         hint="true (default) keeps large fast sends intact; false sends each whole.",
+        applies="now",
     ),
     # Receive newline: how incoming device output is split into lines.
     # "auto" treats CR, LF, and CRLF all as line terminators (TeraTerm's
@@ -330,6 +370,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         choices=RX_NEWLINE_MODES,
         help="How device output is split into lines (set: {prefix}term.eol.rx).",
         hint="auto (CR, LF and CRLF all end a line), cr, lf, crlf. Default: auto",
+        applies="now",
     ),
     CfgKey(
         "eol_markers",
@@ -337,6 +378,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         "bool",
         help=r"Show dim \r \n markers in serial output ({prefix}term.eol.markers).",
         hint="true, false. For tracking down line-ending problems.",
+        applies="now",
     ),
     CfgKey(
         "send_bare_enter",
@@ -344,6 +386,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         "bool",
         help="Enter on an empty prompt sends a line ending ({prefix}term.send_bare_enter).",
         hint="true, false",
+        applies="now",
     ),
     CfgKey(
         "cmd_delay_ms",
@@ -352,6 +395,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         min=0,
         help="Pause in ms after each of the TUI's on-connect commands.",
         hint="0 = no pause. Non-negative integer.",
+        applies="connect",
     ),
     # A paste of several lines into the prompt sends them all, one after
     # another as if typed, this many ms apart (TeraTerm's paste, and its
@@ -362,6 +406,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         "bool",
         help="Pasting several lines into the prompt sends each one, as if typed.",
         hint="true, false. Off: only the first line lands. Escape stops a paste.",
+        applies="now",
     ),
     CfgKey(
         "multiline_paste_delay_ms",
@@ -370,6 +415,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         min=0,
         help="Pause in ms between the lines of a multi-line paste.",
         hint="0 = no pause. Non-negative integer. Default: 10 (TeraTerm's).",
+        applies="now",
     ),
     # The TUI's Ctrl+C (nothing selected), Ctrl+D and Ctrl+Z (empty prompt)
     # and Escape (nothing running, empty prompt) go to the device, as in
@@ -381,6 +427,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         "bool",
         help="Ctrl+C/D/Z and Esc go to the device when termapy has no use for them.",
         hint="true, false ({prefix}term.control_keys). Off: copy, delete, clear only.",
+        applies="now",
     ),
     # Input echo of device commands sent to the wire (bare lines +
     # /term.send).  A separate session-only flag, echo_repl, governs echo
@@ -395,6 +442,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         help="Show the lines you send to the device in the output ({prefix}term.echo).",
         hint="true, false",
         session_flag=True,
+        applies="now",
     ),
     CfgKey(
         "echo_fmt",
@@ -403,6 +451,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         help="Rich markup for a line shown by echo; {cmd} is the line sent.",
         hint="{cmd} is replaced. Example: [purple]> {cmd}[/]",
         preview=_preview_markup,
+        applies="now",
     ),
     # Display
     CfgKey(
@@ -411,6 +460,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         "bool",
         help="Prefix each line with [HH:MM:SS.mmm] (toggle: {prefix}term.timestamps).",
         hint="true, false",
+        applies="now",
     ),
     CfgKey(
         "line_no",
@@ -419,6 +469,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         help="Show line numbers in serial output (toggle: {prefix}term.line_no).",
         hint="true, false",
         session_flag=True,
+        applies="now",
     ),
     CfgKey(
         "hex",
@@ -427,6 +478,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         help="Show received bytes as hex instead of text (toggle: {prefix}term.hex).",
         hint="true, false",
         session_flag=True,
+        applies="now",
     ),
     CfgKey(
         "color",
@@ -435,6 +487,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         help="Color in the output, termapy's and the device's ({prefix}term.color).",
         hint="true, false",
         session_flag=True,
+        applies="now",
     ),
     CfgKey(
         "output_level",
@@ -444,6 +497,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         help="How loud commands are ({prefix}term.output).",
         hint="silent, quiet, normal, verbose",
         session_flag=True,
+        applies="now",
     ),
     CfgKey(
         "max_lines",
@@ -452,6 +506,8 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         min=1,
         help="Lines the output pane keeps; past this the oldest drop off.",
         hint="Positive integer. Default: 10000",
+        needs=("ui_settings",),
+        applies="start",
     ),
     CfgKey(
         "max_grep_lines",
@@ -460,6 +516,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         min=1,
         help="Most lines {prefix}grep shows for one search.",
         hint="Positive integer. Default: 100",
+        applies="now",
     ),
     # Device replies
     CfgKey(
@@ -469,6 +526,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         choices=PROTOCOLS,
         help="Wire format the device speaks; ndjson requests carry an id.",
         hint='"text" (default, lines as typed), "ndjson" (JSON lines, with ids).',
+        applies="now",
     ),
     CfgKey(
         "ndjson_field_routing",
@@ -476,6 +534,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         "section",
         help="NDJSON field names; response_id is the request id's field.",
         hint="Keys response_id, error_field, event_field; change for other names.",
+        applies=None,
     ),
     CfgKey(
         "ndjson_field_routing.response_id",
@@ -483,6 +542,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         "str",
         help="NDJSON field of the id a request carries and its reply echoes.",
         hint="Default: id",
+        applies="now",
     ),
     CfgKey(
         "ndjson_field_routing.error_field",
@@ -490,6 +550,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         "str",
         help="NDJSON field name that marks a message as an error.",
         hint="Default: error",
+        applies="now",
     ),
     CfgKey(
         "ndjson_field_routing.event_field",
@@ -497,6 +558,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         "str",
         help="NDJSON field name that marks an unsolicited event.",
         hint="Default: event",
+        applies="now",
     ),
     CfgKey(
         "request_mode",
@@ -504,6 +566,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         "bool",
         help="Every answer, from the device or termapy, comes as a JSON envelope.",
         hint="true, false. See {prefix}term.request.",
+        applies="now",
     ),
     CfgKey(
         "request_err_pattern",
@@ -511,6 +574,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         "regex",
         help="Regex that marks a request_mode reply as a device-side error.",
         hint="Match: success=false. Empty: off. {prefix}term.request on err=<re>",
+        applies="now",
     ),
     # Half-duplex devices echo the command back before answering.  When on,
     # a request_mode response drops a leading line that matches the sent
@@ -522,6 +586,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         "bool",
         help="Drop a half-duplex device's echoed command from request_mode replies.",
         hint="true, false. On: a first reply line matching the command is dropped.",
+        applies="now",
     ),
     CfgKey(
         "json_fmt",
@@ -529,6 +594,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         "section",
         help="How JSON shows on screen, termapy's and a device's.",
         hint="Keys highlight, indent. A pipe always gets one line per JSON value.",
+        applies=None,
     ),
     CfgKey(
         "json_fmt.highlight",
@@ -536,6 +602,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         "bool",
         help="Highlight JSON on screen ({prefix}term.json_fmt.highlight).",
         hint="true, false. Shows only with color on ({prefix}term.color).",
+        applies="now",
     ),
     CfgKey(
         "json_fmt.indent",
@@ -544,6 +611,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         choices=JSON_INDENTS,
         help="Spaces per level for JSON on screen ({prefix}term.json_fmt.indent).",
         hint="0 (one line), 2 or 4.",
+        applies="now",
     ),
     # Device profile
     CfgKey(
@@ -552,6 +620,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         "path",
         help="Device profile loaded at every connect; empty = MCP's convention.",
         hint='Beside the config ("myrig.profile.json"), a full path, or empty.',
+        applies="connect",
     ),
     CfgKey(
         "validate_typed_args",
@@ -559,6 +628,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         "bool",
         help="Check typed device commands against the profile before sending.",
         hint="true, false. Off: the device judges (raw access); on: as MCP does.",
+        applies="now",
     ),
     CfgKey(
         "default_response_timeout_ms",
@@ -567,6 +637,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         min=1,
         help="Reply wait for a profile command that sets no response.timeout_ms.",
         hint="Positive integer ms. Default: 1000. A command's own timeout wins.",
+        applies="now",
     ),
     # Files
     CfgKey(
@@ -575,6 +646,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         "path",
         help="The TUI's session log; empty = <config>.log in the config's folder.",
         hint="MCP logs to <config>.mcp.log beside it; the CLI keeps no log.",
+        applies="load",
     ),
     CfgKey(
         "file_xfer_root",
@@ -582,6 +654,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         "path",
         help="Folder file transfers use; empty = the config's cap/ folder.",
         hint="Absolute path, or empty. Set: {prefix}xfer.root",
+        applies="now",
     ),
     # Protocol tests
     CfgKey(
@@ -591,6 +664,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         min=1,
         help="Silence in ms that ends a binary frame in a protocol test.",
         hint="Positive integer. Default: 50",
+        applies="now",
     ),
     CfgKey(
         "proto_results_template",
@@ -598,6 +672,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         "str",
         help="File name for a protocol test's JSON results.",
         hint="Placeholders: {name}, {proto_name}, {datetime}, {date}, {time}",
+        applies="now",
     ),
     # Startup and frontends
     CfgKey(
@@ -607,6 +682,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         choices=UI_MODES,
         help="Frontend to start in when no mode flag (--cli, --vt100) is given.",
         hint="tui, cli, vt100. Default: tui",
+        applies="start",
     ),
     CfgKey(
         "quiet_start",
@@ -614,6 +690,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         "bool",
         help="Show only the connection and any problem at start; detail in the log.",
         hint="true, false. False also shows the load table and full connect line.",
+        applies="connect",
     ),
     CfgKey(
         "vt100_hint",
@@ -621,6 +698,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         "bool",
         help="In --vt100 mode under VS Code, show a tip about captured keys.",
         hint="true, false. VS Code terminals capture some keys before the device.",
+        applies="start",
     ),
     CfgKey(
         "cmd_prefix",
@@ -628,6 +706,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         "str",
         help="Starts a termapy command; any other line goes to the device.",
         hint="Default: /. Example: ! makes commands like !help",
+        applies="now",
     ),
     CfgKey(
         "cli_prompt",
@@ -635,6 +714,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         "str",
         help="Prompt shown for input in CLI mode.",
         hint="Default: '$(CFG)> ', the config name. $(...) variables expand.",
+        applies="now",
     ),
     CfgKey(
         "cli_completion",
@@ -642,6 +722,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         "bool",
         help="CLI tab completion, history auto-suggest and the help toolbar.",
         hint="true, false. Default: true",
+        applies="now",
     ),
     # Buttons: the title bar's, Record next to the REPL prompt (toggles
     # /run.record), the pickers' Edit, then the custom buttons.
@@ -651,6 +732,8 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         "bool",
         help="Show the Cfg button in the title bar.",
         hint="true, false",
+        needs=("ui_settings",),
+        applies="start",
     ),
     CfgKey(
         "run_enabled",
@@ -658,6 +741,8 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         "bool",
         help="Show the Run button in the title bar.",
         hint="true, false",
+        needs=("ui_settings",),
+        applies="start",
     ),
     CfgKey(
         "proto_enabled",
@@ -665,6 +750,8 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         "bool",
         help="Show the Proto button in the title bar.",
         hint="true, false",
+        needs=("ui_settings",),
+        applies="start",
     ),
     CfgKey(
         "record_enabled",
@@ -672,6 +759,8 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         "bool",
         help="Show the Record button by the prompt (toggles {prefix}run.record).",
         hint="true, false",
+        needs=("ui_settings",),
+        applies="start",
     ),
     CfgKey(
         "config_read_only",
@@ -679,6 +768,8 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         "bool",
         help="Grey out Edit, Rename and Delete in the cfg, run and proto pickers.",
         hint="true, false. {prefix}cfg still changes in-memory values.",
+        needs=("ui_settings",),
+        applies="now",
     ),
     CfgKey(
         "custom_buttons_side",
@@ -687,6 +778,8 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         choices=CUSTOM_BUTTON_SIDES,
         help="Where custom buttons go: the bottom bar or a left or right column.",
         hint=f"{', '.join(CUSTOM_BUTTON_SIDES)}. A column scrolls when it holds more than fit.",
+        needs=("ui_settings",),
+        applies="now",
     ),
     CfgKey(
         "custom_buttons",
@@ -728,19 +821,29 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         "list",
         help="Toolbar buttons of your own, each running a command.",
         hint="Each has: enabled, name, command, tooltip. See help: custom-buttons.",
+        needs=("ui_settings",),
+        applies="now",
     ),
 )
 
 # The fields of one custom button: help only, since they live inside a list
 # and so have no path.
 CUSTOM_BUTTON_FIELDS: tuple[CfgKey, ...] = (
-    CfgKey("enabled", False, "bool", help="Show this button on the toolbar.", hint="true, false"),
+    CfgKey(
+        "enabled",
+        False,
+        "bool",
+        help="Show this button on the toolbar.",
+        hint="true, false",
+        applies="now",
+    ),
     CfgKey(
         "name",
         "",
         "str",
         help="Button label; {value} shows the setting its command changes.",
         hint="Short text.",
+        applies="now",
     ),
     CfgKey(
         "command",
@@ -748,6 +851,7 @@ CUSTOM_BUTTON_FIELDS: tuple[CfgKey, ...] = (
         "str",
         help="What a click runs: text for the device or a termapy command.",
         hint=r"One line, or several separated by \n.",
+        applies="now",
     ),
     CfgKey(
         "tooltip",
@@ -755,6 +859,7 @@ CUSTOM_BUTTON_FIELDS: tuple[CfgKey, ...] = (
         "str",
         help="Hover text for the button.",
         hint="Shown when the mouse rests on the button.",
+        applies="now",
     ),
 )
 
@@ -868,6 +973,24 @@ def cfg_key(name: str) -> CfgKey | None:
     """
     path = cfg_key_path(name)
     return _RECORD_BY_PATH[path] if path is not None else _BUTTON_FIELD_BY_NAME.get(name)
+
+
+def applies_text(applies: str) -> str:
+    """A ``CFG_APPLIES`` moment as every page says it: ``now`` or ``at the next connect`` (``load``, ``start``)."""
+    return "now" if applies == "now" else f"at the next {applies}"
+
+
+def applies_line(name: str) -> str:
+    """The one line on when a change to a key takes effect (``Takes effect: at the next connect``).
+
+    ``/help <key>`` and the config editor's help panel both show it.
+    ``""`` for a section, which has no moment of its own, and for a name
+    that names no key.
+    """
+    record = cfg_key(name)
+    if record is None or record.applies is None:
+        return ""
+    return f"Takes effect: {applies_text(record.applies)}"
 
 
 def cfg_value(cfg: Mapping, path: str) -> Any:

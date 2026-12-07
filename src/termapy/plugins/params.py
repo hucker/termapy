@@ -1,6 +1,7 @@
 """Declarative command parameters -- parse/coerce/validate before the handler.
 
-See ``docs/param-spec-implementation.md``.  ``ParamSpec`` sits on
+The rules are the ``param-*`` rows of ``docs/rules.md``; the plan it was built
+from is ``docs/history/param-spec-implementation.md``.  ``ParamSpec`` sits on
 ``Command.params`` the way flags sit on ``Command.flags``; the dispatcher parses
 params *after* flags (reusing ``scripting.parse_keywords`` for the established
 ``key=value`` grammar) and binds the coerced results to ``ctx.bound_params``,
@@ -53,8 +54,8 @@ class ParamSpec:
     """Declarative spec for one command parameter.
 
     Declared on ``Command.params``; the dispatcher parses/coerces/validates
-    before the handler runs.  See ``docs/param-spec-implementation.md`` for the
-    full contract.
+    before the handler runs.  The ``param-*`` rows of ``docs/rules.md`` state
+    the contract.
 
     Attributes:
         name: Keyword name, lowercase (``parse_keywords`` lowercases keys).
@@ -437,11 +438,20 @@ def _rest_last(params: Sequence[ParamSpec]) -> list[ParamSpec]:
 
 
 def synthesize_synopsis(params: Sequence[ParamSpec]) -> str:
-    """Build the ``args``-style synopsis line from ``params`` (rest param last)."""
+    """Build the ``args``-style synopsis line from ``params`` (rest param last).
+
+    A required positional is ``<name>`` and an optional one ``{name}``, as
+    hand-written synopses spell them; a variadic adds ``...`` after either.
+    A keyword is ``name=<hint>``, braced when optional.
+    """
     parts = []
-    for p in _rest_last(params):
-        core = _token(p)
-        parts.append(core if p.required else f"{{{core}}}")
+    for param in _rest_last(params):
+        if param.required:
+            parts.append(_token(param))
+        elif param.positional:
+            parts.append(f"{{{param.name}}}..." if param.variadic else f"{{{param.name}}}")
+        else:
+            parts.append(f"{{{_token(param)}}}")
     return " ".join(parts)
 
 

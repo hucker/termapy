@@ -15,6 +15,7 @@ import json
 from pathlib import Path
 
 import pytest
+from person_capabilities import person_capabilities
 
 from termapy.builtins.commands import _cfg_icon
 from termapy.repl import ReplEngine
@@ -54,9 +55,7 @@ def cfg_env(tmp_path, monkeypatch):
     # /cfg.icon needs gui_apps (a desktop-launcher feature); grant it so
     # these feature tests run.  A headless MCP host lacks it -- that gating
     # is asserted in test_fs_sandbox.py.
-    from termapy.plugins import CapabilitySet
-
-    eng.ctx.capabilities = CapabilitySet(interactive=True, gui_apps=True)
+    eng.ctx.capabilities = person_capabilities(gui_apps=True)
     eng.ctx.sync_capabilities()
     flags = eng.ctx.ns("flags")
     flags["output_level"] = "verbose"

@@ -1,5 +1,140 @@
 # Changelog
 
+## 0.84.0 (2026-12-07)
+
+What a session may do is now a set of named capabilities: each of MCP's
+limits is one, and `TERMAPY_WITHHOLD` takes any of them away at launch.
+The command line refuses an option it would not read, and `--watch
+sessions` follows every running termapy. The HTML help runs in a
+process of its own, every config key says when a change to it takes
+effect, and the TUI and the CLI keep one command history. A TUI quick
+open (`termapy COM4`) no longer crashes at startup.
+
+### Capabilities and MCP
+
+- **`TERMAPY_WITHHOLD` takes capabilities away** from a session at
+  launch: `TERMAPY_WITHHOLD=edit_files,device_writes termapy --web
+  192.168.1.50` lets a remote viewer drive the device without changing a
+  config, a script or the device's memory. Two new capabilities, granted
+  in every frontend: `edit_files` (writing a config, or a file in a
+  folder of things a person writes: `run/`, `proto/`, `dev/`, `sym/`,
+  `firmware/`, ...) and `device_writes` (`/mem` writes, `/xfer.*.send`,
+  and device text the active profile marks destructive). The variable
+  only narrows; an unknown name refuses to start, and a refusal names the
+  variable. The TUI's editors, pickers and unsaved-settings question
+  follow `edit_files`.
+- **Each MCP limit is a capability of its own**: `manage_files`,
+  `code_folder_writes`, `on_connect_commands`, `ui_settings`, `os_shell`
+  and `env_access`, granted at a terminal and withheld under MCP. `/help`
+  shows `/os` and `/env` as unavailable where they are, and a refusal
+  names the real reason. `/cfg` refuses a key whose need the session
+  lacks: the nine keys only the TUI reads need `ui_settings`, so an MCP
+  client does not set them.
+- **`/cfg.load` says whether its port opened**: its data carries the
+  port, whether it connected and, when it did not, why. An MCP server's
+  startup instructions say which ports it may open, or that it opens
+  none until `TERMAPY_ALLOWED_PORTS` is set, and a connect whose
+  `profile_path` names a missing file says so.
+- **A device line reaches an MCP agent once**: a line reported between
+  calls was reported again by the next profile command. In every
+  frontend a disconnect or a config load now empties `/expect`'s
+  look-back, so an `/expect` after `/cfg.load` cannot match a reply from
+  before it.
+- **`/help.cli`** shows the command line's own help, for an agent with
+  no shell, and a command with a command-line twin names its flag
+  (`/help port.list` names `termapy --ports`).
+
+### The command line
+
+- **An option a mode does not read is refused** where it was dropped
+  without a word: `--version --serve DEMO` and `--mcp rig -e /app.ver`
+  are usage errors that say what to do (`use --version or --serve, not
+  both`). Behavior changed: refused where they were ignored are `--demo`
+  beside a config; `--vt100`, `--mcp` or `--web` beside `-e`; `--check
+  --demo`; `--mcp --demo`; `--run --json`; `--json` on a session;
+  `--stop --json` (use `--alive --json`); `--new` or `--board` with
+  `--check`; settings beside a flag that only prints; two print flags at
+  once; an empty name; and `--term-width 0`.
+- **`termapy --watch sessions`** is a live log of the running termapys:
+  each start, change (a config load, a connect or disconnect, a served
+  client), exit and death, and what each session's log gains: an agent's
+  requests, what a session sends and its failures. `--verbose` adds
+  replies and output, `--quiet` shows the events alone. Bare `--watch`
+  is still the port watch.
+- **`-v` shows the release month**: `termapy 0.84.0 (Dec 2026)`, as do
+  `/app.ver` and the Help button's tooltip; `--version --json` and
+  `/app.ver`'s data add `released`. The tooltip also says a click opens
+  the help guide, as the other buttons' tooltips say what they do.
+
+### Configs and history
+
+- **Each config key says when a change takes effect**: now, at the next
+  connect, at the next load or at the next start. `/help <key>`, the
+  config editor's help panel and the config reference show it.
+- **`/cfg` sets a list key from JSON**: `/cfg custom_buttons [...]`
+  works, and malformed JSON changes nothing. A whole section (`serial`,
+  `json_fmt`, `ndjson_field_routing`) is refused, naming its keys.
+- **A config is a `.cfg` file carrying a version**, checked before
+  anything is written: naming another JSON file by mistake (a
+  `package.json`) is refused with the reason, where it was turned into a
+  config. Config migration v44 renames the version key to
+  `termapy_cfg_ver`.
+- **The config editor's help names its commands**: each command a key's
+  help mentions is bold, and resting the mouse on one shows its help in
+  brief. A list or object value says what it holds (`JSON list, 4
+  items`) instead of its first line.
+- **The TUI and the CLI keep one command history** per config: 200 lines
+  a person entered, a repeat kept once at its newest, and written as
+  each line is entered, so another session's lines survive and a crash
+  loses nothing. A paste is recorded like typed lines; on-connect
+  commands, scripts and buttons are not.
+
+### Help and the TUI
+
+- **The HTML help is served by a process of its own** that outlives
+  termapy: a help tab keeps working after termapy exits, and its links
+  no longer stall in Chrome and Edge. `/app.alive` lists it, `/app.stop
+  help` ends it, and it stops by itself after an hour with no request.
+- **A bare picker command opens its picker** in the TUI and lists what
+  the picker shows elsewhere: bare `/cfg.load` opens the Cfg picker, or
+  lists the configs as links that load them, where it was a usage error.
+  Bare `/proto.run` lists the `.pro` scripts in the CLI.
+- **`/help`'s groups name a purpose**: terminal, scripting, files,
+  system, devices and protocol. A plugin that declares no group shows
+  with the terminal commands. Behavior removed: the `advanced` and
+  `plugins` groups.
+
+### Fixes in 0.84.0
+
+- A TUI quick open (`termapy COM4`), or any config with `run_enabled` or
+  `proto_enabled` off, no longer crashes at startup.
+- Deleting or renaming a config on Windows no longer pauses about 2.5 s
+  looking for a desktop launcher that points at it.
+- A long typed or pasted line parses in linear time: 40,000 characters
+  of pasted hex took 36 s.
+- The demo loads its profile at connect, so its welcome lists the device
+  commands instead of `No device commands available.`
+- Bare `/term` lists its family, where it sent `help term` to the
+  device.
+- A pasted `/delay` no longer clears the Escape that should end the
+  paste.
+- `{seq}` counters hold when commands run on several threads, and a
+  config load no longer races the TUI's completion and popups, which
+  could fail with `dictionary changed size during iteration`.
+- The wheel and sdist no longer carry two empty `.coverage` files.
+
+### For plugin authors in 0.84.0
+
+- `DEFAULT_CFG` is read-only at every depth: build a config to change
+  from `default_cfg()`.
+- `register_hook` takes a `Command`.
+- `ctx.fs.folder(name)` gives any data folder; the five named fields
+  stay as shorthands.
+- The command registry is published whole on a config switch: plugin
+  contexts see it through read-only views, and `PluginInfo` is frozen.
+- Removed, with no callers: `ctx.ui.notify`, `ctx.ui.status_bar`,
+  `ctx.ui.clear_screen`, `ctx.io.output_segments` and `command.GROUPS`.
+
 ## 0.83.0 (2026-11-29)
 
 A release of fixes from a review of 0.82.1. One-shots and `--json` give

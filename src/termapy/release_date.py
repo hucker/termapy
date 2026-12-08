@@ -12,7 +12,7 @@ from __future__ import annotations
 from datetime import date
 
 # Written by scripts/release_prep.py (bump_release_date); ISO 8601.
-RELEASE_DATE = "2026-11-29"
+RELEASE_DATE = "2026-12-07"
 
 # English month names, so the spelling does not follow the machine's locale.
 _MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")

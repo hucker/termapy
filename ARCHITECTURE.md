@@ -80,7 +80,7 @@ src/termapy/
 ├── devices/                #              Device files -- the registers of a memory-mapped part, as data termapy owns
 │   └── converters/         #   Device converters -- a vendor's register description in, a device document out
 │       └── svd.py          #     CMSIS-SVD converter -- ARM's System View Description into a device document
-├── dialogs/                # (3694 lines) Modal dialog screens for termapy
+├── dialogs/                # (3789 lines) Modal dialog screens for termapy
 │   ├── _common.py          #   Shared constants and helpers for the dialog submodules
 │   ├── config_editor.py    #   ConfigEditor -- edit a config's JSON, validated before it is saved
 │   ├── config_picker.py    #   ConfigPicker -- pick a config to load or edit, or create a new one
@@ -100,11 +100,11 @@ src/termapy/
 ├── firmware/               #              The device-side sources termapy ships, one command away: the `/firmware` registry
 ├── help/                   #              Markdown help pages, the source of the HTML help
 ├── html/                   #              Generated HTML help, what the wheel ships (rebuilt at release)
-├── mcp/                    # (2295 lines) Termapy MCP (Model Context Protocol) server package
+├── mcp/                    # (2325 lines) Termapy MCP (Model Context Protocol) server package
 │   ├── catalog.py          #   Build JSON catalog/state snapshots from a running PluginContext
 │   ├── prompts.py          #   MCP prompts: user-invocable conversation recipes
 │   └── server.py           #   MCP stdio server: MCPHost + run_command tool + resources
-├── plugins/                # (5556 lines) Plugin system for termapy - discovery, loading, and context API
+├── plugins/                # (6093 lines) Plugin system for termapy - discovery, loading, and context API
 │   ├── handles/            #   The handles a PluginContext carries: io, serial, fs, ui, and the internal escape hatch
 │   ├── capabilities.py     #   Capability model: what a command needs and what a frontend provides, checked before dispatch
 │   ├── command.py          #   Command, transform, directive, and lifecycle dataclasses
@@ -150,21 +150,21 @@ src/termapy/
 │   ├── selection_list.py   #   StrongSelectionList -- a SelectionList with a clearer on/off glyph
 │   ├── status_bar.py       #   The transient status line beside the REPL input
 │   └── suggester.py        #   CommandSuggester -- input type-ahead from REPL commands + history
-├── app.py                  # (4591 lines) Textual TUI frontend: the app, its panes and buttons, and the wiring around the engines
+├── app.py                  # (4584 lines) Textual TUI frontend: the app, its panes and buttons, and the wiring around the engines
 ├── app_dirs.py             #              User-level application directories and files for termapy
 ├── app_hooks.py            #              TUI-specific REPL hooks registered against the app's ReplEngine
 ├── breadcrumbs.py          #              Breadcrumbs: every running termapy leaves a file saying what it holds, so `--alive`, `--stop` and `--watch sessions` can find it
 ├── capture.py              # (510 lines)  Capture engine - file capture state machine (no UI dependency)
 ├── capture_view.py         #              TUI capture-progress view: start/stop, status bar, and progress widget
-├── cli.py                  # (1128 lines) CLI serial terminal - no Textual dependency
+├── cli.py                  # (1126 lines) CLI serial terminal - no Textual dependency
 ├── cli_flags.py            #              Print-and-exit handlers for termapy's CLI flags
 ├── cli_modes.py            #              Command-line modes: the one job a command line runs, and the only options that job takes
 ├── cli_prompt.py           #              The CLI's interactive prompt: prompt_toolkit history, completion and session
-├── config.py               # (2335 lines) Config file management - paths, defaults, loading, and serial port setup
+├── config.py               # (2358 lines) Config file management - paths, defaults, loading, and serial port setup
 ├── config_resolve.py       #              Config-path resolution helpers
 ├── converters.py           #              Converter registries -- vendor files in, termapy data out, one record type
 ├── credits_data.py         #              The dependency and attribution registry -- one table, every consumer iterates it
-├── defaults.py             # (964 lines)  The config schema, one table, and the file templates
+├── defaults.py             # (1108 lines) The config schema, one table, and the file templates
 ├── demo.py                 # (2062 lines) Simulated serial device for demo mode
 ├── demo_ndjson.py          #              Simulated NDJSON serial device for `DEMO_JSON` port name
 ├── demo_port.py            #              Simulated serial port: the pyserial surface every reserved port's simulator shares
@@ -188,7 +188,7 @@ src/termapy/
 ├── matching.py             #              The one reader for a typed name: every name filter and every did-you-mean shares its rules
 ├── memory.py               # (893 lines)  Device memory access -- bytes in, bytes out, over an injected exchange
 ├── memory_views.py         # (395 lines)  Typed views over device bytes -- layer 3 of the memory design
-├── migration.py            # (1003 lines) Config schema versioning and migration chain
+├── migration.py            # (1039 lines) Config schema versioning and migration chain
 ├── palette_provider.py     #              Textual command-provider that surfaces termapy's PALETTE_CMDS
 ├── pickers.py              #              Modal-picker callbacks for the TUI
 ├── port_allow.py           #              Which ports this process may open and list: `TERMAPY_ALLOWED_PORTS`, read once
@@ -197,11 +197,11 @@ src/termapy/
 ├── port_server.py          #              Share serial ports on the network over RFC 2217: the core of `termapy --serve`
 ├── proto_debug.py          # (1432 lines) Interactive protocol debug screen
 ├── release_date.py         #              The date of this termapy release, and its short spelling for people
-├── repl.py                 # (3321 lines) REPL engine for termapy - plugin-based command dispatch and scripting
+├── repl.py                 # (3399 lines) REPL engine for termapy - plugin-based command dispatch and scripting
 ├── request_response.py     #              Request/response I/O pipeline for synchronous device exchanges
 ├── response_parsers.py     #              Pure response parsers for the profile response formats
 ├── run_docstring.py        #              Parse a `.run` script file's leading docstring block
-├── scripting.py            # (815 lines)  Template expansion, script parsing, and shared utilities for termapy
+├── scripting.py            # (827 lines)  Template expansion, script parsing, and shared utilities for termapy
 ├── serial_engine.py        # (951 lines)  SerialEngine - orchestrates serial port, reader, and capture
 ├── serial_port.py          # (680 lines)  Serial port I/O wrapper and reader data processor
 ├── session_log.py          #              Session log: a frontend's transcript of a config's sessions, written by one class in every frontend

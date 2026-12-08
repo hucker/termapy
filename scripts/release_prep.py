@@ -53,6 +53,7 @@ from release_common import (  # noqa: E402
     assert_tool_available,
     die,
     info,
+    keep_awake,
     last_tag,
     ok,
     run,
@@ -831,6 +832,7 @@ def main() -> None:
 
     version = args.version
     validate_version(version)
+    keep_awake()
 
     info(f"Preparing release v{version}")
 

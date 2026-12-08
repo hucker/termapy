@@ -44,6 +44,7 @@ from release_common import (  # noqa: E402
     current_branch,
     die,
     info,
+    keep_awake,
     ok,
     run,
     run_out,
@@ -214,6 +215,7 @@ def main() -> None:
 
     if not args.yes:
         die("refusing to publish without --yes. Review the diff first, then re-run with --yes.")
+    keep_awake()
 
     info("Checking environment...")
     assert_tool_available("git")

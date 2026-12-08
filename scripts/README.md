@@ -2,9 +2,11 @@
 
 Two-stage release automation. Stdlib only, no third-party deps. Fail loud, never force-push, never auto-merge without `--yes`.
 
+On Windows both scripts keep the machine and its display from sleeping while they run, for at most three hours (`KEEP_AWAKE_HOURS`), so a hung run still lets the machine sleep.
+
 ## Files
 
-- `release_common.py` - shared helpers (subprocess, git checks, version validation, ANSI output)
+- `release_common.py` - shared helpers (subprocess, git checks, version validation, ANSI output, keeping Windows awake)
 - `release_prep.py` - cuts the release branch and prepares the commits
 - `audit_lock.py` - audits `uv.lock` for known vulnerabilities (a `release_prep` gate; CI runs it too)
 - `release_publish.py` - merges to main, tags, pushes, creates the GitHub release

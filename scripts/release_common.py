@@ -8,6 +8,8 @@ from __future__ import annotations
 import re
 import subprocess
 import sys
+import threading
+import time
 from pathlib import Path
 from typing import NoReturn
 
@@ -42,6 +44,42 @@ def warn(msg: str) -> None:
 def die(msg: str, code: int = 1) -> NoReturn:
     print(f"{RED}FAIL{RESET} {msg}", file=sys.stderr)
     sys.exit(code)
+
+
+# ── keep awake ────────────────────────────────────────────────────────────────
+
+# The longest a release script holds the machine awake.  A full prep takes
+# under an hour; past this, a hung run lets the machine sleep again.
+KEEP_AWAKE_HOURS = 3
+
+# SetThreadExecutionState flags, from WinBase.h.
+_ES_CONTINUOUS = 0x80000000
+_ES_SYSTEM_REQUIRED = 0x00000001
+_ES_DISPLAY_REQUIRED = 0x00000002
+
+
+def keep_awake() -> None:
+    """Keep Windows and its display from sleeping while this script runs, for at most KEEP_AWAKE_HOURS.
+
+    Idle sleep does not wait for a long command: on 2026-12-07 a Modern
+    Standby laptop slept from 16:36 to 17:25 in the middle of the release's
+    tox sweep.  ``SetThreadExecutionState`` asks Windows to keep the system
+    and the display on, and the request lasts as long as the thread that made
+    it, so a daemon thread makes it and then sleeps out the cap: the request
+    ends when that thread does, or sooner, when the script exits.  Elsewhere
+    this does nothing.
+    """
+    if sys.platform != "win32":
+        return
+    import ctypes
+
+    def hold() -> None:
+        ctypes.windll.kernel32.SetThreadExecutionState(
+            _ES_CONTINUOUS | _ES_SYSTEM_REQUIRED | _ES_DISPLAY_REQUIRED
+        )
+        time.sleep(KEEP_AWAKE_HOURS * 3600)
+
+    threading.Thread(target=hold, name="keep-awake", daemon=True).start()
 
 
 # ── subprocess helpers ────────────────────────────────────────────────────────

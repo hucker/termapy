@@ -301,7 +301,9 @@ class TestCustomButtons:
 
                 # Assert
                 def label() -> str:
-                    return str(app.query_one(".custom-btn", Button).label)
+                    """The button's label, or "" while the load has it unmounted."""
+                    buttons = list(app.query(".custom-btn").results(Button))
+                    return str(buttons[0].label) if buttons else ""
 
                 await until(pilot, lambda: label() == "Timestamps off")
                 assert label() == "Timestamps off", "a load ends where a fresh start would"

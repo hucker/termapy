@@ -50,8 +50,8 @@ $(v_cfg_get2) <- /cfg baud_rate
 /cfg baud_rate 115200
 
 /print --- port ---
-$(v_port_set) <- /port COM99
-/print port.set=$(v_port_set)
+$(v_port_conn) <- /port.connect DEMO
+/print port.connect=$(v_port_conn)
 $(v_port_disc) <- /port.disconnect
 /print port.disconnect=$(v_port_disc)
 

@@ -99,18 +99,6 @@ def _page(ctx: PluginContext, report: port_control.Report) -> CmdResult:
 # and developer /search indexes it, so keep it true (registry handler-docstring).
 
 
-def _handler_root(ctx: PluginContext, args: str) -> CmdResult:
-    """``port <name>``: set the config's port name without connecting; bare never arrives (the picker or the list runs)."""
-    name = args.strip()
-    if name:
-        ctx.serial.update_port(name)
-        return CmdResult.ok(value=name)
-    # Bare /port never arrives: the dispatcher opens the port picker in
-    # the TUI (picker="port", matching the left title-bar button) and
-    # runs its list, /port.list, elsewhere (PICKERS).
-    raise UsageError()
-
-
 def _handler_help(ctx: PluginContext, args: str) -> CmdResult:
     """Same as /help port."""
     return ctx.internal.dispatch("help port")
@@ -585,7 +573,6 @@ _CHIP_FIELD_HELP = {
 COMMAND = Command(
     group="terminal",
     name="port",
-    args="{name}",
     help="Serial port tools: connect, disconnect, list, configure.",
     intro=(
         "Connect to, disconnect from, list, or configure the serial port. Subcommands"
@@ -593,8 +580,12 @@ COMMAND = Command(
         "the mode settings."
     ),
     long_help=port_status,
-    handler=_handler_root,
-    cfg={"serial.port": "set for the session, then reconnects"},
+    # No handler: bare /port opens the picker (TUI) or runs /port.list
+    # (picker="port", PICKERS); a word after it is a subcommand, so
+    # /port connect COM4 is /port.connect COM4.  A port is opened by name
+    # one way, /port.connect, which closes a capture, puts the old port back
+    # when the new one does not open, and fails with the reason.
+    handler=None,
     picker="port",
     sub_commands={
         "list": Command(

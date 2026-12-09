@@ -730,7 +730,6 @@ class TerminalHost:
             is_connected=lambda: self.engine.is_connected,
             connect=self._connect_for_command,
             disconnect=lambda: self._disconnect(),
-            update_port=lambda name: self._update_port(name),
             apply_port_effects=lambda effects: self._apply_port_effects(effects),
             write=self._serial_write,
             read_raw=self._serial_read_raw,
@@ -1143,26 +1142,6 @@ class TerminalHost:
             self.repl.store_cfg(key, val)
         if self.engine.is_connected and SERIAL_KEYS.intersection(changed):
             self._leave_breadcrumb()
-
-    # -- Port switching ---------------------------------------------------------
-
-    def _update_port(self, port: str) -> None:
-        """Change serial port for this session and reconnect.
-
-        Does not write to disk -- keeps $(env.NAME) templates intact.
-        """
-        self.cfg["serial"]["port"] = port
-        if self.engine.is_connected:
-            self._disconnect()
-        self._connect()
-        if self.engine.is_connected:
-            # Show the actual opened device, not the raw spec the user
-            # typed.  A user who typed a USB serial number like
-            # D20JSV68A needs to see "Port changed to COM4", not
-            # "Port changed to D20JSV68A" -- that's the whole point
-            # of surfacing the resolved device in the connect banner.
-            actual = self.engine.open_device or port
-            self.status(f"Port changed to {actual} (session)", "green")
 
     # -- Config switching -----------------------------------------------------
 

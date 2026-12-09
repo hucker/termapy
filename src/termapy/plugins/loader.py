@@ -443,7 +443,7 @@ def _make_interior_handler(full_name: str, children: list[str], intro: str = "")
     the first token is treated as a subcommand name -- ``/mem dump 0x0``
     redirects to ``/mem.dump 0x0`` (the dotted form stays the canonical
     grammar; the space form just works), and a token that names no child
-    fails with the list.  Ignoring the arguments, as this handler once
+    fails saying the family takes no argument, with the list.  Ignoring the arguments, as this handler once
     did, read as success while doing nothing.
 
     Args:
@@ -472,7 +472,12 @@ def _make_interior_handler(full_name: str, children: list[str], intro: str = "")
                 # itself contains "$(".)
                 return ctx.internal.dispatch(f"{child_name} {rest}".rstrip())
             short_names = ", ".join(name.rsplit(".", 1)[1] for name in children)
-            return CmdResult.fail(msg=f"Unknown subcommand: {first} (subcommands: {short_names})")
+            return CmdResult.fail(
+                msg=(
+                    f"{prefix}{full_name} takes no argument; {first} is not a subcommand"
+                    f" (subcommands: {short_names})"
+                )
+            )
         if intro and not ctx.wants_data:
             ctx.io.output(intro_text(intro, prefix), "")
             ctx.io.output("", "")

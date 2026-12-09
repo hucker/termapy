@@ -54,6 +54,31 @@ class TestHelp:
         assert bare.success, bare.error
         assert bare.value == listed.value, "bare /port is /port.list"
 
+    def test_a_name_after_port_is_not_a_connect(self, cli):
+        """/port COM4 fails naming the subcommands and the open port stays: /port.connect opens a port by name."""
+        # Arrange
+        before = cli.engine.open_device
+
+        # Act
+        result = cli.repl.dispatch_full("/port COM4")
+
+        # Assert
+        assert not result.success, "a name after /port is a subcommand, and COM4 is none"
+        assert "/port takes no argument; COM4 is not a subcommand" in result.error, (
+            "says /port takes nothing and names what was typed"
+        )
+        assert "connect" in result.error, "and lists connect among the subcommands"
+        actual = (cli.engine.is_connected, cli.engine.open_device)
+        assert actual == (True, before), "the open port did not move"
+
+    def test_the_space_form_is_port_connect(self, cli):
+        """/port connect DEMO answers as /port.connect DEMO does: the family's subcommand, spelled with a space."""
+        spaced = cli.repl.dispatch_full("/port connect DEMO")
+        dotted = cli.repl.dispatch_full("/port.connect DEMO")
+        assert (spaced.success, spaced.value) == (dotted.success, dotted.value), (
+            "the space form redirects to the dotted one"
+        )
+
     @pytest.mark.rule("flag-twin-is-its-command")
     def test_port_list_reads_its_pattern_as_ports_does(self, cli, monkeypatch):
         """/port.list FTDI lists the FTDI port alone, the filter --ports applies, and none matching is an empty answer."""

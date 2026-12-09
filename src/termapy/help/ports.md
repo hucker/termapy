@@ -469,7 +469,7 @@ device name, never the SN -- users think in COM numbers.  Its tooltips follow su
 `serial #` its serial number, however the config names the port; the
 port button's tooltip labels its rows as `/port.chip` does (`Serial #`).
 
-### Literal names and `/port`
+### Literal names and `/port.connect`
 
 - `"port": "COM3"` names the port directly.
 - A port name matches the port the system would open: on Windows
@@ -477,10 +477,11 @@ port button's tooltip labels its rows as `/port.chip` does (`Serial #`).
   (`com3` and `\\.\COM3` are `COM3`), on Linux and macOS through
   symlinks (a `/dev/serial/by-id/...` link is the device it points to).
   termapy then shows and opens the name the system reports.
-- `/port COM7` from the REPL takes a serial number too.
-- `/port <X>` only mutates the session; it never writes to disk.
-  Persisting a new SN means editing the config file (through the
-  `/cfg` dialog or directly), same as any other config value.
+- `/port.connect COM7` from the REPL takes a serial number too.
+- `/port.connect <X>` changes the port for the session only; it never
+  writes to disk. Keeping a new SN means `/cfg.save`, or editing the
+  config file (through the `/cfg` dialog or directly), same as any
+  other config value.
 
 ## Advanced: URL-style ports
 
@@ -530,8 +531,8 @@ The session log (`/log`) covers everyday use, but it shows decoded text. When yo
 Or turn it on from the REPL, and end it by naming the port again:
 
 ```text
-/port spy://COM3?file=traffic.txt
-/port COM3
+/port.connect spy://COM3?file=traffic.txt
+/port.connect COM3
 ```
 
 Each of those reopens the port, which resets a board that restarts on DTR.

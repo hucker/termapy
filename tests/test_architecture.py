@@ -6592,9 +6592,8 @@ def _cfg_literal_reads(tree: ast.Module) -> list[tuple[str, str, int]]:
 
     The shapes: ``cfg.get("k")`` / ``cfg["k"]`` on a config receiver, with
     ``["serial"]["k"]`` read as ``serial.k``; ``_cfg_toggle(ctx, args, "k")``;
-    ``apply_cfg("k", v)``; ``cfg_value(cfg, "k")``; a ``{"cfg_update":
-    {"k": v}}`` effect; and ``update_port(name)``, which sets ``serial.port``.
-    A key is as written (a flat leaf stays a leaf); the check resolves it.
+    ``apply_cfg("k", v)``; ``cfg_value(cfg, "k")``; and a ``{"cfg_update":
+    {"k": v}}`` effect.  A key is as written (a flat leaf stays a leaf); the check resolves it.
     """
     sites: list[tuple[str, str, int]] = []
     for qualname, node in _scoped_nodes(tree):
@@ -6612,8 +6611,6 @@ def _cfg_literal_reads(tree: ast.Module) -> list[tuple[str, str, int]]:
                 key = _str_arg(node, 0)
             elif name == "cfg_value":
                 key = _str_arg(node, 1)
-            elif name == "update_port":
-                key = "serial.port"
             if key is not None:
                 sites.append((qualname, key, line))
         elif isinstance(node, ast.Dict):
@@ -6838,7 +6835,6 @@ def reads(ctx, args, cfg, key):
     ctx.internal.apply_cfg("eol", "\\n")
     cfg_value(ctx.cfg, "title")
     ctx.serial.apply_port_effects({"cfg_update": {"parity": "N", "echo": True}})
-    ctx.serial.update_port("COM3")
 
 COMMAND = Command(name="x", help="h", handler=reads, cfg={"baud_rate": "set", "eol": "sent"})
 """
@@ -6860,7 +6856,6 @@ COMMAND = Command(name="x", help="h", handler=reads, cfg={"baud_rate": "set", "e
         ("title", 10),
         ("parity", 11),
         ("echo", 11),
-        ("serial.port", 12),
     ]
     assert reads == expected, (
         "every shape once; navigation (line 6) and a variable key (line 7) are not reads"

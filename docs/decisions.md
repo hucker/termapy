@@ -3312,3 +3312,22 @@ a headless browser is a 150 MB download; JPG blurs text. `/ss.png` is one handle
 frontend, reaching the screen through `ctx.ui.export_screenshot`, not a third stub the TUI
 replaces. **Where:** `builtins/commands/ss.py` (`svg_to_png`), `plugins/handles/ui.py`,
 `credits_data.py`, `help/acknowledgments.md`.
+
+## 2026-12-09 — `/port` takes no name; `/port.connect <name>` opens a port by name
+
+`/port COM4` set the session's port, closed the open one and opened the new one: the job
+`/port.connect COM4` does, without its care. It did not stop a running capture, left the session
+naming a port that never opened, and answered success when the open failed (review 2026-11-04,
+P9); its own docstring said it did not connect. Chuck: "isn't really a great idea since there is
+a command for that". Now `/port` has no handler of its own: bare, it opens the Port picker in the
+TUI and runs `/port.list` elsewhere, as before; a word after it is a subcommand (the loader's
+family handler), so `/port COM4` fails with `/port takes no argument; COM4 is not a subcommand`
+and the list, which names `connect`, and `/port connect COM4` is `/port.connect COM4`. Chuck
+asked why a port name was called a subcommand, so every family root now words it that way: the
+family takes no argument, and the word is not one of its subcommands. No hint written for the old form:
+one user, no shims. **Behavior removed:** `/port <name>`; `ctx.serial.update_port`, which only
+it called (a plugin dispatches `port.connect` instead); the CLI and MCP `Port changed to X
+(session)` line, which the 2026-11-14 entry kept. The TUI's port picker is unchanged: a pick
+switches through `title_bar.update_port`, which in a quick session opens that port's own
+config (registry `quick-config-port-is-name`). **Where:** `builtins/commands/port.py`,
+`plugins/handles/serial.py`, `terminal_host.py`; `tests/test_port_commands.py`.

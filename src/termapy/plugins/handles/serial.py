@@ -43,15 +43,15 @@ class SerialHandle:
 
     # ── Connection lifecycle / port control ──────────────────────────
     # Host-orchestrated: connect/disconnect fire lifecycle hooks and
-    # update the frontend, update_port rewrites the port name, and
-    # apply_port_effects pushes serial settings (baud, DTR/RTS, ...) to
-    # the live port.  The host wires these; defaults are no-ops.
-    # connect(port=None) opens the port, or raises an OSError
-    # (SerialException) whose message is why it did not open; the caller
-    # reports it.  A port that is already open is not a failure.
+    # update the frontend, and apply_port_effects pushes serial settings
+    # (baud, DTR/RTS, ...) to the live port.  The host wires these;
+    # defaults are no-ops.  connect(port=None) opens the port, or raises an
+    # OSError (SerialException) whose message is why it did not open; the
+    # caller reports it.  A port that is already open is not a failure, and
+    # a name that is not the open port's switches to it (registry
+    # connect-switches-ports): the one way a command changes the port.
     connect: Callable = lambda port=None: None
     disconnect: Callable = lambda: None
-    update_port: Callable = lambda name: None
     apply_port_effects: Callable = lambda effects: None
 
     # ── Raw I/O ──────────────────────────────────────────────────────

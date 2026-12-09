@@ -1035,7 +1035,9 @@ class TestSpaceForm:
         """An unknown word after /mem is an error that lists the real subcommands."""
         result = cli.repl.dispatch("mem bogus 1")
         assert not result.success, "an unknown word is an error, not a silent listing"
-        assert "Unknown subcommand: bogus" in result.error, "names what was typed"
+        assert "/mem takes no argument; bogus is not a subcommand" in result.error, (
+            "says /mem takes nothing and names what was typed"
+        )
         assert "dump" in result.error and "write" in result.error, "and lists the real ones"
 
     def test_bare_mem_is_the_status_check(self, cli, capsys):

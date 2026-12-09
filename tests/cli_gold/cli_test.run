@@ -649,8 +649,13 @@ $(GOLD_FILE) <- /print kept in the file > gold_var.txt
 
 # -- A spy:// log takes only a path relative to cap/ -------------------------
 /print === section: spy log stays in cap ===
-/port spy://NO-SUCH-PORT?file=../traffic.txt
+/port.connect spy://NO-SUCH-PORT?file=../traffic.txt
+/port.connect DEMO
+
+# -- /port takes no name: /port.connect opens a port by name ----------------
+/print === section: port takes no name ===
 /port DEMO
+/port connect DEMO
 
 # -- A port page for a port that is not there is a failure --------------------
 /print === section: missing port fails ===

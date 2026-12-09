@@ -741,7 +741,6 @@ NAME
   /port - Serial port tools: connect, disconnect, list, configure.
 
 SYNOPSIS
-  /port {name}
   /port -- bare: opens the Port picker in the TUI; elsewhere runs /port.list
 
 DESCRIPTION
@@ -750,9 +749,6 @@ DESCRIPTION
   identification, and the mode settings.
 
   Connected: DEMO @ 115200 8N1
-
-CONFIG
-  serial.port = "DEMO"  set for the session, then reconnects
 
 SUBCOMMANDS
   /port.baud_rate       Show or set baud rate: a standard one, or any from 300 with custom=true.
@@ -949,7 +945,7 @@ demo> /mem.dump 0x1000 0
 demo> /mem dump gTemp 2
   1B 00                                             |..|  gTemp
 demo> /mem bogus
-  Error: Unknown subcommand: bogus (subcommands: dump, read, write, or, and, xor, clear, not, str, info)
+  Error: /mem takes no argument; bogus is not a subcommand (subcommands: dump, read, write, or, and, xor, clear, not, str, info)
 demo> /mem
   status       : ok
   dialect      : termapy  (default)
@@ -1106,7 +1102,6 @@ NAME
   /port - Serial port tools: connect, disconnect, list, configure.
 
 SYNOPSIS
-  /port {name}
   /port -- bare: opens the Port picker in the TUI; elsewhere runs /port.list
 
 DESCRIPTION
@@ -1115,9 +1110,6 @@ DESCRIPTION
   identification, and the mode settings.
 
   Connected: DEMO @ 115200 8N1
-
-CONFIG
-  serial.port = "DEMO"  set for the session, then reconnects
 
 SUBCOMMANDS
   /port.baud_rate       Show or set baud rate: a standard one, or any from 300 with custom=true.
@@ -2614,9 +2606,11 @@ AVAILABLE
   /help cap.rename --verbose shows the rest: status, where it runs, see also.
   === section: spy log stays in cap ===
 Disconnected: DEMO
-  Cannot open spy://NO-SUCH-PORT?file=../traffic.txt: Invalid spy file: ../traffic.txt (use a path relative to cap/)
+  Error: Cannot open spy://NO-SUCH-PORT?file=../traffic.txt: Invalid spy file: ../traffic.txt (use a path relative to cap/)
 Connected: DEMO
-  Port changed to DEMO (session)
+  === section: port takes no name ===
+  Error: /port takes no argument; DEMO is not a subcommand (subcommands: list, usb, help, connect, mode, test, disconnect, info, baud_rate, byte_size, parity, stop_bits, flow_control, dtr, rts, cts, dsr, ri, cd, break, chip)
+  Already connected.
   === section: missing port fails ===
   Error: No port matching 'COM99'
   Error: No port matching 'COM99'

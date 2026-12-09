@@ -2440,7 +2440,7 @@ def listing_devices(
     attached now, as ``port_display`` shows one config's, but enumerated
     once for the whole list rather than once per row.  The active config
     shows the device this session has open, when it has one, whatever its
-    file says (``/port COM9`` changes the session, not the file).  A spec
+    file says (``/port.connect COM9`` changes the session, not the file).  A spec
     that names nothing attached, or two devices (an ambiguous serial
     number), shows as written: an unplugged board has no device to name.
 

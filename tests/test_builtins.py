@@ -3742,20 +3742,6 @@ class TestPortHandlerValues:
     handlers fixed in fix/cmdresult-value-gaps.
     """
 
-    def test_port_root_set_returns_new_name(self, repl_env):
-        """/port <name> returns the newly configured port name as its value."""
-        # Arrange
-        engine, _, _, _ = repl_env
-
-        # Act -- /port <name> swaps the configured port and should
-        # echo the new name as the scripting value.
-        result = engine.dispatch("port COM77")
-
-        # Assert
-        assert result.value == "COM77", (
-            "setter returns the new port name (mirrors echo/verbose convention)"
-        )
-
     def test_port_disconnect_returns_last_port_name(self, repl_env):
         """/port.disconnect returns the port that was in effect, so scripts can log it."""
         # Arrange

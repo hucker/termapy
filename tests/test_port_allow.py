@@ -770,18 +770,12 @@ class TestUnderMcp:
         assert "plugged in" not in error, "an agent is never told a hidden port exists"
 
     def test_every_route_meets_the_list(self, tmp_path):
-        """/port <x> and /cfg port then a bare /port.connect reach the same refusal as /port.connect <x>."""
+        """/cfg port <x> meets the refusal /port.connect <x> does, when the port is set."""
         # Act
-        answers = _mcp(
-            tmp_path, {VARIABLE: "COM3"}, "/port COM4", "/cfg port COM4", "/port.connect"
-        )
+        answers = _mcp(tmp_path, {VARIABLE: "COM3"}, "/cfg port COM4")
 
         # Assert
         expected = (
             "Port not allowed or not found: COM4 (TERMAPY_ALLOWED_PORTS=COM3, set by the operator)"
         )
-        port_lines = " ".join(line["text"] for line in answers["/port COM4"]["output_lines"])
-        assert expected in port_lines, "/port <x> opens through the same check"
-        assert expected in answers["/port.connect"]["error"], (
-            "a port set by /cfg is checked at connect"
-        )
+        assert expected in answers["/cfg port COM4"]["error"], "/cfg checks the list as it sets"

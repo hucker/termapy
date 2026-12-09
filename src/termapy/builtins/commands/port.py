@@ -160,6 +160,16 @@ _MSG_RE = re.compile(r"(?:^|\s)msg=(.*)$")
 _TIMEOUT_RE = re.compile(r"(?:^|\s)timeout=(\S*)")
 
 
+def _settings_words(args: str, port: str) -> str:
+    """``/port.connect``'s words without the port: the settings a quick config keeps."""
+    words = args.split()
+    for index, word in enumerate(words):
+        if word == port or (word[:5].lower() == "port=" and word[5:] == port):
+            del words[index]
+            break
+    return " ".join(words)
+
+
 def _wait_options(args: str) -> tuple[str, float, str]:
     """``timeout=`` and ``msg=`` taken off ``/port.connect``'s line.
 
@@ -201,6 +211,18 @@ def _handler_connect(ctx: PluginContext, args: str) -> CmdResult:
     port, baud, mode, line_ending, echo, custom, err = port_control.parse_open_args(args)
     if err:
         return CmdResult.fail(msg=err)
+    # With no config loaded a named port is a quick session (decision
+    # 2026-12-09): its own config, made or updated with these settings and
+    # loaded; the opener below opens the port, as the config spells it.
+    # Making a config writes termapy's settings, so it needs edit_files;
+    # without it, or for a name no port answers to, the port opens with no
+    # config, as before.
+    if port and not ctx.config_path and ctx.capabilities.edit_files:
+        loaded = ctx.internal.open_quick_config(port, _settings_words(args, port))
+        if loaded is not None:
+            if not loaded.success:
+                return loaded
+            port = cfg_value(ctx.cfg, "serial.port")
     # Which ports may open, network ports under MCP included, is decided where
     # every route opens one, config.open_serial (registry port-policy-at-opener);
     # a refusal comes back as the connect's failure.

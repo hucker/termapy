@@ -477,7 +477,9 @@ def update_conn_tooltip(
 def update_port(app: SerialTerminal, port: str) -> None:
     """Change the serial port for this session and reconnect.
 
-    In a quick session the port is the config's name, so another port is
+    With no config loaded the pick runs ``/port.connect <port>``, which
+    opens the port's quick config.  In a quick session the port is the
+    config's name, so another port is
     another config: the pick opens that port's own quick config, made on the
     spot if it is new, through the same load the picker uses (which asks
     about unsaved settings first).  In a project config the port is a
@@ -488,6 +490,11 @@ def update_port(app: SerialTerminal, port: str) -> None:
 
     from termapy.config import is_quick_config, load_config, quick_config
 
+    if not app.config_path:
+        # With no config the pick is /port.connect's: it opens the port's
+        # quick config (decision 2026-12-09), one rule in every frontend.
+        app._dispatch_on_thread(app._repl_line(f"port.connect {port}"))
+        return
     if is_quick_config(app.config_path):
         try:
             path, _ = quick_config(port, "")

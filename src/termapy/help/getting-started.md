@@ -62,6 +62,9 @@ termapy --vt100 COM5 115200      # a U-Boot or Linux console
 - Each port has its own config: pick another port in the title bar and
   termapy opens that port's config, made on the spot if it is new. A serial
   number follows the board whatever COM number it gets.
+- With no config loaded, a port picked in the title bar or named in
+  `/port.connect COM3 9600` opens the same way: its config, with the
+  settings you typed saved in it. A name no port answers to makes no config.
 - When a port earns a name, rename its config (`/cfg.rename quick-COM3 pico`,
   or the picker's Rename): the log, history and settings come along.
 - Its Proto button is off: a quick session is a terminal.

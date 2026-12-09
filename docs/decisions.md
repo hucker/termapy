@@ -3331,3 +3331,18 @@ it called (a plugin dispatches `port.connect` instead); the CLI and MCP `Port ch
 switches through `title_bar.update_port`, which in a quick session opens that port's own
 config (registry `quick-config-port-is-name`). **Where:** `builtins/commands/port.py`,
 `plugins/handles/serial.py`, `terminal_host.py`; `tests/test_port_commands.py`.
+
+## 2026-12-09 — With no config loaded, a named port opens its quick config, MCP included
+
+`/port.connect PORT [SETTING ...]` with no config loaded, and a port picked in the TUI's title
+bar then (which dispatches it), opens the port's quick config as `termapy PORT` does: made at
+first use, the settings written into it, loaded with the port closed, then opened by the
+command, so `timeout=` and the one failure line are unchanged. Chuck: "yes we should open the
+quick-port". A name no port answers to and no quick config holds makes no config
+(`config.quick_port`, the test `termapy PORT` already used). **MCP included** (Chuck: "Every
+frontend"): MCP holds `edit_files`, and keeping it out would take a new capability, since a limit
+is never read from `interactive`; the gate is `edit_files`, so a session without it connects
+with no config, as before. An agent's `/port.connect COM8` on a server with no config now makes
+and loads `quick-COM8`. **Where:** `TerminalHost.open_quick_config`,
+`builtins/commands/port.py`, `title_bar.update_port`; registry `quick-config-port-is-name`;
+`tests/test_quick_open.py`.

@@ -4717,6 +4717,34 @@ class TestQuickSessionPortPick:
 
         _run(scenario)
 
+    def test_a_port_pick_with_no_config_opens_that_ports_config(
+        self, app_factory, tmp_path, monkeypatch
+    ):
+        """With no config loaded, picking DEMO runs /port.connect DEMO, which loads quick-DEMO and opens the port."""
+        cfg_root = tmp_path / "cfgs"
+        cfg_root.mkdir()
+        monkeypatch.setenv("TERMAPY_CFG_DIR", str(cfg_root))
+        app, _, _ = app_factory()
+
+        async def scenario():
+            async with app.run_test() as pilot:
+                # Arrange -- the state after an unload
+                await pilot.pause()
+                app._unload()
+                await until(pilot, lambda: app.config_path == "")
+
+                # Act
+                app._update_port("DEMO")
+                await until(pilot, lambda: app.config_path and app.is_connected)
+
+                # Assert
+                expected = cfg_root / "quick-DEMO" / "quick-DEMO.cfg"
+                assert Path(app.config_path) == expected, "the port's own config"
+                assert expected.is_file(), "made now, where every config goes"
+                assert app.is_connected, "and the port is open"
+
+        _run(scenario)
+
     def test_a_port_pick_in_a_project_session_is_a_session_change(self, app_factory):
         """Picking DEMO_JSON in a project config keeps the config and changes its port for the session only."""
         app, _, path = app_factory()

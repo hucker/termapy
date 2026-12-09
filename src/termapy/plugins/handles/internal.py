@@ -171,6 +171,11 @@ class InternalHandle:
     # Stays here (not on ctx.serial): it's a config-switch orchestration
     # that happens to touch the port, not a serial primitive.
     load_config: Callable = lambda name: None
+    # open_quick_config(port, settings) -> CmdResult | None: with no config
+    # loaded, the port's quick config (TerminalHost.open_quick_config), made
+    # or updated with the settings and loaded with the port still closed;
+    # None when the name is no port a quick session opens.
+    open_quick_config: Callable = lambda port, settings: None
     # unload_config(ask) -> bool: back to the start with no config loaded,
     # nothing of the session held in a config's folder (port, capture,
     # session log, history), so /cfg.rename and /cfg.delete can move or

@@ -662,6 +662,7 @@ class TerminalHost:
             stop_capture=lambda: self._stop_capture(announce=False),
             capture_active=lambda: self.capture.active,
             load_config=lambda name: self._load_config(name),
+            open_quick_config=self.open_quick_config,
             unload_config=self.unload_config,
             xfer_cancel=getattr(self, "_xfer_cancel", None),
             script_stop_event=self.repl._script_stop,
@@ -1210,7 +1211,7 @@ class TerminalHost:
         """The engine's ``open_fn``: ``open_serial``, with the active config's ``cap/`` for a ``spy://`` log."""
         return open_serial(cfg, cap_folder=cap_folder_of(self.config_path))
 
-    def _switch_to_cfg_path(self, config_path: str) -> CmdResult:
+    def _switch_to_cfg_path(self, config_path: str, *, connect: bool = True) -> CmdResult:
         """Disconnect, replace the in-memory cfg, and reconnect.
 
         Shared machinery used by ``_load_config`` and ``--demo`` setup.
@@ -1221,6 +1222,13 @@ class TerminalHost:
         decode error becomes ``CmdResult.fail(msg=...)`` so the caller
         can surface the failure through its frontend without unwinding
         the exception.
+
+        Args:
+            config_path: The ``.cfg`` to load.
+            connect: Open the port when the config's ``auto_connect`` says
+                to.  False when the caller opens it next itself
+                (``open_quick_config``), so it is opened, and a failure
+                said, once.
         """
         # The question first: a Save answered there writes the file, and
         # the load that follows reads what was saved.  Loaded first, the
@@ -1232,7 +1240,42 @@ class TerminalHost:
             cfg = load_config(config_path)
         except (OSError, ValueError) as e:
             return CmdResult.fail(msg=f"Cannot load config: {e}")
-        return self._apply_config(cfg, config_path)
+        return self._apply_config(cfg, config_path, connect=connect)
+
+    def open_quick_config(self, port: str, settings: str) -> CmdResult | None:
+        """``/port.connect PORT`` with no config loaded: the port's quick config, loaded, the port not yet open.
+
+        A port named with no config is a quick session, as ``termapy PORT``
+        starts one (decision 2026-12-09): one config per port
+        (``config.quick_config``), made at first use, ``settings`` written
+        into it so the port opens with them next time too.  The load leaves
+        the port closed; ``/port.connect`` opens it next, its wait and its
+        one failure line included.
+
+        Args:
+            port: The port as typed.
+            settings: ``/port.connect``'s words after the port.
+
+        Returns:
+            The load's result, or None when ``port`` is no port a quick
+            session opens (``config.quick_port``): the connect goes on with
+            no config, and a mistyped name makes none.
+        """
+        from termapy.config import quick_config, quick_port
+
+        listed = quick_port(port)
+        if listed is None:
+            return None
+        try:
+            path, verb = quick_config(listed, settings)
+        except ValueError as e:
+            return CmdResult.fail(msg=str(e))
+        except (OSError, RuntimeError) as e:
+            return CmdResult.fail(msg=f"Config error: {e}")
+        result = self._switch_to_cfg_path(str(path), connect=False)
+        if result.success:
+            self.status(f"{verb} config {path}", "green")
+        return result
 
     def unload_config(self, ask: str = "") -> bool:
         """Back to the start with no config loaded: default settings, nothing held in a config's folder.
@@ -1262,8 +1305,12 @@ class TerminalHost:
 
         self._apply_config(default_cfg(), "")
 
-    def _apply_config(self, cfg: dict, config_path: str) -> CmdResult:
-        """Make ``cfg`` the session's, from ``config_path`` (``""``: no config), ending where a fresh start would."""
+    def _apply_config(self, cfg: dict, config_path: str, *, connect: bool = True) -> CmdResult:
+        """Make ``cfg`` the session's, from ``config_path`` (``""``: no config), ending where a fresh start would.
+
+        ``connect`` False leaves the port closed whatever ``auto_connect``
+        says, for a caller that opens it next (``_switch_to_cfg_path``).
+        """
         if self.capture.active:
             self._stop_capture()
         if self.engine.is_connected:
@@ -1290,7 +1337,7 @@ class TerminalHost:
         # MCPHost runs auto-load-profile, auto-include, on_connect_cmd,
         # mcp_on_connect_cmd, and the banner watcher.  Inlining
         # ``engine.connect()`` here used to silently skip all of those.
-        if cfg_value(cfg, "auto_connect"):
+        if connect and cfg_value(cfg, "auto_connect"):
             self._connect()
         return CmdResult.ok(value=config_path)
 

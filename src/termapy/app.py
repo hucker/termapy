@@ -1686,13 +1686,14 @@ class SerialTerminal(TerminalHost, App):
         for btn_id in self._HW_BUTTONS:
             self.query_one(f"#{btn_id}", Button).display = show
 
-    def _switch_to_cfg_path(self, config_path: str) -> CmdResult:
+    def _switch_to_cfg_path(self, config_path: str, *, connect: bool = True) -> CmdResult:
         """``/cfg.load``'s apply step in the TUI: the screen's own switch, done before the command returns.
 
         ``TerminalHost._load_config`` resolves the name and words the
         failure for every frontend; this replaces only how a found config
         is applied.  ``_switch_config`` rebuilds the screen, so it runs on
         main, and ``_on_main`` waits for it from the dispatch worker.
+        ``connect`` is the host's: False leaves the port to the caller.
         """
         # The question first, so a Save there is what the load reads (F1).
         if not self._may_leave("Load"):
@@ -1701,7 +1702,7 @@ class SerialTerminal(TerminalHost, App):
             cfg = load_config(config_path)
         except CONFIG_LOAD_ERRORS as e:
             return CmdResult.fail(msg=f"Cannot load config: {e}")
-        self._on_main(self._switch_config, cfg, config_path)
+        self._on_main(self._switch_config, cfg, config_path, connect=connect)
         self._on_main(self._show_config_info, config_path)
         return CmdResult.ok(value=config_path)
 
@@ -1716,6 +1717,7 @@ class SerialTerminal(TerminalHost, App):
         *,
         keep_connection: bool = False,
         keep_session: bool = False,
+        connect: bool = True,
     ) -> None:
         """Apply a config: disconnect, update state, refresh UI, connect if it says to.
 
@@ -1730,6 +1732,8 @@ class SerialTerminal(TerminalHost, App):
                 request to drop the link.
             keep_session: Not a load at all, the same config with a new port:
                 nothing is reset and ``on_config_load`` does not fire.
+            connect: Open the port when ``auto_connect`` says to; False when
+                the caller opens it next (``open_quick_config``).
         """
         # Read before the swap: the log the session is leaving.
         previous_log = self.session_log_path()
@@ -1780,7 +1784,7 @@ class SerialTerminal(TerminalHost, App):
             # The load may have ended a recording.
             self._refresh_record_button()
         self._rebuild_suggester_commands()
-        if (keep_connection and was_connected) or cfg_value(cfg, "auto_connect"):
+        if (keep_connection and was_connected) or (connect and cfg_value(cfg, "auto_connect")):
             self._connect()
 
     def _switch_ui(self, mode: str) -> CmdResult:
@@ -2550,8 +2554,9 @@ class SerialTerminal(TerminalHost, App):
         """The port picker's pick: switch this session to ``port`` (``title_bar.update_port``).
 
         A quick session opens that port's own quick config instead (registry
-        ``quick-config-port-is-name``).  A command changes the port through
-        ``/port.connect <name>`` only.
+        ``quick-config-port-is-name``), and with no config loaded the pick
+        runs ``/port.connect <name>``, which opens it.  A command changes the
+        port through ``/port.connect <name>`` only.
         """
         from termapy.title_bar import update_port
 

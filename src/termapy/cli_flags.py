@@ -1226,12 +1226,12 @@ def run_quick(
     """Open ``termapy PORT [SETTING ...]``: the port's quick config, made or updated; return its path.
 
     ``main()`` calls this for a positional that names no config, so a
-    config always wins the name.  The positional is a port when connecting
-    would find it now (``port_control.port_present``: a device name, a USB
-    serial number, a reserved port, a URL) or when a quick session opened
-    it before, so an unplugged adapter's config still opens.  A device name
-    is kept as the system spells it (``com3`` is ``COM3``), anything else
-    as typed.  The config is ``config.quick_config``'s; like ``--board``,
+    config always wins the name.  The positional is a port when
+    ``config.quick_port`` says so: connecting would find it now (a device
+    name, a USB serial number, a reserved port, a URL) or a quick session
+    opened it before, so an unplugged adapter's config still opens.  A
+    device name is kept as the system spells it (``com3`` is ``COM3``),
+    anything else as typed.  The config is ``config.quick_config``'s; like ``--board``,
     this does not exit on success, and its status line goes to stderr.
     Anything else exits 1, naming the configs and ports it most likely
     meant.
@@ -1246,12 +1246,12 @@ def run_quick(
         The quick config's ``.cfg`` path.
     """
     from termapy import port_control
-    from termapy.config import config_names, quick_config, quick_config_path
+    from termapy.config import config_names, quick_config, quick_port
     from termapy.matching import closest, did_you_mean
 
-    present = port_control.present_ports(source=source)
-    port = port_control.listed_name(target, present)
-    if not port_control.port_present(port, source=source) and not quick_config_path(port).is_file():
+    port = quick_port(target, source=source)
+    if port is None:
+        present = port_control.present_ports(source=source)
         suggestions = closest(target, config_names() + present)
         fail_startup(f"Unknown config or port: {target}{did_you_mean(suggestions)}")
     try:

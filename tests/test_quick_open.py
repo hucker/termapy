@@ -14,14 +14,16 @@ import json
 import os
 import subprocess
 import sys
+from dataclasses import replace
 from pathlib import Path
 from typing import NoReturn
 
 import pytest
 
+from termapy.cli import CLITerminal
 from termapy.cli_flags import run_quick
 from termapy.config import STARTER_BUTTONS, STARTER_BUTTONS_SIDE, quick_config, quick_config_path
-from termapy.defaults import DEFAULT_CFG
+from termapy.defaults import DEFAULT_CFG, default_cfg
 from termapy.port_control import ChipFacts
 
 
@@ -351,6 +353,65 @@ class TestRunQuick:
             run_quick(
                 "COM3", ["fast"], usage_error=_usage_error, source=lambda: _fleet(("COM3", ""))
             )
+
+
+@pytest.fixture
+def no_config(cfg_root: Path):
+    """A CLI host with no config loaded, quick configs landing in ``cfg_root``; disconnected at the end."""
+    terminal = CLITerminal(default_cfg(), "", no_color=True)
+    terminal.repl.global_root = cfg_root  # keep the checkout's plugin/ out of the boot
+    yield terminal
+    terminal.engine.disconnect()
+
+
+@pytest.mark.rule("quick-config-port-is-name")
+class TestPortConnectWithNoConfig:
+    """``/port.connect PORT`` with no config loaded opens the port's quick config, in every frontend that may write one."""
+
+    def test_a_named_port_opens_its_quick_config_and_keeps_it(self, no_config, cfg_root):
+        """The first connect makes quick-DEMO with the settings typed; after an unload a second finds it, settings kept."""
+        # Arrange
+        expected = cfg_root / "quick-DEMO" / "quick-DEMO.cfg"
+
+        # Act -- connect, back to no config, connect again without settings
+        first = no_config.repl.dispatch("port.connect DEMO 9600")
+        first_path = no_config.config_path
+        no_config.unload_config()
+        second = no_config.repl.dispatch("port.connect DEMO")
+
+        # Assert
+        assert first.success and second.success, (first.error, second.error)
+        assert (first.value, second.value) == ("DEMO", "DEMO"), "the value is the port"
+        assert (first_path, no_config.config_path) == (str(expected), str(expected))
+        assert no_config.engine.is_connected, "the port is open"
+        assert _saved(expected)["serial"]["baud_rate"] == 9600, "the setting is the config's"
+        assert no_config.cfg["serial"]["baud_rate"] == 9600, "and the second open used it"
+        assert list(cfg_root.glob("quick-*")) == [expected.parent], "one config for the port"
+
+    def test_a_name_no_port_answers_makes_no_config(self, no_config, cfg_root):
+        """A port the machine does not list fails as before and leaves no quick config behind."""
+        # Act
+        result = no_config.repl.dispatch("port.connect COM250")
+
+        # Assert
+        assert result.success is False, "the port did not open"
+        assert no_config.config_path == "", "no config was loaded"
+        assert list(cfg_root.glob("quick-*")) == [], "a mistyped name makes no config"
+
+    def test_without_edit_files_the_port_opens_with_no_config(self, no_config, cfg_root):
+        """A session that may not write configs connects as before: no quick config, none loaded."""
+        # Arrange
+        no_config.repl.ctx.capabilities = replace(no_config.repl.ctx.capabilities, edit_files=False)
+        no_config.repl.ctx.sync_capabilities()
+
+        # Act
+        result = no_config.repl.dispatch("port.connect DEMO")
+
+        # Assert
+        assert result.success, result.error
+        assert no_config.engine.is_connected, "the port opened"
+        assert no_config.config_path == "", "with no config"
+        assert list(cfg_root.glob("quick-*")) == [], "and none was written"
 
 
 def _termapy(cwd: Path, *argv: str, env_extra: dict[str, str]) -> subprocess.CompletedProcess:

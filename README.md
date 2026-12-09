@@ -260,7 +260,7 @@ The most common ones:
 | `/port.connect {name} {baud} {mode} {cr\|lf\|crlf} {echo\|noecho} {custom=<bool>} {timeout=<dur>} {msg=<text>}` | Connect with optional baud and mode (e.g. /port.connect COM3 9600 N81); a non-standard rate needs `custom=true`; `timeout=` keeps trying until the port opens, and `msg=` says what the wait is for |
 | `/port.mode {baud} {mode} {custom=<bool>}` | Show or set serial mode (e.g. /port.mode 9600 N81); a non-standard rate needs `custom=true` |
 | `/port.disconnect`                   | Disconnect from the serial port                                               |
-| `/port.test <port>`                  | Open a port and close it again, to see that it answers                        |
+| `/port.test <port>`                  | Open a port and close it again, to see that it opens                          |
 | `/port.info`                         | Show port status, serial parameters, and hardware lines                       |
 | `/port.baud_rate {value\|cycle} {custom=<bool>}` | Show or set baud rate (hardware only): a standard one, or any from 300 with `custom=true`; `cycle` steps to the next standard rate |
 | `/port.byte_size {5\|6\|7\|8\|cycle}`   | Show or set data bits (hardware only)                                         |

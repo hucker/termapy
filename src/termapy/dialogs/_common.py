@@ -563,7 +563,7 @@ class NetworkPortBox(Vertical):
             if self._test_port is not None:
                 test = Button("Test", id="net-test")
                 test.tooltip = (
-                    "Open the port and close it again, to see that it answers. "
+                    "Open the port and close it again, to see that it opens; nothing is sent. "
                     "An open sets DTR and RTS, which can reset a board at the far end."
                 )
                 yield test
@@ -608,9 +608,9 @@ class NetworkPortBox(Vertical):
         result = self._test_port(url)
         if result.success:
             data = result.data if isinstance(result.data, dict) else {}
-            seconds = data.get("seconds")
-            took = f" ({seconds:.1f} s)" if isinstance(seconds, (int, float)) else ""
-            text, color = f"{url} answers{took}.", "green"
+            open_s = data.get("open_s")
+            took = f" ({open_s:.1f} s)" if isinstance(open_s, (int, float)) else ""
+            text, color = f"{url} opens{took}.", "green"
         else:
             text, color = result.error, "red"
         try:

@@ -18,7 +18,8 @@ and by `--listen` on the machine that shares one.
 
 In the TUI, the port button in the title bar opens Select Serial Port.
 **Network Port...** swaps the list for a field: type the URL, **Test**
-opens the port and closes it again to see that it answers, and **Use**
+opens the port and closes it again to see that it opens (nothing is
+sent), and **Use**
 takes it as a picked port. The New Config wizard has the same field. A
 port a `termapy --serve` on this machine shares is already a row, by its
 URL.

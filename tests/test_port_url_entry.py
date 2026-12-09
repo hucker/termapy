@@ -2,7 +2,7 @@
 
 Nothing finds a port on another machine, so its ``rfc2217://`` or
 ``socket://`` URL is typed.  ``/port.test`` opens a port and closes it again
-to see that it answers; the Select Serial Port dialog and the New Config
+to see that it opens; the Select Serial Port dialog and the New Config
 wizard take a typed URL and run that test through the host; a port a local
 ``termapy --serve`` shares is offered as a row by its URL.
 """
@@ -77,8 +77,8 @@ def state_dir(tmp_path, monkeypatch):
 class TestPortTest:
     """/port.test opens a port with the session's settings and closes it again."""
 
-    def test_a_port_that_answers_answers_each_time(self, cli):
-        """loop:// answers twice running: the test closes the port it opened."""
+    def test_a_port_that_opens_opens_each_time(self, cli):
+        """loop:// opens twice running: the test closes the port it opened."""
         # Act
         first = cli.repl.dispatch_full("/port.test loop://")
         second = cli.repl.dispatch_full("/port.test loop://")
@@ -89,9 +89,10 @@ class TestPortTest:
         assert isinstance(first.data, dict) and first.data["port"] == "loop://", (
             "data names the port tested"
         )
+        assert isinstance(first.data["open_s"], float), "and how long the open took, in seconds"
 
     def test_the_sessions_own_port_is_refused(self, cli):
-        """The port this session has open answers already, and a second open would fail."""
+        """The port this session has open is open already, and a second open would fail."""
         # Act
         actual = cli.repl.dispatch_full("/port.test DEMO")
 
@@ -211,7 +212,7 @@ class TestThePickersNetworkField:
         async def scenario():
             app = _Host()
             answers = _Answers(
-                CmdResult.ok(value=True, data={"port": URL, "seconds": 0.4}),
+                CmdResult.ok(value=True, data={"port": URL, "open_s": 0.4}),
                 CmdResult.fail(msg="No connection could be made"),
             )
             async with app.run_test(size=_SIZE) as pilot:
@@ -224,7 +225,7 @@ class TestThePickersNetworkField:
 
                 # Act
                 await pilot.click("#net-test")
-                answered = await until(pilot, lambda: "answers" in _note(screen))
+                answered = await until(pilot, lambda: "opens (0.4 s)." in _note(screen))
                 await pilot.pause(0.3)  # the button's active effect, before a second click
                 await pilot.click("#net-test")
                 failed = await until(pilot, lambda: "No connection" in _note(screen))

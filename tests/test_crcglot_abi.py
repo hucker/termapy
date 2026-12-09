@@ -1,26 +1,26 @@
 """Does crcglot's compiled extension run on THIS interpreter?
 
-An environment check, not a re-test of crcglot.  crcglot ships one
-``cp311-abi3`` wheel whose ``_c`` extension is meant to load on every
-CPython from 3.11 up, and it falls back to pure Python silently when
-the extension does not import.  A green suite therefore cannot tell
-the two apart, and a new Python version is exactly what breaks a
-compiled artifact.  So this file calls into the extension with one
-known vector per entry point: one call per code path, never the
-catalog.
+An environment check, not a re-test of crcglot.  crcglot falls back to
+its pure-Python engine whenever its ``_c`` extension cannot load, and
+since 0.33.3 it also installs without the extension where no wheel
+matches and no C compiler is present.  The fallback gives the same
+answers, only far slower, so a green suite cannot tell the two engines
+apart, and a new Python version is exactly what breaks a compiled
+artifact.  This file asks crcglot which engine it loaded
+(``crcglot.backend()``, its public answer) and runs one known vector
+through each public entry point the engine serves: one call per code
+path, never the catalog.
 
 The boundary: termapy tests the facts it promises (its own outputs)
 and the environment it runs in (the installed wheel executes here);
 it never enumerates or re-derives crcglot's facts (catalog, languages,
 math).  Those are crcglot's own suite.
 
-``crcglot._c`` is private to crcglot, documented only by its stub, so
-this is the one place termapy names it.  The tests FAIL rather than
-skip when it is missing: every platform termapy supports receives the
-wheel, so a missing extension is a broken environment, not a
-configuration.  When crcglot publishes an ``accelerated`` flag (noted
-in its DECISIONS.md), replace the private import with that one public
-assertion.
+The engine check FAILS rather than skips on the pure engine: every
+platform termapy is developed and tested on receives a wheel, so a
+pure engine there is a broken install, not a configuration.  On a
+platform with no wheel and no compiler, termapy still works, on the
+slower engine, and only this check fails.
 """
 
 from __future__ import annotations
@@ -33,55 +33,29 @@ _ALGORITHM = "crc16-modbus"
 _CHECK_INPUT = b"123456789"
 
 
-def _params() -> dict:
-    """The Rocksoft parameters of the probe algorithm, from the public catalog."""
-    algo = crcglot.ALGORITHMS[_ALGORITHM]
-    return {
-        "width": algo.width,
-        "poly": algo.poly,
-        "init": algo.init,
-        "refin": algo.refin,
-        "refout": algo.refout,
-        "xorout": algo.xorout,
-    }
-
-
 class TestCrcglotExtension:
-    def test_extension_imports(self):
-        """A broken abi3 wheel fails here on import, not as a silent pure-Python fallback."""
-        # Act / Assert -- a loader error here is the abi3 wheel not working on this Python
-        import crcglot._c  # noqa: F401
-
-    def test_generic_crc_matches_catalog_check(self):
-        """The compiled one-shot engine reproduces the crc16-modbus catalog check value."""
-        # Arrange
-        from crcglot import _c
-
-        params = _params()
-        expected = crcglot.ALGORITHMS[_ALGORITHM].check
-        # Act
-        actual = _c.c_generic_crc(
-            _CHECK_INPUT,
-            params["width"],
-            params["poly"],
-            params["init"],
-            params["refin"],
-            params["refout"],
-            params["xorout"],
+    def test_the_compiled_engine_is_loaded(self):
+        """A wheel whose extension does not load fails here, not as a silently slower fallback."""
+        actual = crcglot.backend()
+        assert actual == "c", (
+            "crcglot is on its pure-Python engine: the installed wheel's "
+            "extension did not load on this interpreter"
         )
-        # Assert
-        assert actual == expected, "the compiled engine must reproduce the catalog check value"
+
+    def test_compute_matches_catalog_check(self):
+        """The one-shot entry point reproduces the crc16-modbus catalog check value."""
+        expected = crcglot.ALGORITHMS[_ALGORITHM].check
+        actual = crcglot.compute(_CHECK_INPUT, _ALGORITHM)
+        assert actual == expected, "compute must reproduce the catalog check value"
 
     def test_crc_stream_matches_catalog_check(self):
-        """The compiled CrcStream carries state across two update calls to the catalog check."""
+        """The streaming entry point carries state across two updates to the catalog check value."""
         # Arrange
-        from crcglot import _c
-
         expected = crcglot.ALGORITHMS[_ALGORITHM].check
-        stream = _c.CrcStream(**_params())
+        stream = crcglot.crc_stream(_ALGORITHM)
         # Act -- two chunks, so the running state crosses a call boundary
         stream.update(_CHECK_INPUT[:4])
         stream.update(_CHECK_INPUT[4:])
         actual = stream.digest()
         # Assert
-        assert actual == expected, "the compiled stream must reproduce the catalog check value"
+        assert actual == expected, "the stream must reproduce the catalog check value"

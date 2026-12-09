@@ -3211,6 +3211,51 @@ class TestPickersNeedAConfig:
         _run(scenario)
 
 
+class TestPickerFolderLink:
+    """The Run and Proto pickers' title-row link on an empty folder.
+
+    Data folders are made on demand and pruned empty, so with no files the
+    link shows a folder that may not exist; revealing it sent the file
+    manager somewhere unrelated.  The link runs the folder's ``.explore``.
+    """
+
+    @pytest.mark.parametrize(
+        ("button", "folder_attr", "ids"),
+        [("_btn_scripts", "scripts_dir", "script"), ("_btn_proto", "proto_dir", "proto")],
+    )
+    def test_a_click_makes_the_folder_and_opens_it(self, app_factory, button, folder_attr, ids):
+        """A click on an empty picker's link makes its folder and opens it in the file manager."""
+
+        async def scenario():
+            from dataclasses import replace
+
+            app, _, _ = app_factory()
+            async with app.run_test(size=(160, 40)) as pilot:
+                await pilot.pause()
+                # Arrange -- a desktop whose openers are lists, and no folder yet
+                app.repl.ctx.capabilities = replace(app.repl.ctx.capabilities, gui_apps=True)
+                app.repl.ctx.sync_capabilities()
+                opened: list[str] = []
+                revealed: list[str] = []
+                app.repl.ctx.fs._open_file_impl = lambda target: opened.append(str(target))
+                app.repl.ctx.fs._reveal_file_impl = lambda target: revealed.append(str(target))
+                folder = Path(getattr(app.repl, folder_attr))
+                assert not folder.exists(), "precondition: the folder is not made yet"
+                getattr(app, button)()
+                await until(pilot, lambda: app.screen.query(f"#{ids}-path"))
+
+                # Act
+                await pilot.click(f"#{ids}-path")
+                await until(pilot, lambda: opened)
+
+                # Assert
+                assert folder.is_dir(), "the folder was made"
+                assert opened == [str(folder.resolve())], "and opened in the file manager"
+                assert revealed == [], "nothing was revealed in its parent"
+
+        _run(scenario)
+
+
 class TestFailureReportedOnce:
     """failure-reported-once in the TUI, whose ``ctx.dispatch`` is ``_dispatch_single``.
 

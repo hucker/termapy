@@ -538,6 +538,26 @@ def quick_config_path(port: str, *, system: str | None = None) -> Path:
     return cfg_dir() / name / f"{name}.cfg"
 
 
+def quick_port(target: str, *, source: PortSource | None = None) -> str | None:
+    """The port a quick session on ``target`` opens, as the system spells it, or None for no port.
+
+    A port the machine lists now, a URL or reserved port, or one whose
+    quick config already exists (unplugged, it keeps its settings).  The
+    one test ``termapy PORT`` and ``/port.connect PORT`` with no config
+    share, so a mistyped name makes no config.
+
+    Args:
+        target: The name as typed.
+        source: A substitute port list, as ``resolve_port`` takes it.
+    """
+    from termapy.port_control import listed_name, port_present, present_ports
+
+    port = listed_name(target, present_ports(source=source))
+    if port_present(port, source=source) or quick_config_path(port).is_file():
+        return port
+    return None
+
+
 def is_quick_config(path: str | Path) -> bool:
     """Whether ``path`` is a quick session's config (``quick_config_path``), by its name."""
     return Path(path).stem.startswith(QUICK_PREFIX)

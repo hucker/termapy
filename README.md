@@ -254,7 +254,7 @@ The most common ones:
 | ------------------------------------ | ----------------------------------------------------------------------------- |
 | `/help {term}`                       | List commands, or show help for a command, config key or idiom                |
 | `/help.dev <cmd>`                    | Show a command handler's Python docstring                                     |
-| `/port {name}`                       | Open Port picker (bare TUI), list ports (bare CLI), or open by name           |
+| `/port`                              | Open Port picker (TUI) or list ports (CLI); `/port.connect` opens one by name |
 | `/port.help`                         | Same as `/help port`                                                          |
 | `/port.list {pattern}`               | List available serial ports, or those matching a pattern                      |
 | `/port.connect {name} {baud} {mode} {cr\|lf\|crlf} {echo\|noecho} {custom=<bool>} {timeout=<dur>} {msg=<text>}` | Connect with optional baud and mode (e.g. /port.connect COM3 9600 N81); a non-standard rate needs `custom=true`; `timeout=` keeps trying until the port opens, and `msg=` says what the wait is for |
@@ -709,8 +709,8 @@ Capture serial data to files without interrupting normal terminal display.
 **Raw traffic log** (every byte in both directions, through pyserial's `spy://`):
 
 ```sh
-/port spy://COM3?file=traffic.txt                      # reopens the port and logs to cap/traffic.txt
-/port COM3                                             # reopens it again, and logging stops
+/port.connect spy://COM3?file=traffic.txt              # reopens the port and logs to cap/traffic.txt
+/port.connect COM3                                     # reopens it again, and logging stops
 ```
 
 Or put the URL in the config's `port` key. [Logging the raw traffic](https://github.com/hucker/termapy/blob/main/src/termapy/help/ports.md#logging-the-raw-traffic) shows the format and what to expect.

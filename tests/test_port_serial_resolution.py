@@ -194,59 +194,20 @@ class TestCliResolvedFromBanner:
         )
 
 
-class TestPortCommandStatusMessage:
-    """`/port <arg>` status must name the resolved device, not the spec.
-
-    Regression: a user typing /port <SN> saw "Resolved <SN> -> COM4"
-    (correct) immediately followed by "Port changed to <SN> (session)"
-    (wrong -- should also say COM4).  Two inconsistent messages for
-    the same event.
-    """
-
-    @pytest.mark.rule("port-display")
-    def test_port_command_status_uses_resolved_device(self, tmp_path):
-        """Reconnecting with /port FAKE_SN|DEMO reports DEMO, so both status lines agree."""
-        # Arrange -- /port <something>|DEMO forces the fallback chain
-        # to resolve to DEMO.  The status line after reconnect should
-        # name DEMO, not the spec.
-        result = _run_cli(
-            tmp_path,
-            cfg_overrides={"port": "DEMO"},
-            script_lines=[
-                "/port.disconnect",
-                "/port FAKE_SN|DEMO",
-                "/print done",
-            ],
-        )
-
-        # Assert
-        assert result.returncode == 0, f"stderr: {result.stderr!r}"
-        changed_lines = [
-            changed_line
-            for changed_line in result.stdout.splitlines()
-            if "Port changed to" in changed_line
-        ]
-        assert changed_lines, f"expected a 'Port changed to' line; stdout: {result.stdout!r}"
-        line = changed_lines[0]
-        assert "DEMO" in line, f"status should name the actual device; got {line!r}"
-        assert "FAKE_SN|DEMO" not in line, f"status must not contain the raw spec; got {line!r}"
-
-
 class TestPortCommandDoesNotWriteDisk:
-    """`/port <arg>` mutates memory only; the on-disk cfg is untouched.
+    """`/port.connect <name>` changes the session's port only; the on-disk cfg is untouched.
 
     This matters because the user's on-disk spec may be a portable
     fallback chain like "$(env.MY_SN)|COM3" -- we don't want a
-    session-only override to silently clobber that.  The ConfigEditor
-    dialog is the ONLY disk-persistence path.
+    session-only override to silently clobber that.  Keeping it is an
+    explicit step (``/cfg.save`` or the config editor).
     """
 
     def test_port_command_leaves_disk_config_unchanged(self, tmp_path):
-        """A scripted /port A1B2C3D4 run leaves the port written in the cfg file as it was."""
-        # Arrange -- start with "DEMO" in cfg, script issues /port to
-        # switch.  We don't actually connect to anything after the
-        # switch (there's nothing to connect to on CI); we just verify
-        # the disk content doesn't change.
+        """A scripted /port.connect FAKE_SN|DEMO switches the session's port and leaves the cfg file as it was."""
+        # Arrange -- start with "DEMO" in cfg; the script switches to a
+        # fallback chain that resolves to DEMO, so the connect succeeds on
+        # CI (a name that does not open puts the old port back).
         proj_dir = tmp_path / "proj"
         proj_dir.mkdir(parents=True, exist_ok=True)
         serial_cfg = default_cfg()["serial"]
@@ -257,7 +218,7 @@ class TestPortCommandDoesNotWriteDisk:
         disk_before = cfg_file.read_text()
 
         script_path = tmp_path / "port_override.run"
-        script_path.write_text("/port.disconnect\n/port A1B2C3D4\n/cfg port\n")
+        script_path.write_text("/port.disconnect\n/port.connect FAKE_SN|DEMO\n/cfg port\n")
 
         # Act
         result = subprocess.run(
@@ -279,9 +240,11 @@ class TestPortCommandDoesNotWriteDisk:
         # Assert -- the script ran and switched the in-memory port...
         assert result.returncode == 0, f"script run failed:\n{result.stdout}{result.stderr}"
         stdout_lines = [line.strip() for line in result.stdout.splitlines()]
-        assert "A1B2C3D4" in stdout_lines, "/cfg port reports the override, so /port really ran"
+        assert "FAKE_SN|DEMO" in stdout_lines, (
+            "/cfg port reports the session's port, so /port.connect really switched"
+        )
         # ...and the disk file is byte-for-byte what it was.
-        assert cfg_file.read_text() == disk_before, "/port wrote the on-disk cfg"
+        assert cfg_file.read_text() == disk_before, "/port.connect wrote the on-disk cfg"
 
 
 class TestAmbiguousSerialNumberViaEngine:

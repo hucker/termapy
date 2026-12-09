@@ -2545,7 +2545,12 @@ class SerialTerminal(TerminalHost, App):
         show_port_picker(self)
 
     def _update_port(self, port: str) -> None:
-        """Refresh port-name display.  Implementation in ``title_bar``."""
+        """The port picker's pick: switch this session to ``port`` (``title_bar.update_port``).
+
+        A quick session opens that port's own quick config instead (registry
+        ``quick-config-port-is-name``).  A command changes the port through
+        ``/port.connect <name>`` only.
+        """
         from termapy.title_bar import update_port
 
         update_port(self, port)

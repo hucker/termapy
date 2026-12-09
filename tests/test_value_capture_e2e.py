@@ -67,11 +67,12 @@ EXPECTED_CAPTURES = [
     ("cfg.get", "115200"),
     ("cfg.set", "9600"),
     ("cfg.get2", "9600"),
-    ("port.set", "COM99"),
+    # /port.connect names the port it opened, or the open one it found
+    # already connected: the --demo rig's DEMO.
+    ("port.connect", "DEMO"),
     # /port.disconnect snapshots cfg["port"] before tearing the
-    # connection down.  After /port COM99 above, the configured
-    # name is COM99, so that's what scripting captures.
-    ("port.disconnect", "COM99"),
+    # connection down, so scripting captures the port it closed.
+    ("port.disconnect", "DEMO"),
 ]
 
 

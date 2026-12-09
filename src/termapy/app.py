@@ -2122,6 +2122,7 @@ class SerialTerminal(TerminalHost, App):
                 read_only=self._files_read_only(),
                 gui_apps=self.repl.ctx.capabilities.gui_apps,
                 opener=self.repl.ctx.fs.reveal_file,
+                explore=partial(self._dispatch_on_thread, self._repl_line("run.explore")),
                 file_action=(
                     partial(file_action, self, "run")
                     if self.repl.ctx.capabilities.manage_files
@@ -2143,6 +2144,7 @@ class SerialTerminal(TerminalHost, App):
                 read_only=self._files_read_only(),
                 gui_apps=self.repl.ctx.capabilities.gui_apps,
                 opener=self.repl.ctx.fs.reveal_file,
+                explore=partial(self._dispatch_on_thread, self._repl_line("proto.explore")),
                 file_action=(
                     partial(file_action, self, "proto")
                     if self.repl.ctx.capabilities.manage_files

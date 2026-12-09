@@ -332,6 +332,80 @@ class TestScriptPicker:
 
         _run(scenario)
 
+    def test_an_empty_folders_link_explores_it(self, tmp_path):
+        """With no scripts the link shows a folder that may not exist yet; a click explores it instead of revealing it."""
+
+        async def scenario():
+            # Arrange -- run/ not made yet, as on a new config
+            run_dir = tmp_path / "run"
+            opened: list[str] = []
+            explored: list[bool] = []
+            app = _Host()
+            async with app.run_test(size=(160, 40)) as pilot:
+                app.push_screen(
+                    ScriptPicker(
+                        run_dir, opener=opened.append, explore=lambda: explored.append(True)
+                    )
+                )
+                await pilot.pause()
+                link = app.screen.query_one("#script-path", PathLink)
+
+                # Act
+                await pilot.click("#script-path")
+                await pilot.pause()
+
+                # Assert
+                assert link.path == run_dir.resolve(), "the link shows the folder"
+                assert explored == [True] and opened == [], "a click explores, revealing nothing"
+                expected = f"Open this folder in {file_manager_name()}, creating it if it does not exist yet."
+                assert link.tooltip == expected, "the tooltip says the folder is made"
+
+        _run(scenario)
+
+    def test_deleting_the_last_script_turns_the_link_to_explore(self, tmp_path):
+        """The link reveals the one script; once it is deleted the link shows the folder and a click explores it."""
+
+        def delete(verb: str, path: str, done) -> None:
+            """What the app's /run.delete does once its question is answered yes."""
+            Path(path).unlink()
+            done(None)
+
+        async def scenario():
+            # Arrange
+            run_dir = tmp_path / "run"
+            run_dir.mkdir()
+            script = run_dir / "only.run"
+            script.write_bytes(b"/print hi\n")
+            opened: list[str] = []
+            explored: list[bool] = []
+            app = _Host()
+            async with app.run_test(size=(160, 40)) as pilot:
+                picker = ScriptPicker(
+                    run_dir,
+                    opener=opened.append,
+                    explore=lambda: explored.append(True),
+                    file_action=delete,
+                )
+                app.push_screen(picker)
+                await pilot.pause()
+                link = picker.query_one("#script-path", PathLink)
+
+                # Act -- click with the script there, delete it, click again
+                await pilot.click("#script-path")
+                await pilot.pause()
+                await pilot.click("#script-delete")
+                await pilot.pause()
+                await pilot.click("#script-path")
+                await pilot.pause()
+
+                # Assert
+                assert opened == [str(script.resolve())], "the first click revealed the script"
+                assert link.path == run_dir.resolve(), "after the delete the link shows the folder"
+                assert explored == [True], "and the second click explored it"
+                assert "creating it" in str(link.tooltip), "the tooltip changed with it"
+
+        _run(scenario)
+
     def test_a_long_path_widens_the_dialog_instead_of_crowding_the_title(self, tmp_path):
         """A folder whose path is longer than the rows need sizes the dialog to show title, gap and path whole."""
 

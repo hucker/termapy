@@ -67,6 +67,11 @@ class FilePicker(ModalScreen[tuple | None]):
     Rename and Delete act in place through ``file_action`` and re-list.
     Run, Edit, Rename, Delete and the extras are disabled on an empty
     folder, Edit, Rename and Delete in read-only mode too.
+
+    The title-row path reveals the highlighted file.  With no file it shows
+    the folder, which may not exist yet (folders are made on demand and
+    pruned empty), so a click hands it to ``explore`` instead: the folder's
+    ``.explore`` command, which makes it first.
     """
 
     BINDINGS = _DISMISS_BINDINGS
@@ -89,6 +94,7 @@ class FilePicker(ModalScreen[tuple | None]):
         *,
         gui_apps: bool = True,
         opener: Callable[[str], None] | None = None,
+        explore: Callable[[], object] | None = None,
         file_action: FileAction | None = None,
         can_create: bool = True,
     ) -> None:
@@ -105,6 +111,10 @@ class FilePicker(ModalScreen[tuple | None]):
                 ``ctx.fs.reveal_file``; ``None`` leaves the path inert.
                 Injected so a test can prove the click reaches it without a
                 file manager appearing.
+            explore: What a click on the path calls while it shows the
+                folder (the list is empty): the app dispatching the
+                folder's ``.explore``.  ``None`` hands the folder to
+                ``opener`` instead.
             file_action: Renames or deletes a file while the picker stays
                 open (``FileAction``); ``None`` disables Rename and Delete.
             can_create: Whether New is live: the session may write a file
@@ -116,6 +126,7 @@ class FilePicker(ModalScreen[tuple | None]):
         self.can_create = can_create
         self.gui_apps = gui_apps
         self._opener = opener
+        self._explore = explore
         self._file_action = file_action
         self._can_change = not read_only and file_action is not None
 
@@ -158,10 +169,29 @@ class FilePicker(ModalScreen[tuple | None]):
         }
         for part, tip in tips.items():
             self.query_one(f"#{self._part_id(part)}").tooltip = tip
-        self.query_one(f"#{self._part_id('path')}", PathLink).tooltip = _path_link_tooltip(
-            gui_apps=self.gui_apps,
-            action=f"Show this file in {file_manager_name()}.",
+        self._show_path(self.query_one(f"#{self._part_id('path')}", PathLink).path)
+
+    def _show_path(self, path: Path) -> None:
+        """Point the title-row link at ``path``, its tooltip saying what a click on it does."""
+        link = self.query_one(f"#{self._part_id('path')}", PathLink)
+        link.set_path(path)
+        action = (
+            f"Open this folder in {file_manager_name()}, creating it if it does not exist yet."
+            if self._explores(path)
+            else f"Show this file in {file_manager_name()}."
         )
+        link.tooltip = _path_link_tooltip(gui_apps=self.gui_apps, action=action)
+
+    def _explores(self, path: Path) -> bool:
+        """Whether a click on ``path`` goes to ``explore``: the link shows the folder, not a file."""
+        return self._explore is not None and path == self.folder.resolve()
+
+    def _open_path(self, path: str) -> None:
+        """A click on the title-row link: reveal the file, or explore the folder it shows."""
+        if self._explore is not None and self._explores(Path(path)):
+            self._explore()
+        elif self._opener is not None:
+            self._opener(path)
 
     def compose(self) -> ComposeResult:
         files = self._files()
@@ -175,7 +205,11 @@ class FilePicker(ModalScreen[tuple | None]):
                     paths[0],
                     max(len(str(path)) for path in paths),
                     link_id=self._part_id("path"),
-                    opener=self._opener if self.gui_apps else None,
+                    opener=(
+                        self._open_path
+                        if self.gui_apps and (self._opener or self._explore)
+                        else None
+                    ),
                 )
             options = FileOptionList(
                 files,
@@ -224,9 +258,7 @@ class FilePicker(ModalScreen[tuple | None]):
     def on_option_list_option_highlighted(self, event: OptionList.OptionHighlighted) -> None:
         """Point the title-row path at the highlighted file."""
         if event.option_list.id == self._part_id("list"):
-            self.query_one(f"#{self._part_id('path')}", PathLink).set_path(
-                _option_path(event.option.id, self.folder)
-            )
+            self._show_path(_option_path(event.option.id, self.folder))
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         """Run, an extra button, Edit and New dismiss with their action; Rename and Delete act in place."""
@@ -259,9 +291,7 @@ class FilePicker(ModalScreen[tuple | None]):
         options.refill(files, select)
         for part, live in self._live():
             self.query_one(f"#{self._part_id(part)}", Button).disabled = not files or not live
-        self.query_one(f"#{self._part_id('path')}", PathLink).set_path(
-            _option_path(_highlighted_file(options), self.folder)
-        )
+        self._show_path(_option_path(_highlighted_file(options), self.folder))
 
     def on_key(self, event: events.Key) -> None:
         """Run the highlighted file when Enter is pressed in the list."""

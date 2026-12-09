@@ -61,11 +61,21 @@ _WRAP = 70
 def _bullet(credit: Credit) -> str:
     """One markdown bullet, wrapped like the hand-written ones were.
 
-    An ``optional`` record names its extra right after the link.
+    An ``optional`` record names its extra right after the link.  Lines
+    break only at spaces, never inside a link: a break at a hyphen cut the
+    yesterwind-xyzmodem URL in two, and the page linked half of it.  A
+    link longer than the width runs past it, and the bullet stays with it.
     """
     extra = f" (`{credit.extra}` extra)" if credit.kind == "optional" else ""
-    head = f"- [**{credit.package}**]({credit.url}){extra} -- {credit.note}"
-    return textwrap.fill(head, width=_WRAP, subsequent_indent="  ")
+    head = f"[**{credit.package}**]({credit.url}){extra} -- {credit.note}"
+    return textwrap.fill(
+        head,
+        width=_WRAP,
+        initial_indent="- ",
+        subsequent_indent="  ",
+        break_on_hyphens=False,
+        break_long_words=False,
+    )
 
 
 def render_deps_block(start_line: str) -> str:

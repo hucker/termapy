@@ -34,7 +34,7 @@ Low time commitment: about 1 minute from scratch, or under 10 seconds if you alr
     uv tool install -q "termapy[all]"
     ```
 
-    `[all]` adds the optional MCP server (drive termapy from an LLM) and web mode (HTTP-served TUI). Lazy imports mean unused deps cost nothing at runtime — TUI/CLI users don't pay for MCP, MCP users don't pay for Textual. If you specifically need a slim install (embedded, container), drop the `[all]` and add `[mcp]` or `[web]` only when needed.
+    `[all]` adds the optional MCP server (drive termapy from an LLM), web mode (HTTP-served TUI) and PNG screenshots. Lazy imports mean unused deps cost nothing at runtime — TUI/CLI users don't pay for MCP, MCP users don't pay for Textual. If you specifically need a slim install (embedded, container), drop the `[all]` and add `[mcp]`, `[web]` or `[png]` only when needed.
 
 3) Run termapy - starts a simulated device, no hardware needed. You're typing commands in seconds:
 
@@ -282,6 +282,7 @@ The most common ones:
 | `/cfg.show`                          | Open the current config file in the system viewer                             |
 | `/cfg.help`                          | Same as `/help cfg`                                                           |
 | `/ss.svg {name}`                     | Save SVG screenshot                                                           |
+| `/ss.png {name}`                     | Save PNG screenshot (the `png` extra)                                         |
 | `/ss.txt {name} {N}`                 | Save text screenshot (all, or an N-line slice)                                |
 | `/ss.list {pattern}`                 | List screenshots, newest first, with size and age                             |
 | `/ss.explore`                        | Open the screenshot folder in the system file explorer                        |
@@ -851,7 +852,7 @@ Passing a `.run` file to `--cli` automatically infers the config from the file's
 
 **TUI-only features** (not available in CLI mode):
 
-- `/ss.svg`, `/ss.txt` - screenshots (fail the `screen_capture` capability gate with a clear error)
+- `/ss.svg`, `/ss.png`, `/ss.txt` - screenshots (fail the `screen_capture` capability gate with a clear error)
 - `/grep` - scrollback search (no scrollback buffer in CLI)
 - `/edit.cfg` - opens in system editor instead of built-in config editor
 - Mouse interaction, modal dialogs, custom buttons

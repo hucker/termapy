@@ -270,7 +270,7 @@ Gated methods today:
 - `ctx.internal.edit_file` -- requires `file_editor` (and the system
   editor it falls back to, `gui_apps`)
 - `ctx.ui.confirm` -- requires `confirm_dialog` (implies `block_until`)
-- `ctx.ui.screenshot` -- requires `screen_capture` (no fallback)
+- `ctx.ui.screenshot`, `ctx.ui.export_screenshot` -- require `screen_capture` (no fallback)
 - `ctx.wait_for_match` -- requires `block_until`
 
 ## Returning scriptable values
@@ -995,6 +995,7 @@ the matching capability on `Command.needs`.
 | --- | --- |
 | `ctx.ui.confirm(message)` | `confirm_dialog` (implies `block_until`) |
 | `ctx.ui.screenshot(path)` | `screen_capture` |
+| `ctx.ui.export_screenshot()` (the SVG text) | `screen_capture` |
 | `ctx.ui.get_screen_text()` | `screen_capture` |
 | `ctx.ui.exit_app()` | none: ends the TUI or CLI session, does nothing over MCP |
 

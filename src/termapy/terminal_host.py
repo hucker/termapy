@@ -1402,7 +1402,7 @@ class TerminalHost:
         self.repl.ctx.fs.open_file(path)
 
     def _data_folder_changed(self, folder: str) -> None:
-        """``ctx.internal.folder_changed``: what a removed file means in every frontend, then this one's refresh.
+        """``ctx.internal.folder_changed``: what a changed folder means in every frontend, then this one's refresh.
 
         ``dev/`` is the bill of materials (ARCHITECTURE.md "Device files"):
         a file there is a loaded device, so ``/dev.delete`` ends with the

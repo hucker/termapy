@@ -498,6 +498,7 @@ class SerialTerminal(TerminalHost, App):
         ("Delete Log File", "_palette_delete_log"),
         ("Clear Screen", "_palette_clear"),
         ("Save SVG Screenshot", "_palette_ss_svg"),
+        ("Save PNG Screenshot", "_palette_ss_png"),
         ("Save Text Screenshot", "_palette_ss_txt"),
         ("Open Screenshot Folder", "action_open_screenshot"),
         ("Open Captures Folder", "_open_captures_dir"),
@@ -1189,6 +1190,7 @@ class SerialTerminal(TerminalHost, App):
         ctx.ui._save_screenshot_impl = lambda *a, **kw: self._on_main(
             self.save_screenshot, *a, **kw
         )
+        ctx.ui._export_screenshot_impl = lambda: self._on_main(self.export_screenshot)
         ctx.ui._get_screen_text_impl = lambda: self._on_main(self._get_screen_text)
         ctx.ui._exit_app_impl = self._exit_from_command
         ctx.ui._switch_ui_impl = self._switch_ui
@@ -2809,6 +2811,10 @@ class SerialTerminal(TerminalHost, App):
     def _palette_ss_svg(self) -> None:
         self.action_screenshot()
 
+    def _palette_ss_png(self) -> None:
+        # Deferred one refresh, as Ctrl+S is, so the closing palette is not in the shot.
+        self.call_after_refresh(self.repl.dispatch, "ss.png")
+
     def _palette_ss_txt(self) -> None:
         self.action_text_screenshot()
 
@@ -3881,7 +3887,7 @@ class SerialTerminal(TerminalHost, App):
         self._sync_cap_button()
 
     def _folder_changed(self, folder: str) -> None:
-        """``ctx.internal.folder_changed``: a delete left the folder buttons' counts stale."""
+        """``ctx.internal.folder_changed``: a save or a delete left the folder buttons' counts stale."""
         self._on_main(self._sync_file_buttons)
 
     @staticmethod
@@ -3906,10 +3912,12 @@ class SerialTerminal(TerminalHost, App):
         btn = self.query_one("#btn-ss-dir", Button)
         ss_dir = self.repl.ss_dir
         svgs = self._count_files(ss_dir, "*.svg")
+        pngs = self._count_files(ss_dir, "*.png")
         txts = self._count_files(ss_dir, "*.txt")
-        if svgs or txts:
+        if svgs or pngs or txts:
             btn.tooltip = (
-                f"Open screenshot folder ({svgs} svg, {txts} txt{self._newest_age(ss_dir)})."
+                f"Open screenshot folder ({svgs} svg, {pngs} png, {txts} txt"
+                f"{self._newest_age(ss_dir)})."
             )
         else:
             btn.tooltip = "Open screenshot folder (empty)."

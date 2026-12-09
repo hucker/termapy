@@ -13,6 +13,7 @@ Method-to-capability map:
 
   - ``confirm``           -> ``confirm_dialog`` (also implies ``block_until``)
   - ``screenshot``        -> ``screen_capture``
+  - ``export_screenshot`` -> ``screen_capture``
   - ``get_screen_text``   -> ``screen_capture``
   - ``exit_app``          -> (not gated; ends the session in the TUI
                               and the CLI and does nothing over MCP,
@@ -50,6 +51,7 @@ class UIHandle:
     # implementations.
     _confirm_impl: Callable = lambda message: False
     _save_screenshot_impl: Callable = lambda path: None
+    _export_screenshot_impl: Callable = lambda: ""
     _get_screen_text_impl: Callable = lambda: ""
     _exit_app_impl: Callable = lambda: None
     _switch_ui_impl: Callable = _no_switch_ui
@@ -92,6 +94,16 @@ class UIHandle:
         """
         self._require("screen_capture", "screenshot")
         self._save_screenshot_impl(path)
+
+    def export_screenshot(self) -> str:
+        """Return the current TUI render surface as SVG text, the file ``screenshot`` saves.
+
+        Raises:
+            MissingCapability: if the environment doesn't provide
+                ``screen_capture``.
+        """
+        self._require("screen_capture", "export_screenshot")
+        return self._export_screenshot_impl()
 
     def get_screen_text(self) -> str:
         """Return all visible TUI output as plain text.

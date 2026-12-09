@@ -66,6 +66,7 @@ EXPANDED = frozenset(
 # Entries that are not Python modules, so there is no docstring to read.
 NOTES = {
     "builtins/commands/": "The command plugins, one module per command family (private _* helpers omitted)",
+    "fonts/": "Fira Code, the font /ss.png draws screenshots in, with its license (OFL.txt)",
     "help/": "Markdown help pages, the source of the HTML help",
     "html/": "Generated HTML help, what the wheel ships (rebuilt at release)",
     "templates/": "Desktop-shortcut templates and icons for /cfg.icon (Windows, macOS, Linux)",

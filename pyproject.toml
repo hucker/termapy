@@ -146,6 +146,11 @@ dependencies = [
 
 [project.optional-dependencies]
 web = ["textual-serve>=1.1"]
+# /ss.png draws the screen's SVG into a PNG; without it /ss.png says how
+# to install it and the SVG and text screenshots are unchanged.  Rust, no
+# Python dependencies; wheels for every platform termapy runs on, the
+# free-threaded builds included.
+png = ["resvg-py>=0.5.0"]
 # mcp 2.0 removed ``mcp.server.fastmcp`` (FastMCP moved to the separate
 # ``fastmcp`` package) and replaced it with ``mcp.server.MCPServer``.  The
 # two majors share no server API -- 1.x has no MCPServer, 2.x has no
@@ -161,7 +166,7 @@ mcp = ["mcp>=2,<3"]
 # rounding error on any modern dev machine.  The individual extras
 # stay available for embedded / containerized installs that genuinely
 # need a slim install.
-all = ["termapy[mcp,web]"]
+all = ["termapy[mcp,web,png]"]
 
 [tool.uv.build-backend]
 # uv-build's default is to bundle EVERY file under src/termapy/ into

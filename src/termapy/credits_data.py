@@ -198,6 +198,23 @@ CREDITS: tuple[Credit, ...] = (
         in_tooltip=True,
     ),
     Credit(
+        "resvg-py",
+        "PNG screenshots",
+        "baseplate-admin",
+        "https://github.com/baseplate-admin/resvg-py",
+        note="Python bindings to the resvg SVG renderer; /ss.png draws the "
+        "screen's SVG into a PNG with it.",
+        kind="optional",
+        extra="png",
+    ),
+    Credit(
+        "Fira Code",
+        "screenshot font",
+        "the Fira Code Project Authors",
+        "https://github.com/tonsky/FiraCode",
+        kind="reference",
+    ),
+    Credit(
         "mcp",
         "MCP server",
         "Anthropic",

@@ -184,7 +184,7 @@ Highlights include:
 - Load Run Script
 - View / Delete Log File
 - Clear Screen
-- Save SVG / Text Screenshot
+- Save SVG / PNG / Text Screenshot
 - Open Screenshot Folder
 - Open Captures Folder
 - Show Newest Screenshot

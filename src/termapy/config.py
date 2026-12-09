@@ -838,8 +838,9 @@ def rename_config(config_path: str, new_name: str) -> str:
     When the folder is named after the config (the standard layout) it is
     renamed with the file; a non-standard layout (folder named differently)
     renames only the file.  Every stem-named sidecar (``folders.SIDECARS``:
-    history, log, report, profile, symbol table) follows the file.  Nothing
-    is overwritten: an existing target folder or file is
+    history, log, report, profile, symbol table) follows the file.  A title
+    that was the old name becomes the new one (``_title_follows_name``).
+    Nothing is overwritten: an existing target folder or file is
     an error, as is a name that fails ``validate_file_stem``.  A case-only
     rename (``bench`` to ``Bench``) finds its own folder and file there on
     Windows and macOS, which is not a clash (review 2026-11-26, F22).
@@ -907,7 +908,27 @@ def rename_config(config_path: str, new_name: str) -> str:
             for target, original in reversed(moved):
                 target.rename(original)
             raise
+    _title_follows_name(new_path, old.stem, new_name)
     return str(new_path)
+
+
+def _title_follows_name(config_path: Path, old_name: str, new_name: str) -> None:
+    """Give a renamed config the new name as its title when its title was the old name.
+
+    A config starts with its name as its title (``new_config``), so a title
+    left at the old name would show ``quick-COM7`` in the title bar of the
+    config now named ``pico``; a title the user set is kept.  The rename has
+    already happened, so a file that cannot be read or written keeps its
+    old title and the failure goes to the diagnostic log.
+    """
+    try:
+        cfg = read_config_file(config_path)
+        if cfg_value(cfg, "title") != old_name:
+            return
+        cfg["title"] = new_name
+        write_config_file(config_path, cfg)
+    except (OSError, ValueError):
+        diag_log.exception("renamed config keeps its old title: %s", config_path)
 
 
 def _deletion(config_path: Path) -> tuple[Path | None, list[Path]]:

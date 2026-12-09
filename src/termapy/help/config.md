@@ -358,7 +358,7 @@ The picker's actions:
 - **Load:** switch to the highlighted config. If the configured port is not available, a port picker is shown.
 - **Edit:** open the highlighted config in the JSON editor
 - **New:** create a new config from defaults. If one serial port is detected it is used automatically; if multiple ports are found a picker is shown before opening the editor. A name that already exists asks before its `.cfg` is replaced; the rest of its folder is kept. `/cfg.new <name> <port>` does the same from the command line.
-- **Rename:** rename the highlighted config, the picker staying open. The `termapy_cfg/<name>/` folder and the `<name>.cfg` inside it move together (with the command history). Renaming the active config asks about unsaved settings first, as Load does, then loads it under the new name. It is `/cfg.rename <name> <new>`.
+- **Rename:** rename the highlighted config, the picker staying open. The `termapy_cfg/<name>/` folder and the `<name>.cfg` inside it move together (with the command history), and a title that was the old name becomes the new one. Renaming the active config asks about unsaved settings first, as Load does, then loads it under the new name. It is `/cfg.rename <name> <new>`.
 - **Delete:** delete the highlighted config and its whole folder -- run scripts, profile, logs and captures -- after asking, the picker staying open. Deleting the active config leaves the session with no config loaded, as termapy starts when it finds none, so you can Load another from the same picker. It is `/cfg.delete <name>`; a config another program holds open is refused with nothing removed.
 - **Cancel:** close the picker
 

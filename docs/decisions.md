@@ -3346,3 +3346,22 @@ with no config, as before. An agent's `/port.connect COM8` on a server with no c
 and loads `quick-COM8`. **Where:** `TerminalHost.open_quick_config`,
 `builtins/commands/port.py`, `title_bar.update_port`; registry `quick-config-port-is-name`;
 `tests/test_quick_open.py`.
+
+## 2026-12-09 — A quick config is named as it is saved
+
+Chuck asked that a quick config offer a name when it is saved, rather than stay named for its
+port. `/cfg.save <name>` saves the session's settings, then renames the config
+through `/cfg.rename`'s own steps (unload, move, load under the new name), so the port's
+settings, history and log stay together under a real name; the next `termapy PORT` makes a fresh
+quick config. In a quick session the TUI's unsaved-settings question shows a name field
+("Save as:") prefilled with the config's name: kept, Save is the plain save; changed, Save runs `/cfg.save
+<name>` and the leave goes on only once it succeeds. The CLI's question names the command. Only a
+quick config is named this way: on a project config a name would read as a Save As (a copy), so it
+is refused, pointing at `/cfg.rename`. Naming needs `manage_files`, which MCP withholds.
+Rejected: `/cfg.save <name>` alone, and a separate "name this config" link. A new name at Exit
+loads the renamed config before leaving, so its port opens briefly: the rename is the one way a
+config is renamed. A rename, named save or `/cfg.rename`, also gives a config titled with its old
+name the new one (`config._title_follows_name`), or the title bar would still say `quick-COM7`; a
+title the user set is kept. **Where:** `builtins/commands/cfg.py` (`_handler_save`, `_rename`),
+`dialogs/session_changes.py`, `app.py` (`_unsaved_question`, `_save_named_then`), `cli.py`
+`_may_leave`; registry `cfg-save-one-way`; `tests/test_session_changes.py`.

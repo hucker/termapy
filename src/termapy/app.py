@@ -49,6 +49,7 @@ from termapy.config import (
     cfg_data_dir,
     cfg_dir,
     cfg_history_path,
+    is_quick_config,
     load_config,
     on_connect_commands,
     session_log_file,
@@ -2642,12 +2643,14 @@ class SerialTerminal(TerminalHost, App):
         """
         if not self.may_edit():
             return
+        active = not is_new and bool(self.config_path) and Path(path) == Path(self.config_path)
 
         def open_editor() -> None:
             self.push_screen(
                 ConfigEditor(
                     dict(cfg) if cfg is not None else dict(self.cfg),
-                    path,
+                    # A quick config named at the question moved: open it where it is now.
+                    self.config_path if active else path,
                     is_new=is_new,
                     used_by=cfg_users(self.repl.commands),
                     ctx=self.repl.ctx,
@@ -2656,7 +2659,6 @@ class SerialTerminal(TerminalHost, App):
                 callback=self._on_config_result,
             )
 
-        active = not is_new and bool(self.config_path) and Path(path) == Path(self.config_path)
         if active:
             self._ask_unsaved_then("Edit", open_editor)
         else:
@@ -2683,10 +2685,39 @@ class SerialTerminal(TerminalHost, App):
         def answered(choice: tuple | None) -> None:
             if choice == ("proceed",) or (choice == ("save",) and self._save_session_settings()):
                 proceed()
+            elif choice is not None and choice[0] == "save":
+                self._save_named_then(choice[1], proceed)
 
-        self.push_screen(
-            SessionChanges(changes, Path(self.config_path).name, verb), callback=answered
+        self.push_screen(self._unsaved_question(changes, verb), callback=answered)
+
+    def _unsaved_question(self, changes: list[SessionChange], verb: str) -> SessionChanges:
+        """The unsaved-settings question, with a name field where a Save may name the config.
+
+        A quick config is named as it is saved (decision 2026-12-09), when
+        the session may rename files and the question is not itself a
+        rename's.
+        """
+        named = (
+            is_quick_config(self.config_path)
+            and verb != "Rename"
+            and self.repl.ctx.capabilities.manage_files
         )
+        return SessionChanges(
+            changes,
+            Path(self.config_path).name,
+            verb,
+            name=Path(self.config_path).stem if named else None,
+        )
+
+    @work(thread=True)
+    def _save_named_then(self, name: str, proceed: Callable[[], None]) -> None:
+        """Run ``/cfg.save <name>`` on a worker, then ``proceed`` on main once it has succeeded."""
+        try:
+            saved = self._dispatch_single(self._repl_line(f"cfg.save {name}"))
+        except RuntimeError:
+            return
+        if saved.success:
+            self._on_main(proceed)
 
     def _ask_unsaved_wait(self, verb: str) -> bool:
         """``_ask_unsaved_then`` for a command's worker: ask, wait, and say whether to go on.
@@ -2703,9 +2734,12 @@ class SerialTerminal(TerminalHost, App):
         changes = [] if self.repl.in_script else self.changes_to_keep()
         if not changes:
             return True
-        choice = self._ask(SessionChanges(changes, Path(self.config_path).name, verb))
+        choice = self._ask(self._unsaved_question(changes, verb))
         if choice is None:
             return True
+        if isinstance(choice, tuple) and len(choice) == 2 and choice[0] == "save":
+            # A command's worker holds the dispatch guard, so the save runs nested.
+            return self._dispatch_single(self._repl_line(f"cfg.save {choice[1]}")).success
         return choice == ("proceed",) or (choice == ("save",) and self._save_session_settings())
 
     def _may_leave(self, verb: str) -> bool:

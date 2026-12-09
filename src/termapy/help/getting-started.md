@@ -66,7 +66,10 @@ termapy --vt100 COM5 115200      # a U-Boot or Linux console
   `/port.connect COM3 9600` opens the same way: its config, with the
   settings you typed saved in it. A name no port answers to makes no config.
 - When a port earns a name, rename its config (`/cfg.rename quick-COM3 pico`,
-  or the picker's Rename): the log, history and settings come along.
+  or the picker's Rename): the log, history and settings come along, and the
+  title takes the new name. You can
+  also name it as you save: `/cfg.save pico`, or the name field when
+  termapy asks about unsaved settings.
 - Its Proto button is off: a quick session is a terminal.
 
 A device name is always the port, since no config is named `COM3`

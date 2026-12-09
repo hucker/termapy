@@ -68,6 +68,13 @@ $(BE) <- /port.baud_rate --json
 # ── REPL: config set (for the session; /cfg.save keeps it) ─────────────────
 /print === section: config set ===
 /cfg.save
+# A name renames a quick config only; demo is a project config.
+/cfg.save bench
+# A save answers with the file, then each setting and its value; the second puts it back.
+/cfg max_grep_lines 50
+/cfg.save
+/cfg max_grep_lines 100
+/cfg.save
 /cfg echo true
 /cfg echo
 /cfg echo false

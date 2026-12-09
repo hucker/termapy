@@ -35,6 +35,7 @@ from termapy.config import (
     delete_config_question,
     global_plugins_dir,
     is_config_file,
+    is_quick_config,
     listed_title,
     new_config_from_args,
     rename_config,
@@ -232,18 +233,38 @@ def _handler_save(ctx: PluginContext, args: str) -> CmdResult:
     The same save as the TUI's unsaved question's Save
     (``ctx.internal.save_session``): only the changed keys are written,
     over the file as written.  The value is how many were saved; ``data``
-    names each with its value.
+    names each with its value.  A name renames a quick config after the
+    save, through ``/cfg.rename``'s own steps (decision 2026-12-09): a port
+    that earned a name keeps its settings, history and log under it.
     """
-    if args.strip():
+    words = args.split()
+    if len(words) > 1:
         raise UsageError()
+    # The gate answers "No config loaded." first (needs=EDIT_FILES holds it).
+    current = Path(ctx.config_path)
+    name = words[0] if words and words[0] != current.stem else ""
+    if name:
+        if not is_quick_config(current):
+            return CmdResult.fail(
+                msg=f"{current.stem} is not a quick config; "
+                f"{ctx.prefix}cfg.rename {current.stem} {name} renames it"
+            )
+        if not ctx.capabilities.manage_files:
+            return CmdResult.fail(
+                msg=f"Naming a config requires {requires_text(['manage_files'], ctx.prefix)}"
+            )
     try:
         saved = ctx.internal.save_session()
     except (OSError, ValueError) as e:
         return CmdResult.fail(msg=f"Save error: {e}")
     if not saved:
         ctx.io.result("Nothing to save.")
-        return CmdResult.ok(value=0, data=[])
-    ctx.io.result(ctx.internal.describe_saved(saved), "green")
+    else:
+        ctx.io.result(ctx.internal.describe_saved(saved), "green")
+    if name:
+        renamed = _rename(ctx, current, name)
+        if not renamed.success:
+            return renamed
     return CmdResult.ok(
         value=len(saved),
         data=[{"key": change.path, "value": change.session} for change in saved],
@@ -475,6 +496,11 @@ def _handler_rename(ctx: PluginContext, args: str) -> CmdResult:
     path = _named_config(ctx, arg)
     if isinstance(path, CmdResult):
         return path
+    return _rename(ctx, path, new_name)
+
+
+def _rename(ctx: PluginContext, path: Path, new_name: str) -> CmdResult:
+    """Rename config ``path`` to ``new_name``, the active one through an unload and a load: ``/cfg.rename`` and a named ``/cfg.save``."""
     active = _is_active(ctx, path)
     if active and not ctx.internal.unload_config("Rename"):
         return CmdResult.fail(msg="Canceled.")
@@ -1004,7 +1030,7 @@ COMMAND = Command(
             safety="destructive",
         ),
         "save": Command(
-            args="",
+            args="{name}",
             help="Write the settings this session changed into the config file.",
             long_help=(
                 "A setter ({prefix}term.echo on), a setting button or {prefix}cfg <key> "
@@ -1012,7 +1038,12 @@ COMMAND = Command(
                 "every one changed into the config file, and only those, over the "
                 "file as written.  The setting buttons' * marks what it would "
                 "write.  In the TUI, leaving with unsaved settings asks first; its "
-                "Save does the same."
+                "Save does the same.\n"
+                "\n"
+                "In a quick session (quick-COM3) a name renames the config after the "
+                "save, as {prefix}cfg.rename does: {prefix}cfg.save bench keeps the "
+                "port's settings, history and log under bench.  The TUI's question "
+                "offers the same name field."
             ),
             handler=_handler_save,
             needs=CapabilitySet.EDIT_FILES,
@@ -1023,7 +1054,8 @@ COMMAND = Command(
             long_help=(
                 "Rename config <name> to <new>: its folder, its .cfg and every "
                 "stem-named file (history, log, profile, symbols) move "
-                "together.  Nothing is overwritten.  Renaming the active "
+                "together.  A title that was the old name becomes the new one; "
+                "a title you set is kept.  Nothing is overwritten.  Renaming the active "
                 "config asks about unsaved settings first, as a load does, "
                 "then loads it under the new name.  Its desktop launcher, if "
                 "any, is removed -- {prefix}cfg.icon makes a new one."

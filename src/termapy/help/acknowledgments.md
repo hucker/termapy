@@ -87,12 +87,15 @@ Each one below is a direct runtime dependency declared in
   engine behind every "10m ago" and "1.5s" termapy prints: unit
   selection, compact labels and calendar-accurate months, so termapy
   owns only the wording around them.
-- [**yesterwind-xyzmodem**](https://github.com/ehwio/yesterwind-
-  xyzmodem) -- the pure-Python ZMODEM engine behind /xfer.zmodem;
-  termapy supplies the serial transport and the cancel.
+- [**yesterwind-xyzmodem**](https://github.com/ehwio/yesterwind-xyzmodem)
+  -- the pure-Python ZMODEM engine behind /xfer.zmodem; termapy
+  supplies the serial transport and the cancel.
 
 Optional extras (`pip install termapy[<extra>]`):
 
+- [**resvg-py**](https://github.com/baseplate-admin/resvg-py) (`png`
+  extra) -- Python bindings to the resvg SVG renderer; /ss.png draws
+  the screen's SVG into a PNG with it.
 - [**mcp**](https://github.com/modelcontextprotocol/python-sdk) (`mcp`
   extra) -- the Model Context Protocol SDK that termapy --mcp is built
   on.
@@ -116,6 +119,14 @@ and licenses:
 - **ymodem** by **alexwoo** -- the companion YMODEM batch
   implementation (``ordered-set`` dependency replaced with built-in
   ``set()``).
+
+## Shipped font
+
+[**Fira Code**](https://github.com/tonsky/FiraCode) by **the Fira Code
+Project Authors** is the font Rich's SVG screenshots ask for. Its
+Regular and Bold faces ship under ``src/termapy/fonts/`` with their SIL
+Open Font License (``OFL.txt``), and ``/ss.png`` draws in them, so a PNG
+screenshot reads the same on every machine.
 
 ## Docs and demo
 

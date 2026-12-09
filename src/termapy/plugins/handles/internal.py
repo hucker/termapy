@@ -253,9 +253,10 @@ class InternalHandle:
             )
         self._edit_file_impl(path)
 
-    # folder_changed(folder) -> None: a command just removed files from a
-    # data folder (a folder's /<name>.delete).  The TUI refreshes the file
-    # counts its folder buttons show; nothing else has any to refresh.
+    # folder_changed(folder) -> None: a command just added files to a data
+    # folder or removed them (/ss.png, a folder's /<name>.delete).  The TUI
+    # refreshes the file counts its folder buttons show; nothing else has
+    # any to refresh.
     folder_changed: Callable = lambda folder: None
 
     xfer_cancel: Any = None  # threading.Event - Escape cancels a transfer

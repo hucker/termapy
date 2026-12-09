@@ -68,7 +68,7 @@ src/termapy/
 │   │   ├── search.py       #     /search -- Google-style deep command search
 │   │   ├── seq.py          #     show or reset sequence counters
 │   │   ├── show.py         #     show file contents
-│   │   ├── ss.py           #     screenshot commands (ss.svg, ss.txt + folder ops)
+│   │   ├── ss.py           #     screenshot commands (ss.svg, ss.png, ss.txt + folder ops)
 │   │   ├── stop.py         #     abort a running script
 │   │   ├── sym.py          #     /sym.* -- symbol table lookup, import, search
 │   │   ├── term.py         #     /term.* -- terminal display / session toggles
@@ -98,6 +98,7 @@ src/termapy/
 │   ├── set_var_dialog.py   #   SetVarDialog -- two-field name/value prompt for /var.set
 │   └── update_available.py #   UpdateAvailableDialog -- reports a newer termapy on PyPI (Info / OK)
 ├── firmware/               #              The device-side sources termapy ships, one command away: the `/firmware` registry
+├── fonts/                  #              Fira Code, the font /ss.png draws screenshots in, with its license (OFL.txt)
 ├── help/                   #              Markdown help pages, the source of the HTML help
 ├── html/                   #              Generated HTML help, what the wheel ships (rebuilt at release)
 ├── mcp/                    # (2325 lines) Termapy MCP (Model Context Protocol) server package

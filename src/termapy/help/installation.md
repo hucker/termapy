@@ -60,10 +60,13 @@ containers, paranoid security review), pick individual extras:
 | TUI + CLI only               | `pip install termapy`         |
 | TUI + CLI + MCP server       | `pip install "termapy[mcp]"`  |
 | TUI + CLI + web mode         | `pip install "termapy[web]"`  |
+| TUI + CLI + PNG screenshots  | `pip install "termapy[png]"`  |
 | Everything                   | `pip install "termapy[all]"`  |
 
 `--mcp` requires the `[mcp]` extra (or `[all]`) and exits with an
-install hint if it's missing.  Same for `--web` and `[web]`.
+install hint if it's missing.  Same for `--web` and `[web]`.  Without
+`[png]`, `/ss.png` answers with the same kind of hint and the SVG and
+text screenshots work as before.
 
 ## Desktop launcher
 

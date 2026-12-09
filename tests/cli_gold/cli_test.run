@@ -453,6 +453,7 @@ MEM.INFO
 /app.cli
 /term.completion
 /ss.svg
+/ss.png
 /ss.txt
 
 # ── JSON mode (session dial + per-call flag) ────────────────────────────────

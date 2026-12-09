@@ -2929,7 +2929,7 @@ class TestTheCapturesFile:
 
 
 class TestScreenshots:
-    """/ss.svg saves a new file every time, and its .silent form says nothing."""
+    """/ss.svg and /ss.png save a new file every time, and their .silent forms say nothing."""
 
     def test_two_screenshots_in_one_second_are_two_files(self, app_factory):
         """/ss.svg x then /ss.svg.silent x, back to back, leave two files: the second does not replace the first."""
@@ -2951,6 +2951,41 @@ class TestScreenshots:
                 actual = sorted(path.name for path in folder.glob("twice_*.svg"))
                 assert len(actual) == 2, f"one file per screenshot: {actual}"
                 assert first.value != second.value, "each command answers with its own file"
+
+        _run(scenario)
+
+    def test_png_screenshots_are_the_screen_and_counted(self, app_factory):
+        """/ss.png x then /ss.png.silent x leave two PNGs the screen's size, and the SS button counts them."""
+
+        async def scenario():
+            app, _, _ = app_factory()
+            async with app.run_test() as pilot:
+                await pilot.pause()
+                # Arrange
+                folder = Path(app.repl.ss_dir)
+                view_box = app.export_screenshot().split('viewBox="', 1)[1].split('"', 1)[0]
+                expected_size = tuple(round(float(n)) for n in view_box.split()[2:])
+
+                # Act
+                first, _ = await dispatch_on_worker(pilot, app, "/ss.png twice", 30.0)
+                second, _ = await dispatch_on_worker(pilot, app, "/ss.png.silent twice", 30.0)
+                await until(pilot, lambda: "2 png" in str(app.query_one("#btn-ss-dir").tooltip))
+
+                # Assert
+                assert first.success and second.success, (first.error, second.error)
+                files = sorted(folder.glob("twice_*.png"))
+                answered = sorted(Path(value).name for value in (first.value, second.value))
+                assert [path.name for path in files] == answered, (
+                    "each command answers with its own file"
+                )
+                for path in files:
+                    header = path.read_bytes()[:24]
+                    assert header[:8] == b"\x89PNG\r\n\x1a\n", f"{path.name} is a PNG"
+                    actual = (
+                        int.from_bytes(header[16:20], "big"),
+                        int.from_bytes(header[20:24], "big"),
+                    )
+                    assert actual == expected_size, f"{path.name} is the SVG's size"
 
         _run(scenario)
 

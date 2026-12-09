@@ -3295,3 +3295,20 @@ check. **Where:** `env_flags.py` (`WITHHELD`, `withhold_error`), `plugins/capabi
 `plugins/handles/fs.py`, `repl.py` (`_refuse_device_change`), `terminal_host.py`, `app.py`,
 `pickers.py`, `dialogs/file_picker.py`, `dialogs/config_picker.py`, the declaring commands,
 `help/environment.md`, `help/mcp-server.md`, README.md, `docs/rules.md`, CLAUDE.md.
+
+## 2026-12-08 — PNG screenshots are the SVG drawn by resvg, in a shipped Fira Code
+
+`/ss.png` takes the SVG `/ss.svg` saves and draws it with `resvg-py` (Rust, no Python
+dependencies, 2.6 MB installed, wheels for every platform termapy runs on, the free-threaded
+builds included). It is the `png` extra, in `[all]`, not a runtime dependency: Chuck worries
+that a long dependency list puts people off a project, so `/ss.png` without it fails with an
+install hint (`PNG_EXTRA_MISSING`) and nothing else changes. The SVG holds text, not pixels: it names Fira Code and leaves the drawing to
+whatever shows it. On a machine without Fira Code the PNG came out in Courier New, thin and
+hard to read in the dim colors, so termapy ships Fira Code 6.2's Regular and Bold faces (SIL
+OFL, about 600 KB) in `src/termapy/fonts/` and resvg also draws the title, whose `arial` it does
+not match, in them. Chuck: "Consistent look is a plus." **Why not the others:** Pillow would
+mean drawing the screen ourselves; cairosvg needs the Cairo library installed on the system;
+a headless browser is a 150 MB download; JPG blurs text. `/ss.png` is one handler in every
+frontend, reaching the screen through `ctx.ui.export_screenshot`, not a third stub the TUI
+replaces. **Where:** `builtins/commands/ss.py` (`svg_to_png`), `plugins/handles/ui.py`,
+`credits_data.py`, `help/acknowledgments.md`.

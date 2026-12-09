@@ -398,6 +398,13 @@ class TestUIHandleGating:
             ctx.ui.screenshot("/tmp/x.png")
         assert "screen_capture" in str(excinfo.value), "names the capability"
 
+    def test_export_screenshot_raises_without_capability(self):
+        """export_screenshot() without screen_capture raises and names that capability."""
+        ctx = PluginContext()
+        with pytest.raises(MissingCapability) as excinfo:
+            ctx.ui.export_screenshot()
+        assert "screen_capture" in str(excinfo.value), "names the capability"
+
     def test_exit_app_is_not_gated(self):
         """exit_app is deliberately ungated; gating happens at dispatch via Command.needs."""
         # ctx.ui.exit_app is intentionally NOT gated -- the underlying

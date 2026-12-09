@@ -1335,13 +1335,13 @@ SUBCOMMANDS
   /help cap --verbose shows the rest: status, where it runs, see also.
 demo> /help ss
 NAME
-  /ss - Screenshot tools: save SVG/text, manage folder.
+  /ss - Screenshot tools: save SVG/PNG/text, manage folder.
 
 SYNOPSIS
   /ss -- bare: runs /ss.explore
 
 DESCRIPTION
-  Save what is on screen as an SVG image or as text, and manage the
+  Save what is on screen as an SVG or PNG image or as text, and manage the
   screenshots kept in this config's ss/ folder.
 
   0 screenshots in ss/
@@ -1350,6 +1350,7 @@ SUBCOMMANDS
   /ss.delete     Delete a file from ss/; a pattern (* for all) deletes its matches, after a yes.
   /ss.explore    Open ss/ in the system file explorer.
   /ss.list       List the screenshots in ss/, newest first, with size and age.
+  /ss.png        Save a PNG screenshot of the terminal.
   /ss.rename     Rename a file in ss/ (extension kept; never overwrites).
   /ss.show       Open the newest (or named) file in ss/ with the system viewer.
   /ss.svg        Save an SVG screenshot of the terminal.
@@ -1928,7 +1929,7 @@ demo> /help.plugin
   /search       Deep-search every command's metadata (name, help, args, flags, long help).
   /seq          Print sequence counters.
   /show         Show a file.
-  /ss           Screenshot tools: save SVG/text, manage folder.
+  /ss           Screenshot tools: save SVG/PNG/text, manage folder.
   /stop         Abort a running script.
   /sym          Symbol table: name -> address, or address -> name+offset.
   /term         Terminal display / session toggles (echo, line_no, timestamps, ...).
@@ -2093,6 +2094,8 @@ demo> /term.completion
   on
 demo> /ss.svg
   Error: /ss.svg requires the screen_capture capability, the TUI's render surface (screenshots, screen text); not available in this environment
+demo> /ss.png
+  Error: /ss.png requires the screen_capture capability, the TUI's render surface (screenshots, screen text); not available in this environment
 demo> /ss.txt
   Error: /ss.txt requires the screen_capture capability, the TUI's render surface (screenshots, screen text); not available in this environment
 demo> /print === section: json mode ===
@@ -2367,7 +2370,7 @@ AVAILABLE
   TUI: yes   WEB: yes   CLI: yes (current)   MCP: yes
 
 SEE ALSO
-  /ss.delete, /ss.explore, /ss.rename, /ss.show, /ss.svg, /ss.txt, /ss
+  /ss.delete, /ss.explore, /ss.png, /ss.rename, /ss.show, /ss.svg, /ss.txt, /ss
 demo> /search fingerprint
 /log.fingerprint {--show} - Write a full session fingerprint (OS, terminal, port params) to the session log.
   (flags) --show Also echo the fingerprint to the terminal output.

@@ -244,6 +244,7 @@ sends to the device) waits in the input line for Enter.
 | `/show.cfg`               | Show the current config file                                                |
 | `/ss`                     | Open the screenshot folder (same as the SS button and `/ss.explore`)        |
 | `/ss.svg {name}`          | Save an SVG screenshot                                                      |
+| `/ss.png {name}`          | Save a PNG screenshot (the `png` extra)                                     |
 | `/ss.txt {name} {N}`      | Save a text screenshot (all, or an N-line slice)                            |
 | `/stop`                   | Abort a running script                                                      |
 | `/sym <addr\|name>`       | Symbol table: name to address, or address to `name+offset`                  |

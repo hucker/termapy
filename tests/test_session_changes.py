@@ -200,6 +200,128 @@ def test_cfg_save_writes_what_the_session_changed(cli):
 
 
 @pytest.mark.rule("cfg-save-one-way")
+def test_a_saves_answer_names_the_file_then_each_setting_and_value(cli, capsys):
+    """A save answers with the config's path, then each key = value as /cfg answers it, never bare key names."""
+    # Arrange
+    cli.repl.dispatch_full("/cfg title bench")
+    cli.repl.dispatch_full("/term.timestamps on")
+    capsys.readouterr()
+
+    # Act
+    cli.repl.dispatch_full("/cfg.save")
+
+    # Assert
+    expected = f"Saved to {cli.config_path}: title = bench, timestamps = on"
+    assert expected in capsys.readouterr().out
+
+
+@pytest.fixture
+def quick(tmp_path):
+    """A CLI session on quick-DEMO, as ``termapy DEMO`` makes one, not connected."""
+    from cfg_on_disk import write_config
+
+    from termapy.cli import CLITerminal
+
+    cfg, path = write_config(tmp_path, "quick-DEMO", auto_connect=False)
+    terminal = CLITerminal(cfg, str(path), no_color=True, term_width=120)
+    terminal.repl.global_root = tmp_path
+    yield terminal
+    terminal.engine.disconnect()
+
+
+@pytest.mark.rule("cfg-save-one-way")
+def test_a_named_save_keeps_the_settings_under_the_name(quick, tmp_path):
+    """/cfg.save bench saves, then renames quick-DEMO to bench; a later save lands in bench."""
+    # Arrange
+    bench = tmp_path / "bench" / "bench.cfg"
+    quick.repl.dispatch_full("/term.timestamps on")
+
+    # Act -- name it at the save, then change and save again
+    named = quick.repl.dispatch_full("/cfg.save bench")
+    quick.repl.dispatch_full("/term.echo on")
+    again = quick.repl.dispatch_full("/cfg.save")
+
+    # Assert
+    on_disk = json.loads(bench.read_text(encoding="utf-8"))
+    assert (named.success, named.value) == (True, 1), named.error
+    assert (again.success, again.value) == (True, 1), again.error
+    assert quick.config_path == str(bench), "the session is on the named config"
+    assert not (tmp_path / "quick-DEMO").exists(), "the quick config moved, not copied"
+    assert (on_disk["timestamps"], on_disk["echo"]) == (True, True), "both saves reached bench"
+    assert quick.session_changes() == [], "the file and the session agree"
+
+
+@pytest.mark.rule("cfg-save-one-way")
+def test_a_named_save_with_nothing_changed_still_names_it(quick, tmp_path, capsys):
+    """With nothing to save, /cfg.save bench says so and still renames the quick config."""
+    # Act
+    result = quick.repl.dispatch_full("/cfg.save bench")
+
+    # Assert
+    out = capsys.readouterr().out
+    assert (result.success, result.value) == (True, 0), result.error
+    assert "Nothing to save." in out and "Renamed config: quick-DEMO -> bench" in out, out
+    assert quick.config_path == str(tmp_path / "bench" / "bench.cfg")
+
+
+@pytest.mark.rule("cfg-save-one-way")
+def test_a_project_config_is_not_named_at_save(cli):
+    """A name on a project config fails before anything is saved, pointing at /cfg.rename."""
+    # Arrange
+    cli.repl.dispatch_full("/term.timestamps on")
+
+    # Act
+    result = cli.repl.dispatch_full("/cfg.save bench")
+
+    # Assert
+    on_disk = json.loads(Path(cli.config_path).read_text(encoding="utf-8"))
+    assert (result.success, result.error) == (
+        False,
+        "rig is not a quick config; /cfg.rename rig bench renames it",
+    )
+    assert on_disk["timestamps"] is False, "nothing was saved"
+    assert _paths(cli) == ["timestamps"], "the change is still the session's"
+
+
+@pytest.mark.rule("cfg-save-one-way")
+def test_naming_needs_manage_files(quick):
+    """Where renaming files is withheld (MCP), a named save fails before anything is saved."""
+    # Arrange
+    from dataclasses import replace
+
+    quick.repl.ctx.capabilities = replace(quick.repl.ctx.capabilities, manage_files=False)
+    quick.repl.ctx.sync_capabilities()
+    quick.repl.dispatch_full("/term.timestamps on")
+
+    # Act
+    result = quick.repl.dispatch_full("/cfg.save bench")
+
+    # Assert
+    assert result.success is False
+    assert "manage_files" in result.error, result.error
+    assert _paths(quick) == ["timestamps"], "nothing was saved"
+
+
+@pytest.mark.rule("leave-asks-unsaved")
+def test_a_quick_sessions_question_offers_a_name(quick, capsys):
+    """In a quick session the CLI's leave question says /cfg.save <name> names the config too."""
+    # Arrange -- the session started with -y
+    quick._assume_yes = True
+    quick.repl.dispatch_full("/term.timestamps on")
+    capsys.readouterr()
+
+    # Act
+    quick._switch_to_cfg_path(quick.config_path)
+
+    # Assert
+    expected = (
+        "Load without saving timestamps? "
+        "(/cfg.save keeps them, /cfg.save <name> names this config too) [y/N] y (--yes)"
+    )
+    assert expected in capsys.readouterr().out
+
+
+@pytest.mark.rule("cfg-save-one-way")
 def test_cfg_save_twice_in_a_row_writes_once(cli, capsys):
     """The second save in a row finds nothing: it answers 0 and says so."""
     # Arrange

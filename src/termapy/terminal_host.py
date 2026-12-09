@@ -21,6 +21,7 @@ from termapy import load_report
 from termapy.config import (
     SessionChange,
     cap_folder_of,
+    cfg_value_text,
     is_quick_config,
     load_config,
     mcp_log_path,
@@ -937,8 +938,18 @@ class TerminalHost:
         return changes
 
     def describe_saved(self, saved: list[SessionChange]) -> str:
-        """The line a save answers with, in every frontend: what was written, and where."""
-        return f"Saved {', '.join(change.path for change in saved)} to {self.config_path}"
+        """The line a save answers with, in every frontend: where, then each key and the value written.
+
+        The path is absolute, as every reply naming a written file is
+        (registry ``writes-in-cfg-folder``), and a value is spelled as
+        ``/cfg <key>`` answers it (``config.cfg_value_text``).  A bare key
+        list read as prose: ``Saved title to ...`` named no setting and no
+        value.
+        """
+        settings = ", ".join(
+            f"{change.path} = {cfg_value_text(change.session)}" for change in saved
+        )
+        return f"Saved to {Path(self.config_path).absolute()}: {settings}"
 
     @contextmanager
     def _config_owns_its_changes(self) -> Generator[None, None, None]:

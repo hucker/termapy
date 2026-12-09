@@ -100,6 +100,16 @@ demo> /print === section: config set ===
   === section: config set ===
 demo> /cfg.save
   Nothing to save.
+demo> /cfg.save bench
+  Error: demo is not a quick config; /cfg.rename demo bench renames it
+demo> /cfg max_grep_lines 50
+  50
+demo> /cfg.save
+  Saved to <CFG_DIR>/demo/demo.cfg: max_grep_lines = 50
+demo> /cfg max_grep_lines 100
+  100
+demo> /cfg.save
+  Saved to <CFG_DIR>/demo/demo.cfg: max_grep_lines = 100
 demo> /cfg echo true
   on
 demo> /cfg echo
@@ -1191,7 +1201,7 @@ CONFIGS
   NAME SIZE UPDATED PORT BAUD TITLE
   -- -- -- -- -- --
   demo *  <SIZE>  just now  DEMO     115200  Demo Device
-  gold_renamed  <SIZE>  just now  loop://    9600  gold_new
+  gold_renamed  <SIZE>  just now  loop://    9600
 demo> /help var
 NAME
   /var - List user variables, or show one by name.

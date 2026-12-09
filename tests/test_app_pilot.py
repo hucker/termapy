@@ -4444,6 +4444,92 @@ class TestUnsavedSettings:
 
         _run(scenario)
 
+    @pytest.mark.rule("cfg-save-one-way")
+    def test_a_quick_sessions_exit_names_the_config_as_it_saves(self, app_factory, tmp_path):
+        """In quick-DEMO the question offers its name; Save under bench saves, renames, then leaves."""
+        app, _, path = app_factory(name="quick-DEMO")
+
+        async def scenario():
+            from textual.widgets import Input
+
+            from termapy.dialogs import SessionChanges
+
+            async with app.run_test(size=(120, 40)) as pilot:
+                # Arrange
+                await self._change_a_setting(app, pilot)
+                app._btn_exit()
+                await until(pilot, lambda: _showing(app, SessionChanges, "#changes-name"))
+                field = app.screen.query_one("#changes-name", Input)
+                offered = field.value
+
+                # Act
+                field.value = "bench"
+                await pilot.click("#changes-save")
+                await until(pilot, lambda: app._shutting_down)
+
+                # Assert
+                bench = tmp_path / "bench" / "bench.cfg"
+                on_disk = json.loads(bench.read_text(encoding="utf-8"))
+                assert offered == "quick-DEMO", "the field offers the config's name"
+                assert on_disk["timestamps"] is True, "the setting was saved under the name"
+                assert not Path(path).exists(), "the quick config moved"
+                assert app._shutting_down, "and the exit went on"
+
+        _run(scenario)
+
+    @pytest.mark.rule("cfg-save-one-way")
+    def test_a_project_configs_question_offers_no_name(self, app_factory):
+        """Only a quick config is named at save: a project config's question has no name field."""
+        app, _, _ = app_factory()
+
+        async def scenario():
+            from termapy.dialogs import SessionChanges
+
+            async with app.run_test(size=(120, 40)) as pilot:
+                # Arrange
+                await self._change_a_setting(app, pilot)
+
+                # Act
+                app._btn_exit()
+                await until(pilot, lambda: _showing(app, SessionChanges, "#changes-cancel"))
+
+                # Assert
+                assert not app.screen.query("#changes-name"), "no name field"
+                await pilot.click("#changes-cancel")
+
+        _run(scenario)
+
+    @pytest.mark.rule("leave-asks-unsaved")
+    def test_renaming_the_active_config_asks_and_cancel_keeps_it(self, app_factory):
+        """/cfg.rename of the active config with a setting unsaved asks first; Cancel keeps its name.
+
+        The question had no words for a rename, so asking raised KeyError
+        and the rename never ran (found 2026-12-09).
+        """
+        app, _, path = app_factory()
+
+        async def scenario():
+            from termapy.dialogs import SessionChanges
+
+            async with app.run_test(size=(120, 40)) as pilot:
+                # Arrange
+                await self._change_a_setting(app, pilot)
+
+                # Act
+                worker, outcome = start_on_worker(app, f"/cfg.rename {path} other")
+                await until(pilot, lambda: _showing(app, SessionChanges, "#changes-cancel"))
+                offered = bool(app.screen.query("#changes-name"))
+                await pilot.click("#changes-cancel")
+                await _await_until(lambda: not worker.is_alive(), "the rename finished")
+
+                # Assert
+                result = outcome["result"]
+                assert (result.success, result.error) == (False, "Canceled."), "asked, and refused"
+                assert not offered, "a rename's own question offers no second name"
+                assert Path(path).exists(), "the config kept its name"
+
+        _run(scenario)
+
     @pytest.mark.rule("confirm-off-main")
     def test_an_escape_pressed_at_idle_does_not_cancel_a_later_question(self, app_factory):
         """A stop set outside a script stays set until a script starts; the unsaved question still waits for its answer."""

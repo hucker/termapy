@@ -13,10 +13,12 @@ import sys
 from pathlib import Path
 
 import pytest
+from cfg_on_disk import write_config
 
 from termapy.config import (
     delete_config,
     delete_config_question,
+    read_config_file,
     rename_config,
     write_config_file,
 )
@@ -118,6 +120,30 @@ class TestRenameConfig:
         )
         actual_files = sorted(path.name for path in (tmp_path / "Bench").iterdir())
         assert actual_files == ["Bench.cfg", "Bench.history", "run"], "the file and sidecar follow"
+
+    @pytest.mark.rule("config-deleted-once")
+    def test_a_title_that_was_the_name_follows_it(self, tmp_path):
+        """A config titled with its old name is titled with the new one, so the title bar shows the name it now has."""
+        # Arrange -- a quick config is titled with its name (new_config)
+        _, old = write_config(tmp_path, "quick-COM7", title="quick-COM7")
+
+        # Act
+        actual = rename_config(str(old), "pico")
+
+        # Assert
+        assert read_config_file(actual)["title"] == "pico"
+
+    @pytest.mark.rule("config-deleted-once")
+    def test_a_title_the_user_set_is_kept(self, tmp_path):
+        """A title that is not the old name is the user's, and a rename leaves it."""
+        # Arrange
+        _, old = write_config(tmp_path, "rig", title="Bench rig")
+
+        # Act
+        actual = rename_config(str(old), "lab")
+
+        # Assert
+        assert read_config_file(actual)["title"] == "Bench rig"
 
 
 class TestRenameFile:

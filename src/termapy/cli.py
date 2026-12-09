@@ -33,6 +33,7 @@ from termapy.config import (
     CONFIG_LOAD_ERRORS,
     cfg_dir,
     cfg_history_path,
+    is_quick_config,
     load_config,
     on_connect_commands,
 )
@@ -442,7 +443,11 @@ class CLITerminal(TerminalHost):
         if not (self.can_ask or self._assume_yes or self._assume_no):
             return True
         names = ", ".join(change.path for change in changes)
-        return self._confirm(f"{verb} without saving {names}? ({self.prefix}cfg.save keeps them)")
+        keeps = f"{self.prefix}cfg.save keeps them"
+        if is_quick_config(self.config_path):
+            # A quick config is named as it is saved (decision 2026-12-09).
+            keeps += f", {self.prefix}cfg.save <name> names this config too"
+        return self._confirm(f"{verb} without saving {names}? ({keeps})")
 
     def _leave_on_request(self, by: int) -> None:
         """Another termapy asked this session to leave: as ``/exit`` does, from the stop watch's thread.

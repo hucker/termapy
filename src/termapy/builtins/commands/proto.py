@@ -7,7 +7,7 @@ import time
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 
-from crcglot import DetectMatch, DetectResult, LanguageInfo, detect
+from crcglot import DetectMatch, DetectResult, LanguageInfo, backend as crcglot_backend, detect
 
 from termapy import diag_log
 from termapy.builtins.commands._crc_verbs import build_crc_verb_command
@@ -910,11 +910,13 @@ _CRC_COLUMNS = (
 
 
 def _handler_crc_info(ctx: PluginContext, args: str) -> CmdResult:
-    """Show detailed parameters for a named CRC algorithm.
+    """Show detailed parameters for a named CRC algorithm, and the engine that computes it.
 
     A record answer (registry ``record-one-format``): the parameters are
     ``data`` as integers and booleans, and read as uppercase hex in the
-    prose.
+    prose.  The engine is crcglot's own word for it (``backend()``):
+    ``c``, its compiled extension, or ``python``, the fallback where the
+    extension did not load, which gives the same answers far more slowly.
 
     Args:
         ctx: Plugin context for output.
@@ -941,6 +943,10 @@ def _handler_crc_info(ctx: PluginContext, args: str) -> CmdResult:
     hex_w = w // 4
     desc = entry.get("desc", "")
     specs = [f"CRC:{name}"] if w == 8 else [f"CRC:{name}_le", f"CRC:{name}_be"]
+    engine = crcglot_backend()
+    engine_text = (
+        f"{engine} (crcglot's C extension is not loaded; slower)" if engine == "python" else engine
+    )
     data = {
         "name": name,
         "description": desc,
@@ -952,6 +958,7 @@ def _handler_crc_info(ctx: PluginContext, args: str) -> CmdResult:
         "xorout": entry["xorout"],
         "check": entry["check"],
         "spec": specs,
+        "engine": engine,
     }
     rows = [
         ("Width", f"{w} bits ({w // 8} bytes)"),
@@ -962,6 +969,7 @@ def _handler_crc_info(ctx: PluginContext, args: str) -> CmdResult:
         ("XorOut", f"0x{entry['xorout']:0{hex_w}X}"),
         ("Check", f"0x{entry['check']:0{hex_w}X}  (CRC of '123456789')"),
         ("Spec", "  or  ".join(specs)),
+        ("Engine", engine_text),
     ]
     title = ((name, "bold"), (desc, "")) if desc else ((name, "bold"),)
     # The value is the algorithm name so scripts can confirm the lookup.
@@ -2559,7 +2567,12 @@ COMMAND = Command(
                     long_help=(
                         "Shows the polynomial, init, reflection, xor-out, and check\n"
                         "value for one CRC algorithm. Use {prefix}proto.crc.list to see\n"
-                        "every available name."
+                        "every available name.\n"
+                        "\n"
+                        "Engine is what computes CRCs here: c, crcglot's compiled\n"
+                        "extension, or python, its pure-Python fallback where no\n"
+                        "compiled build exists for this machine. Both give the same\n"
+                        "answers; python is far slower."
                     ),
                     handler=_handler_crc_info,
                     shows=True,

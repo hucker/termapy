@@ -3365,3 +3365,19 @@ name the new one (`config._title_follows_name`), or the title bar would still sa
 title the user set is kept. **Where:** `builtins/commands/cfg.py` (`_handler_save`, `_rename`),
 `dialogs/session_changes.py`, `app.py` (`_unsaved_question`, `_save_named_then`), `cli.py`
 `_may_leave`; registry `cfg-save-one-way`; `tests/test_session_changes.py`.
+
+## 2026-12-09 — crcglot's floor rises between releases when termapy calls a newer API
+
+`/proto.crc.info` shows which engine computes CRCs, crcglot's own `backend()` (`c`, or
+`python` where its compiled extension did not load, possible since crcglot 0.33.3 installs
+without a compiler). `backend()` arrived in crcglot 0.33.0 and termapy's floor was 0.32.1,
+so an install inside the floor would crash the page. Chuck raised the floor on the feature
+branch rather than wait for the release, first to 0.33.0, then, once crcglot 0.33.4 was
+out, to 0.33.4 with the lock moving crcglot alone (`uv lock --upgrade-package crcglot`, 0.33.1
+to 0.33.4): an exception to the release-time lock rule, for a dependency of his own whose
+release this branch's feature is about. 0.33.3 is the one that installs without a
+compiler; 0.33.4 only reformats crcglot's source. The
+engine is not shown per algorithm: CRC-32 and JAMCRC run through zlib on either engine, and
+saying so would write crcglot's routing into termapy (library boundary). **Where:**
+`pyproject.toml`, `uv.lock`, `builtins/commands/proto.py` (`_handler_crc_info`);
+`tests/test_proto_crc_info.py`, `tests/test_crcglot_abi.py`.

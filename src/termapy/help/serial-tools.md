@@ -107,7 +107,9 @@ REPL commands:
 
 - `/proto.crc.list` - show all available algorithms
 - `/proto.crc.list *modbus*` - filter by pattern
-- `/proto.crc.info crc16-modbus` - show algorithm parameters
+- `/proto.crc.info crc16-modbus` - show algorithm parameters, and the
+  engine computing CRCs here: `c`, crcglot's compiled extension, or
+  `python`, its slower fallback where no compiled build exists
 - `/proto.crc.calc crc16-modbus 01 03 00 00 00 0A` - compute CRC
 - `/proto.crc.find bin=01 03 00 00 00 0A C5 CD` - identify the algorithm used in a captured packet
 

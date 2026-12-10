@@ -218,7 +218,7 @@ sends to the device) waits in the input line for Enter.
 | `/proto.crc.calc <n> {d}` | Compute CRC over hex bytes, quoted text, or a file                          |
 | `/proto.crc.detect {frames}...` | Name the catalog CRC on a batch of frames' trailing bytes            |
 | `/proto.crc.find bin=<hex>\|asc=<text>\|cmd=<trigger>` | Identify the CRC algorithm from a captured packet, or from a trigger's response |
-| `/proto.crc.info <name>`  | Show CRC algorithm parameters and description                               |
+| `/proto.crc.info <name>`  | Show CRC algorithm parameters, description and engine                       |
 | `/proto.crc.list {pat}`   | List CRC algorithms (optional [name pattern](#name-patterns))               |
 | `/proto.crc.reverse {cmd=<trigger> count=<N>} {packet-hex}...` | Recover the Rocksoft parameters of an unknown CRC |
 | `/proto.crc.verify <name> {endian=be\|le} <hex>...` | Verify a packet's trailing CRC against a named algorithm |

@@ -1190,6 +1190,7 @@ carries the current count).  Every test module and what it covers, from its docs
 | test_proto_crc_errors.py            | Regression test: /proto.crc.{c,python,rust} with an unknown algorithm                                                                              |
 | test_proto_crc_find.py              | Tests for /proto.crc.find -- CRC algorithm identification                                                                                          |
 | test_proto_crc_form.py              | Tests for /proto.crc.find `form=NAME` (crcglot 0.23+ payload forms)                                                                                |
+| test_proto_crc_info.py              | `/proto.crc.info <name>`: one algorithm's parameters, and the crcglot engine that computes it                                                      |
 | test_proto_crc_list.py              | `/proto.crc.list {pattern}`: the CRC catalogue filtered by a name pattern                                                                          |
 | test_proto_crc_reverse.py           | End-to-end tests for /proto.crc.reverse and /proto.crc.find cmd=                                                                                   |
 | test_proto_crc_styles_and_bundle.py | Tests for the `style=` kv arg and multi-algorithm bundling on `/proto.crc.<lang>`                                                                  |

@@ -80,7 +80,7 @@ src/termapy/
 ├── devices/                #              Device files -- the registers of a memory-mapped part, as data termapy owns
 │   └── converters/         #   Device converters -- a vendor's register description in, a device document out
 │       └── svd.py          #     CMSIS-SVD converter -- ARM's System View Description into a device document
-├── dialogs/                # (3789 lines) Modal dialog screens for termapy
+├── dialogs/                # (3864 lines) Modal dialog screens for termapy
 │   ├── _common.py          #   Shared constants and helpers for the dialog submodules
 │   ├── config_editor.py    #   ConfigEditor -- edit a config's JSON, validated before it is saved
 │   ├── config_picker.py    #   ConfigPicker -- pick a config to load or edit, or create a new one
@@ -105,7 +105,7 @@ src/termapy/
 │   ├── catalog.py          #   Build JSON catalog/state snapshots from a running PluginContext
 │   ├── prompts.py          #   MCP prompts: user-invocable conversation recipes
 │   └── server.py           #   MCP stdio server: MCPHost + run_command tool + resources
-├── plugins/                # (6093 lines) Plugin system for termapy - discovery, loading, and context API
+├── plugins/                # (6116 lines) Plugin system for termapy - discovery, loading, and context API
 │   ├── handles/            #   The handles a PluginContext carries: io, serial, fs, ui, and the internal escape hatch
 │   ├── capabilities.py     #   Capability model: what a command needs and what a frontend provides, checked before dispatch
 │   ├── command.py          #   Command, transform, directive, and lifecycle dataclasses
@@ -151,17 +151,17 @@ src/termapy/
 │   ├── selection_list.py   #   StrongSelectionList -- a SelectionList with a clearer on/off glyph
 │   ├── status_bar.py       #   The transient status line beside the REPL input
 │   └── suggester.py        #   CommandSuggester -- input type-ahead from REPL commands + history
-├── app.py                  # (4584 lines) Textual TUI frontend: the app, its panes and buttons, and the wiring around the engines
+├── app.py                  # (4638 lines) Textual TUI frontend: the app, its panes and buttons, and the wiring around the engines
 ├── app_dirs.py             #              User-level application directories and files for termapy
 ├── app_hooks.py            #              TUI-specific REPL hooks registered against the app's ReplEngine
 ├── breadcrumbs.py          #              Breadcrumbs: every running termapy leaves a file saying what it holds, so `--alive`, `--stop` and `--watch sessions` can find it
 ├── capture.py              # (510 lines)  Capture engine - file capture state machine (no UI dependency)
 ├── capture_view.py         #              TUI capture-progress view: start/stop, status bar, and progress widget
-├── cli.py                  # (1126 lines) CLI serial terminal - no Textual dependency
+├── cli.py                  # (1131 lines) CLI serial terminal - no Textual dependency
 ├── cli_flags.py            #              Print-and-exit handlers for termapy's CLI flags
 ├── cli_modes.py            #              Command-line modes: the one job a command line runs, and the only options that job takes
 ├── cli_prompt.py           #              The CLI's interactive prompt: prompt_toolkit history, completion and session
-├── config.py               # (2358 lines) Config file management - paths, defaults, loading, and serial port setup
+├── config.py               # (2399 lines) Config file management - paths, defaults, loading, and serial port setup
 ├── config_resolve.py       #              Config-path resolution helpers
 ├── converters.py           #              Converter registries -- vendor files in, termapy data out, one record type
 ├── credits_data.py         #              The dependency and attribution registry -- one table, every consumer iterates it
@@ -203,7 +203,7 @@ src/termapy/
 ├── response_parsers.py     #              Pure response parsers for the profile response formats
 ├── run_docstring.py        #              Parse a `.run` script file's leading docstring block
 ├── scripting.py            # (827 lines)  Template expansion, script parsing, and shared utilities for termapy
-├── serial_engine.py        # (951 lines)  SerialEngine - orchestrates serial port, reader, and capture
+├── serial_engine.py        # (961 lines)  SerialEngine - orchestrates serial port, reader, and capture
 ├── serial_port.py          # (680 lines)  Serial port I/O wrapper and reader data processor
 ├── session_log.py          #              Session log: a frontend's transcript of a config's sessions, written by one class in every frontend
 ├── session_watch.py        #              Session watch: what the running termapys do, as a log line for each start, change and exit, and each line their session logs gain

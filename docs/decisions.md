@@ -3381,3 +3381,23 @@ engine is not shown per algorithm: CRC-32 and JAMCRC run through zlib on either 
 saying so would write crcglot's routing into termapy (library boundary). **Where:**
 `pyproject.toml`, `uv.lock`, `builtins/commands/proto.py` (`_handler_crc_info`);
 `tests/test_proto_crc_info.py`, `tests/test_crcglot_abi.py`.
+
+## 2026-12-10 — termapy 0.85.0 takes crcglot 0.34.0 before its release
+
+crcglot 0.34.0 came out while termapy's 0.85.0 release was being prepared,
+so Chuck took it on a chore branch first: the floor rises to 0.34.0 and the
+lock moves crcglot alone (`uv lock --upgrade-package crcglot`, 0.33.4 to
+0.34.0), the same exception to the release-time lock rule as 2026-12-09.
+Four changes reach termapy. A generator raises `UnknownAlgorithmError` for an
+unknown name instead of returning `None`, and refuses an explicit variant the
+CRC's width cannot have (`/proto.crc.c crc5-usb --table`) where it used to
+emit bitwise code under the name asked for; the codegen commands catch both
+and fail the line, the first with termapy's `Unknown algorithm:` and its
+suggestions, the second with crcglot's reason. A custom CRC's entry is now
+built by `crcglot.custom_algorithm()`, which checks each value against the
+width and writes the description, so termapy no longer spells a parameter
+list that crcglot's header already states (library boundary).
+`/proto.crc.reverse` reads both byte orders, crcglot's new default, since it
+passes none. **Where:** `pyproject.toml`, `uv.lock`,
+`builtins/commands/proto.py` (`_crc_codegen`);
+`tests/test_proto_crc_errors.py`, `tests/test_proto_crc_custom.py`.

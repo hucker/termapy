@@ -15,6 +15,10 @@ of bug can't recur: unknown algorithm names on every codegen
 command must fail gracefully, mention the bad name, and point the
 user at ``proto.crc.list`` using the live prefix (never the literal
 string ``{prefix}``).
+
+A variant the CRC's width cannot have (``--table`` at width 5) is
+refused by crcglot since 0.34; the codegen commands fail that line
+with crcglot's reason instead of crashing.
 """
 
 from __future__ import annotations
@@ -135,4 +139,28 @@ class TestCrcCodegenUnknownAlgorithm:
         )
         assert "{prefix}" not in result.stdout, (
             "/proto.crc.info leaked the literal {prefix} placeholder"
+        )
+
+
+class TestCrcCodegenRefusedVariant:
+    """A variant crcglot refuses for the CRC's width fails the line with its reason."""
+
+    @pytest.mark.parametrize("names", ["crc5-usb", "crc5-usb crc8"])
+    def test_a_variant_the_width_cannot_have_fails_its_line(self, tmp_path, names):
+        """--table on a 5-bit CRC, alone or bundled, fails the line with the reason, not a plugin error."""
+        # Act
+        result = _run_cli(tmp_path, [f"/proto.crc.c {names} --table"])
+
+        # Assert
+        actual_code = (result.returncode, result.stderr)
+        expected_code = (1, "")
+        assert actual_code == expected_code, (
+            f"a refused variant must fail its line (exit 1), got {actual_code}. "
+            f"stderr: {result.stderr!r}"
+        )
+        assert "Error: Generate error: variant='table'" in result.stdout, (
+            f"the line names the refused variant. stdout: {result.stdout!r}"
+        )
+        assert "Plugin error" not in result.stdout, (
+            f"the refusal is a failure, not a crash. stdout: {result.stdout!r}"
         )

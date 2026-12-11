@@ -1210,7 +1210,7 @@ def _crc_codegen(ctx: PluginContext, args: str, lang: str) -> CmdResult:
     """
     from pathlib import Path
 
-    from crcglot import LANGUAGES, AlgorithmInfo, Crc, generic_crc
+    from crcglot import LANGUAGES, UnknownAlgorithmError, custom_algorithm
 
     # Variant resolution: crcglot 0.10 introduced one ``variant=``
     # literal ("bitwise" / "table" / "slice8") in place of separate
@@ -1376,51 +1376,27 @@ def _crc_codegen(ctx: PluginContext, args: str, lang: str) -> CmdResult:
             if "slice8" not in LANGUAGES[lang].variants_for_width(width):
                 return CmdResult.fail(msg=f"--slice8 requires width=32 or 64 (got width={width})")
 
-        # Compute the check value (CRC of "123456789") via the same
-        # engine that powers the bundled catalog.  Embedded in the
-        # generated _self_test so downstream users can verify too.
-        # crcglot 0.23 narrowed generic_crc to take one Crc value
-        # object instead of seven positional ints.
-        check = generic_crc(
-            b"123456789",
-            Crc(
-                width=width,
-                poly=poly,
-                init=init,
-                refin=refin,
-                refout=refout,
-                xorout=xorout,
-            ),
-        )
-
         custom_name = kv.get("name") or "crc_custom"
         # Unify with the catalog-lookup branch's ``name`` so the
         # downstream stdout banner (which references ``name``) works for
         # custom params too -- previously custom + C + stdout crashed
         # with an unbound ``name``.
         name = custom_name
-        desc = kv.get("desc") or (
-            f"Custom CRC-{width} (poly=0x{poly:X}, init=0x{init:X}, "
-            f"refin={refin}, refout={refout}, xorout=0x{xorout:X})"
-        )
-        # crcglot's *_from_entry generators take a typed AlgorithmInfo,
-        # not a dict.  0.10 dropped the ``name`` field (the name is
-        # always the dict key in the catalog); we still pass it
-        # separately to ``gen_entry(custom_name, entry, ...)`` below.
-        # 0.11 added a required ``source`` provenance string -- "reveng"
-        # for catalog entries, free-form citation otherwise.  --custom
-        # params are exactly that: the user.
-        entry = AlgorithmInfo(
-            width=width,
-            poly=poly,
-            init=init,
-            refin=refin,
-            refout=refout,
-            xorout=xorout,
-            check=check,
-            desc=desc,
-            source="user",
-        )
+        # crcglot builds the entry: it checks each value fits the width,
+        # computes the check value and, without desc=, writes its own
+        # description, so the header states the parameters once.
+        try:
+            entry = custom_algorithm(
+                width=width,
+                poly=poly,
+                init=init,
+                refin=refin,
+                refout=refout,
+                xorout=xorout,
+                desc=kv.get("desc", ""),
+            )
+        except ValueError as e:
+            return CmdResult.fail(msg=f"Custom CRC param: {e}")
         # Symbol resolution: explicit > file basename > name=.
         symbol = (
             symbol_override
@@ -1498,10 +1474,13 @@ def _crc_codegen(ctx: PluginContext, args: str, lang: str) -> CmdResult:
                 gen_kwargs_each["naming"] = naming
             parts = []
             for n in names:
-                part = gen(n, **gen_kwargs_each)
-                if part is None:
+                try:
+                    part = gen(n, **gen_kwargs_each)
+                except UnknownAlgorithmError:
                     ctx.io.output(f"Use '{ctx.prefix}proto.crc.list' to see available algorithms.")
                     return CmdResult.fail(msg=f"Unknown algorithm: {n}{_did_you_mean(n)}")
+                except ValueError as e:
+                    return CmdResult.fail(msg=f"Generate error: {e}")
                 parts.append(part)
             # Combined file stem: file= wins; otherwise let crcglot
             # derive a canonical one from the algorithm names.
@@ -1539,10 +1518,13 @@ def _crc_codegen(ctx: PluginContext, args: str, lang: str) -> CmdResult:
                 gen_kwargs_single["comment_style"] = style
             if naming is not None:
                 gen_kwargs_single["naming"] = naming
-            result = gen(name, **gen_kwargs_single)
-            if result is None:
+            try:
+                result = gen(name, **gen_kwargs_single)
+            except UnknownAlgorithmError:
                 ctx.io.output(f"Use '{ctx.prefix}proto.crc.list' to see available algorithms.")
                 return CmdResult.fail(msg=f"Unknown algorithm: {name}{_did_you_mean(name)}")
+            except ValueError as e:
+                return CmdResult.fail(msg=f"Generate error: {e}")
 
     # ----- File output mode (file=STEM) -----
     if file_stem is not None:

@@ -34,7 +34,7 @@ This will:
 11. Run `tox`, whose commands are the same two passes, on every Python in its env list except the one step 10 just ran, stopping at the first version that fails (`--fail-fast`); that version still reports every failure it found
 12. Build HTML help with `uvx zensical build`
 13. Commit the HTML rebuild
-14. Commit the version bump + release date + lock + CHANGELOG + counts as `Release v0.53.2`
+14. Commit everything steps 3-9 wrote (version bump, release date, lock, counts, config examples, USB vendor table, CHANGELOG) as `Release v0.53.2`. A change the commit leaves behind stops prep here, since `release_publish` refuses a dirty tree
 
 Then review the diff and rewrite the CHANGELOG stub into a real user-facing summary:
 

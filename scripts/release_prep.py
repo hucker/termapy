@@ -25,7 +25,8 @@ What it does:
     11. Run tox on every other Python, stopping at the first that fails
     12. Build HTML help with zensical
     13. Commit HTML rebuild
-    14. Commit release
+    14. Commit release: everything steps 3-9 wrote (RELEASE_COMMIT_PATHS);
+        a change left outside it stops prep here, not publish
 
 Aborts loudly on any failure. Safe-restart: if it fails halfway, delete
 the release branch and start over (`git checkout main && git branch -D
@@ -788,24 +789,43 @@ def commit_html_rebuild(version: str) -> None:
     ok("HTML rebuild committed")
 
 
+# Every path a prep step may write, staged into the release commit: the
+# version bump (step 3), the counts (6), the config examples and reference
+# table in help/ and README.md (7), the USB vendor table (8) and the
+# CHANGELOG stub (9).  The HTML rebuild (12) has its own commit.  A path
+# missing here leaves its change outside the release, and release_publish
+# refuses the dirty tree (v0.85.0: the vendor table).
+RELEASE_COMMIT_PATHS: tuple[str, ...] = (
+    "pyproject.toml",
+    "mkdocs.yml",
+    "src/termapy/release_date.py",
+    "uv.lock",
+    "CHANGELOG.md",
+    "README.md",
+    "ARCHITECTURE.md",
+    "src/termapy/help/",
+    "src/termapy/usb/_vendors_full.py",
+)
+
+
 def commit_release(version: str) -> None:
-    """Stage version-bump files and commit as the release commit."""
-    files = [
-        "pyproject.toml",
-        "mkdocs.yml",
-        "src/termapy/release_date.py",
-        "uv.lock",
-        "CHANGELOG.md",
-        "README.md",
-        "ARCHITECTURE.md",
-    ]
-    run(["git", "add", *files])
-    status = run_out(["git", "status", "--porcelain", *files])
+    """Commit what the prep steps wrote as the release commit, and refuse a leftover."""
+    run(["git", "add", *RELEASE_COMMIT_PATHS])
+    status = run_out(["git", "status", "--porcelain", *RELEASE_COMMIT_PATHS])
     if not status:
         die("no release-bump changes to commit. Did the version bump steps run?")
     msg = f"Release v{version}"
     run(["git", "commit", "-m", msg])
     ok(f"release commit created (v{version})")
+    leftover = run_out(["git", "status", "--porcelain"])
+    if leftover:
+        die(
+            "the release commit left changes behind, and release_publish "
+            f"refuses a dirty tree:\n{leftover}\n"
+            "Amend each into the release commit (git add <path> && git commit "
+            "--amend --no-edit), then add the path to RELEASE_COMMIT_PATHS "
+            "in scripts/release_prep.py."
+        )
 
 
 # ── main ─────────────────────────────────────────────────────────────────────

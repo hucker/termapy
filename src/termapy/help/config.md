@@ -39,6 +39,10 @@ device name is no config on any OS: termapy neither lists nor opens one,
 so `termapy COM7` is always the port.  A config made before with one of
 the characters still opens.
 
+A name you type to open a config is read in any case, on every OS:
+`/cfg.load demo` and `termapy DEMO` both open `demo/DEMO.cfg`, and the
+session keeps the name as the disk spells it, so `/cfg.list` marks it.
+
 ![New config quick-setup dialog](img/doc_30_new_cfg.png)
 
 ## JSON config file

@@ -1,5 +1,77 @@
 # Changelog
 
+## 0.85.0 (2026-12-11)
+
+`/ss.png` saves the screen as a PNG that looks the same on every
+machine. With no config loaded, `/port.connect COM4` opens that port's
+quick config, and `/cfg.save <name>` names a quick config as it saves
+it. `/port` no longer takes a port name: `/port.connect` is the one way
+to open a port. termapy takes crcglot 0.34, and closing the TUI as a
+connect finishes no longer raises.
+
+### Screenshots
+
+- **`/ss.png {name}` saves the screen as a PNG**: the SVG that `/ss.svg`
+  saves, drawn by resvg in a Fira Code font shipped with termapy, so it
+  looks the same on every machine. It saves into `ss/` beside the SVG
+  and text screenshots, and the SS button's tooltip counts it. It needs
+  the new `png` extra (part of `[all]`); without it `/ss.png` names the
+  install command and writes nothing.
+
+### Ports and quick configs
+
+- **`/port` takes no port name** (behavior change): `/port COM4` set
+  the session's port and opened it without `/port.connect`'s checks,
+  and could answer success on a failed open. Use `/port.connect COM4`.
+  Bare `/port` opens the Port picker in the TUI and lists ports
+  elsewhere, and `/port connect COM4` is `/port.connect COM4`. A command
+  family's answer to an unknown word says the family takes no argument.
+- **With no config loaded, `/port.connect COM4` opens COM4's quick
+  config**, as `termapy COM4` does: made at first use with the settings
+  given, then opened. A title-bar port pick with no config does the
+  same. Every frontend that may edit files does this, MCP included.
+- **`/cfg.save <name>` names a quick config as it saves it**: it saves
+  the session's settings, then renames the quick config. In a quick
+  session the TUI's unsaved-settings question has a "Save as:" field
+  filled in with the config's name. Naming needs `manage_files`, which
+  MCP does not have. A rename carries a title that was the old name over
+  to the new one, and a save answers with the full path and each key
+  and value it wrote.
+- **`/port.test` says a port opens**, not that it answers: it opens the
+  port and closes it, sending nothing, so the reply is now `COM7
+  opens.` Its data key `seconds` is now `open_s` (behavior change for
+  `--json` and MCP readers).
+
+### CRC
+
+- **termapy needs crcglot 0.34.0 or newer.** `/proto.crc.<lang>`
+  refuses a code variant the CRC's width cannot have (`/proto.crc.c
+  crc5-usb --table`) with crcglot's reason, where it wrote bitwise code
+  under the name asked for. A custom CRC's generated header states its
+  parameters once, and a value wider than the width fails as `Custom CRC
+  param:`. `/proto.crc.reverse` reads both byte orders.
+- **`/proto.crc.info` names the engine computing CRCs**: `c`, crcglot's
+  compiled extension, or `python`, its fallback where the extension did
+  not load.
+
+### Fixes in 0.85.0
+
+- Closing the TUI as a connect finished could raise `cannot join thread
+  before it is started`; the reader thread is now published only once it
+  has started.
+- An empty Run or Proto picker's folder link makes the folder before
+  opening it, where it sent the file manager somewhere unrelated when
+  the folder did not exist yet.
+- Renaming the active config with unsaved settings no longer raises
+  `KeyError` in the question dialog.
+
+### For plugin authors in 0.85.0
+
+- `ctx.ui.export_screenshot()` returns the screen as SVG text, gated by
+  `screen_capture`.
+- Removed: `ctx.serial.update_port`. A plugin opens a port by running
+  `/port.connect`.
+
 ## 0.84.0 (2026-12-07)
 
 What a session may do is now a set of named capabilities: each of MCP's

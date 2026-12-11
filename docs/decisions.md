@@ -3456,3 +3456,25 @@ printed timeouts. **Where:** `builtins/commands/` (`sym.py`, `profile.py`, `grep
 `mem.py`, `port.py`, `cfg.py`), `devices/__init__.py`, `symbols/format.py`, `usb/chips.py`,
 `port_control.py`, `port_format.py`, `protocol/runner.py`, `breadcrumbs.py`;
 `tests/test_architecture.py`.
+
+## 2026-12-11 — With no desktop, a click prints and a button lists
+
+Over SSH, or in a `--web` tab served to the network, termapy has no desktop the user sees
+(`gui_apps`), so a viewer or a file manager would open on a screen nobody is looking at.
+Until now the Log, SS and Cap buttons, a click on a file in `/cap.list` or `/cfg.info`'s
+tree, and a `/log.list` row stayed live there and answered with a refusal, and a capture's
+completion line had no link at all. Chuck's decisions: the buttons do the terminal's
+version of their job (Log prints the session log's newest lines, `folders.LOG_TAIL_LINES`;
+SS and Cap run `/ss.list` and `/cap.list`), rather than greying out; a click on a file
+prints it through one rule in `folder_ops.file_click` (the folder's `.dump`, or
+`/cfg.file`), and a file with nothing to print it (a screenshot, a root file too big to
+print) has no click; the capture's completion line links its file through the same rule.
+The buttons now dispatch the commands, as `affordance-dispatches` asks, where SS and Cap
+called the file opener themselves. In the same branch `/show`, which prints and never
+opened anything, stops declaring `gui_apps`: it reads any path on the machine, so it
+declares `filesystem_unconfined` instead, which keeps it out of MCP and a network `--web`
+as before, and `/show.cfg` needs only a config. **Where:** `folder_ops.py`, `folders.py`
+(`FolderSpec.print_command`, `ROOT_FILE_DESKTOP`, `LOG_TAIL_LINES`), `plugins/views.py`
+(an empty click leaves a cell plain), `capture.py`, `app.py` (`_FILE_BUTTONS`),
+`builtins/commands/` (`cap.py`, `cfg.py`, `log.py`, `proto.py`, `run.py`, `show.py`); rule
+`links-print-without-desktop`.

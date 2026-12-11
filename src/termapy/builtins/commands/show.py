@@ -86,13 +86,16 @@ Examples:
   {prefix}show ../notes.txt     - relative path""",
     handler=_handler,
     shows=True,
-    needs=CapabilitySet.GUI_APPS,
+    # It prints to this terminal, so it needs no desktop; it reads any path
+    # on the machine, so a confined session (MCP, --web on the network)
+    # refuses it unless its unconfined flag is set.
+    needs=CapabilitySet(filesystem_unconfined=True),
     sub_commands={
         "cfg": Command(
             help="Show the current config file.",
             handler=_handler_cfg,
             shows=True,
-            needs=CapabilitySet.CONFIG_GUI_APPS,
+            needs=CapabilitySet.CONFIG_LOADED,
         ),
     },
 )

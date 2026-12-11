@@ -23,6 +23,7 @@ from rich.text import Text
 
 from termapy.builtins.commands.help import _landscape_row, _pad_markup
 from termapy.defaults import default_cfg
+from termapy.folders import LOG_TAIL_LINES
 from termapy.idioms import ANY_COMMAND_FLAGS
 from termapy.markup import markup_to_plain
 from termapy.plugins import (
@@ -534,7 +535,7 @@ def _mcp_host(tmp_path):
 
 
 def test_help_log_ends_with_the_session_log_opening_on_a_click(tmp_path):
-    """/help log ends with /log.list's rows, the frontend's own log first, and a click on one runs /log.show of it."""
+    """/help log ends with /log.list's rows, the frontend's own log first; with no desktop, as under MCP, a click prints its newest lines."""
     # Arrange -- MCP sessions default to quiet; ask at normal, as a call can.
     eng = _mcp_host(tmp_path).repl
     eng.ctx.ns("flags")["output_level"] = "normal"
@@ -548,7 +549,8 @@ def test_help_log_ends_with_the_session_log_opening_on_a_click(tmp_path):
     row = lines[-1]
     assert "m.mcp.log" in "".join(piece.text for piece in row), "the log the frontend keeps"
     actual_links = [piece.link for piece in row if piece.link is not None]
-    assert actual_links == [Link("log.show m.mcp.log")], "a click opens that log by name"
+    expected_links = [Link(f"log.dump m.mcp.log {LOG_TAIL_LINES}")]
+    assert actual_links == expected_links, "a click prints that log by name, having no viewer"
     assert [record["name"] for record in listed.data] == ["m.mcp.log"], (
         "the one that exists, as data"
     )

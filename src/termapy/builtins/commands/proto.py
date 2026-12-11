@@ -843,7 +843,7 @@ def _handler_list(ctx: PluginContext, args: str) -> CmdResult:
         "script",
         files,
         extra=((title, script_name, "title"),),
-        **folder_links(PROTO),
+        **folder_links(PROTO, gui_apps=ctx.capabilities.gui_apps),
     )
 
 

@@ -618,7 +618,7 @@ def _names(directory: Path, pattern: str) -> list[str]:
     )
 
 
-def _tree_click(config_path: str) -> Callable[[str, str], tuple[str, str]]:
+def _tree_click(config_path: str, *, gui_apps: bool) -> Callable[[str, str], tuple[str, str]]:
     """What a click on a name in a config's ``/cfg.info`` tree runs, and its ``edit``.
 
     A folder lists, a file in one does what its folder declares
@@ -626,7 +626,9 @@ def _tree_click(config_path: str) -> Callable[[str, str], tuple[str, str]]:
     ``folders.ROOT_FILE_OPEN`` says (``root_file_click``): the config opens
     in its editor, the report and the log in the viewer (registry
     ``folder-links-declared``).  A file either prints passes its size, so a
-    big one opens in the viewer instead.
+    big one opens in the viewer instead.  Without a desktop (``gui_apps``)
+    what would open in the viewer prints (registry
+    ``links-print-without-desktop``).
     """
     data_dir = Path(config_path).parent
     stem = Path(config_path).stem
@@ -639,10 +641,10 @@ def _tree_click(config_path: str) -> Callable[[str, str], tuple[str, str]]:
 
     def click(folder: str, name: str) -> tuple[str, str]:
         if folder:
-            return file_click(folder, name, size_of(data_dir / folder / name))
+            return file_click(folder, name, size_of(data_dir / folder / name), gui_apps=gui_apps)
         if name.endswith("/"):
             return folder_list_command(name.rstrip("/")), ""
-        return root_file_click(stem, name, size_of(data_dir / name)), ""
+        return root_file_click(stem, name, size_of(data_dir / name), gui_apps=gui_apps), ""
 
     return click
 
@@ -651,6 +653,8 @@ def _build_tree(
     config_path: str,
     entries: list[tuple[str, list[str]]],
     global_names: list[str] | None = None,
+    *,
+    gui_apps: bool,
 ) -> tuple[list[PieceLine | None], str]:
     """The tree as a page for the terminal, and as plain text for the report.
 
@@ -662,6 +666,9 @@ def _build_tree(
         config_path: Path to the config file.
         entries: The sections on disk (``_all_sections``).
         global_names: Optional global plugin filenames.
+        gui_apps: Whether the session has a desktop the user sees: without
+            one the folder's path is plain, since a click would open it in
+            the file manager.
 
     Returns:
         The page's lines (``None`` a blank one) and the plain tree.
@@ -684,8 +691,9 @@ def _build_tree(
     for fname in global_names or []:
         name_width = max(name_width, len(fname))
 
-    page: list[PieceLine | None] = [PieceLine((Piece(abs_root, Link("cfg.explore"), "cyan"),))]
-    click = _tree_click(config_path)
+    explore = Link("cfg.explore") if gui_apps else None
+    page: list[PieceLine | None] = [PieceLine((Piece(abs_root, explore, "cyan"),))]
+    click = _tree_click(config_path, gui_apps=gui_apps)
     page += [PieceLine(tuple(line)) for line in FileTree(entries, base_dir=data_dir).pieces(click)]
     plain_lines = [abs_root] + FileTree(
         entries,
@@ -824,7 +832,9 @@ def write_info_report(
         ctx.config_path, writing=sidecar_path(ctx.config_path, INFO_REPORT_SUFFIX).name
     )
     global_names = _names(global_plugins_dir(), FOLDER_PATTERNS[PLUGIN])
-    page, plain_tree = _build_tree(ctx.config_path, entries, global_names)
+    page, plain_tree = _build_tree(
+        ctx.config_path, entries, global_names, gui_apps=ctx.capabilities.gui_apps
+    )
 
     cfg_display = {k: v for k, v in ctx.cfg.items() if k != "custom_buttons"}
     buttons = cfg_value(ctx.cfg, "custom_buttons")

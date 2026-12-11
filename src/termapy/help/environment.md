@@ -240,7 +240,11 @@ forwarding escape codes verbatim.
 
 Over SSH without X11 forwarding there is no desktop to open a file or
 folder on, so the commands that would (`/edit`, `/help.open`, the
-picker's folder button) are disabled.  termapy guesses this from
+picker's folder button) are disabled.  What can show in the terminal
+does: a click on a file prints it in the log window (a capture, a file
+in `/cfg.info`'s tree, a log in `/log.list`), the **Log** button prints
+the log's newest lines, and **SS** and **Cap** list their folders.
+termapy guesses this from
 `SSH_CONNECTION` / `SSH_TTY` and `DISPLAY` / `WAYLAND_DISPLAY`; when the
 guess is wrong (mosh, tmux inside SSH, WSLg), set `TERMAPY_GUI` to any
 boolean token (`1`, `0`, `on`, `off`, ...) to override it.

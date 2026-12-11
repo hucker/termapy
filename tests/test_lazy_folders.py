@@ -408,7 +408,7 @@ class TestTuiWritersCreateTheirFolder:
         _run(scenario)
 
     def test_ss_and_captures_buttons_create_and_open_their_folder(self, tmp_path):
-        """The SS and Captures buttons create ss/ and cap/ before opening them."""
+        """The SS and Captures buttons run /ss.explore and /cap.explore, which create ss/ and cap/ before opening them."""
 
         async def scenario():
             from termapy.app import SerialTerminal
@@ -421,16 +421,17 @@ class TestTuiWritersCreateTheirFolder:
                 await pilot.pause()
                 opened = _grant_gui_apps(app.repl.ctx)
 
-                # Act
+                # Act: each dispatches on a worker, so wait for both opens
                 app.action_open_screenshot()
                 app._open_captures_dir()
+                await until(pilot, lambda: len(opened) == 2)
 
                 # Assert
-                expected = [
-                    str((config_path.parent / "ss").resolve()),
-                    str((config_path.parent / "cap").resolve()),
-                ]
-                assert opened == expected, "each button hands its folder to the file manager"
+                expected = sorted(
+                    str(Path(folder).resolve()) for folder in (app.repl.ss_dir, app.repl.cap_dir)
+                )
+                actual = sorted(str(Path(path).resolve()) for path in opened)
+                assert actual == expected, "each button hands its folder to the file manager"
                 assert (config_path.parent / "ss").is_dir(), "ss/ exists for the user to see"
                 assert (config_path.parent / "cap").is_dir(), "cap/ exists for the user to see"
 

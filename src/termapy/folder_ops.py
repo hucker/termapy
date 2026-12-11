@@ -60,6 +60,7 @@ from termapy.folders import (
     FOLDER_EXTS,
     PLUGIN,
     PROTO,
+    ROOT_FILE_DESKTOP,
     ROOT_FILE_OPEN,
     RUN,
     VIZ,
@@ -67,6 +68,7 @@ from termapy.folders import (
     ensure_folder,
     file_suggestion,
     inside,
+    is_inside,
     spec_for,
     validate_file_stem,
 )
@@ -373,43 +375,88 @@ def staged_receive(destination: Path) -> Generator[Staging, None, None]:
         shutil.rmtree(staging, ignore_errors=True)
 
 
-def print_click(path: str, size: int | None) -> str:
+def print_click(path: str, size: int | None, *, gui_apps: bool) -> str:
     """The click that prints ``path`` (relative to the config folder) in the log window, or opens it when big.
 
     Over ``folders.FILE_PRINT_MAX_BYTES`` the file opens in the system
-    viewer instead (``--display``); an unknown size prints.
+    viewer instead (``--display``), and where the session has no desktop
+    to open it on (``gui_apps``) a file that big gets no click; an unknown
+    size prints.
     """
     if size is not None and size > FILE_PRINT_MAX_BYTES:
-        return f"{FILE_PRINT} --display {path}"
+        return f"{FILE_PRINT} --display {path}" if gui_apps else ""
     return f"{FILE_PRINT} {path}"
 
 
-def file_click(folder: str, name: str, size: int | None = None) -> tuple[str, str]:
+def _own_editor(ext: str) -> bool:
+    """Whether termapy's own editor opens a file with ``ext``, so editing it needs no desktop."""
+    return ext in TERMAPY_EDITS
+
+
+def file_click(
+    folder: str, name: str, size: int | None = None, *, gui_apps: bool
+) -> tuple[str, str]:
     """What a click on file ``name`` in ``folder`` runs, and the dim ``edit`` beside it; ``""`` for none.
 
     Read from the folder's ``FolderSpec`` (``open``, ``edit``), so every
     ``.list`` table and ``/cfg.info``'s tree agree on it (registry
     ``folder-links-declared``).  A folder that declares no click prints the
     file, or opens it when ``size`` is over the limit (``print_click``).
+    Where the session has no desktop the user sees (``gui_apps``), a file
+    that would open in the system viewer prints instead (its folder's
+    ``.dump``; none for a folder with no ``.dump``), and an ``edit`` that
+    needs the system editor is left out (registry
+    ``links-print-without-desktop``).
     """
     spec = spec_for(folder)
     if spec is None:
         return "", ""
-    opens = (
-        f"{spec.open_command} {name}"
-        if spec.open_command
-        else print_click(f"{folder}/{name}", size)
-    )
-    edits = f"{spec.edit} {name}" if spec.edit else ""
+    if not spec.open_command:
+        opens = print_click(f"{folder}/{name}", size, gui_apps=gui_apps)
+    else:
+        opener = spec.open_command if gui_apps or spec.open else spec.print_command
+        opens = f"{opener} {name}" if opener else ""
+    editable = spec.edit and (gui_apps or _own_editor(spec.ext))
+    edits = f"{spec.edit} {name}" if editable else ""
     return opens, edits
 
 
-def root_file_click(config_stem: str, name: str, size: int | None = None) -> str:
-    """What a click on file ``name`` at a config's root opens: ``folders.ROOT_FILE_OPEN``'s, else ``print_click``'s."""
+def root_file_click(config_stem: str, name: str, size: int | None = None, *, gui_apps: bool) -> str:
+    """What a click on file ``name`` at a config's root opens: ``folders.ROOT_FILE_OPEN``'s, else ``print_click``'s.
+
+    Where the session has no desktop (``gui_apps``), a file whose opener
+    is the system editor (``folders.ROOT_FILE_DESKTOP``) prints instead.
+    """
     for suffix, command in ROOT_FILE_OPEN.items():
-        if name == f"{config_stem}{suffix}":
+        if name == f"{config_stem}{suffix}" and (gui_apps or suffix not in ROOT_FILE_DESKTOP):
             return command
-    return print_click(name, size)
+    return print_click(name, size, gui_apps=gui_apps)
+
+
+def written_file_click(config_path: str, path: Path, *, gui_apps: bool) -> str:
+    """What a click on a file termapy just wrote runs, as a click on it in a listing would; ``""`` outside the config's folder.
+
+    A file in a data folder does what its folder declares (``file_click``),
+    one at the config's root what the root does (``root_file_click``), and
+    one deeper prints (``print_click``).  The capture's completion line
+    links its file with this.
+    """
+    if not config_path:
+        return ""
+    root = Path(config_path).parent.resolve()
+    resolved = path.resolve()
+    if not is_inside(resolved, root):
+        return ""
+    try:
+        size: int | None = resolved.stat().st_size
+    except OSError:
+        size = None
+    parts = resolved.relative_to(root).parts
+    if len(parts) == 1:
+        return root_file_click(Path(config_path).stem, parts[0], size, gui_apps=gui_apps)
+    if len(parts) == 2 and spec_for(parts[0]) is not None:
+        return file_click(parts[0], parts[1], size, gui_apps=gui_apps)[0]
+    return print_click("/".join(parts), size, gui_apps=gui_apps)
 
 
 def folder_list_command(folder: str) -> str:
@@ -425,17 +472,29 @@ class FileLinks(TypedDict):
     edit: Callable[[dict[str, Any]], str] | None
 
 
-def folder_links(folder: str) -> FileLinks:
-    """``file_table``'s ``run=`` and ``edit=`` for a table of ``folder``'s files, from ``file_click``."""
+def folder_links(folder: str, *, gui_apps: bool) -> FileLinks:
+    """``file_table``'s ``run=`` and ``edit=`` for a table of ``folder``'s files, from ``file_click``.
+
+    ``gui_apps`` is the session's (``ctx.capabilities.gui_apps``): without
+    a desktop a click prints what it would open (registry
+    ``links-print-without-desktop``).
+    """
     spec = spec_for(folder)
-    # Every file of a known folder opens (file_click's fallback prints it).
+    # Every file of a known folder has a click (file_click's fallback prints
+    # it); a cell whose click comes back "" is plain text.
     opens = spec is not None
-    edits = spec is not None and bool(spec.edit)
+    edits = spec is not None and bool(spec.edit) and (gui_apps or _own_editor(spec.ext))
     return {
-        "run": (lambda record: file_click(folder, record["name"], record.get("bytes"))[0])
+        "run": (
+            lambda record: file_click(
+                folder, record["name"], record.get("bytes"), gui_apps=gui_apps
+            )[0]
+        )
         if opens
         else None,
-        "edit": (lambda record: file_click(folder, record["name"])[1]) if edits else None,
+        "edit": (lambda record: file_click(folder, record["name"], gui_apps=gui_apps)[1])
+        if edits
+        else None,
     }
 
 
@@ -530,7 +589,9 @@ def _make_list_handler(
 
     def handler(ctx: PluginContext, args: str) -> CmdResult:
         files = listed_files(ctx, ctx.fs.folder(folder), pattern)
-        return file_table(f"{folder}/", noun, files, **folder_links(folder))
+        return file_table(
+            f"{folder}/", noun, files, **folder_links(folder, gui_apps=ctx.capabilities.gui_apps)
+        )
 
     # The /help.dev text of each command built here (registry handler-docstring).
     handler.__doc__ = (
@@ -1014,7 +1075,7 @@ def edit_command(folder: str) -> Command:
     # so the command is refused there, bare or not (review 2026-11-26, F20).
     picker = folder if folder in PICKERS else ""
     bare = "" if picker else f"  Bare lists {folder}/."
-    own_editor = spec.ext in TERMAPY_EDITS
+    own_editor = _own_editor(spec.ext)
     where = (
         "termapy's editor in the TUI, the system editor in the CLI"
         if own_editor

@@ -30,12 +30,12 @@ from __future__ import annotations
 import os
 from dataclasses import replace
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from termapy import diag_log
 from termapy.defaults import cfg_value
 from termapy.folder_ops import dump_text_slice, file_table
-from termapy.folders import LOG_SUFFIX, default_file_name, inside, is_inside
+from termapy.folders import LOG_SUFFIX, LOG_TAIL_LINES, default_file_name, inside, is_inside
 from termapy.matching import closest, did_you_mean
 from termapy.plugins import CapabilitySet, CmdResult, Command, TextLine, confined_text
 from termapy.scripting import parse_count_arg
@@ -63,12 +63,17 @@ def _handler_diag_dump(ctx: PluginContext, args: str) -> CmdResult:
 
 
 def _handler_diag_list(ctx: PluginContext, args: str) -> CmdResult:
-    """The diagnostic logs in log/, newest first; a click on a name opens it."""
+    """The diagnostic logs in log/, newest first; a click on a name opens it, where there is a desktop to open it on.
+
+    Without one (``gui_apps``) the names are plain: ``/log.diag.dump``
+    prints only this run's (registry ``links-print-without-desktop``).
+    """
+    opens = ctx.capabilities.gui_apps
     return file_table(
         str(diag_log.log_folder()),
         "log",
         diag_log.log_files(),
-        run=lambda record: f"log.diag.show {record['name']}",
+        run=lambda record: f"log.diag.show {record['name']}" if opens else "",
     )
 
 
@@ -398,18 +403,30 @@ _FINGERPRINT_FLAGS = {"--show": "Also echo the fingerprint to the terminal outpu
 
 
 def _handler_list(ctx: PluginContext, args: str) -> CmdResult:
-    """The config's session logs, this frontend's first; a click on a name opens it."""
+    """The config's session logs, this frontend's first; a click on a name opens it.
+
+    Where the session has no desktop to open it on (``gui_apps``), a click
+    prints the log's newest lines instead (registry
+    ``links-print-without-desktop``).
+    """
     logs = ctx.internal.session_log_paths()
     files = [path for path in logs if path.is_file()]
     folder = Path(ctx.config_path).parent.name
-    return file_table(f"{folder}/", "log", files, run=lambda record: f"log.show {record['name']}")
+    desktop = ctx.capabilities.gui_apps
+
+    def opens(record: dict[str, Any]) -> str:
+        name = record["name"]
+        return f"log.show {name}" if desktop else f"log.dump {name} {LOG_TAIL_LINES}"
+
+    return file_table(f"{folder}/", "log", files, run=opens)
 
 
 _LIST_HELP = "List the config's session logs, the TUI's and the MCP server's."
 _LIST_LONG_HELP = (
     "This frontend's first, then the other's: <cfg>.log (or log_file) is the\n"
     "TUI's, <cfg>.mcp.log the MCP server's.  {prefix}log.show and {prefix}log.dump\n"
-    "take a listed name; in the TUI a click on one opens it.  Only logs\n"
+    "take a listed name; in the TUI a click on one opens it, or with no\n"
+    "desktop prints its newest lines.  Only logs\n"
     "that exist are listed."
 )
 

@@ -93,6 +93,15 @@ class FolderSpec:
         return f"{self.family}.show" if self.family and self.showable else ""
 
     @property
+    def print_command(self) -> str:
+        """The command that prints one of the folder's files in the log window, its ``.dump``; ``""`` for none.
+
+        What a click runs in place of ``<family>.show`` where the session
+        has no desktop to open the viewer on (``folder_ops.file_click``).
+        """
+        return f"{self.family}.dump" if self.family and self.dumpable else ""
+
+    @property
     def pattern(self) -> str:
         """Glob pattern derived from extension."""
         return f"*{self.ext}" if self.ext != "*" else "*"
@@ -275,6 +284,16 @@ ROOT_FILE_OPEN: dict[str, str] = {
     INFO_REPORT_SUFFIX: "edit.info",
     LOG_SUFFIX: "edit.log",
 }
+
+# The ROOT_FILE_OPEN suffixes whose command opens the system editor, a
+# desktop app: where the session has no desktop the user sees (gui_apps)
+# that file prints with FILE_PRINT instead.  The config opens in termapy's
+# own editor, so its click stays (registry links-print-without-desktop).
+ROOT_FILE_DESKTOP: frozenset[str] = frozenset({INFO_REPORT_SUFFIX, LOG_SUFFIX})
+
+# How many of a session log's newest lines a click prints where there is
+# no desktop to open the log on (the Log button, a /log.list row).
+LOG_TAIL_LINES = 40
 
 # -- Containment: whether a path stays in a folder ----------------------------
 

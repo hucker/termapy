@@ -166,13 +166,20 @@ class Column:
             raise ValueError(f"Column {self.title}: drop= is 0 or more")
 
     def link(self, record: Record) -> Link | None:
-        """What clicking this column's cell does for ``record``, and its tooltip's extra, or None."""
+        """What clicking this column's cell does for ``record``, and its tooltip's extra, or None.
+
+        A ``run``/``prefill`` that returns ``""`` for a record leaves that
+        cell plain: a file with nothing to click (a screenshot where there
+        is no desktop to open it on).
+        """
         # An empty tip, of either kind, is no tip: the link reads as a plain one.
         tip = (self.tip(record) if self.tip is not None else "") or ""
         if self.run is not None:
-            return Link(self.run(record), tip=tip)
+            command = self.run(record)
+            return Link(command, tip=tip) if command else None
         if self.prefill is not None:
-            return Link(self.prefill(record), run=False, tip=tip)
+            command = self.prefill(record)
+            return Link(command, run=False, tip=tip) if command else None
         return None
 
 

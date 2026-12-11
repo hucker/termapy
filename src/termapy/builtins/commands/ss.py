@@ -20,11 +20,13 @@ from typing import TYPE_CHECKING
 import termapy
 from termapy.folder_ops import build_folder_subcommands, stamped_path
 from termapy.folders import SS, ensure_folder
-from termapy.help_dynamic import folder_line
+from termapy.help_dynamic import compose, folder_line
 from termapy.plugins import CapabilitySet, CmdResult, Command, UsageError
 from termapy.scripting import parse_count_arg, select_lines
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from termapy.plugins import PluginContext
 
 # The font Rich's SVG asks for, shipped with termapy so a PNG reads the same
@@ -44,6 +46,33 @@ PNG_EXTRA_MISSING = (
 def _ss_long_help(ctx: PluginContext) -> str:
     """Green one-liner showing the count of saved screenshots."""
     return folder_line(ctx, "ss", noun="screenshot")
+
+
+def _ss_long_help_with_prose(prose: str) -> Callable[[PluginContext], str]:
+    """Build a callable that puts the ss/ screenshot count above a subcommand's own prose."""
+
+    def _long(ctx: PluginContext) -> str:
+        return compose(_ss_long_help(ctx), prose)
+
+    return _long
+
+
+_SS_SVG_PROSE = (
+    "Saves the whole screen as drawn, title bar and buttons included, to a\n"
+    "new file in ss/ named for the name and the date and time."
+)
+
+_SS_PNG_PROSE = (
+    "Saves the screen as {prefix}ss.svg does, drawn as a PNG in the Fira\n"
+    "Code font that ships with termapy, so it looks the same on every\n"
+    "machine.  Needs the png extra."
+)
+
+_SS_TXT_PROSE = (
+    "Saves the output pane's text: the whole scrollback, not only what is\n"
+    "in view.  N>0 saves the last N lines, N<0 the first N; omit N for all\n"
+    "of them."
+)
 
 
 def svg_to_png(svg: str) -> bytes:
@@ -188,21 +217,21 @@ COMMAND = Command(
         "svg": Command(
             args="{name}",
             help="Save an SVG screenshot of the terminal.",
-            long_help=_ss_long_help,
+            long_help=_ss_long_help_with_prose(_SS_SVG_PROSE),
             handler=_handler_svg,
             needs=CapabilitySet.SCREEN_CAPTURE,
         ),
         "png": Command(
             args="{name}",
             help="Save a PNG screenshot of the terminal.",
-            long_help=_ss_long_help,
+            long_help=_ss_long_help_with_prose(_SS_PNG_PROSE),
             handler=_handler_png,
             needs=CapabilitySet.SCREEN_CAPTURE,
         ),
         "txt": Command(
             args="{name} {N}",
             help="Save a text screenshot (optionally last/first N lines).",
-            long_help=_ss_long_help,
+            long_help=_ss_long_help_with_prose(_SS_TXT_PROSE),
             handler=_handler_txt,
             needs=CapabilitySet.SCREEN_CAPTURE,
         ),

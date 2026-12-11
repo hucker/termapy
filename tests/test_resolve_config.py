@@ -170,6 +170,64 @@ class TestResolveConfigCfgDir:
         assert Path(actual).resolve() == cfg.resolve(), "name.cfg stem found in cfg_dir"
 
 
+@pytest.mark.rule("cfg-name-any-case")
+class TestResolveConfigCase:
+    """A config is read in any case and answered as the disk spells it."""
+
+    @pytest.mark.parametrize("typed", ["DEMO", "demo", "Demo", "DEMO.cfg"])
+    def test_a_name_in_any_case_resolves_to_the_disks_spelling(self, tmp_path, monkeypatch, typed):
+        """demo/DEMO.cfg is found from DEMO, demo or Demo, spelled as /cfg.list lists it, on every OS."""
+        # Arrange
+        monkeypatch.chdir(tmp_path)
+        root = tmp_path / "termapy_cfg"
+        monkeypatch.setenv("TERMAPY_CFG_DIR", str(root))
+        (root / "demo").mkdir(parents=True)
+        (root / "demo" / "DEMO.cfg").write_text("{}")
+        expected = [str(path) for path in config_files(root)]
+
+        # Act
+        actual = [_resolve_config(typed)]
+
+        # Assert
+        assert actual == expected, "the listing's path, never the name as typed"
+
+    def test_a_path_in_another_case_resolves_to_the_disks_spelling(self, tmp_path, monkeypatch):
+        """termapy_cfg/DEMO/DEMO.cfg typed for demo/DEMO.cfg answers the folder as the disk has it."""
+        # Arrange
+        monkeypatch.chdir(tmp_path)
+        root = tmp_path / "termapy_cfg"
+        monkeypatch.setenv("TERMAPY_CFG_DIR", str(root))
+        (root / "demo").mkdir(parents=True)
+        (root / "demo" / "DEMO.cfg").write_text("{}")
+
+        # Act
+        actual = _resolve_config(str(Path("termapy_cfg") / "DEMO" / "DEMO.cfg"))
+
+        # Assert
+        assert actual is not None, "the config is found"
+        assert Path(actual).parts[-2:] == ("demo", "DEMO.cfg"), "the folder as the disk spells it"
+
+    def test_two_configs_differing_in_case_take_the_exact_name_or_neither(
+        self, tmp_path, monkeypatch
+    ):
+        """Where the disk holds demo and Demo, each name finds its own and DEMO finds neither."""
+        # Arrange
+        monkeypatch.chdir(tmp_path)
+        root = tmp_path / "termapy_cfg"
+        monkeypatch.setenv("TERMAPY_CFG_DIR", str(root))
+        lower = _make_cfg(root, "demo")
+        if (root / "Demo").exists():
+            pytest.skip("this file system ignores case, so it cannot hold both")
+        upper = _make_cfg(root, "Demo")
+
+        # Act
+        actual = [_resolve_config(name) for name in ("demo", "Demo", "DEMO")]
+
+        # Assert
+        expected = [str(lower), str(upper), None]
+        assert actual == expected, "an exact name wins; a guess between two is no answer"
+
+
 class TestResolveConfigCwdFallback:
     """Rule 4: ./termapy_cfg/<name>/<name>.cfg via cwd."""
 

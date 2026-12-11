@@ -130,6 +130,10 @@ def resolve_config(name: str) -> str | None:
     4. ``./termapy_cfg/<name>/<name>.cfg`` -- bare name via cwd.
     5. ``<name>.cfg`` appended -- in case the extension was omitted.
 
+    A config is read in any case and answered as the disk spells it
+    (``_named_config``): ``DEMO`` finds ``demo/DEMO.cfg`` on every OS, and
+    the path a load keeps is the one ``/cfg.list`` lists.
+
     Returns ``None`` if nothing matched.
     """
     from termapy.config import cfg_dir
@@ -139,32 +143,60 @@ def resolve_config(name: str) -> str | None:
         return None
     # 1. Exact file.
     if p.is_file():
-        return str(p)
+        return str(_as_on_disk(p))
     # 2. Directory -- look for <dirname>.cfg inside.
     if p.is_dir():
         candidate = p / f"{p.name}.cfg"
         if candidate.exists():
-            return str(candidate)
+            return str(_as_on_disk(candidate))
     # 3. cfg_dir/<name>/<name>.cfg (configured cfg dir).  A bare name is the
     # config's name as typed: `v1.2` is the config v1.2, not v1, and every
     # quick config for a network port has dots (review 2026-11-26, F6).
     stem = p.stem if p.suffix.lower() == ".cfg" else p.name
     try:
-        candidate = Path(cfg_dir()) / stem / f"{stem}.cfg"
-        if candidate.exists():
-            return str(candidate)
+        found = _named_config(Path(cfg_dir()), stem)
+        if found is not None:
+            return str(found)
     except SystemExit:
         pass  # cfg_dir doesn't exist yet -- skip this rule.
     # 4. ./termapy_cfg/<name>/<name>.cfg (cwd fallback).
-    candidate = Path("termapy_cfg") / stem / f"{stem}.cfg"
-    if candidate.exists():
-        return str(candidate)
+    found = _named_config(Path("termapy_cfg"), stem)
+    if found is not None:
+        return str(found)
     # 5. Append .cfg.
     if not name.endswith(".cfg"):
         candidate = Path(f"{name}.cfg")
         if candidate.exists():
             return str(candidate)
     return None
+
+
+def _named_config(root: Path, name: str) -> Path | None:
+    """The config ``name`` names in ``root``, spelled as the disk spells it; None when none or two do.
+
+    A name is read in any case, as Windows and macOS read a path, and
+    answered as ``config.config_files`` lists it, so the path a load keeps
+    is the one ``/cfg.list`` compares against, and a case-sensitive file
+    system finds ``demo/DEMO.cfg`` from ``DEMO`` too.  An exact name wins
+    where a case-sensitive one holds two configs that differ only in case;
+    two and no exact one name nothing.
+    """
+    from termapy.config import config_files
+
+    folded = name.casefold()
+    found = [path for path in config_files(root) if path.stem.casefold() == folded]
+    picks = [path for path in found if path.stem == name] or found
+    return picks[0] if len(picks) == 1 else None
+
+
+def _as_on_disk(path: Path) -> Path:
+    """A config's path typed in another case, as the disk spells it; any other path as it is."""
+    from termapy.config import is_config_file
+
+    if not is_config_file(path):
+        return path
+    found = _named_config(path.parent.parent, path.stem)
+    return found if found is not None and found.samefile(path) else path
 
 
 def infer_config_from_run_file(run_path: str) -> str | None:

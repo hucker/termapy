@@ -132,7 +132,7 @@ def _handler_list(ctx: PluginContext, args: str) -> CmdResult:
         "script",
         files,
         extra=((title, lambda file: extract_docstring(file)[0], "title"),),
-        **folder_links(RUN),
+        **folder_links(RUN, gui_apps=ctx.capabilities.gui_apps),
     )
 
 

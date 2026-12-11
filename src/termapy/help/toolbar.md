@@ -71,7 +71,10 @@ The bottom bar has buttons. Some appear based on context:
 DTR and RTS show the line's level as bare `/port.dtr` and `/port.rts` answer it,
 after every command and at a connect or disconnect; `-` means no port is open.
 
-Bare `/log`, `/ss` and `/cap` do what the Log, SS and Cap buttons do.
+Where there is no desktop to open them on (over SSH, or a `--web` tab
+served to the network), **Log** prints the session log's newest lines and
+**SS** and **Cap** list their folders in the log window instead.  On a
+desktop, bare `/log`, `/ss` and `/cap` do what the three buttons do.
 `/help <cmd>` states a command's bare form in its SYNOPSIS.
 
 Scripts are picked and run from the **Run** button in the title bar

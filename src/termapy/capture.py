@@ -66,6 +66,15 @@ class CaptureResult:
             f"({self.size_label}{lines} in {format_duration(self.elapsed_s)})"
         )
 
+    @property
+    def summary_parts(self) -> tuple[str, str, str]:
+        """``summary`` split around the file's path: the text before it, the path, the text after.
+
+        So a frontend that can click links the path alone, and the three
+        joined are ``summary`` exactly.
+        """
+        return self.summary.partition(str(self.path))
+
     def to_record(self) -> dict[str, Any]:
         """The capture as JSON: its file, the bytes and lines written, and how long it ran."""
         return {

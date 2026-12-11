@@ -332,7 +332,7 @@ def test_an_absolute_path_to_import_names_the_file_meant(demo, tmp_path):
 
 
 def test_the_desktop_file_commands_name_the_file_meant(demo, tmp_path):
-    """/edit and /show, which need a desktop, suggest like every other file command; /show now fails."""
+    """/edit, which needs a desktop, and /show suggest like every other file command; /show now fails."""
     # Arrange: a desktop, as the TUI on a workstation has
     caps = replace(demo.repl.ctx.capabilities, gui_apps=True, file_editor=True)
     demo.repl.ctx.capabilities = caps

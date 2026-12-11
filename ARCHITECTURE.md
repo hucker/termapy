@@ -1160,6 +1160,7 @@ carries the current count).  Every test module and what it covers, from its docs
 | test_memory_views.py                | Unit tests for `termapy.memory_views` -- scalars, chars, bit targets                                                                               |
 | test_migration.py                   | Tests for config schema versioning and migration chain                                                                                             |
 | test_network_port_settings.py       | A network port refuses what it cannot carry: socket:// the port settings and lines, any network port an inline delay                               |
+| test_no_desktop.py                  | Where there is no desktop the user sees (SSH, a --web tab on the network), what would open a desktop app prints or lists in the pane instead       |
 | test_observer_safety.py             | Exception-safety + behavior tests for `ctx.serial.rx_observer()` and `ctx.serial.tx_observer()` context managers                                   |
 | test_output_level.py                | Tests for the output-level dial: levels, channel gating, suffix/flag dispatch                                                                      |
 | test_palette.py                     | Tests for the command-palette additions that surface /find, /grep, /search                                                                         |

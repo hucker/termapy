@@ -6,12 +6,12 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from termapy.defaults import cfg_value
-from termapy.folder_ops import build_folder_subcommands
+from termapy.folder_ops import build_folder_subcommands, written_file_click
 from termapy.folders import ensure_folder, new_file_name
 from termapy.help_dynamic import compose, folder_line
 from termapy.plugins import CapabilitySet, CmdResult, Command, UsageError, escape_markup
 from termapy.plugins.params import EnumValue, ParamSpec
-from termapy.plugins.views import counted
+from termapy.plugins.views import Link, Piece, counted
 from termapy.protocol import get_crc_registry, parse_format_spec
 from termapy.scripting import parse_bool, parse_duration, resolve_seq_filename, value_text
 
@@ -603,7 +603,17 @@ def _handler_stop(ctx: PluginContext, args: str) -> CmdResult:
         return CmdResult.ok(value=0)
     if result.error:
         return CmdResult.fail(msg=result.summary)
-    ctx.io.result_markup(f"[green]{escape_markup(result.summary)}[/]")
+    # The path is a link where the frontend can click: to what a click on
+    # the file in /cap.list does (registry links-print-without-desktop).
+    click = written_file_click(ctx.config_path, result.path, gui_apps=ctx.capabilities.gui_apps)
+    before, path, after = result.summary_parts
+    ctx.io.result_markup_segments(
+        [
+            Piece(before, None, "green"),
+            Piece(path, Link(click) if click else None, "green"),
+            Piece(after, None, "green"),
+        ]
+    )
     return CmdResult.ok(value=result.byte_count, data=result.to_record())
 
 

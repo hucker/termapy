@@ -296,8 +296,6 @@ class TestCatalog:
         for cmd in (
             "/edit",
             "/edit.cfg",
-            "/show",
-            "/show.cfg",
             "/cfg.show",
             "/cfg.explore",
             "/app.explore",
@@ -306,6 +304,16 @@ class TestCatalog:
             assert cmd not in names, (
                 f"{cmd} should be filtered (needs.gui_apps=True; MCP doesn't advertise gui_apps)"
             )
+
+    def test_catalog_has_show_cfg_but_not_show(self, host):
+        """/show.cfg prints the config, as /cfg.file does, so MCP has it; /show reads any path, so a confined MCP does not."""
+        # Arrange / Act
+        cat = build_catalog(host.ctx)
+        names = {command["name"] for command in cat["commands"]}
+
+        # Assert
+        actual = ("/show.cfg" in names, "/show" in names)
+        assert actual == (True, False), "a desktop is not what /show needs; host-wide reads are"
 
     def test_catalog_filters_tui_only_commands(self, host):
         """A registered tui_mode command such as /proto.debug is left out for MCP."""

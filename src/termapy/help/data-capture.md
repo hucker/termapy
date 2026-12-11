@@ -189,7 +189,9 @@ A progress bar and Stop button overlay the toolbar during capture:
 
 When a capture ends, the completion line reports the file, its size, and
 the wall time it ran, e.g. `Capture complete: cap/log.txt (2.0 KB in 3.2s)`.
+In the TUI the file's name is a link: a click opens it in your viewer, or,
+with no desktop to open it on (over SSH), prints it in the log window.
 
 `/cap.list` lists the folder newest first with size and age (records under
 `--json`), `/cap.rename <old> <new>` renames a file, and the **Cap** button
-opens the cap/ folder.
+opens the cap/ folder, or lists it where there is no desktop.

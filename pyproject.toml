@@ -137,7 +137,12 @@ dependencies = [
     # cannot be built (no wheel, no compiler), on the pure-Python engine;
     # 0.33.4 is its ruff-format release, no behavior change.  Floor moves
     # to 0.33.4.
-    "crcglot>=0.33.4",
+    # 0.34 raises UnknownAlgorithmError where a generator returned None,
+    # refuses a variant the width cannot have, and builds a custom entry
+    # whose description states the parameters once (custom_algorithm);
+    # reverse_packets reads both byte orders by default.  Floor moves to
+    # 0.34.0.
+    "crcglot>=0.34.0",
     # ELF + DWARF reader behind /sym.import of a build's .elf: symbols from
     # the symbol table, C types from the debug info.  Public domain, pure
     # Python, no dependencies.  Imported only inside the elf converter, so

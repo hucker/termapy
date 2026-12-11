@@ -158,7 +158,8 @@ class TestCustomParamsDispatch:
 
     Regression guard for two things:
       1. crcglot 0.8.0's ``*_from_entry`` generators take a typed
-         ``AlgorithmInfo``, not a dict -- termapy builds the dataclass.
+         ``AlgorithmInfo``, not a dict -- crcglot's ``custom_algorithm()``
+         builds it.
       2. Custom params + C + stdout (no file=) previously crashed on an
          unbound ``name`` in the stdout banner; it's unified with the
          catalog branch's ``name`` now.
@@ -222,10 +223,26 @@ class TestCustomParamsDispatch:
         ), "the keyword is named and the vocabulary listed"
         assert absent.success is True, absent.error
 
+    def test_a_value_wider_than_the_width_fails_as_a_custom_param(self):
+        """poly=0x1FF at width=8 fails under the Custom CRC param prefix, refused by crcglot."""
+        # Arrange
+        from termapy.builtins.commands.proto import _crc_codegen
+
+        ctx, _captured, _markup = self._build_stub_ctx()
+
+        # Act
+        result = _crc_codegen(ctx, "width=8 poly=0x1FF name=x", "python")
+
+        # Assert
+        assert result.success is False, "a poly wider than the CRC is refused"
+        assert (result.error or "").startswith("Custom CRC param: poly"), (
+            f"the failure names the parameter; got {result.error!r}"
+        )
+
     def test_custom_params_builds_algorithm_info(self):
         """Custom params to Python (a string result) carry the custom name through."""
         # Arrange -- Python output (string result) confirms the
-        # AlgorithmInfo handoff to *_from_entry works.
+        # custom_algorithm() entry's handoff to *_from_entry works.
         from termapy.builtins.commands.proto import _crc_codegen
 
         ctx, _captured, captured_markup = self._build_stub_ctx()

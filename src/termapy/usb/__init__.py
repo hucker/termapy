@@ -34,7 +34,7 @@ Library use (standalone, no termapy-engine deps)::
 
     info = chip(vid=0x10C4, pid=0xEA60)
     if info is not None:
-        print(f"{info.model}  ({info.speed}-speed, max {info.max_baud} baud)")
+        print(f"{info.model}  ({info.speed}-speed, max {info.max_baud_rate} baud)")
     else:
         # Unknown VID:PID -- fall back to "who made the silicon"?
         vendor = vendor_for(vid=0x10C4)

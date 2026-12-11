@@ -3401,3 +3401,31 @@ list that crcglot's header already states (library boundary).
 passes none. **Where:** `pyproject.toml`, `uv.lock`,
 `builtins/commands/proto.py` (`_crc_codegen`);
 `tests/test_proto_crc_errors.py`, `tests/test_proto_crc_custom.py`.
+
+## 2026-12-11 — A port fact has one name and one type in every document
+
+`termapy --info --json` handed an agent display text: `"max_baud": "2,000,000 baud"`,
+`"in_use": "no"`, `"interface_number": "0"`, `"usb_speed": "USB Full-Speed (1 ms min
+latency)"`, because every `ChipFacts` field was a string spelled where it was gathered.
+`--ports --json` already typed the same facts under other names (`serial_number` where
+`--info` said `serial`, `chip` for `model`, `speed` for `usb_speed`), and `manufacturer` was
+the raw descriptor string in one and its short alias in the other. Chuck's decisions: the
+facts are typed where they are gathered (`max_baud_rate` an int, `in_use` a bool with the holder
+in `in_use_by`, `interface_number` an int, `None` for the old `"n/a"`, `"unknown"` and `"not
+a USB device"` words); `--info`'s record is `--ports`'s record (`facts_to_json_record`) plus
+the facts only a chip page has, so a shared fact has one name, one type and one builder; a
+number names its unit (`latency_timer_ms`, `negotiated_mbps`); and the renames reach the
+`/port.chip.<field>` commands and the `$(PORT.<FIELD>)` variables without a shim (one user,
+no installs to carry). The rate the port runs at and the chip's ceiling are two facts
+with paired names: `baud_rate` everywhere for the rate (the `data` of `/port.baud_rate`
+and `/port.mode` said `baud`, and `$(CFG.BAUD)` is now `$(CFG.BAUD_RATE)`), and
+`max_baud_rate` for the chip's datasheet limit (was `max_baud`), printed `up to 3,000,000
+baud` so a reply on its own never reads as the rate in use. `port_control.chip_fact_text`
+is the one speller of a fact for a person, used by the pages, a field's printed line, its `*` table, and the port
+button's tooltip; a variable takes the plain value (`3000000`) through
+`scripting.value_text`, since a script passes it on. The rest of the survey (counts answered
+as strings, `""` for null, `/ping`'s timeout value, `/port.chip.list`'s `model` and `"full"`)
+and a guard over `data` come next, on their own branch. **Where:** `port_control.py`
+(`ChipFacts`, `chip_record`, `chip_fact_text`), `port_format.py`, `usb_tree.py`,
+`builtins/commands/port.py`, `variables.py`, `title_bar.py`, `cli_flags.py`; `help/cli.md`,
+`help/ports.md`, `help/variables.md`.

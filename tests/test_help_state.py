@@ -535,7 +535,7 @@ class TestEveryFrontend:
 
         # Assert
         assert state == ["  9460"], "CURRENT STATE is the rate, as the command answers"
-        assert (bare.value, bare.data) == (9460, {"baud": 9460, "custom": True}), (
+        assert (bare.value, bare.data) == (9460, {"baud_rate": 9460, "custom": True}), (
             "a script still captures the rate alone"
         )
 

@@ -1910,10 +1910,10 @@ def _synthetic_facts(*entries):
                 device=device,
                 description=f"USB Serial Port ({device})",
                 manufacturer=manufacturer,
-                model=model,
+                chip=model,
                 vid_pid=vid_pid,
-                serial=serial,
-                usb_speed="USB Full-Speed (1 ms min latency)",
+                serial_number=serial,
+                speed="Full-Speed",
             )
         )
     return out
@@ -3809,6 +3809,36 @@ class TestJsonOnMachineFlags:
         # Assert
         record = json.loads(capsys.readouterr().out)
         assert (code, record["device"]) == (0, "COM3")
+
+    @pytest.mark.rule("data-structured-twin")
+    def test_info_json_is_the_ports_record_and_more_typed_facts(self, capsys, monkeypatch):
+        """--info COM3 --json has every --ports --json fact under the same name and value, and its numbers as numbers."""
+        # Arrange
+        monkeypatch.setenv("TERMAPY_DEMO_FLEET", "1")
+        self._main(monkeypatch, "--ports", "COM3", "--json")
+        expected = json.loads(capsys.readouterr().out)[0]
+
+        # Act
+        self._main(monkeypatch, "--info", "COM3", "--json")
+        record = json.loads(capsys.readouterr().out)
+
+        # Assert
+        actual = {key: record[key] for key in expected}
+        assert actual == expected, "one name and one value per fact in both documents"
+        assert record["max_baud_rate"] == 3_000_000, "a number, not '3,000,000 baud'"
+        assert (record["vid"], record["pid"]) == (0x0403, 0x6001), "the USB ids as numbers"
+
+    @pytest.mark.rule("data-structured-twin")
+    def test_info_json_says_in_use_as_a_bool(self, capsys, monkeypatch):
+        """--info DEMO --json probes the simulator: in_use is false, not "no", and the unknown facts are null."""
+        # Act
+        code = self._main(monkeypatch, "--info", "DEMO", "--json")
+
+        # Assert
+        record = json.loads(capsys.readouterr().out)
+        assert (code, record["in_use"], record["permissions"]) == (0, False, "ok")
+        actual = [record[key] for key in ("vid_pid", "speed", "max_baud_rate", "latency_timer_ms")]
+        assert actual == [None, None, None, None], "a simulator has no USB facts: null, not text"
 
     @pytest.mark.rule("json-flag-reaches-the-command")
     def test_info_json_miss_keeps_stdout_empty(self, capsys, monkeypatch):

@@ -49,8 +49,8 @@ def _bus() -> list[UsbRecord]:
         UsbRecord(path="1-8", description="Generic USB Hub"),
         UsbRecord(path="1-8.2", description="USB Serial Converter", vid_pid="0403:6001"),
         UsbRecord(path="1-8.4", description="USB Composite Device", vid_pid="04D8:9036"),
-        UsbRecord(path="1-8.4", interface_number="0", description="Debugger"),
-        UsbRecord(path="1-8.4", interface_number="1", description="USB Serial Device"),
+        UsbRecord(path="1-8.4", interface_number=0, description="Debugger"),
+        UsbRecord(path="1-8.4", interface_number=1, description="USB Serial Device"),
     ]
 
 
@@ -101,7 +101,7 @@ class TestBuildTree:
         # a child of its device, NOT another hub tier, so it can never be
         # confused with a device plugged into a hub at the same path.
         actual = [child.interface_number for child in composite.children]
-        assert actual == ["0", "1"], f"both interfaces hang off the device at 1-8.4; got {actual}"
+        assert actual == [0, 1], f"both interfaces hang off the device at 1-8.4; got {actual}"
         assert all(child.path == "1-8.4" for child in composite.children), (
             "an interface keeps its device's path -- it is not a deeper tier"
         )
@@ -131,7 +131,7 @@ class TestBuildTree:
         # legal; its own functions should read before what hangs off it.
         records = [
             UsbRecord(path="1-8"),
-            UsbRecord(path="1-8", interface_number="0", description="function"),
+            UsbRecord(path="1-8", interface_number=0, description="function"),
             UsbRecord(path="1-8.1", description="downstream device"),
         ]
 
@@ -161,7 +161,7 @@ class TestBuildTree:
     def test_an_interface_whose_device_is_missing_gets_one(self):
         """An orphan interface gets a synthesized device node to hang from."""
         # Arrange
-        records = [UsbRecord(path="1-8.4", interface_number="1", description="fn")]
+        records = [UsbRecord(path="1-8.4", interface_number=1, description="fn")]
 
         # Act
         roots = build_tree(records)
@@ -170,7 +170,7 @@ class TestBuildTree:
         assert len(roots) == 1 and roots[0].path == "1-8.4", (
             "a device node is synthesized so the interface has somewhere to hang"
         )
-        assert [c.interface_number for c in roots[0].children] == ["1"], (
+        assert [c.interface_number for c in roots[0].children] == [1], (
             "and the interface is attached to it"
         )
 
@@ -185,7 +185,7 @@ class TestTagSerialPorts:
         """On a composite device only the interface owning the port is tagged."""
         # Arrange -- COM3 is function 1 of the device at 1-8.4.
         roots = build_tree(_bus())
-        facts = [_Facts("COM3", "1-8.4", "1")]
+        facts = [_Facts("COM3", "1-8.4", 1)]
 
         # Act
         tag_serial_ports(roots, facts)
@@ -193,7 +193,7 @@ class TestTagSerialPorts:
         # Assert
         composite = roots[0].children[0].children[1]
         tagged = {c.interface_number: c.port_name for c in composite.children}
-        assert tagged == {"0": None, "1": "COM3"}, (
+        assert tagged == {0: None, 1: "COM3"}, (
             f"only the interface that owns the port is marked; got {tagged}"
         )
 
@@ -255,7 +255,7 @@ class TestRenderTree:
         """Exactly one line shows -> COM3, and it is the interface line, not its device."""
         # Arrange
         roots = build_tree(_bus())
-        tag_serial_ports(roots, [_Facts("COM3", "1-8.4", "1")])
+        tag_serial_ports(roots, [_Facts("COM3", "1-8.4", 1)])
 
         # Act
         lines = render_tree(roots)
@@ -269,7 +269,7 @@ class TestRenderTree:
         """The node carrying a port is in the row style and its -> COM3 in the name style; no other line is styled."""
         # Arrange
         roots = build_tree(_bus())
-        tag_serial_ports(roots, [_Facts("COM3", "1-8.4", "1")])
+        tag_serial_ports(roots, [_Facts("COM3", "1-8.4", 1)])
 
         # Act
         lines = render_tree_pieces(roots)
@@ -286,7 +286,7 @@ class TestRenderTree:
         """Joined, each line of pieces is exactly render_tree's line, so --usb and piped output are unchanged."""
         # Arrange
         roots = build_tree(_bus())
-        tag_serial_ports(roots, [_Facts("COM3", "1-8.4", "1")])
+        tag_serial_ports(roots, [_Facts("COM3", "1-8.4", 1)])
 
         # Act
         joined = ["".join(piece.text for piece in line) for line in render_tree_pieces(roots)]
@@ -303,7 +303,7 @@ class TestRenderTree:
         from termapy.cli_flags import print_styled
 
         roots = build_tree(_bus())
-        tag_serial_ports(roots, [_Facts("COM3", "1-8.4", "1")])
+        tag_serial_ports(roots, [_Facts("COM3", "1-8.4", 1)])
         out = io.StringIO()
         console = Console(
             file=out, force_terminal=True, no_color=no_color, width=200, soft_wrap=True
@@ -382,7 +382,7 @@ class TestJsonRecords:
         # Assert -- bus -> hub -> composite -> two interfaces.
         composite = records[0]["children"][0]["children"][1]
         actual = [child["interface_number"] for child in composite["children"]]
-        assert actual == ["0", "1"], f"interfaces stay nested; got {actual}"
+        assert actual == [0, 1], f"interfaces stay nested; got {actual}"
 
     def test_the_result_is_serializable(self):
         """The records go through json.dumps with no custom encoder."""
@@ -439,7 +439,7 @@ class TestGatherInjection:
     def test_injected_facts_tag_the_injected_bus(self):
         """Injected port facts are cross-referenced onto the injected tree too."""
         # Act
-        roots = gather_usb_tree(source=_bus, facts_list=[_Facts("COM3", "1-8.4", "1")])
+        roots = gather_usb_tree(source=_bus, facts_list=[_Facts("COM3", "1-8.4", 1)])
 
         # Assert
         marked = [n.port_name for r in roots for n in r.walk() if n.port_name]
@@ -507,7 +507,7 @@ class TestNodeLabels:
         # The path is on the parent line directly above, and there is no
         # "x" placeholder because a tree has somewhere to put the
         # distinction pyserial has to spell inline.
-        actual = UsbNode(path="1-8.4", interface_number="1").label
+        actual = UsbNode(path="1-8.4", interface_number=1).label
         assert actual == ":1", f"got {actual!r}"
 
 
@@ -575,7 +575,7 @@ class TestLinuxSysfsBackend:
         interfaces = sorted(
             (r.path, r.interface_number) for r in records if r.interface_number is not None
         )
-        assert interfaces == [("1-8.2", "0"), ("1-8.4", "0"), ("1-8.4", "1")], (
+        assert interfaces == [("1-8.2", 0), ("1-8.4", 0), ("1-8.4", 1)], (
             f"the interface number is the part after the dot; got {interfaces}"
         )
 
@@ -640,7 +640,7 @@ class TestLinuxSysfsBackend:
 
         # Act
         interface = next(
-            r for r in _linux_records(root) if r.path == "1-8.2" and r.interface_number == "0"
+            r for r in _linux_records(root) if r.path == "1-8.2" and r.interface_number == 0
         )
 
         # Assert -- the basename of the link target is the driver name.

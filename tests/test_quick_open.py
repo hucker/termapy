@@ -38,7 +38,7 @@ def _usage_error(message: str) -> NoReturn:
 
 def _fleet(*ports: tuple[str, str]) -> list[ChipFacts]:
     """A port list of ``(device, serial number)`` pairs."""
-    return [ChipFacts(device=device, serial=serial) for device, serial in ports]
+    return [ChipFacts(device=device, serial_number=serial) for device, serial in ports]
 
 
 @pytest.fixture

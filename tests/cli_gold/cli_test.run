@@ -199,7 +199,7 @@ $(BUTTONS) <- /cfg custom_buttons
 /port.baud_rate
 # A timed connect to a port that never opens: the message, then the reason
 /port.disconnect
-/print port=[$(PORT.NAME)] state=$(PORT.STATE) serial=[$(PORT.SERIAL)] dtr=[$(PORT.DTR)]
+/print port=[$(PORT.NAME)] state=$(PORT.STATE) serial=[$(PORT.SERIAL_NUMBER)] dtr=[$(PORT.DTR)]
 /port.connect DEMO_FAIL timeout=300ms msg=Waiting for a port that never opens...
 /port.connect DEMO
 # The open port's own name says so; a switch that fails puts DEMO back, so a bare connect reopens it
@@ -635,7 +635,7 @@ $(GOLD_FILE) <- /print kept in the file > gold_var.txt
 /port.connect TERMAPY-DEMO
 /port.info
 # The OS name of the port the serial number opened, beside the spec it was opened by
-/print port=$(PORT.NAME) state=$(PORT.STATE) cfg=$(CFG.PORT) serial=$(PORT.SERIAL) dtr=$(PORT.DTR) baud=$(PORT.BAUD_RATE)
+/print port=$(PORT.NAME) state=$(PORT.STATE) cfg=$(CFG.PORT) serial=$(PORT.SERIAL_NUMBER) dtr=$(PORT.DTR) baud=$(PORT.BAUD_RATE)
 
 # -- A load starts clean: what this session changed is gone -----------------
 /print === section: a load starts clean ===

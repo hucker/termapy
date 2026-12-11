@@ -9,7 +9,9 @@ from termapy.plugins.capabilities import STATE_MESSAGES
 from termapy.port_control import (
     PORT_PROPS,
     SERIAL_KEYS,
+    _mbps,
     baud_facts,
+    chip_fact_text,
     get_set_flow,
     get_set_hw_line,
     get_set_prop,
@@ -856,22 +858,22 @@ class TestBaudFacts:
     def test_no_rate_reads_the_config(self):
         """With no rate given, the baud is the config's, as /port.mode prints it."""
         actual = baud_facts(_cfg(serial={"baud_rate": 9600, "custom_baud": True}))
-        assert actual == {"baud": 9600, "custom": True}, "the config's rate and custom flag"
+        assert actual == {"baud_rate": 9600, "custom": True}, "the config's rate and custom flag"
 
     def test_a_read_rate_is_a_number(self):
         """A rate read off the open port as text answers as a number, the config's custom flag beside it."""
         actual = baud_facts(_cfg(), "250000")
-        assert actual == {"baud": 250000, "custom": False}, "digits become an int"
+        assert actual == {"baud_rate": 250000, "custom": False}, "digits become an int"
 
     def test_a_rate_that_is_not_digits_stays_text(self):
         """A rate the port reports as something other than digits is kept as written, never guessed."""
         actual = baud_facts(_cfg(), "?")
-        assert actual["baud"] == "?", "no number to make"
+        assert actual["baud_rate"] == "?", "no number to make"
 
     def test_mode_facts_carry_the_same_pair(self):
         """mode_facts spreads baud_facts, so the two answers spell the rate one way."""
         cfg = _cfg(serial={"baud_rate": 9600})
-        actual = {key: mode_facts(cfg)[key] for key in ("baud", "custom")}
+        actual = {key: mode_facts(cfg)[key] for key in ("baud_rate", "custom")}
         assert actual == baud_facts(cfg), "one producer, one spelling"
 
 
@@ -1125,13 +1127,13 @@ class TestResolvePort:
                 ChipFacts(
                     device="COM3",
                     manufacturer="CH340",
-                    serial="0001",
+                    serial_number="0001",
                     vid_pid="1A86:7523",
                 ),
                 ChipFacts(
                     device="COM7",
                     manufacturer="CH340",
-                    serial="0001",
+                    serial_number="0001",
                     vid_pid="1A86:7523",
                 ),
             ]
@@ -1223,7 +1225,7 @@ class TestResolvePortNameForms:
     def test_the_session_knows_its_own_port_by_any_name_on_windows(self):
         """The port this session holds is in use by it however the name is cased, so nothing is probed."""
         # COM250 exists nowhere: a regression would probe it, harmlessly, and fail here.
-        assert _check_in_use("COM250", "com250") == "yes (this session)"
+        assert _check_in_use("COM250", "com250") == (True, "this session")
 
     @posix_only
     def test_the_session_knows_its_own_port_through_a_link(self, tmp_path):
@@ -1402,19 +1404,12 @@ class TestChipInfoResolvesSnSpec:
 
     def test_chip_field_resolves_serial_number(self):
         """A single chip field also resolves an SN-based spec to its device first."""
-        # Act -- /port.chip.model under an SN config.
-        msgs, _ = chip_field(
-            "model", "", "A1B2C3D4", connected_port="COM3", source=_build_demo_fleet
-        )
+        # Act -- /port.chip.chip under an SN config.
+        report = chip_field("chip", "", "A1B2C3D4", connected_port="COM3", source=_build_demo_fleet)
 
         # Assert
-        texts = [text for text, _ in msgs]
-        assert not any("No port matching" in text for text in texts), (
-            "chip_field must resolve the SN, not report no match"
-        )
-        assert any("FT232R" in text or "FTDI" in text for text in texts), (
-            f"returns the resolved device's model field, got {texts}"
-        )
+        assert report.problem is None, "chip_field must resolve the SN, not report no match"
+        assert report.value == "FTDI FT232R / FT245R", "the resolved device's chip"
 
 
 class TestResolvePortTrace:
@@ -1487,8 +1482,8 @@ class TestResolvePortTrace:
         # candidates is ambiguous.
         def _ambiguous_fleet():
             return [
-                ChipFacts(device="COM3", serial="0001"),
-                ChipFacts(device="COM7", serial="0001"),
+                ChipFacts(device="COM3", serial_number="0001"),
+                ChipFacts(device="COM7", serial_number="0001"),
             ]
 
         # Act
@@ -1501,7 +1496,10 @@ class TestResolvePortTrace:
 
 def _shared_serial_fleet() -> list[ChipFacts]:
     """Two ports burned with the same serial number, as cheap clones ship."""
-    return [ChipFacts(device="COM3", serial="0001"), ChipFacts(device="COM7", serial="0001")]
+    return [
+        ChipFacts(device="COM3", serial_number="0001"),
+        ChipFacts(device="COM7", serial_number="0001"),
+    ]
 
 
 @pytest.mark.rule("port-present-one-decider")
@@ -1555,7 +1553,9 @@ class TestPortPresent:
             assert actual == name, f"{serial} opens {name}"
             facts = synthetic_facts_for_reserved(name)
             assert facts is not None, f"{name} has facts"
-            assert facts.serial == serial, "the number /port.info shows is the one that resolves"
+            assert facts.serial_number == serial, (
+                "the number /port.info shows is the one that resolves"
+            )
 
     @pytest.mark.rule("simulators-one-surface")
     def test_every_simulator_answers_what_miniterm_reads(self):
@@ -1594,13 +1594,15 @@ class TestPortPresent:
 
         # Assert
         assert device == "COM3", "the device the serial number resolves to"
-        assert facts is not None and facts.serial == "A1B2C3D4", "the number stays the serial"
+        assert facts is not None and facts.serial_number == "A1B2C3D4", (
+            "the number stays the serial"
+        )
 
     def test_display_of_the_open_device_is_what_is_open(self):
         """Connected, the display is the device actually open, not what the chain lists first."""
         device, facts = port_display("A1B2C3D4|COM4", "COM3", source=_build_demo_fleet)
         assert device == "COM3", "the open device wins over the spec"
-        assert facts is not None and facts.serial == "A1B2C3D4", "its own facts"
+        assert facts is not None and facts.serial_number == "A1B2C3D4", "its own facts"
 
     def test_display_of_a_port_not_here_is_the_spec(self):
         """Nothing matches, or a shared serial number: the spec as written, with no facts."""
@@ -1611,7 +1613,7 @@ class TestPortPresent:
         """An attached device burned with a simulator's serial number is the one found."""
 
         def fleet():
-            return [ChipFacts(device="COM9", serial=reserved_serial("DEMO"))]
+            return [ChipFacts(device="COM9", serial_number=reserved_serial("DEMO"))]
 
         actual = resolve_port(reserved_serial("DEMO"), source=fleet)
         assert actual == "COM9", "real hardware is matched before the simulators"
@@ -1668,8 +1670,8 @@ class TestPortSourceLayers:
     def _fleet(self):
         """Two ports that could not be mistaken for the demo fleet."""
         return [
-            ChipFacts(device="COM9", serial="INJECTED-9", manufacturer="Acme"),
-            ChipFacts(device="COM8", serial="INJECTED-8", manufacturer="Acme"),
+            ChipFacts(device="COM9", serial_number="INJECTED-9", manufacturer="Acme"),
+            ChipFacts(device="COM8", serial_number="INJECTED-8", manufacturer="Acme"),
         ]
 
     def test_an_injected_source_is_used(self):
@@ -1722,7 +1724,7 @@ class TestPortSourceLayers:
         actual = gather_chip_facts("COM3", trust_env=False)
 
         # Assert
-        serial = actual.serial if actual else None
+        serial = actual.serial_number if actual else None
         assert serial != "A1B2C3D4", (
             "trust_env=False must reach real hardware, not the fleet the environment is offering"
         )
@@ -1763,8 +1765,8 @@ class TestPortSourceLayers:
         # Arrange -- two ports burned with the same serial number
         def twins():
             return [
-                ChipFacts(device="COM8", serial="SAME"),
-                ChipFacts(device="COM9", serial="SAME"),
+                ChipFacts(device="COM8", serial_number="SAME"),
+                ChipFacts(device="COM9", serial_number="SAME"),
             ]
 
         # Act / Assert -- the safety rule is a property of resolution, not
@@ -1949,6 +1951,65 @@ class TestWindowsUsbProduct:
         assert actual is None, f"enrichment degrades to blank; got {actual!r}"
 
 
+class TestChipFactText:
+    """The one speller of a chip fact: typed data in, the words and color a person reads out."""
+
+    @pytest.mark.parametrize(
+        ("field", "record", "expected"),
+        [
+            ("max_baud_rate", {"max_baud_rate": 3_000_000}, ("up to 3,000,000 baud", "")),
+            ("speed", {"speed": "Full-Speed"}, ("USB Full-Speed (1 ms min latency)", "yellow")),
+            ("speed", {"speed": "High-Speed"}, ("USB High-Speed (125 us min latency)", "green")),
+            (
+                "speed",
+                {"vid_pid": "1234:5678", "chip": None, "speed": None},
+                ("unknown (chip not in lookup table)", "yellow"),
+            ),
+            ("chip", {"vid_pid": "1234:5678", "chip": None}, ("unknown", "")),
+            ("chip", {"vid_pid": None, "chip": None}, None),
+            ("vid_pid", {"vid_pid": None}, None),
+            ("negotiated_mbps", {"negotiated_mbps": 480}, ("480 Mbit/s (High-Speed)", "")),
+            ("negotiated_mbps", {"negotiated_mbps": 1.5}, ("1.5 Mbit/s", "")),
+            (
+                "latency_timer_ms",
+                {"latency_timer_ms": 16},
+                ("16 ms  (set to 1 for low latency)", "yellow"),
+            ),
+            ("latency_timer_ms", {"latency_timer_ms": 1}, ("1 ms", "")),
+            (
+                "in_use",
+                {"in_use": True, "in_use_by": "python (PID 8842)"},
+                ("yes (python (PID 8842))", ""),
+            ),
+            (
+                "in_use",
+                {"in_use": True, "in_use_by": None, "session": "termapy mcp, PID 17140"},
+                ("yes (termapy mcp, PID 17140)", ""),
+            ),
+            ("in_use", {"in_use": True}, ("yes", "")),
+            ("in_use", {"in_use": False}, ("no", "")),
+            ("in_use", {"in_use": None}, None),
+            ("permissions", {"permissions": "denied"}, ("denied", "red")),
+            ("permissions", {"permissions": "ok"}, ("ok", "")),
+            ("interface_number", {"interface_number": 0}, ("0", "")),
+            ("driver", {"driver": None}, None),
+        ],
+    )
+    def test_each_fact_is_spelled_from_its_type(self, field, record, expected):
+        """A number gets its unit and separators, a switch yes or no, an unknown USB chip its advice, an unknown fact nothing."""
+        assert chip_fact_text(field, record) == expected
+
+
+class TestSysfsSpeed:
+    """Linux's negotiated link speed, read from sysfs text into Mbit/s."""
+
+    @pytest.mark.parametrize(("text", "expected"), [("480", 480), ("1.5", 1.5), ("fast", None)])
+    def test_a_speed_is_its_number(self, text, expected):
+        """``480`` is the int 480, low speed's ``1.5`` stays a float, anything else is unknown."""
+        actual = _mbps(text)
+        assert (actual, type(actual)) == (expected, type(expected))
+
+
 class TestSplitLocationInterface:
     """A location carries two facts; they belong in two fields.
 
@@ -1964,7 +2025,7 @@ class TestSplitLocationInterface:
         actual = split_location_interface("1-8.4:x.1")
 
         # Assert
-        assert actual == ("1-8.4", "1"), f"path and interface; got {actual}"
+        assert actual == ("1-8.4", 1), f"path and interface, the interface a number; got {actual}"
 
     def test_a_linux_location_splits_the_same_way(self):
         """A Linux :<config>.<n> tail splits the same way despite the real config value."""
@@ -1973,7 +2034,7 @@ class TestSplitLocationInterface:
         actual = split_location_interface("1-8.4:1.1")
 
         # Assert
-        assert actual == ("1-8.4", "1"), (
+        assert actual == ("1-8.4", 1), (
             f"the config value differs by platform, the split doesn't; got {actual}"
         )
 

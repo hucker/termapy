@@ -462,10 +462,10 @@ def _watch_cells(facts: ChipFacts) -> dict[str, str]:
         "state": _state_of(facts),
         "mfg": _mfg_alias(facts.manufacturer) or "-",
         "description": description,
-        "chip": facts.model if facts.model and facts.model != "unknown" else "-",
-        "speed": _speed_of(facts),
-        "vid_pid": facts.vid_pid if facts.vid_pid and ":" in facts.vid_pid else "-",
-        "sn": facts.serial or "-",
+        "chip": facts.chip or "-",
+        "speed": facts.speed or "-",
+        "vid_pid": facts.vid_pid or "-",
+        "sn": facts.serial_number or "-",
     }
 
 
@@ -509,17 +509,7 @@ def _state_of(facts: ChipFacts) -> str:
     """
     if facts.in_use is None:
         return "-"
-    return "open" if facts.in_use.startswith("yes") else "closed"
-
-
-def _speed_of(facts: ChipFacts) -> str:
-    """Return ``Full-Speed`` / ``High-Speed`` / ``-`` for the speed column."""
-    if facts.usb_speed:
-        if "Full-Speed" in facts.usb_speed:
-            return "Full-Speed"
-        if "High-Speed" in facts.usb_speed:
-            return "High-Speed"
-    return "-"
+    return "open" if facts.in_use else "closed"
 
 
 def _emit_diff(
@@ -552,7 +542,9 @@ def _emit_diff(
         old, new = previous[device], current[device]
         if _state_of(old) != _state_of(new):
             print(_format_state_line(" ", new, widths))
-        if (old.serial or "") != (new.serial or "") or ((old.vid_pid or "") != (new.vid_pid or "")):
+        if (old.serial_number or "") != (new.serial_number or "") or (
+            (old.vid_pid or "") != (new.vid_pid or "")
+        ):
             print(_format_state_line("~", new, widths))
 
 

@@ -298,7 +298,7 @@ def parse_open_args(
 
 
 def baud_facts(cfg: Mapping[str, Any], rate: str | None = None) -> dict[str, Any]:
-    """The rate as data, ``{"baud", "custom"}``: the one producer of those two keys.
+    """The rate as data, ``{"baud_rate", "custom"}``: the one producer of those two keys.
 
     Args:
         cfg: Config dict; ``custom`` is its ``custom_baud``.
@@ -309,7 +309,7 @@ def baud_facts(cfg: Mapping[str, Any], rate: str | None = None) -> dict[str, Any
     baud: Any = cfg["serial"]["baud_rate"] if rate is None else rate
     if isinstance(baud, str) and baud.isdigit():
         baud = int(baud)
-    return {"baud": baud, "custom": bool(cfg_value(cfg, "serial.custom_baud"))}
+    return {"baud_rate": baud, "custom": bool(cfg_value(cfg, "serial.custom_baud"))}
 
 
 def mode_facts(cfg: Mapping[str, Any]) -> dict[str, Any]:
@@ -567,17 +567,17 @@ CHIP_FIELDS: tuple[str, ...] = (
     "manufacturer",
     "vendor",
     "product",
-    "serial",
+    "serial_number",
     "location",
     "interface_number",
     "interface",
     "vid_pid",
-    "model",
-    "usb_speed",
-    "negotiated",
+    "chip",
+    "speed",
+    "negotiated_mbps",
     "driver",
-    "latency_timer",
-    "max_baud",
+    "latency_timer_ms",
+    "max_baud_rate",
     "permissions",
     "in_use",
 )
@@ -608,17 +608,17 @@ CHIP_FIELD_LABELS: dict[str, str] = {
     "manufacturer": "Manufacturer",
     "vendor": "Vendor",
     "product": "Product",
-    "serial": "Serial #",
+    "serial_number": "Serial #",
     "location": "Location",
     "interface_number": "Interface #",
     "interface": "Interface",
     "vid_pid": "VID:PID",
-    "model": "Model",
-    "usb_speed": "USB Speed",
-    "negotiated": "Negotiated",
+    "chip": "Chip",
+    "speed": "USB Speed",
+    "negotiated_mbps": "Negotiated",
     "driver": "Driver",
-    "latency_timer": "Latency Timer",
-    "max_baud": "Max Baud",
+    "latency_timer_ms": "Latency Timer",
+    "max_baud_rate": "Max Baud Rate",
     "permissions": "Permissions",
     "in_use": "In Use",
 }
@@ -626,33 +626,53 @@ CHIP_FIELD_LABELS: dict[str, str] = {
 
 @dataclass
 class ChipFacts:
-    """Everything we know about one connected serial port.
+    """Everything we know about one connected serial port, each fact in its own type.
 
     Fields default to ``None`` so the gather function can populate only
-    what it can determine on the current platform.  ``None`` renders as
-    ``n/a`` in command output.
+    what it can determine on the current platform.  The facts are data,
+    never display text: ``chip_fact_text`` spells one for a person, and
+    ``chip_record`` hands them to a program as they are (``None`` is
+    JSON's ``null``; a page skips the row, a single field prints ``n/a``).
     """
 
     device: str | None = None
     description: str | None = None
+    # The descriptor or INF string, as reported; the records' ``manufacturer``
+    # is its short alias and ``manufacturer_raw`` this text.
     manufacturer: str | None = None
     product: str | None = None
-    serial: str | None = None
+    serial_number: str | None = None
     location: str | None = None
     # bInterfaceNumber, split out of the location string so ``location``
     # is the physical path and nothing else.  Only composite devices
     # have one -- see ``split_location_interface``.
-    interface_number: str | None = None
+    interface_number: int | None = None
     interface: str | None = None
+    # ``0403:6001``, upper-case hex; None for a port that is not a USB device.
     vid_pid: str | None = None
-    model: str | None = None
-    usb_speed: str | None = None
-    negotiated: str | None = None
+    # The chip model from the lookup table; None when the table does not
+    # know the VID:PID (or the port is not USB).
+    chip: str | None = None
+    # The chip's USB class, ``"Full-Speed"`` or ``"High-Speed"``, from the
+    # lookup table: what the chip can do, not the link it negotiated.
+    speed: str | None = None
+    # The link speed the OS negotiated, in Mbit/s (Linux sysfs: 1.5, 12, 480, 5000).
+    negotiated_mbps: float | None = None
     driver: str | None = None
-    latency_timer: str | None = None
-    max_baud: str | None = None
+    # The FTDI latency timer, in milliseconds (Linux sysfs).
+    latency_timer_ms: int | None = None
+    # The chip's highest baud rate per its datasheet; None when the table
+    # says it is not a UART.
+    max_baud_rate: int | None = None
+    # ``"ok"`` or ``"denied"`` (POSIX read/write access); None where the
+    # check means nothing (Windows) or did not run.
     permissions: str | None = None
-    in_use: str | None = None
+    # Whether the probe found the port held; None when it did not run.
+    in_use: bool | None = None
+    # Who holds it, as the probe named it: ``this session``, ``python (PID
+    # 8842)``, ``another program``.  None when free, or on Windows, where
+    # the probe can tell only that it is held.
+    in_use_by: str | None = None
     # The termapy session holding the port, from the breadcrumbs, when a
     # listing asked (``fill_sessions``): ``this session`` or ``termapy mcp,
     # PID 17140``.  None when no termapy holds it, which says nothing about
@@ -667,8 +687,6 @@ class ChipFacts:
     # string) -- they can disagree, and that disagreement is itself
     # diagnostic information.
     vendor: str | None = None
-    # Color hint for the usb_speed line in the full dump (not a field).
-    _usb_speed_color: str | None = None
 
 
 LOOPBACK_PORT = "loop://"
@@ -755,16 +773,7 @@ def _gather_linux_extras(facts: ChipFacts, device: str) -> None:
         usb_dev = parent
     speed = _read_sysfs(usb_dev, "speed") if os.path.isabs(usb_dev) else None
     if speed:
-        if speed == "12":
-            facts.negotiated = "12 Mbit/s (Full-Speed)"
-        elif speed == "480":
-            facts.negotiated = "480 Mbit/s (High-Speed)"
-        elif speed == "5000":
-            facts.negotiated = "5 Gbit/s (Super-Speed)"
-        elif speed == "10000":
-            facts.negotiated = "10 Gbit/s (Super-Speed+)"
-        else:
-            facts.negotiated = f"{speed} Mbit/s"
+        facts.negotiated_mbps = _mbps(speed)
     # Driver: look at /sys/class/tty/<name>/device/driver
     driver_link = f"/sys/class/tty/{os.path.basename(device)}/device/driver"
     if os.path.islink(driver_link):
@@ -776,9 +785,18 @@ def _gather_linux_extras(facts: ChipFacts, device: str) -> None:
     lt_path = f"/sys/bus/usb-serial/devices/{os.path.basename(device)}/latency_timer"
     try:
         with open(lt_path, encoding="utf-8") as f:
-            facts.latency_timer = f"{f.read().strip()} ms"
-    except OSError:
+            facts.latency_timer_ms = int(f.read().strip())
+    except (OSError, ValueError):
         pass
+
+
+def _mbps(text: str) -> float | None:
+    """A sysfs ``speed`` in Mbit/s: ``"480"`` gives 480, low speed's ``"1.5"`` gives 1.5, junk None."""
+    try:
+        mbps = float(text)
+    except ValueError:
+        return None
+    return int(mbps) if mbps.is_integer() else mbps
 
 
 def _gather_windows_extras(facts: ChipFacts, device: str) -> None:
@@ -994,7 +1012,7 @@ def parse_location_paths(paths: str) -> str | None:
 _LOCATION_INTERFACE_RE = re.compile(r"^(?P<path>[^:]+):\w+\.(?P<interface>\d+)$")
 
 
-def split_location_interface(location: str | None) -> tuple[str | None, str | None]:
+def split_location_interface(location: str | None) -> tuple[str | None, int | None]:
     """Separate a location string into physical path and interface number.
 
     Every backend spells a location the same way -- ``bus-port.port``,
@@ -1029,7 +1047,7 @@ def split_location_interface(location: str | None) -> tuple[str | None, str | No
     match = _LOCATION_INTERFACE_RE.match(location)
     if match is None:
         return location, None
-    return match.group("path"), match.group("interface")
+    return match.group("path"), int(match.group("interface"))
 
 
 def _windows_location_paths(device_id: str, *, walk: bool = True) -> str | None:
@@ -1444,10 +1462,12 @@ def fill_sessions(facts_list: list[ChipFacts]) -> None:
             fact.holder = holder_of(fact.device, crumbs, hides_host=hides_host)
 
 
-def _check_in_use(device: str, connected_port: str = "") -> str:
+def _check_in_use(device: str, connected_port: str = "") -> tuple[bool, str | None]:
     """Report whether another process holds *device* -- non-invasively where possible.
 
-    Returns ``"yes (this session)"``, ``"yes ..."``, or ``"no"``.
+    Returns ``(in_use, held_by)``: ``(True, "this session")``, ``(True,
+    "python (PID 8842)")``, ``(True, None)`` when the holder is not known
+    (Windows), or ``(False, None)``.
 
     IMPORTANT: callers must only reach this on an *explicit* monitoring
     surface.  Resolution and plain enumeration pass ``fast=True`` so this
@@ -1467,13 +1487,13 @@ def _check_in_use(device: str, connected_port: str = "") -> str:
       available (avoids pulsing the auto-reset line).
     """
     if connected_port and same_port(device, connected_port):
-        return f"yes ({THIS_SESSION})"
+        return True, THIS_SESSION
     if sys.platform != "win32":
         # Non-invasive: lsof never opens the port.  Names the holder.
         from termapy.serial_engine import _find_port_holder, shown_holder
 
         holder = _find_port_holder(device)
-        return f"yes ({shown_holder(holder)})" if holder else "no"
+        return (True, shown_holder(holder)) if holder else (False, None)
     # Windows: create closed, de-assert DTR/RTS, then open so the DCB
     # applies DTR_CONTROL_DISABLE / RTS_CONTROL_DISABLE instead of the
     # pyserial default (both ENABLE), which is what pulses auto-reset.
@@ -1488,19 +1508,19 @@ def _check_in_use(device: str, connected_port: str = "") -> str:
         s.rts = False
         s.open()
         s.close()
-        return "no"
+        return False, None
     except (OSError, serial.SerialException):
-        return "yes"
+        return True, None
 
 
-def _check_permissions(device: str) -> str:
-    """Return 'ok' if r/w access, 'denied' otherwise, 'n/a' on Windows."""
+def _check_permissions(device: str) -> str | None:
+    """Return ``"ok"`` with read/write access, ``"denied"`` without, None where the check means nothing."""
     if sys.platform == "win32":
         # Windows has different ACL semantics; os.access on COM ports is
         # unreliable.  Skip the check rather than report a false answer.
-        return "n/a"
+        return None
     if not os.path.exists(device):
-        return "n/a"
+        return None
     if os.access(device, os.R_OK | os.W_OK):
         return "ok"
     return "denied"
@@ -1537,7 +1557,7 @@ def _facts_from_port_info(
         description=p.description if p.description and p.description != "n/a" else None,
         manufacturer=p.manufacturer,
         product=p.product,
-        serial=p.serial_number,
+        serial_number=p.serial_number,
         location=p.location,
         interface=p.interface,
     )
@@ -1547,23 +1567,13 @@ def _facts_from_port_info(
         facts.vendor = _usb_vendor_for(p.vid)
         chip = _usb_chip(p.vid, p.pid)
         if chip:
-            facts.model = chip.model
-            if chip.speed == "full":
-                facts.usb_speed = "USB Full-Speed (1 ms min latency)"
-                facts._usb_speed_color = "yellow"
-            else:
-                facts.usb_speed = "USB High-Speed (125 us min latency)"
-                facts._usb_speed_color = "green"
-            facts.max_baud = f"{chip.max_baud:,} baud"
-        else:
-            facts.model = "unknown"
-            facts.usb_speed = "unknown (chip not in lookup table)"
-            facts._usb_speed_color = "yellow"
-    else:
-        facts.vid_pid = "not a USB device"
+            facts.chip = chip.model
+            facts.speed = _CHIP_SPEEDS.get(chip.speed)
+            # 0 in the table means not a UART (HID only, a bootloader).
+            facts.max_baud_rate = chip.max_baud_rate or None
     if not fast:
         facts.permissions = _check_permissions(p.device)
-        facts.in_use = _check_in_use(p.device, connected_port)
+        facts.in_use, facts.in_use_by = _check_in_use(p.device, connected_port)
     if enrich or not fast:
         # sysfs / registry reads only -- no port is opened here, which is
         # why this is NOT gated on `fast`.  Bundling it with the probe is
@@ -1573,13 +1583,6 @@ def _facts_from_port_info(
         # identity only and run on a timer.
         _gather_linux_extras(facts, p.device)
         _gather_windows_extras(facts, p.device)
-        if (
-            facts.latency_timer is None
-            and sys.platform == "win32"
-            and facts.model
-            and facts.model.startswith("FT")
-        ):
-            facts.latency_timer = "n/a (Windows - check Device Manager)"
     # Last, because enrichment above may have supplied the location that
     # pyserial couldn't.  Splitting whatever ended up in the field keeps
     # `location` to the physical path on every platform and every path
@@ -1633,7 +1636,7 @@ def gather_chip_facts(
     if fleet is not None:
         for facts in fleet:
             if facts.device is not None and same_port(facts.device, port_name):
-                return facts if policy.allows_device(facts.device, facts.serial) else None
+                return facts if policy.allows_device(facts.device, facts.serial_number) else None
         return None
     for port in system_ports(policy=policy):
         if same_port(port.device, port_name):
@@ -1641,7 +1644,7 @@ def gather_chip_facts(
     # OS didn't enumerate it; fall back to synthesizing a record for
     # reserved virtual ports (DEMO, DEMO_FAIL) so /port.info DEMO and
     # `termapy --info DEMO` work without hardware.
-    return synthetic_facts_for_reserved(port_name)
+    return synthetic_facts_for_reserved(port_name, connected_port)
 
 
 def serial_number(port_name: str, *, source: PortSource | None = None) -> str:
@@ -1655,7 +1658,7 @@ def serial_number(port_name: str, *, source: PortSource | None = None) -> str:
         source: Callable returning a substitute port list.
     """
     facts = gather_chip_facts(port_name, fast=True, source=source)
-    return (facts.serial or "") if facts is not None else ""
+    return (facts.serial_number or "") if facts is not None else ""
 
 
 # ─ Where ports come from ──────────────────────────────────────────────────
@@ -1718,32 +1721,32 @@ def _build_demo_fleet() -> list[ChipFacts]:
             description="USB Serial Port (COM3)",
             manufacturer="FTDI",
             product="FT232R USB UART",
-            serial="A1B2C3D4",
+            serial_number="A1B2C3D4",
             vid_pid="0403:6001",
-            model="FTDI FT232R / FT245R",
-            usb_speed="USB Full-Speed (1 ms min latency)",
-            max_baud="3,000,000 baud",
+            chip="FTDI FT232R / FT245R",
+            speed="Full-Speed",
+            max_baud_rate=3_000_000,
         ),
         ChipFacts(
             device="COM4",
             description="USB Serial Port (COM4)",
             manufacturer="Silicon Labs",
             product="CP2102 USB to UART Bridge Controller",
-            serial="0001",
+            serial_number="0001",
             vid_pid="10C4:EA60",
-            model="Silicon Labs CP2102",
-            usb_speed="USB Full-Speed (1 ms min latency)",
-            max_baud="1,000,000 baud",
+            chip="Silicon Labs CP2102",
+            speed="Full-Speed",
+            max_baud_rate=1_000_000,
         ),
         ChipFacts(
             device="COM7",
             description="USB Serial Port (COM7)",
             manufacturer="Microsoft",
             product="USB Serial Device",
-            serial="020026702RYN040952",
+            serial_number="020026702RYN040952",
             vid_pid="04D8:9036",
-            model="-",
-            usb_speed="USB Full-Speed (1 ms min latency)",
+            chip="-",
+            speed="Full-Speed",
         ),
     ]
 
@@ -1796,7 +1799,7 @@ def _gather_all_chip_facts(
     policy = _policy(policy)
     fleet = resolve_port_source(source, trust_env)
     if fleet is not None:
-        allowed = [fact for fact in fleet if policy.allows_device(fact.device, fact.serial)]
+        allowed = [fact for fact in fleet if policy.allows_device(fact.device, fact.serial_number)]
         facts_list = sorted(allowed, key=lambda f: f.device or "")
     else:
         facts_list = [
@@ -1886,8 +1889,12 @@ def reserved_serial(name: str) -> str:
     return f"TERMAPY-{name}"
 
 
-def synthetic_facts_for_reserved(name: str) -> ChipFacts | None:
+def synthetic_facts_for_reserved(name: str, connected_port: str = "") -> ChipFacts | None:
     """Return synthesized ChipFacts for a reserved virtual port, or None.
+
+    It is in use when it is the port this session has open
+    (``connected_port``), and free otherwise: nothing else opens a
+    simulator.
 
     The DEMO family is not enumerated by the OS but is reachable through
     termapy's runtime serial paths.  Surfacing them here lets
@@ -1902,15 +1909,15 @@ def synthetic_facts_for_reserved(name: str) -> ChipFacts | None:
     if reserved is None:
         return None
     description = reserved.description
+    held = bool(connected_port) and same_port(name, connected_port)
     return ChipFacts(
         device=name,
         description=description,
         manufacturer="termapy",
-        serial=reserved_serial(name),
-        model=name,
-        usb_speed="virtual (not a USB device)",
-        vid_pid="not a USB device",
-        in_use="no",
+        serial_number=reserved_serial(name),
+        chip=name,
+        in_use=held,
+        in_use_by=THIS_SESSION if held else None,
         permissions="ok",
     )
 
@@ -2101,7 +2108,9 @@ def _match_candidate(candidate: str, facts: list[ChipFacts]) -> tuple[str, str] 
     sn_matches: list[str] = [
         fact.device
         for fact in facts
-        if fact.device is not None and fact.serial is not None and fact.serial.lower() == needle
+        if fact.device is not None
+        and fact.serial_number is not None
+        and fact.serial_number.lower() == needle
     ]
     if len(sn_matches) == 1:
         return (sn_matches[0], MATCH_SERIAL)
@@ -2310,7 +2319,7 @@ def _check_device(name: str, shown: str, facts: list[ChipFacts], policy: PortPol
     """
     for fact in facts:
         if fact.device is not None and same_port(fact.device, name):
-            if policy.allows_device(fact.device, fact.serial):
+            if policy.allows_device(fact.device, fact.serial_number):
                 return fact.device
             break
     identity = port_identity(name)
@@ -2475,40 +2484,117 @@ def listing_devices(
 
 
 def _chip_rows(facts: ChipFacts) -> list[tuple[str, str] | tuple[str, str, str]]:
-    """The chip fields as record-page rows, each color-coded where it carries advice.
+    """The chip fields as record-page rows, each spelled and color-coded by ``chip_fact_text``.
 
     Shared by ``/port.chip`` and ``/port.info``.  The device name is left
-    out: both show it already, as a header line and as the Port row.
+    out: both show it already, as a header line and as the Port row.  The
+    Manufacturer row is the descriptor's own text, the detail a page is
+    for; a program has it as ``manufacturer_raw``.
     """
+    record = chip_record(facts)
+    record["manufacturer"] = facts.manufacturer
     rows: list[tuple[str, str] | tuple[str, str, str]] = []
     for field_name in CHIP_FIELDS:
-        value = getattr(facts, field_name)
-        if field_name == "device" or value is None:
+        spelled = None if field_name == "device" else chip_fact_text(field_name, record)
+        if spelled is None:
             continue
+        text, color = spelled
         label = CHIP_FIELD_LABELS[field_name]
-        sval = str(value)
-        if field_name == "usb_speed" and facts._usb_speed_color:
-            rows.append((label, sval, facts._usb_speed_color))
-        elif (
-            field_name == "latency_timer"
-            and isinstance(value, str)
-            and value[:1].isdigit()
-            and value != "1 ms"
-        ):
-            # Only warn when the timer is a numeric ms value above 1.
-            # Strings like "n/a" or "n/a (Windows - check Device Manager)"
-            # mean we don't know -- no actionable advice to give.
-            rows.append((label, f"{sval}  (set to 1 for low latency)", "yellow"))
-        elif field_name == "permissions" and value == "denied":
-            rows.append((label, sval, "red"))
-        else:
-            rows.append((label, sval))
+        rows.append((label, text, color) if color else (label, text))
     return rows
 
 
-def chip_record(facts: ChipFacts) -> dict[str, str | None]:
-    """The chip facts as data, keyed by their ``/port.chip.<field>`` names."""
-    return {field_name: getattr(facts, field_name) for field_name in CHIP_FIELDS}
+def chip_record(facts: ChipFacts) -> dict[str, Any]:
+    """The chip facts as data: the ``--ports`` record (``facts_to_json_record``) and the facts only a chip page has.
+
+    One name and one type per fact in every JSON a port answers with:
+    ``--info``, ``/port.chip`` and ``/port.info``'s ``chip`` carry the same
+    keys ``--ports`` and ``/port.list`` do, then the probed and per-chip
+    facts.  ``/port.chip.<field>`` reads its value from here.
+    """
+    from termapy.port_format import facts_to_json_record  # port_format imports this module
+
+    return {
+        **facts_to_json_record(facts),
+        "interface": facts.interface,
+        "negotiated_mbps": facts.negotiated_mbps,
+        "latency_timer_ms": facts.latency_timer_ms,
+        "max_baud_rate": facts.max_baud_rate,
+        "permissions": facts.permissions,
+        "in_use_by": facts.in_use_by,
+    }
+
+
+# The chip table's speed class (``ChipInfo.speed``) as a fact's ``speed``.
+_CHIP_SPEEDS: dict[str, str] = {"full": "Full-Speed", "high": "High-Speed"}
+
+# A USB class as a person reads it: what it costs in latency, and the
+# color that says whether that is a limit.
+_SPEED_TEXT: dict[str, tuple[str, str]] = {
+    "Full-Speed": ("USB Full-Speed (1 ms min latency)", "yellow"),
+    "High-Speed": ("USB High-Speed (125 us min latency)", "green"),
+}
+
+# A negotiated link speed, in Mbit/s, as a person reads it.
+_LINK_TEXT: dict[float, str] = {
+    12: "12 Mbit/s (Full-Speed)",
+    480: "480 Mbit/s (High-Speed)",
+    5000: "5 Gbit/s (Super-Speed)",
+    10000: "10 Gbit/s (Super-Speed+)",
+}
+
+
+def chip_fact_text(field: str, record: Mapping[str, Any]) -> tuple[str, str] | None:
+    """One chip fact spelled for a person, and its color (``""`` for none); None when there is nothing to show.
+
+    The only place a chip fact becomes text: the ``/port.chip`` and
+    ``/port.info`` rows, a ``/port.chip.<field>`` answer and its ``*``
+    table, and the port button's tooltip.  The data stays typed
+    (``chip_record``); a fact's advice is said here, from the record:
+    the latency a USB class costs, the FTDI timer to lower, where Windows
+    keeps that timer, a chip the lookup table lacks.
+
+    Args:
+        field: A ``CHIP_FIELDS`` name.
+        record: The port's ``chip_record``.
+
+    Returns:
+        ``(text, color)``, or None when the fact is unknown and there is
+        no advice in its place.
+    """
+    value = record.get(field)
+    # A USB device the lookup table does not know: it has a VID:PID and no chip.
+    unknown_chip = bool(record.get("vid_pid")) and record.get("chip") is None
+    if field == "chip" and value is None:
+        return ("unknown", "") if unknown_chip else None
+    if field == "speed":
+        if value is None:
+            return ("unknown (chip not in lookup table)", "yellow") if unknown_chip else None
+        return _SPEED_TEXT.get(value, (str(value), ""))
+    if field == "latency_timer_ms":
+        if value is None:
+            # FTDI's driver keeps the timer in Device Manager on Windows.
+            chip = record.get("chip") or ""
+            if sys.platform == "win32" and chip.startswith("FT"):
+                return "n/a (Windows - check Device Manager)", ""
+            return None
+        if value > 1:
+            return f"{value} ms  (set to 1 for low latency)", "yellow"
+        return f"{value} ms", ""
+    if value is None:
+        return None
+    if field == "negotiated_mbps":
+        return _LINK_TEXT.get(value, f"{value:g} Mbit/s"), ""
+    if field == "max_baud_rate":
+        return f"up to {value:,} baud", ""
+    if field == "in_use":
+        if not value:
+            return "no", ""
+        held_by = record.get("in_use_by") or record.get("session")
+        return (f"yes ({held_by})" if held_by else "yes"), ""
+    if field == "permissions" and value == "denied":
+        return "denied", "red"
+    return str(value), ""
 
 
 def _chip_page(facts: ChipFacts) -> list[Item]:
@@ -2522,7 +2608,7 @@ def _chip_page(facts: ChipFacts) -> list[Item]:
     items: list[Item] = [TextLine(facts.device or "?", "green"), *_chip_rows(facts)]
     # Nudge: when we see a real USB device whose VID:PID isn't in the
     # chip table, invite the user to report it so the table can grow.
-    if facts.model == "unknown" and facts.vid_pid and facts.vid_pid != "not a USB device":
+    if facts.chip is None and facts.vid_pid:
         items.append(
             TextLine(
                 f"(chip {facts.vid_pid} not in termapy's lookup table -- "
@@ -2547,15 +2633,15 @@ class Report:
             a problem.
         items: The page for ``views.RecordView``: rows, headings, blank lines.
         value: The scriptable scalar: the port name, or the number of
-            ports for every port, as a list answers its count; None with a
-            problem.
+            ports for every port, as a list answers its count, or one chip
+            fact in its own type (``chip_field``); None with a problem.
         problem: The message shown instead of a page (``No port matching
             ...``), or None.
     """
 
     data: Any = None
     items: tuple[Item, ...] = ()
-    value: str | int | None = None
+    value: object = None
     problem: Msg | None = None
 
 
@@ -2585,7 +2671,7 @@ def chip_info(
 
     # All-ports mode
     if arg == "*":
-        all_facts = _gather_all_chip_facts(connected_port, source=source)
+        all_facts = _gather_all_chip_facts(connected_port, source=source, sessions=True)
         if not all_facts:
             return Report(problem=_msg("No serial ports found", "yellow"))
         items: list[Item] = []
@@ -2611,6 +2697,7 @@ def chip_info(
     )
     if facts is None:
         return Report(problem=_msg(f"No port matching {target!r}", "yellow"))
+    fill_sessions([facts])
     return Report(chip_record(facts), tuple(_chip_page(facts)), facts.device or "")
 
 
@@ -2621,8 +2708,8 @@ def chip_field(
     connected_port: str = "",
     *,
     source: PortSource | None = None,
-) -> Result:
-    """Show a single field's value for one port.
+) -> Report:
+    """One chip fact of one port: its value in its own type, and the line a person reads.
 
     Every port at once (``*``) is a table instead: ``chip_field_records``.
 
@@ -2636,14 +2723,17 @@ def chip_field(
             See ``resolve_port_source``.
 
     Returns:
-        One message: the value, or why there is none.
+        ``value`` the record's fact (None when unknown) and ``items`` its
+        line (``chip_fact_text``, ``n/a`` when unknown), or the problem.
     """
+    from termapy.plugins.views import TextLine  # as STATE_MESSAGES: not on the opener's path
+
     if field not in CHIP_FIELDS:
-        return _result([_msg(f"Unknown chip field: {field!r}", "red")])
+        return Report(problem=_msg(f"Unknown chip field: {field!r}", "red"))
 
     target = arg.strip() or current_port
     if not target:
-        return _result([_msg("No current port set.", "red")])
+        return Report(problem=_msg("No current port set.", "red"))
     # Resolve SN / fallback specs before the literal-name lookup (see
     # chip_info -- keeps /port.chip.<field> working under an SN config).
     facts = gather_chip_facts(
@@ -2652,22 +2742,21 @@ def chip_field(
         source=source,
     )
     if facts is None:
-        return _result([_msg(f"No port matching {target!r}", "yellow")])
-    value = getattr(facts, field)
-    display = "n/a" if value is None else str(value)
-    return _result([_msg(display)])
+        return Report(problem=_msg(f"No port matching {target!r}", "yellow"))
+    fill_sessions([facts])
+    record = chip_record(facts)
+    text, color = chip_fact_text(field, record) or ("n/a", "")
+    return Report(items=(TextLine(text, color),), value=record[field])
 
 
 def chip_field_records(
-    field: str,
     connected_port: str = "",
     *,
     source: PortSource | None = None,
-) -> list[dict[str, str | None]]:
-    """One record per port for ``/port.chip.<field> *``: ``{"device", <field>}``.
+) -> list[dict[str, Any]]:
+    """Every port's ``chip_record``, for ``/port.chip.<field> *``: one field's column, each cell spelled from its record.
 
     Args:
-        field: A ``CHIP_FIELDS`` name (e.g. ``"driver"``).
         connected_port: The port termapy currently has open, if any.
         source: Substitute port list to query instead of enumerating.
             See ``resolve_port_source``.
@@ -2676,8 +2765,8 @@ def chip_field_records(
         The records in port order; empty when no port is present.
     """
     return [
-        {"device": facts.device, field: getattr(facts, field)}
-        for facts in _gather_all_chip_facts(connected_port, source=source)
+        chip_record(facts)
+        for facts in _gather_all_chip_facts(connected_port, source=source, sessions=True)
     ]
 
 
@@ -2773,6 +2862,7 @@ def port_info(
     if port_name:
         facts = gather_chip_facts(port_name, connected_port, source=source)
         if facts is not None:
+            fill_sessions([facts])
             data["chip"] = chip_record(facts)
             items += [None, *_chip_rows(facts)]
 

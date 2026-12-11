@@ -169,8 +169,8 @@ device → Properties → Port Settings → Advanced → set "Latency Timer
 
 ![Windows FTDI latency timer setting](img/doc_34_latency_timer.png)
 
-`/port.chip.latency_timer` shows the current value on Linux (Windows
-doesn't expose it via the same path).
+`/port.chip.latency_timer_ms` shows the current value, in milliseconds,
+on Linux (Windows doesn't expose it via the same path).
 
 ## When the device drops characters you send
 
@@ -240,8 +240,9 @@ each write whole for the session, and `/cfg.save` keeps it.
 ## When a chip shows "unknown"
 
 Termapy has a curated lookup table of known USB-serial chips by VID:PID.
-If your chip isn't in it, `/port.chip` reports `model: unknown` and
-`usb_speed: unknown (chip not in lookup table)` — the port still works,
+If your chip isn't in it, `/port.chip` reports `Chip: unknown` and
+`USB Speed: unknown (chip not in lookup table)`, and its JSON has `chip`
+and `speed` `null` — the port still works,
 you just don't get the model name, speed class, or max-baud.  The VID:PID
 is printed so you can identify the chip manually against the USB-IF
 database (`https://github.com/usbids/usbids`, or the web lookup at
@@ -264,7 +265,7 @@ Each entry is one line — the model name, USB speed class (`"full"` or
 
 Add the line (a pull request is welcome, or open an issue with the VID:PID
 and chip model) and termapy identifies that chip from then on.  A
-`max_baud` of `0` marks a non-UART device (bootloader, HID, etc.).
+`max_baud_rate` of `0` marks a non-UART device (bootloader, HID, etc.).
 
 ## When you hit "In use" and can't connect
 
@@ -318,9 +319,9 @@ auto-reset.  So termapy never opens a port you didn't ask about:
   kernel's open-file table without opening the port, so it is always
   safe *and* it names the holder (e.g. `yes (python (PID 8842))`, i.e.
   that MCP server).  It appears in `/port.info`, `/port.chip.in_use`,
-  `termapy --info`, and live in `termapy --watch`.  An MCP client
-  is told `yes (another program)` unless the server has
-  `TERMAPY_MCP_HOST_INFO=1`.
+  `termapy --info`, and live in `termapy --watch`; as data it is
+  `in_use` `true` and the holder in `in_use_by`.  An MCP client is told
+  `another program` unless the server has `TERMAPY_MCP_HOST_INFO=1`.
 - **Windows:** there is no non-invasive equivalent, so in-use is shown
   only on explicit request (`/port.info`, `/port.chip.in_use`,
   `--info`) and the probe opens the port briefly with DTR/RTS

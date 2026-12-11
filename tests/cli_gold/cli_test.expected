@@ -60,7 +60,7 @@ demo> $(JF) <- /term.json_fmt
     highlight: on
     indent   : 2
 demo> $(BE) <- /port.baud_rate --json
-  $(BE) = {"cmd": "/port.baud_rate", "success": true, "error": "", "value": 115200, "data": {"baud": 115200, "custom": false}, "output_lines": ["115200"], "elapsed_s": 0}
+  $(BE) = {"cmd": "/port.baud_rate", "success": true, "error": "", "value": 115200, "data": {"baud_rate": 115200, "custom": false}, "output_lines": ["115200"], "elapsed_s": 0}
 demo> /var BAUD
   $(BAUD) = 115200
 demo> /var.clear
@@ -670,11 +670,9 @@ demo> /port.info
   Description : Termapy simulated device
   Manufacturer: termapy
   Serial #    : TERMAPY-DEMO
-  VID:PID     : not a USB device
-  Model       : DEMO
-  USB Speed   : virtual (not a USB device)
+  Chip        : DEMO
   Permissions : ok
-  In Use      : no
+  In Use      : yes (this session)
 
   DTR: 1
   RTS: 1
@@ -724,7 +722,7 @@ demo> /port.baud_rate
   115200
 demo> /port.disconnect
 Disconnected: DEMO
-demo> /print port=[$(PORT.NAME)] state=$(PORT.STATE) serial=[$(PORT.SERIAL)] dtr=[$(PORT.DTR)]
+demo> /print port=[$(PORT.NAME)] state=$(PORT.STATE) serial=[$(PORT.SERIAL_NUMBER)] dtr=[$(PORT.DTR)]
   port=[] state=disconnected serial=[] dtr=[]
 demo> /port.connect DEMO_FAIL timeout=300ms msg=Waiting for a port that never opens...
   Waiting for a port that never opens...
@@ -1273,7 +1271,7 @@ DESCRIPTION
     $(CFG.LIB_DIR)       - lib/ folder
     $(CFG.FIRMWARE_DIR)  - firmware/ folder
     $(CFG.PORT)          - serial port name
-    $(CFG.BAUD)          - baud rate
+    $(CFG.BAUD_RATE)     - baud rate
     $(CFG.PORT_CFG)      - port config (e.g. 9600 8N1)
     $(CFG.PORT_FULL)     - full connection (e.g. COM4 9600 8N1)
 
@@ -1283,11 +1281,12 @@ DESCRIPTION
     $(PORT.<SETTING>)    - settings: BAUD_RATE, BYTE_SIZE, PARITY, STOP_BITS,
                            FLOW_CONTROL
     $(PORT.<LINE>)       - 1 or 0: DTR, RTS, CTS, DSR, RI, CD
-    $(PORT.<CHIP>)       - the chip, as /port.chip shows it: DEVICE,
-                           DESCRIPTION, MANUFACTURER, VENDOR, PRODUCT, SERIAL,
-                           LOCATION, INTERFACE_NUMBER, INTERFACE, VID_PID,
-                           MODEL, USB_SPEED, NEGOTIATED, DRIVER, LATENCY_TIMER,
-                           MAX_BAUD
+    $(PORT.<CHIP>)       - the chip, as /port.chip.<field> answers it
+                           (max_baud_rate 3000000): DEVICE, DESCRIPTION,
+                           MANUFACTURER, VENDOR, PRODUCT, SERIAL_NUMBER,
+                           LOCATION, INTERFACE_NUMBER, INTERFACE, VID_PID, CHIP,
+                           SPEED, NEGOTIATED_MBPS, DRIVER, LATENCY_TIMER_MS,
+                           MAX_BAUD_RATE
 
   Escaping (when your data contains literal $):
     \$(PORT)           - literal $(PORT) (not expanded)
@@ -2556,11 +2555,9 @@ demo> /port.info
   Description : Termapy simulated device
   Manufacturer: termapy
   Serial #    : TERMAPY-DEMO
-  VID:PID     : not a USB device
-  Model       : DEMO
-  USB Speed   : virtual (not a USB device)
+  Chip        : DEMO
   Permissions : ok
-  In Use      : no
+  In Use      : yes (this session)
 
   DTR: 1
   RTS: 1
@@ -2568,7 +2565,7 @@ demo> /port.info
   DSR: 1
   RI : 0
   CD : 1
-demo> /print port=$(PORT.NAME) state=$(PORT.STATE) cfg=$(CFG.PORT) serial=$(PORT.SERIAL) dtr=$(PORT.DTR) baud=$(PORT.BAUD_RATE)
+demo> /print port=$(PORT.NAME) state=$(PORT.STATE) cfg=$(CFG.PORT) serial=$(PORT.SERIAL_NUMBER) dtr=$(PORT.DTR) baud=$(PORT.BAUD_RATE)
   port=DEMO state=connected cfg=TERMAPY-DEMO serial=TERMAPY-DEMO dtr=1 baud=115200
 demo> /print === section: a load starts clean ===
   === section: a load starts clean ===
@@ -2627,10 +2624,10 @@ Connected: DEMO
   Error: No port matching 'COM99'
   === section: the chip table is the same on every machine ===
   USB-serial chips - 2 chips
-  VID:PID    CHIP MODEL                            SPEED  MAX BAUD
+  VID:PID    CHIP MODEL                            SPEED  MAX BAUD RATE
   -- -- -- --
-  0403:6001  FTDI FT232R / FT245R                  full   3,000,000
-  0403:6006  FTDI FT232R / FT245R (alternate PID)  full   3,000,000
+  0403:6001  FTDI FT232R / FT245R                  full       3,000,000
+  0403:6006  FTDI FT232R / FT245R (alternate PID)  full       3,000,000
   === section: renaming the active config ===
   Renamed config: demo -> gold_active
 Connected: DEMO

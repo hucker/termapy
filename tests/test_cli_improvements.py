@@ -107,11 +107,11 @@ def _make_facts(**kw) -> ChipFacts:
         device="COM4",
         description="USB Serial Converter",
         manufacturer="FTDI",
-        serial="AL01ABCD",
+        serial_number="AL01ABCD",
         vid_pid="0403:6001",
-        model="FTDI FT232R",
-        usb_speed="USB Full-Speed (1 ms min latency)",
-        in_use="no",
+        chip="FTDI FT232R",
+        speed="Full-Speed",
+        in_use=False,
         driver="ftdi_sio",
     )
     base.update(kw)
@@ -142,23 +142,30 @@ def _cell(name: str, facts: ChipFacts) -> str:
 class TestChipRows:
     """The chip rows /port.chip and /port.info share, and how --info prints them."""
 
-    @pytest.mark.parametrize(
-        ("latency", "advised"),
-        [
-            ("16 ms", True),
-            ("1 ms", False),
-            ("n/a", False),
-            ("n/a (Windows - check Device Manager)", False),
-        ],
-    )
-    def test_latency_advice_only_for_a_numeric_timer_above_one_ms(self, latency, advised):
-        """Both reports advise on the latency timer only when it is a number above 1 ms; "n/a" is unknown, not slow."""
+    @pytest.mark.parametrize(("latency", "advised"), [(16, True), (2, True), (1, False)])
+    def test_latency_advice_only_for_a_timer_above_one_ms(self, latency, advised):
+        """Both reports advise on the latency timer only when it is above 1 ms."""
         # Act
-        rows = {row[0]: row for row in port_control._chip_rows(_make_facts(latency_timer=latency))}
+        rows = {
+            row[0]: row for row in port_control._chip_rows(_make_facts(latency_timer_ms=latency))
+        }
 
         # Assert
         actual = "set to 1 for low latency" in rows["Latency Timer"][1]
         assert actual is advised, f"advice for {latency!r}: {rows['Latency Timer']}"
+
+    @pytest.mark.skipif(sys.platform != "win32", reason="the advice names Windows' Device Manager")
+    def test_an_unread_ftdi_timer_on_windows_points_to_device_manager(self):
+        """On Windows an FTDI port's timer is not readable, so the row says where to look, and the data says null."""
+        # Arrange
+        facts = _make_facts(chip="FTDI FT232R", latency_timer_ms=None)
+
+        # Act
+        rows = {row[0]: row for row in port_control._chip_rows(facts)}
+
+        # Assert
+        assert rows["Latency Timer"][1] == "n/a (Windows - check Device Manager)"
+        assert port_control.chip_record(facts)["latency_timer_ms"] is None, "unknown is null"
 
     def test_info_prints_the_rows_as_plain_text(self):
         """--info is for grep and awk: the chip rows reach stdout as text, with no Rich tags."""
@@ -238,8 +245,8 @@ class TestPortsJsonShape:
         """The yes/no in_use string from ChipFacts reaches JSON as a true/false boolean."""
         # Arrange -- ChipFacts.in_use is a string ("yes"/"no"/"yes (this session)").
         # The JSON record exposes a clean boolean.
-        facts_yes = _make_facts(in_use="yes")
-        facts_no = _make_facts(device="COM5", in_use="no")
+        facts_yes = _make_facts(in_use=True)
+        facts_no = _make_facts(device="COM5", in_use=False)
 
         # Act
         out, _ = self._run_ports_json([facts_yes, facts_no])
@@ -261,15 +268,15 @@ class TestPortsJsonShape:
         assert code == 0, "an empty answer is no failure; it exited 1 until 2026-11-28"
 
     def test_unknown_chip_serializes_as_null(self):
-        """The unknown-chip sentinel becomes null, so consumers filter on null, not a string."""
+        """An unknown chip is null, so consumers filter on null, not a string."""
         # Arrange
-        facts = _make_facts(model="unknown")
+        facts = _make_facts(chip=None)
 
         # Act
         out, _ = self._run_ports_json([facts])
 
-        # Assert -- "unknown" becomes null so consumers can do
-        # `select(.chip != null)` instead of string-matching the sentinel.
+        # Assert -- null, so consumers can do
+        # `select(.chip != null)` instead of matching a word.
         record = json.loads(out)[0]
         assert record["chip"] is None, "unknown chip -> null"
 
@@ -284,21 +291,23 @@ class TestPortsFilter:
     def fleet(self):
         """Three mock ports from three makers, each with its own serial number."""
         return [
-            _make_facts(device="COM3", manufacturer="FTDI", vid_pid="0403:6001", serial="FT01"),
+            _make_facts(
+                device="COM3", manufacturer="FTDI", vid_pid="0403:6001", serial_number="FT01"
+            ),
             _make_facts(
                 device="COM4",
                 manufacturer="Silabs",
                 vid_pid="10C4:EA60",
-                serial="SL02",
-                model="CP2102",
+                serial_number="SL02",
+                chip="CP2102",
                 driver="silabser",
             ),
             _make_facts(
                 device="COM5",
                 manufacturer="WCH",
                 vid_pid="1A86:7523",
-                serial="CH03",
-                model="CH340",
+                serial_number="CH03",
+                chip="CH340",
                 driver="CH341SER",
             ),
         ]
@@ -622,8 +631,8 @@ class TestVendorLookup:
             manufacturer="Microsoft",  # from usbser.sys INF
             vendor="Microchip",  # from VID 0x04D8 lookup
             vid_pid="04D8:9036",
-            model=None,
-            in_use="no",
+            chip=None,
+            in_use=False,
             driver="usbser",
         )
 
@@ -649,8 +658,8 @@ class TestVendorLookup:
             manufacturer="FTDI",
             vendor="FTDI",
             vid_pid="0403:6001",
-            model="FTDI FT232R",
-            in_use="no",
+            chip="FTDI FT232R",
+            in_use=False,
             driver="FTSER2K",
         )
 
@@ -707,8 +716,8 @@ class TestVendorLookup:
             manufacturer="Silicon Labs",
             vendor="Silicon Labs",
             vid_pid="10C4:EA60",
-            model="CP2102",
-            in_use="no",
+            chip="CP2102",
+            in_use=False,
         )
 
         # Act

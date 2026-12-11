@@ -322,7 +322,8 @@ _PORT_VAR_LINES = "\n".join(
         _port_line("PORT.<LINE>", f"1 or 0: {_port_facts(SIGNAL_LINES)}"),
         _port_line(
             "PORT.<CHIP>",
-            f"the chip, as {{prefix}}port.chip shows it: {_port_facts(UNPROBED_CHIP_FIELDS)}",
+            f"the chip, as {{prefix}}port.chip.<field> answers it (max_baud_rate 3000000): "
+            f"{_port_facts(UNPROBED_CHIP_FIELDS)}",
         ),
     ]
 )
@@ -378,7 +379,7 @@ Config variables (resolved paths from current config):
     + _FOLDER_VAR_LINES
     + """
   $(CFG.PORT)          - serial port name
-  $(CFG.BAUD)          - baud rate
+  $(CFG.BAUD_RATE)     - baud rate
   $(CFG.PORT_CFG)      - port config (e.g. 9600 8N1)
   $(CFG.PORT_FULL)     - full connection (e.g. COM4 9600 8N1)
 

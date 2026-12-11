@@ -55,7 +55,7 @@ class UsbRecord:
     """
 
     path: str
-    interface_number: str | None = None
+    interface_number: int | None = None
     description: str | None = None
     vid_pid: str | None = None
     serial: str | None = None
@@ -67,7 +67,7 @@ class UsbNode:
     """One node of the assembled tree."""
 
     path: str
-    interface_number: str | None = None
+    interface_number: int | None = None
     description: str | None = None
     vid_pid: str | None = None
     serial: str | None = None
@@ -199,7 +199,7 @@ def build_tree(records: list[UsbRecord]) -> list[UsbNode]:
                 # Interfaces first: they belong to this device, while the
                 # other children are separate devices below it.
                 child.interface_number is None,
-                int(child.interface_number or 0),
+                child.interface_number or 0,
                 _sort_key(child.path),
             )
         )
@@ -253,7 +253,7 @@ def _describe(node: UsbNode) -> str:
         from termapy.port_control import CHIP_FIELD_LABELS
 
         # The label every port view uses for the serial number.
-        bits.append(f"{CHIP_FIELD_LABELS['serial']} {node.serial}")
+        bits.append(f"{CHIP_FIELD_LABELS['serial_number']} {node.serial}")
     return "  ".join(bits)
 
 
@@ -425,7 +425,7 @@ def _windows_records() -> list[UsbRecord]:
     if _cfgmgr32() is None:
         return []
     records: list[UsbRecord] = []
-    seen: set[tuple[str, str | None]] = set()
+    seen: set[tuple[str, int | None]] = set()
     try:
         root = winreg.OpenKey(
             winreg.HKEY_LOCAL_MACHINE,
@@ -449,7 +449,7 @@ def _windows_records() -> list[UsbRecord]:
                     if not path:
                         continue
                     interface = re.search(r"#USBMI\((\w+)\)", paths)
-                    number = interface.group(1) if interface else None
+                    number = _interface_number(interface.group(1)) if interface else None
                     # parse_location_paths appends the interface tail; the
                     # tree keeps the two apart, so take the path alone.
                     path = path.split(":", 1)[0]
@@ -540,7 +540,7 @@ def _linux_records(root: str = SYSFS_USB_ROOT) -> list[UsbRecord]:
             path, number = name[3:], None
         elif ":" in name:
             device, _, tail = name.partition(":")
-            path, number = device, tail.split(".", 1)[-1]
+            path, number = device, _interface_number(tail.split(".", 1)[-1])
         else:
             path, number = name, None
         if not path or not re.match(r"^\d+(-[\d.]+)?$", path):
@@ -565,6 +565,14 @@ def _linux_records(root: str = SYSFS_USB_ROOT) -> list[UsbRecord]:
                 )
             )
     return records
+
+
+def _interface_number(text: str) -> int | None:
+    """A bInterfaceNumber as the OS writes it (``"1"``), as the number; None when it is not one."""
+    try:
+        return int(text)
+    except ValueError:
+        return None
 
 
 def _read(node: str, name: str) -> str | None:

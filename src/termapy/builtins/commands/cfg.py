@@ -283,7 +283,9 @@ def _handler_list(ctx: PluginContext, args: str) -> CmdResult:
     the PORT column shows (registry ``port-display``). ``port`` stays the
     file's spelling, a serial number or a fallback chain included, so an
     agent sees both; the devices are resolved once for the whole list,
-    the active config showing the port this session has open.
+    the active config showing the port this session has open.  A config
+    with no port or no title, or a file that will not load, has null
+    there, never ``""``.
 
     Args:
         ctx: Plugin context for output.
@@ -304,8 +306,10 @@ def _handler_list(ctx: PluginContext, args: str) -> CmdResult:
             "name": path.stem,
             "file": f"{path.parent.name}/{path.name}",
             "active": str(path) == ctx.config_path,
-            **summaries[path],
-            "device": devices[str(path)],
+            "port": summaries[path]["port"] or None,
+            "baud_rate": summaries[path]["baud_rate"],
+            "title": summaries[path]["title"] or None,
+            "device": devices[str(path)] or None,
         }
         for path in paths
     ]
@@ -316,9 +320,9 @@ def _handler_list(ctx: PluginContext, args: str) -> CmdResult:
             run=lambda record: f"cfg.load {record['name']}",
         ),
         *FILE_COLUMNS[1:],
-        Column("PORT", lambda record: record["device"]),
+        Column("PORT", lambda record: record["device"] or ""),
         Column("BAUD", lambda record: str(record["baud_rate"] or ""), right=True),
-        Column("TITLE", lambda record: listed_title(record["name"], record["title"])),
+        Column("TITLE", lambda record: listed_title(record["name"], record["title"] or "")),
     )
     return CmdResult.table(f"{root.name}/", "config", columns, records)
 

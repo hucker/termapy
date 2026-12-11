@@ -912,6 +912,18 @@ class TestScanLibrary:
         assert errors == [], "listing does not validate registers"
         assert parts[0].registers == 1, "the count is the list length"
 
+    def test_a_file_with_no_register_list_has_no_count(self, tmp_path):
+        """A part whose file gives no register list counts None, JSON's null, never a -1 a reader must know."""
+        # Arrange
+        root = tmp_path / "lib"
+        _write(root, "bare", {"device_version": 1, "device": "bare", "registers": "see the manual"})
+
+        # Act
+        parts, _ = scan_library(root)
+
+        # Assert
+        assert [part.registers for part in parts] == [None], "no count to give"
+
     def test_a_duplicate_device_is_reported_once(self, tmp_path):
         # Arrange -- same identity, two categories
         root = tmp_path / "lib"

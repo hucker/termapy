@@ -105,12 +105,18 @@ def _run_setup_cmds(reader: _PortReader, cmds: list[str], cfg: dict, frame_gap_m
 def build_test_result(
     tc: TestCase, response: bytes | None, elapsed_ms: float, passed: bool | None
 ) -> dict:
-    """Build a JSON-serializable dict for a single test result."""
+    """Build a JSON-serializable dict for a single test result.
+
+    ``timeout_ms`` is the limit the test ran under and ``timed_out`` whether
+    it ran out, so a reader never parses them out of ``error``'s text.
+    """
     result: dict = {
         "index": tc.index,
         "name": tc.name,
         "passed": passed,
         "elapsed_ms": round(elapsed_ms, 1),
+        "timeout_ms": tc.timeout_ms,
+        "timed_out": response is None,
         "send_hex": _bytes_to_hex(tc.send_data),
         "expect_hex": _bytes_to_hex(tc.expect_data),
     }

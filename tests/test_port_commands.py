@@ -570,8 +570,8 @@ class TestInfo:
         actual = sorted(data["signals"])
         expected = ["cd", "cts", "dsr", "dtr", "ri", "rts"]
         assert actual == expected, "the six hardware lines"
-        assert all(isinstance(state, bool) for state in data["signals"].values()), (
-            "each line is a boolean"
+        assert all(state in (0, 1) and type(state) is int for state in data["signals"].values()), (
+            "each line is its level, 0 or 1, as /port.cts and $(PORT.CTS) answer it"
         )
 
     def test_an_argument_is_redirected_to_port_chip(self, cli):

@@ -122,9 +122,10 @@ class TestBuildResult:
         assert result["elapsed_ms"] == 12.3, "timing"
         assert result["send_hex"] == "41 54 0D", "hex of AT\\r"
         assert result["actual_hex"] == "4F 4B 0D 0A", "hex of OK\\r\\n"
+        assert result["timed_out"] is False, "a reply came"
 
     def test_timeout_result(self) -> None:
-        """No response gives a failed record, empty actual_hex, and a Timeout error with the ms."""
+        """No response gives a failed record, empty actual_hex, timed_out true with the limit as a number, and a Timeout error."""
         # Arrange
         tc = TestCase(
             index=2,
@@ -141,6 +142,9 @@ class TestBuildResult:
         # Assert
         assert result["passed"] is False, "failed"
         assert result["actual_hex"] == "", "no response"
+        assert (result["timed_out"], result["timeout_ms"]) == (True, 500), (
+            "typed, not only in the text"
+        )
         assert "Timeout" in result["error"], "error message"
         assert "500" in result["error"], "timeout value in message"
 

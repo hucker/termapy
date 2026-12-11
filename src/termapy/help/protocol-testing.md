@@ -129,9 +129,9 @@ to `proto/test/` in the config's data folder, named by the
 `json_file`. The document has four keys: `meta` (script, config, port,
 baud rate, encoding, timestamp), `summary` (`total`, `passed`,
 `failed`, `elapsed_ms`), `tests` (one record per test that ran:
-`index`, `name`, `passed`, `elapsed_ms`, `send_hex`, `expect_hex`,
-`actual_hex`, the text forms, any `send_fmt`/`expect_fmt`, and `error`
-on a timeout), and `source` (the script text). The same document is
+`index`, `name`, `passed`, `elapsed_ms`, `timeout_ms`, `timed_out`,
+`send_hex`, `expect_hex`, `actual_hex`, the text forms, any
+`send_fmt`/`expect_fmt`, and `error` on a timeout), and `source` (the script text). The same document is
 what `/proto.run --json` returns and what the debug screen's JSON
 checkbox writes.
 

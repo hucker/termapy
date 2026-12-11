@@ -348,7 +348,7 @@ def _handler_unload(ctx: PluginContext, args: str) -> CmdResult:
     ns = ctx.ns(_ACTIVE_PROFILE_NS)
     if not ns:
         ctx.io.result(STATE_MESSAGES["profile_loaded"], "yellow")
-        return CmdResult.ok(value="0")
+        return CmdResult.ok(value=0)
     n = len(ns.get("commands") or {})
     ns.clear()
     ctx.io.result(f"Unloaded profile ({n} commands).", "green")

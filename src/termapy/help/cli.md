@@ -367,7 +367,8 @@ Inside termapy the same two are `/app.alive` and `/app.stop <target>`:
 last, through `/exit`, once the others have been asked.
 `/app.alive.json` adds what does not fit a row: the config, the Python
 executable, the folder the session started in and its session log, each
-an absolute path, and the open port's serial number.
+an absolute path, and the open port's serial number.  A fact a session
+does not have (no config, no port open) is `null`.
 
 A question outside the TUI is answered by `-y` (yes) or `--no` (no),
 each shown as the answer typed, else at a terminal; with no terminal to

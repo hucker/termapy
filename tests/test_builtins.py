@@ -3371,6 +3371,27 @@ class TestCfgHandlerValues:
         assert envelope["data"][0]["title"] == "Lab", "the JSON holds the title as written"
         assert not any("Lab" in line for line in table), "the table never echoes the name"
 
+    def test_cfg_list_json_says_null_for_an_absent_port_and_title(self, tmp_path, monkeypatch):
+        """A config with no port and no title lists them as null, as the port records do, never ""."""
+        # Arrange
+        cfgs = tmp_path / "cfgs"
+        (cfgs / "bare").mkdir(parents=True)
+        (cfgs / "bare" / "bare.cfg").write_text(
+            json.dumps({VERSION_KEY: CURRENT_CONFIG_VERSION, "serial": {"port": ""}})
+        )
+        monkeypatch.setenv("TERMAPY_CFG_DIR", str(cfgs))
+        cfg = {"port": "COM4", "baud_rate": 115200, "echo": False, "eol": "\r"}
+        config_path = tmp_path / "test.cfg"
+        config_path.write_text(json.dumps(cfg))
+        engine = ReplEngine(cfg, str(config_path), lambda t, c=None: None)
+
+        # Act
+        result = engine.dispatch("cfg.list")
+
+        # Assert
+        actual = [(record["port"], record["title"], record["device"]) for record in result.data]
+        assert actual == [(None, None, None)], "nothing is null"
+
 
 # -- /repeat ----------------------------------------------------------------
 
@@ -3629,7 +3650,7 @@ class TestPortChipList:
     """/port.chip.list dumps the USB-serial chip lookup table."""
 
     def test_records_carry_the_ids_as_ints(self, repl_env):
-        """Each record has the six chip fields, vid, pid and max_baud_rate as ints, so --json consumers get numbers."""
+        """Each record has the six chip fields under the port facts' names, vid, pid and max_baud_rate as ints."""
         # Arrange
         engine, _, _, _ = repl_env
 
@@ -3638,12 +3659,27 @@ class TestPortChipList:
 
         # Assert
         record = result.data[0]
-        assert set(record) == {"vid", "pid", "vid_pid", "model", "speed", "max_baud_rate"}, (
-            "every field"
+        assert set(record) == {"vid", "pid", "vid_pid", "chip", "speed", "max_baud_rate"}, (
+            "every field, named as --ports and /port.chip name it"
         )
         assert all(isinstance(record[key], int) for key in ("vid", "pid", "max_baud_rate")), (
             "ints, not text"
         )
+        assert record["speed"] == "Full-Speed", "the speed as a port's facts say it, never full"
+
+    def test_a_part_that_is_no_uart_has_no_max_baud_rate(self, repl_env):
+        """A bootloader's max_baud_rate is null and its cell a dash, as a port's facts have no limit for it."""
+        # Arrange
+        engine, _, _, output = repl_env
+
+        # Act
+        result = engine.dispatch("port.chip.list RP2040 bootloader")
+
+        # Assert
+        actual = [(record["chip"], record["max_baud_rate"]) for record in result.data]
+        expected = [("Raspberry Pi RP2040 bootloader (RPI-RP2)", None)]
+        assert actual == expected, "null, never the table's 0"
+        assert any(text.rstrip().endswith("-") for text, _ in output), "the cell is a dash"
 
     def test_unfiltered_lists_many_chips(self, repl_env):
         """With no filter, a header and many rows print, and the value is the row count."""

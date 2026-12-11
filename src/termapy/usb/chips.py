@@ -45,6 +45,11 @@ class ChipInfo:
     max_baud_rate: int
 
 
+# ``ChipInfo.speed`` as a port fact's ``speed`` names it: ``--ports``,
+# ``/port.chip`` and ``/port.chip.list`` say ``Full-Speed``, never ``full``.
+SPEED_NAMES: dict[str, str] = {"full": "Full-Speed", "high": "High-Speed"}
+
+
 # Each vendor block names the primary source its PIDs and part names were
 # checked against on 2026-10-25: the vendor's own allocation list or driver
 # source, or usb.ids where the vendor keeps one there.  A block marked "not

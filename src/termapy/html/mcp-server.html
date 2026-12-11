@@ -23,18 +23,18 @@
       
       
       <link rel="icon" href="./assets/images/favicon.png">
-      <meta name="generator" content="zensical-0.1.5">
+      <meta name="generator" content="zensical-0.1.6">
     
     
       
-        <title>MCP Server - Termapy Help v0.84.0</title>
+        <title>MCP Server - Termapy Help v0.85.0</title>
       
     
     
       
         
       
-      <link rel="stylesheet" href="./assets/stylesheets/modern/main.5cb9f1ba.min.css">
+      <link rel="stylesheet" href="./assets/stylesheets/modern/main.66234c7e.min.css">
       
         
           
@@ -53,7 +53,7 @@
       
     
     
-    <script>__md_scope=new URL(".",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce(((e,t)=>(e<<5)-e+t.charCodeAt(0)),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    <script>__md_scope=new URL(".",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
     
       
 
@@ -91,7 +91,7 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="./index.html" title="Termapy Help v0.84.0" class="md-header__button md-logo" aria-label="Termapy Help v0.84.0" data-md-component="logo">
+    <a href="./index.html" title="Termapy Help v0.85.0" class="md-header__button md-logo" aria-label="Termapy Help v0.85.0" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
@@ -106,7 +106,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            Termapy Help v0.84.0
+            Termapy Help v0.85.0
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -178,13 +178,13 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="./index.html" title="Termapy Help v0.84.0" class="md-nav__button md-logo" aria-label="Termapy Help v0.84.0" data-md-component="logo">
+    <a href="./index.html" title="Termapy Help v0.85.0" class="md-nav__button md-logo" aria-label="Termapy Help v0.85.0" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
 
     </a>
-    Termapy Help v0.84.0
+    Termapy Help v0.85.0
   </label>
   
   <ul class="md-nav__list" data-md-scrollfix>
@@ -2289,7 +2289,7 @@
 <li><strong>The TUI's look and buttons are yours</strong> (<code>ui_settings</code>).  <code>custom_buttons</code>, <code>custom_buttons_side</code>, the Cfg, Run, Proto and Record button keys, <code>border_color</code>, <code>max_lines</code> and <code>config_read_only</code> change only what the TUI shows, which an agent never sees, so <code>/cfg</code> refuses them to it.  A custom button runs its command in your session when you click it, and an agent could give it any name.  No flag changes that.</li>
 <li><strong>File viewers / editors / explorers</strong> (<code>/show &lt;path&gt;</code>, <code>/edit</code>, <code>/cfg.explore</code>, the folder <code>.show</code>/<code>.explore</code> verbs) are unreachable -- they need a local desktop.</li>
 <li><strong>File access is meant to stay inside the config directory, and mostly does.</strong>  Captures (<code>/cap.text|bin|struct|hex</code>, <code>/cap.out</code> and the <code>&gt;</code> / <code>&gt;&gt;</code> redirect, <code>/cap.poll file=</code>), reads (<code>termapy://capture/&lt;name&gt;</code>, the <code>.dump</code> commands), <code>/profile.load|save</code>, <code>/cfg.load</code>, <code>/log.dump</code> and generated CRC source (<code>/proto.crc.&lt;lang&gt; file=</code>) refuse an absolute path or <code>../</code>, a path-valued cfg key (<code>log_file</code>) can't be pointed outside it via <code>/cfg</code>, and <code>/proto.run</code> writes its results in the config's <code>proto/test/</code> wherever the script came from.  Known gaps remain while the server is a preview: some commands resolve a relative name from the folder termapy was started in, some Windows path forms (<code>\x</code>, <code>D:x</code>) pass the check, and a few file readers (<code>/profile.validate</code>, <code>/proto.run &lt;path&gt;</code>) are not checked.  Load profiles by <em>name</em>, and don't rely on the confinement to contain an agent.  To allow host-wide paths, set <code>TERMAPY_MCP_FS_UNCONFINED=1</code> in the server's shell.</li>
-<li><strong>Ports are the ones you allow.</strong>  <code>TERMAPY_ALLOWED_PORTS</code> decides which ports a server may open and list, and with it unset it opens none but the simulator and <code>loop://</code> (<a href="#which-ports-it-may-open">Which ports it may open</a>).  The check is where every port opens, so <code>/port.connect</code>, <code>/port &lt;x&gt;</code>, <code>/cfg port</code>, a config load and the server's first connect all meet it.</li>
+<li><strong>Ports are the ones you allow.</strong>  <code>TERMAPY_ALLOWED_PORTS</code> decides which ports a server may open and list, and with it unset it opens none but the simulator and <code>loop://</code> (<a href="#which-ports-it-may-open">Which ports it may open</a>).  The check is where every port opens, so <code>/port.connect</code>, <code>/cfg port</code>, a config load and the server's first connect all meet it.</li>
 <li><strong>A network port needs two permissions.</strong>  pyserial "URL ports" (<code>socket://host:port</code>, <code>rfc2217://...</code>) open an outbound TCP connection, so one opens only when <code>TERMAPY_ALLOWED_PORTS</code> names its endpoint exactly <em>and</em> you set <code>TERMAPY_MCP_NET_EGRESS=1</code>, whatever route sent it.  A refused host is never looked up.  <code>spy://</code> <a href="ports.html#logging-the-raw-traffic">logs traffic to a file</a>, which stays in <code>cap/</code>, and is judged by the port it wraps.</li>
 <li><strong>The machine beyond the allowed devices is opt-in.</strong>  A program holding a port is named <code>another program</code> (the port still reads in use), and <code>/port.usb</code> (the whole USB bus), <code>/log.fingerprint</code> (OS, hostname, terminal environment) and <code>/app.alive</code> (the other termapy sessions, their PIDs, configs and ports) are refused.  <code>/port.list</code> still gives each allowed port's location and USB interface.  <code>TERMAPY_MCP_HOST_INFO=1</code> in the server's shell shows the agent the whole USB bus, the holders, the fingerprint and the sessions, for when you want it troubleshooting the machine and not just the board.</li>
 <li><strong>Environment commands are off under MCP by default</strong> (<code>env_access</code>).  <code>/env</code> (which would dump every variable) and the <code>$(env.NAME)</code> expansion in a command are refused unless you opt in with <code>TERMAPY_MCP_ENV_ENABLED=1</code> in the server's shell -- env vars routinely hold secrets, and an MCP peer is remote/automated.  A config's own <code>$(env.NAME)</code> values still expand when it loads.</li>
@@ -2485,7 +2485,7 @@
       <script id="__config" type="application/json">{"annotate":null,"base":".","features":["navigation.footer"],"redirect":null,"search":"./assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
     
     
-      <script src="./assets/javascripts/bundle.ef37db6d.min.js"></script>
+      <script src="./assets/javascripts/bundle.6e080b7b.min.js"></script>
       
       
     

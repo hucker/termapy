@@ -1273,6 +1273,39 @@ class TestTeardownIsAJoin:
         assert engine._reader_thread is not first, "a new thread should be running"
         engine.disconnect()
 
+    @pytest.mark.rule("reader-owned-by-engine")
+    def test_a_stop_racing_a_start_joins_only_a_started_reader(self):
+        """stop_reader spinning beside a start_reader on another thread never joins a reader before its start."""
+        # Arrange -- the gap between publishing a thread and starting it is
+        # microseconds wide; before the fix about 98 rounds in 100 hit it.
+        rounds = 100
+        engine, _, _ = _make_engine()
+        errors: list[RuntimeError] = []
+
+        # Act -- each round, a worker starts the reader while this thread
+        # stops it, as an app closing during a connect does.
+        for _ in range(rounds):
+            engine.connect()
+            started = threading.Event()
+
+            def start() -> None:
+                engine.start_reader(on_lines=lambda _lines: None)
+                started.set()
+
+            worker = threading.Thread(target=start)
+            worker.start()
+            while not started.is_set():
+                try:
+                    engine.stop_reader()
+                except RuntimeError as e:
+                    errors.append(e)
+                    break
+            worker.join()
+            engine.disconnect()
+
+        # Assert
+        assert errors == [], "a teardown joined a reader thread that had not started"
+
 
 class _ControlledPort:
     """Serial-port double whose reads never run dry and whose close is traceable.

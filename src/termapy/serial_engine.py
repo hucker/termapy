@@ -403,8 +403,13 @@ class SerialEngine:
         self._rx_queue: queue.Queue[bytes] = queue.Queue(maxsize=RX_QUEUE_MAX_CHUNKS)
         self._stop_event = Event()
         # The reader thread this engine owns, so teardown can join it rather
-        # than wait on an Event and proceed regardless.
+        # than wait on an Event and proceed regardless.  ``_reader_lock``
+        # makes a published thread a started one: start_reader starts it
+        # and publishes it inside the lock, and stop_reader reads it there,
+        # so a teardown racing a connect never joins a thread before its
+        # start (which raises).
         self._reader_thread: threading.Thread | None = None
+        self._reader_lock = threading.Lock()
         # Monotonic stamp of the last chunk the reader actually received.
         # ``SerialPort.wait_for_idle`` keys off this rather than the port's
         # ``in_waiting``, which the reader keeps drained to zero.
@@ -681,15 +686,16 @@ class SerialEngine:
                 see ``READER_JOIN_TIMEOUT_S``.
         """
         self.stop_reader()
-        self._stop_event.clear()
         thread = threading.Thread(
             target=self.read_loop,
             kwargs=callbacks,
             name="termapy-reader",
             daemon=True,
         )
-        self._reader_thread = thread
-        thread.start()
+        with self._reader_lock:
+            self._stop_event.clear()
+            thread.start()
+            self._reader_thread = thread
 
     def stop_reader(self) -> bool:
         """Stop the reader thread and wait for it to actually exit.
@@ -701,8 +707,9 @@ class SerialEngine:
             -- see ``READER_JOIN_TIMEOUT_S`` for why that degrades safely
             rather than corrupting the next connection.
         """
-        self._stop_event.set()
-        thread = self._reader_thread
+        with self._reader_lock:
+            self._stop_event.set()
+            thread = self._reader_thread
         if thread is None:
             return True
         if thread is threading.current_thread():
@@ -712,7 +719,10 @@ class SerialEngine:
         thread.join(timeout=READER_JOIN_TIMEOUT_S)
         alive = thread.is_alive()
         if not alive:
-            self._reader_thread = None
+            with self._reader_lock:
+                # A start_reader since the read above published a newer one.
+                if self._reader_thread is thread:
+                    self._reader_thread = None
         else:
             self.last_error = (
                 f"reader thread did not exit within {READER_JOIN_TIMEOUT_S}s "

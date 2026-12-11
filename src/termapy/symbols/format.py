@@ -226,7 +226,7 @@ def library_columns() -> tuple[Column, ...]:
         Column("LOADED", lambda record: "yes" if record["loaded"] else ""),
         Column(
             "REGISTERS",
-            lambda record: str(record["registers"]) if record["registers"] >= 0 else "?",
+            lambda record: "?" if record["registers"] is None else str(record["registers"]),
             right=True,
         ),
         Column("LAYER", lambda record: record["layer"]),

@@ -1006,9 +1006,9 @@ class TestSessionTrail:
         # Assert
         envelope = json.loads(result.stdout)
         own = [record for record in envelope["data"] if record["this_session"]]
-        assert [(record["version"], record["parent_pid"]) for record in own] == [("", None)]
+        assert [(record["version"], record["parent_pid"]) for record in own] == [(None, None)]
         assert own[0]["port"], "the config's port, a free fact, is still there"
-        assert (own[0]["open_port"], own[0]["settings"]) == ("", ""), (
+        assert (own[0]["open_port"], own[0]["settings"]) == (None, None), (
             "a one-shot whose command needs no port opens none, so there is no open port to record"
         )
 

@@ -3429,3 +3429,30 @@ and a guard over `data` come next, on their own branch. **Where:** `port_control
 (`ChipFacts`, `chip_record`, `chip_fact_text`), `port_format.py`, `usb_tree.py`,
 `builtins/commands/port.py`, `variables.py`, `title_bar.py`, `cli_flags.py`; `help/cli.md`,
 `help/ports.md`, `help/variables.md`.
+
+## 2026-12-11 — The rest of the survey: numbers as numbers, and which nulls
+
+The port-facts branch left a survey of other answers that spelled a number or a switch as
+text. Fixed: `/sym.unload`, `/profile.unload` and `/grep` answered an empty count as `"0"`;
+`/mem.write` on a named scalar answered `"300"` where `/mem.read` answers `300`;
+`/dev.lib`'s register count was `-1` for a file with no register list (now `null`, its
+cell `?`); `/port.chip.list` said `model` and `"full"` where a port's facts say `chip` and
+`"Full-Speed"` (the speed words are `usb.SPEED_NAMES`, the chip table's), and a part that
+is not a UART had `max_baud_rate` `0` (now `null`, as in the port facts); a `/proto.run`
+test had its time limit only in `error`'s text (now `timeout_ms` and `timed_out`). Chuck's
+decisions: a modem line is its level, `0` or `1`, everywhere, the serial vocabulary
+scripts already compare against, so only `/port.info`'s `signals` changed (from
+booleans); `""` becomes `null` only in the `--alive` / `/app.alive` session records and
+`/cfg.list`, the two the survey named, while the dozen other records the gold run shows
+with `""` for nothing (`/sym`'s `alias_of`, `/firmware`'s `guide`, `/mem.write`'s
+`before_skipped`, `/cfg.loaded`'s `error`) wait for their own pass; and the guard is
+static: `test_a_value_is_not_spelled_at_the_source` now also refuses a quoted number or
+switch word as `value=`. A guard that walked every gold command's JSON was weighed and
+dropped: a recorder over the gold run showed the remaining number- and bool-shaped strings
+are text by nature (variable contents, `*_hex` bytes, register field names), so it would
+start with exemptions. `/ping`'s `""` when every ping times out stays: it is `CmdResult`'s
+own "no value", which a `$(X) <-` capture reads as empty, where `None` would capture the
+printed timeouts. **Where:** `builtins/commands/` (`sym.py`, `profile.py`, `grep.py`,
+`mem.py`, `port.py`, `cfg.py`), `devices/__init__.py`, `symbols/format.py`, `usb/chips.py`,
+`port_control.py`, `port_format.py`, `protocol/runner.py`, `breadcrumbs.py`;
+`tests/test_architecture.py`.

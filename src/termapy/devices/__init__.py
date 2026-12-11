@@ -948,9 +948,9 @@ class LibraryPart:
             (``""`` for a file sitting at the root).
         description: One line, when the file gives one.
         vendor: Metadata, when the file gives it.
-        registers: Register count, or -1 when the file does not say (the
+        registers: Register count, or None when the file does not say (the
             count is cheap here because it is `len` of a list already
-            decoded, but a malformed file reports -1 rather than raising).
+            decoded, but a malformed file reports None rather than raising).
         layer: ``"global"`` or the config name -- which library holds the
             part, since the per-config one shadows the global.
         relative: Path from that library's root
@@ -964,7 +964,7 @@ class LibraryPart:
     category: str = ""
     description: str = ""
     vendor: str = ""
-    registers: int = -1
+    registers: int | None = None
     layer: str = ""
     relative: str = ""
     relocatable: bool = False
@@ -1036,7 +1036,7 @@ def scan_library(root: Path, layer: str = "") -> tuple[list[LibraryPart], list[s
                 category=path.parent.relative_to(root).as_posix().strip("."),
                 description=_text(data, "description"),
                 vendor=_text(data, "vendor"),
-                registers=len(registers) if isinstance(registers, list) else -1,
+                registers=len(registers) if isinstance(registers, list) else None,
                 layer=layer,
                 relative=label,
                 relocatable=data.get("relocatable") is True,

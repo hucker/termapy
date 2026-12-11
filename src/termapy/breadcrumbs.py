@@ -1025,23 +1025,25 @@ def session_record(crumb: Crumb) -> dict:
     """One running termapy as a record: a row of the table and the JSON answer.
 
     The paths (``config_path``, ``python``, ``cwd``, ``log``) and the port's
-    serial number are the JSON's alone: they do not fit a row.
+    serial number are the JSON's alone: they do not fit a row.  A fact the
+    breadcrumb does not have (no config, no port open, an older termapy's
+    missing version) is None, JSON's null, never ``""``.
     """
     return {
         "pid": crumb.pid,
         "frontend": crumb.frontend,
-        "config": crumb.config_name,
-        "config_path": crumb.config,
-        "port": crumb.port,
-        "open_port": crumb.open_port,
-        "settings": crumb.settings,
-        "port_serial": crumb.port_serial,
-        "version": crumb.version,
+        "config": crumb.config_name or None,
+        "config_path": crumb.config or None,
+        "port": crumb.port or None,
+        "open_port": crumb.open_port or None,
+        "settings": crumb.settings or None,
+        "port_serial": crumb.port_serial or None,
+        "version": crumb.version or None,
         "parent_pid": crumb.parent_pid or None,
-        "parent_name": crumb.parent_name,
-        "python": crumb.python,
-        "cwd": crumb.cwd,
-        "log": crumb.log,
+        "parent_name": crumb.parent_name or None,
+        "python": crumb.python or None,
+        "cwd": crumb.cwd or None,
+        "log": crumb.log or None,
         "address": list(crumb.address),
         "clients": list(crumb.clients),
         "started": crumb.started,
@@ -1053,7 +1055,7 @@ def _started_by(record: dict) -> str:
     """``powershell.exe 17604``: the program that started the session, or "" when unknown."""
     if record["parent_pid"] is None:
         return ""
-    return f"{record['parent_name']} {record['parent_pid']}"
+    return " ".join(str(part) for part in (record["parent_name"], record["parent_pid"]) if part)
 
 
 def session_columns() -> tuple[Column, ...]:
@@ -1086,8 +1088,8 @@ def session_columns() -> tuple[Column, ...]:
         Column("CONFIG", lambda record: record["config"] or "-"),
         Column("PORT", lambda record: record["open_port"] or "-"),
         Column("ADDRESS", address_cell, drop=4, hide_empty=True),
-        Column("SETTINGS", lambda record: record["settings"], drop=1, hide_empty=True),
-        Column("VERSION", lambda record: record["version"], drop=2, hide_empty=True),
+        Column("SETTINGS", lambda record: record["settings"] or "", drop=1, hide_empty=True),
+        Column("VERSION", lambda record: record["version"] or "", drop=2, hide_empty=True),
         Column("STARTED", lambda record: record["started"].replace("T", " "), drop=3),
         Column("STARTED BY", _started_by, drop=5, hide_empty=True),
     )

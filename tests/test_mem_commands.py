@@ -279,7 +279,9 @@ class TestValueWrites:
 
         # Assert
         assert written.success, written.error
-        assert written.value == "300", "the value written is the answer"
+        assert written.value == 300, (
+            "the value written is the answer, a number as /mem.read answers it"
+        )
         assert read.value == "2C01", "300 as a little-endian u16"
 
     @pytest.mark.rule("mem-named-bounds")
@@ -326,7 +328,7 @@ class TestValueWrites:
 
         # Assert
         assert cli.repl.dispatch("mem.dump gTemp 2").value == "FFFF", "two's complement"
-        assert written.value == "65535", "the actual stored value, as /mem.read shows it"
+        assert written.value == 65535, "the actual stored value, as /mem.read shows it"
 
     def test_a_float_symbol_takes_a_decimal(self, cli):
         """An f32 symbol takes 2.5 and reads it back."""
@@ -1169,7 +1171,7 @@ class TestTemplateDialect:
 
         # Assert
         assert written.success, written.error
-        assert written.value == "300", "a named scalar's write answers with the value"
+        assert written.value == 300, "a named scalar's write answers with the value"
         assert read.value == "2C01", "both bytes landed through =val writes"
         assert any(
             text == "MEM.W 0x00001000 before=1B00 after=2C01 origin=cli" for _, text in legacy.audit
@@ -1351,12 +1353,20 @@ class TestNotConnected:
 
 
 class TestValueContract:
-    @pytest.mark.parametrize("line", ["mem.dump gTemp 4", "mem.write gTemp 27", "mem.info"])
-    def test_every_command_returns_a_str_value(self, cli, line):
-        """Dump, write, and info each return a str value, so $(X) capture works."""
+    @pytest.mark.parametrize(
+        ("line", "kind"),
+        [("mem.dump gTemp 4", str), ("mem.write gTemp 27", int), ("mem.info", str)],
+    )
+    def test_every_command_answers_a_typed_scalar(self, cli, line, kind):
+        """Dump answers hex text, a named write the number, info its text: one scalar each, which $(X) <- spells."""
+        # Act
         result = cli.repl.dispatch(line)
+
+        # Assert
         assert result.success, result.error
-        assert isinstance(result.value, str), f"{line}: value must be a str for $(X) <- capture"
+        assert type(result.value) is kind, (
+            f"{line}: the value in its own type (registry value-typed)"
+        )
 
 
 # ── Peripheral read safety ──────────────────────────────────────────────────

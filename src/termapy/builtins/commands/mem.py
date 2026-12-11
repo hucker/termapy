@@ -974,7 +974,7 @@ def _handler_write(ctx: PluginContext, args: str) -> CmdResult:
     else:
         ctx.io.result(f"Set {raw_target} = {_shown(value)}")
     record |= {"target": raw_target, "type": type_name, "value": value, "before": previous}
-    return CmdResult.ok(value=_shown(value), data=record)
+    return CmdResult.ok(value=value, data=record)
 
 
 def _mask_width(parsed: Address, mask_text: str, default: int = 4) -> int:

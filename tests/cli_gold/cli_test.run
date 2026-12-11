@@ -299,6 +299,7 @@ AT+PKT.CUSTOM.REVEAL
 /mem.info
 /mem.dump gTemp 16
 /mem.write gTemp 300
+/mem.write.json gTemp 300
 /mem.dump gTemp 4
 /mem.dump 0x9000 4
 /profile.unload
@@ -670,6 +671,7 @@ $(GOLD_FILE) <- /print kept in the file > gold_var.txt
 /port.chip COM99
 /print === section: the chip table is the same on every machine ===
 /port.chip.list FT232R
+/port.chip.list.json RP2350 bootloader
 
 # -- The active config renames, and the session follows it ---------------------
 /print === section: renaming the active config ===

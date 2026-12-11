@@ -57,7 +57,7 @@ from termapy.scripting import (
     parse_bool,
     parse_bool_setting,
 )
-from termapy.usb import chip as _usb_chip, vendor_for as _usb_vendor_for
+from termapy.usb import SPEED_NAMES, chip as _usb_chip, vendor_for as _usb_vendor_for
 
 # Type alias for message lists: (text, color_or_None)
 Msg = tuple[str, str | None]
@@ -1568,7 +1568,7 @@ def _facts_from_port_info(
         chip = _usb_chip(p.vid, p.pid)
         if chip:
             facts.chip = chip.model
-            facts.speed = _CHIP_SPEEDS.get(chip.speed)
+            facts.speed = SPEED_NAMES.get(chip.speed)
             # 0 in the table means not a UART (HID only, a bootloader).
             facts.max_baud_rate = chip.max_baud_rate or None
     if not fast:
@@ -2525,9 +2525,6 @@ def chip_record(facts: ChipFacts) -> dict[str, Any]:
     }
 
 
-# The chip table's speed class (``ChipInfo.speed``) as a fact's ``speed``.
-_CHIP_SPEEDS: dict[str, str] = {"full": "Full-Speed", "high": "High-Speed"}
-
 # A USB class as a person reads it: what it costs in latency, and the
 # color that says whether that is a limit.
 _SPEED_TEXT: dict[str, tuple[str, str]] = {
@@ -2868,12 +2865,13 @@ def port_info(
 
     if connected:
         try:
-            signals = {name: bool(getattr(ser, name)) for name in SIGNAL_LINES}
+            # A line's level, 0 or 1, as /port.cts and $(PORT.CTS) answer it.
+            signals = {name: int(bool(getattr(ser, name))) for name in SIGNAL_LINES}
         except OSError:
             signals = None
         if signals is not None:
             data["signals"] = signals
-            items += [None, *((name.upper(), str(int(state))) for name, state in signals.items())]
+            items += [None, *((name.upper(), str(state)) for name, state in signals.items())]
     return Report(data, tuple(items), actual or "")
 
 

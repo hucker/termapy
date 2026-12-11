@@ -412,15 +412,17 @@ def test_wants_data_guard_fires_on_a_probe():
 # A ``CmdResult.value`` carries its natural type and the REPL spells it at its
 # boundary (``scripting.value_text``).  Two idioms spelled one at the source
 # and recurred in forty handlers before the 2026-11-08 audit: ``str(len(...))``
-# for a count and ``"on" if x else "off"`` for a switch.  Those two shapes are
-# what the guard can see; a ``str(n)`` over a number it cannot tell from a
-# ``str(path)``, which is review.
+# for a count and ``"on" if x else "off"`` for a switch.  The 2026-12-11 survey
+# found a third: a quoted number or switch word, ``value="0"`` for an empty
+# count.  Those three shapes are what the guard can see; a ``str(n)`` over a
+# number it cannot tell from a ``str(path)``, which is review.
 
 _SPELLED_SWITCHES = frozenset({"on", "off", "yes", "no", "true", "false", "1", "0"})
+_SPELLED_NUMBER = re.compile(r"-?\d+(\.\d+)?")
 
 
 def _spelled_values(tree: ast.AST) -> list[int]:
-    """The line of every ``CmdResult`` call whose ``value=`` is ``str(len(...))`` or a spelled switch."""
+    """The line of every ``CmdResult`` call whose ``value=`` is ``str(len(...))``, a spelled switch, or a quoted number."""
     lines: list[int] = []
     for node in ast.walk(tree):
         if not isinstance(node, ast.Call) or not _is_cmdresult_call(node.func):
@@ -445,7 +447,15 @@ def _spelled_values(tree: ast.AST) -> list[int]:
                 and value.body.value in _SPELLED_SWITCHES
                 and value.orelse.value in _SPELLED_SWITCHES
             )
-            if counted or switched:
+            quoted = (
+                isinstance(value, ast.Constant)
+                and isinstance(value.value, str)
+                and (
+                    value.value.lower() in _SPELLED_SWITCHES
+                    or _SPELLED_NUMBER.fullmatch(value.value) is not None
+                )
+            )
+            if counted or switched or quoted:
                 lines.append(node.lineno)
     return lines
 
@@ -463,7 +473,7 @@ def _is_cmdresult_call(func: ast.expr) -> bool:
 
 @pytest.mark.rule("value-typed")
 def test_a_value_is_not_spelled_at_the_source():
-    """No CmdResult value is a str(len(...)) count or an "on" if x else "off" switch; the REPL spells a value at its boundary."""
+    """No CmdResult value is a str(len(...)) count, an "on" if x else "off" switch or a quoted number; the REPL spells a value at its boundary."""
     # Arrange / Act
     violations = [
         f"{path.relative_to(SRC.parent)}:{line}"
@@ -475,13 +485,14 @@ def test_a_value_is_not_spelled_at_the_source():
     assert violations == [], (
         "a value carries its type; the REPL spells it (scripting.value_text):\n  "
         + "\n  ".join(violations)
-        + "\n\nAnswer value=len(...) or value=<bool>; a person still reads the count"
+        + "\n\nAnswer value=len(...), value=<bool> or the number itself (value=0, not"
+        '\nvalue="0"); a person still reads the count'
         "\nor on/off, through value_text at the capture, the poll and the state line."
     )
 
 
 def test_spelled_value_guard_fires_on_a_probe():
-    """The guard flags the two idioms on any CmdResult constructor and passes a path's str(), a typed count and a plain text."""
+    """The guard flags the three idioms on any CmdResult constructor and passes a path's str(), a typed count, no value and a plain text."""
     # Arrange
     probe = (
         "def a(ctx, args):\n"
@@ -496,14 +507,25 @@ def test_spelled_value_guard_fires_on_a_probe():
         "    return CmdResult.ok(value=len(rows))\n"
         "def f(ctx, args):\n"
         '    return CmdResult.ok(value="ready" if ok else "busy")\n'
+        "def g(ctx, args):\n"
+        '    return CmdResult.ok(value="0")\n'
+        "def h(ctx, args):\n"
+        '    return CmdResult.ok(value="2.5")\n'
+        "def i(ctx, args):\n"
+        '    return CmdResult.ok(value="Off")\n'
+        "def j(ctx, args):\n"
+        '    return CmdResult.ok(value="")\n'
+        "def k(ctx, args):\n"
+        '    return CmdResult.ok(value="COM4")\n'
     )
 
     # Act
     found = _spelled_values(ast.parse(probe))
 
     # Assert
-    assert found == [2, 4, 6], (
-        "the count and the two switches; a path, a typed count and other text pass"
+    assert found == [2, 4, 6, 14, 16, 18], (
+        "the count, the two switches and the three quoted values; a path, a typed"
+        " count, no value and other text pass"
     )
 
 

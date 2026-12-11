@@ -29,6 +29,7 @@ from termapy.plugins.params import ParamSpec
 from termapy.plugins.waiting import wait
 from termapy.port_format import PORT_TABLE_COLUMNS, find_chips
 from termapy.scripting import SETTING_CYCLE, format_duration, parse_duration
+from termapy.usb import SPEED_NAMES
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -393,7 +394,10 @@ def _handler_chip(ctx: PluginContext, args: str) -> CmdResult:
 def _handler_chip_list(ctx: PluginContext, args: str) -> CmdResult:
     """Dump the USB-serial chip lookup table.
 
-    Prints one row per known (VID:PID, chip model, speed, max_baud_rate).
+    Prints one row per known (VID:PID, chip, speed, max_baud_rate), under
+    the names and types a port's facts use (``--ports``, ``/port.chip``):
+    ``chip``, ``speed`` ``Full-Speed``, and ``max_baud_rate`` null for a
+    part that is not a UART.
     An optional name pattern narrows it to the chips any column of which
     matches (``port_format.find_chips``).  Typical use:
     ``/port.chip.list ftdi``, ``/port.chip.list 0403``, ``/port.chip.list high``.
@@ -410,9 +414,9 @@ def _handler_chip_list(ctx: PluginContext, args: str) -> CmdResult:
             "vid": vid,
             "pid": pid,
             "vid_pid": f"{vid:04X}:{pid:04X}",
-            "model": info.model,
-            "speed": info.speed,
-            "max_baud_rate": info.max_baud_rate,
+            "chip": info.model,
+            "speed": SPEED_NAMES[info.speed],
+            "max_baud_rate": info.max_baud_rate or None,
         }
         for vid, pid, info in rows
     ]
@@ -422,9 +426,13 @@ def _handler_chip_list(ctx: PluginContext, args: str) -> CmdResult:
 # /port.chip.list columns: the records keep max_baud_rate an int for a data consumer.
 _CHIP_COLUMNS = (
     Column("VID:PID", lambda record: record["vid_pid"]),
-    Column("CHIP MODEL", lambda record: record["model"]),
+    Column("CHIP", lambda record: record["chip"]),
     Column("SPEED", lambda record: record["speed"]),
-    Column("MAX BAUD RATE", lambda record: f"{record['max_baud_rate']:,}", right=True),
+    Column(
+        "MAX BAUD RATE",
+        lambda record: "-" if record["max_baud_rate"] is None else f"{record['max_baud_rate']:,}",
+        right=True,
+    ),
 )
 
 

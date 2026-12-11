@@ -33,7 +33,8 @@ def _handler(ctx: PluginContext, args: str) -> CmdResult:
     The output levels shape it: each round trip's time is output (normal),
     the reply's text under it is detail (verbose), and the summary is the
     result, so ``.quiet`` shows the summary alone.  The value is the mean
-    reply time (``61ms``), ``""`` when every ping timed out; the data is
+    reply time in ms, a number (``61.0``), ``""`` (no value) when every
+    ping timed out; the data is
     every round trip (``_ping_record``).  A timeout is not a reply time, so
     it is counted, never averaged.
     """

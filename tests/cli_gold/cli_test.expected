@@ -980,6 +980,8 @@ demo> /mem.dump gTemp 16
   1B 00 00 50 7D 44 3A 21  07 00 00 00 0C 00 00 00  |...P}D:!........|  gTemp
 demo> /mem.write gTemp 300
   Set gTemp = 300
+demo> /mem.write.json gTemp 300
+  {"cmd": "/mem.write gTemp 300", "success": true, "error": "", "value": 300, "data": {"addr": 4096, "addr_hex": "0x00001000", "count": 2, "before_hex": "2C01", "before_skipped": "", "after_hex": "2C01", "origin": "cli", "target": "gTemp", "type": "u16", "value": 300, "before": 300}, "output_lines": ["Set gTemp = 300"], "elapsed_s": 0}
 demo> /mem.dump gTemp 4
   2C 01 00 50                                       |,..P|  gTemp
 demo> /mem.dump 0x9000 4
@@ -1761,7 +1763,7 @@ CURRENT STATE
   send_bare_enter: off
   control_keys   : on
   encoding       : utf-8
-  tx_bytes       : 886
+  tx_bytes       : 923
   rx_bytes       : <N>
 
 CONFIG
@@ -2189,7 +2191,7 @@ demo> /term.info
   send_bare_enter: off
   control_keys   : on
   encoding       : utf-8
-  tx_bytes       : 948
+  tx_bytes       : 985
   rx_bytes       : <N>
 demo> /term.log a line for the session log, not the screen
   No session log here: nothing written.
@@ -2624,10 +2626,11 @@ Connected: DEMO
   Error: No port matching 'COM99'
   === section: the chip table is the same on every machine ===
   USB-serial chips - 2 chips
-  VID:PID    CHIP MODEL                            SPEED  MAX BAUD RATE
+  VID:PID    CHIP                                  SPEED       MAX BAUD RATE
   -- -- -- --
-  0403:6001  FTDI FT232R / FT245R                  full       3,000,000
-  0403:6006  FTDI FT232R / FT245R (alternate PID)  full       3,000,000
+  0403:6001  FTDI FT232R / FT245R                  Full-Speed      3,000,000
+  0403:6006  FTDI FT232R / FT245R (alternate PID)  Full-Speed      3,000,000
+  {"cmd": "/port.chip.list RP2350 bootloader", "success": true, "error": "", "value": 1, "data": [{"vid": 11914, "pid": 15, "vid_pid": "2E8A:000F", "chip": "Raspberry Pi RP2350 bootloader", "speed": "Full-Speed", "max_baud_rate": null}], "output_lines": [], "elapsed_s": 0}
   === section: renaming the active config ===
   Renamed config: demo -> gold_active
 Connected: DEMO

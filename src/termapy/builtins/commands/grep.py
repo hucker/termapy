@@ -51,7 +51,7 @@ def _handler(ctx: PluginContext, args: str) -> CmdResult:
 
     if not matches:
         ctx.io.output(f"  grep: '{pattern}' - no matches")
-        return CmdResult.ok(value="0")
+        return CmdResult.ok(value=0)
     max_matches = cfg_value(ctx.cfg, "max_grep_lines")
     total = len(matches)
     shown = matches[:max_matches]

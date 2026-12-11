@@ -1411,7 +1411,7 @@ class TestSymLoadUnload:
         assert (f"Unloaded symbols ({DEMO_COUNT}).", "green") in output
         assert get_table(engine.ctx) is None, "namespace cleared"
         assert second.success, second.error
-        assert second.value == "0", "a second unload is a no-op, not an error"
+        assert second.value == 0, "a second unload is a no-op, not an error"
         assert (STATE_MESSAGES["symbols_loaded"], "yellow") in output
         assert (config_path.parent / "sym" / f"rig{SYMBOLS_SUFFIX}").exists(), (
             "the file is untouched"

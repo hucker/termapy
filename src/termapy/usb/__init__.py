@@ -64,6 +64,7 @@ from termapy.usb.aliases import (
     mfg,
 )
 from termapy.usb.chips import (
+    SPEED_NAMES,
     USB_SERIAL_CHIPS,
     ChipInfo,
     chip,
@@ -80,6 +81,7 @@ __all__ = [
     "VendorAlias",
     "mfg",
     # chips
+    "SPEED_NAMES",
     "USB_SERIAL_CHIPS",
     "ChipInfo",
     "chip",

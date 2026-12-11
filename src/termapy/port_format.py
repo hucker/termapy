@@ -29,7 +29,7 @@ from typing import TYPE_CHECKING
 from termapy.matching import matches
 from termapy.plugins.views import Column, Piece, TableView
 from termapy.port_control import CHIP_FIELD_LABELS, port_short_name, port_state_style
-from termapy.usb import USB_SERIAL_CHIPS, ChipInfo, mfg as _mfg_alias
+from termapy.usb import SPEED_NAMES, USB_SERIAL_CHIPS, ChipInfo, mfg as _mfg_alias
 from termapy.usb_tree import ascii_fold
 
 if TYPE_CHECKING:
@@ -185,7 +185,10 @@ def find_chips(pattern: str = "") -> list[tuple[int, int, ChipInfo]]:
     rows = [
         (vid, pid, info)
         for (vid, pid), info in USB_SERIAL_CHIPS.items()
-        if any(matches(text, pattern) for text in (f"{vid:04X}:{pid:04X}", info.model, info.speed))
+        if any(
+            matches(text, pattern)
+            for text in (f"{vid:04X}:{pid:04X}", info.model, SPEED_NAMES[info.speed])
+        )
     ]
     return sorted(rows, key=lambda row: (row[0], row[1]))
 

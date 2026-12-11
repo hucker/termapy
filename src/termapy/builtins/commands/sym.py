@@ -328,7 +328,7 @@ def _handler_unload(ctx: PluginContext, args: str) -> CmdResult:
     build = get_build_table(ctx)
     if build is None:
         ctx.io.result(STATE_MESSAGES["symbols_loaded"], "yellow")
-        return CmdResult.ok(value="0")
+        return CmdResult.ok(value=0)
     n = len(build)
     remaining = install_build(ctx, None)
     if remaining is None:

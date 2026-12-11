@@ -2,10 +2,10 @@
 
 All three need a rendered surface, so they declare ``screen_capture``
 and rely on dispatch's capability gate to produce a clean error in
-environments that don't provide it.  ``ss.png`` is one handler in every
-frontend, reaching the screen through ``ctx.ui.export_screenshot``; for
-``ss.svg`` and ``ss.txt`` the TUI installs real handlers via
-``register_hook`` that replace the placeholders below.
+environments that don't provide it.  Each is one handler in every
+frontend (registry ``one-handler-per-command``), reaching the screen
+through ``ctx.ui``: ``export_screenshot`` for the SVG and PNG,
+``get_screen_text`` for the text.
 
 The ``list / explore / show / clear`` folder operations come from
 ``folder_ops.build_folder_subcommands("ss")`` -- one uniform family
@@ -21,7 +21,8 @@ import termapy
 from termapy.folder_ops import build_folder_subcommands, stamped_path
 from termapy.folders import SS, ensure_folder
 from termapy.help_dynamic import folder_line
-from termapy.plugins import CapabilitySet, CmdResult, Command
+from termapy.plugins import CapabilitySet, CmdResult, Command, UsageError
+from termapy.scripting import parse_count_arg, select_lines
 
 if TYPE_CHECKING:
     from termapy.plugins import PluginContext
@@ -76,13 +77,28 @@ def svg_to_png(svg: str) -> bytes:
 # and developer /search indexes it, so keep it true (registry handler-docstring).
 
 
-def _handler_placeholder(ctx: PluginContext, args: str) -> CmdResult:
-    """Never invoked: the TUI replaces this handler via register_hook.
+def _handler_svg(ctx: PluginContext, args: str) -> CmdResult:
+    """Save a timestamped SVG screenshot of the terminal.
 
-    In non-TUI environments dispatch's capability gate fails before
-    reaching the handler because ``screen_capture`` is not provided.
+    Writes ``<ss_dir>/<name>_<YYYYmmdd_HHMMSS>.svg`` and answers with the
+    resolved path on the result channel, so ``.silent`` saves without a
+    word, then tells the host the folder changed, so the SS button's
+    counts follow.
+
+    Args:
+        ctx: Plugin context: the screen, the ss/ folder and the output.
+        args: Optional name stem; defaults to ``"screenshot"``.
+
+    Returns:
+        ``CmdResult.ok(value=path)``, the SVG's full path.
     """
-    return CmdResult.fail(msg="Screenshot handler not installed")
+    base = args.strip() or "screenshot"
+    svg = ctx.ui.export_screenshot()
+    path = stamped_path(ensure_folder(ctx.fs.ss_dir), base, ".svg").resolve()
+    path.write_text(svg, encoding="utf-8")
+    ctx.internal.folder_changed(SS)
+    ctx.io.result(f"SVG screenshot saved: {path}", "green")
+    return CmdResult.ok(value=str(path))
 
 
 def _handler_png(ctx: PluginContext, args: str) -> CmdResult:
@@ -117,6 +133,42 @@ def _handler_png(ctx: PluginContext, args: str) -> CmdResult:
     return CmdResult.ok(value=str(path))
 
 
+def _handler_txt(ctx: PluginContext, args: str) -> CmdResult:
+    """Save a timestamped plain-text screenshot of the terminal scrollback.
+
+    Writes the screen's text, ``ctx.ui.get_screen_text``, to
+    ``<ss_dir>/<name>_<YYYYmmdd_HHMMSS>.txt``.  An optional integer selects
+    a slice: ``N>0`` saves the last N lines (most recent), ``N<0`` the
+    first N; omit it for the whole buffer.  Answers with the line count and
+    the resolved path on the result channel (``.silent`` says nothing),
+    then tells the host the folder changed, so the SS button's counts
+    follow.
+
+    Args:
+        ctx: Plugin context: the screen, the ss/ folder and the output.
+        args: Optional name stem and/or line count; name defaults to
+            ``"screenshot"``.
+
+    Returns:
+        ``CmdResult.ok(value=path)``, the text file's full path.
+
+    Raises:
+        UsageError: The count is not an integer.
+    """
+    try:
+        base, count = parse_count_arg(args, "screenshot")
+    except ValueError as e:
+        raise UsageError(str(e)) from None
+    raw = ctx.ui.get_screen_text()
+    text = "\n".join(select_lines(raw.splitlines(), count))
+    path = stamped_path(ensure_folder(ctx.fs.ss_dir), base, ".txt").resolve()
+    path.write_text(text, encoding="utf-8")
+    ctx.internal.folder_changed(SS)
+    saved = len(text.splitlines())
+    ctx.io.result(f"Text screenshot saved ({saved} lines): {path}", "green")
+    return CmdResult.ok(value=str(path))
+
+
 # ── COMMAND (must be at end of file) ──────────────────────────────────────────
 COMMAND = Command(
     group="terminal",
@@ -137,7 +189,7 @@ COMMAND = Command(
             args="{name}",
             help="Save an SVG screenshot of the terminal.",
             long_help=_ss_long_help,
-            handler=_handler_placeholder,
+            handler=_handler_svg,
             needs=CapabilitySet.SCREEN_CAPTURE,
         ),
         "png": Command(
@@ -151,7 +203,7 @@ COMMAND = Command(
             args="{name} {N}",
             help="Save a text screenshot (optionally last/first N lines).",
             long_help=_ss_long_help,
-            handler=_handler_placeholder,
+            handler=_handler_txt,
             needs=CapabilitySet.SCREEN_CAPTURE,
         ),
         **build_folder_subcommands("ss"),

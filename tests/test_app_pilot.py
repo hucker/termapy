@@ -2929,7 +2929,7 @@ class TestTheCapturesFile:
 
 
 class TestScreenshots:
-    """/ss.svg and /ss.png save a new file every time, and their .silent forms say nothing."""
+    """/ss.svg, /ss.png and /ss.txt save a new file every time, and their .silent forms say nothing."""
 
     def test_two_screenshots_in_one_second_are_two_files(self, app_factory):
         """/ss.svg x then /ss.svg.silent x, back to back, leave two files: the second does not replace the first."""
@@ -2944,13 +2944,37 @@ class TestScreenshots:
                 # Act
                 first, _ = await dispatch_on_worker(pilot, app, "/ss.svg twice")
                 second, _ = await dispatch_on_worker(pilot, app, "/ss.svg.silent twice")
-                await pilot.pause()
+                await until(pilot, lambda: "2 svg" in str(app.query_one("#btn-ss-dir").tooltip))
 
                 # Assert
                 assert first.success and second.success, (first.error, second.error)
                 actual = sorted(path.name for path in folder.glob("twice_*.svg"))
                 assert len(actual) == 2, f"one file per screenshot: {actual}"
                 assert first.value != second.value, "each command answers with its own file"
+
+        _run(scenario)
+
+    def test_a_text_screenshot_saves_the_lines_it_names_and_is_counted(self, app_factory):
+        """/ss.txt x -1 saves the screen's first line, /ss.txt.silent x 2 its last two, and the SS button counts both."""
+
+        async def scenario():
+            app, _, _ = app_factory()
+            async with app.run_test() as pilot:
+                await pilot.pause()
+                # Arrange
+                expected_first = app._get_screen_text().splitlines()[0]
+
+                # Act
+                first, _ = await dispatch_on_worker(pilot, app, "/ss.txt slice -1")
+                last, _ = await dispatch_on_worker(pilot, app, "/ss.txt.silent slice 2")
+                await until(pilot, lambda: "2 txt" in str(app.query_one("#btn-ss-dir").tooltip))
+
+                # Assert
+                assert first.success and last.success, (first.error, last.error)
+                actual = Path(first.value).read_text(encoding="utf-8")
+                assert actual == expected_first, "N<0 saves the first N lines"
+                actual = len(Path(last.value).read_text(encoding="utf-8").splitlines())
+                assert actual == 2, "N>0 saves the last N lines"
 
         _run(scenario)
 

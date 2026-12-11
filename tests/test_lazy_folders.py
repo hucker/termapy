@@ -11,7 +11,6 @@ takes only what the rule says it may.
 from __future__ import annotations
 
 import asyncio
-import threading
 import time
 from pathlib import Path
 
@@ -405,44 +404,6 @@ class TestTuiWritersCreateTheirFolder:
                 assert len(list(ss_dir.glob("*.svg"))) == 1, (
                     "with the capability back, the key saves"
                 )
-
-        _run(scenario)
-
-    def test_ss_txt_hook_creates_ss(self, tmp_path):
-        """The /ss.txt hook, run from a worker thread, creates ss/ for its output."""
-
-        async def scenario():
-            from termapy.app import SerialTerminal
-            from termapy.app_hooks import _hook_ss_txt
-
-            # Arrange
-            cfg, config_path = _write_cfg(tmp_path)
-            app = SerialTerminal(cfg, str(config_path))
-            app.repl.global_root = tmp_path
-            async with app.run_test() as pilot:
-                await pilot.pause()
-                outcome: dict = {}
-
-                def run_hook():
-                    # Written for a dispatch worker: it marshals through
-                    # _on_main, so it must not run on the event loop's thread.
-                    try:
-                        outcome["result"] = _hook_ss_txt(app, app.repl.ctx, "")
-                    except Exception as exc:  # noqa: BLE001 - the assertion is the type
-                        outcome["error"] = exc
-
-                # Act
-                worker = threading.Thread(target=run_hook, daemon=True)
-                worker.start()
-                deadline = time.monotonic() + 5.0
-                while worker.is_alive() and time.monotonic() < deadline:
-                    await asyncio.sleep(0.05)  # keep the loop serving _on_main
-
-                # Assert
-                assert not worker.is_alive(), "the hook finished within the deadline"
-                assert "error" not in outcome, f"/ss.txt raised: {outcome.get('error')!r}"
-                assert outcome["result"].success, "/ss.txt reports success"
-                assert list((config_path.parent / "ss").glob("*.txt")), "ss/ appeared"
 
         _run(scenario)
 

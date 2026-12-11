@@ -1559,10 +1559,10 @@ class ReplEngine:
     def register_hook(self, command: Command, source: str = "built-in") -> None:
         """Register a host's command, declared as a plugin's ``Command`` is.
 
-        Bridge for commands that need Textual access (screenshots, connect,
-        etc.). The handler receives (ctx, args) like any plugin, and the
+        Bridge for commands that need the host itself (the VT100 demo, opening
+        help). The handler receives (ctx, args) like any plugin, and the
         entries are built the loader's way (``loader.command_entries``), so
-        every ``Command`` field reaches a hook.  A dotted name (``"ss.svg"``)
+        every ``Command`` field reaches a hook.  A dotted name (``"demo.vt100"``)
         joins its parent's family: it takes the family's group and maturity,
         as a loaded subcommand does (registry ``help-group-declared``), and
         the parent lists it as a child.  A hook owns its whole subtree: a
@@ -1570,7 +1570,7 @@ class ReplEngine:
 
         Args:
             command: The declaration; ``name`` is the full command name
-                (``"connect"`` or ``"ss.svg"``).
+                (``"connect"`` or ``"demo.vt100"``).
             source: Label for origin (default "built-in").
 
         Raises:

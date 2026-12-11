@@ -272,9 +272,9 @@ The subcommand tree is flattened at registration into dotted names (`cfg.save`, 
 
 ### Hooks
 
-A **hook** is a command a host registers directly via `repl.register_hook(...)` instead of shipping as a plugin file: the TUI in `app_hooks.py`, the CLI in `cli.py`; the MCP server registers none. Hooks exist for the small set of commands that need *live frontend internals* a plugin can't reach through `PluginContext` — mounting a Textual overlay, grabbing the screenshot surface, driving a modal dialog. Examples: `ss.svg`, `demo.vt100`, `help.open`. A frontend never registers a second handler for a command another frontend has: it changes how a command works through a host method or a handle field (`_switch_to_cfg_path`, `ctx.internal.edit_file`), so `/cfg.load` and the `/edit` family are one builtin each (registry `one-handler-per-command`).
+A **hook** is a command a host registers directly via `repl.register_hook(...)` instead of shipping as a plugin file: the TUI in `app_hooks.py`, the CLI in `cli.py`; the MCP server registers none. Hooks exist for the small set of commands that need *live frontend internals* a plugin can't reach through `PluginContext` — mounting a Textual overlay, driving a modal dialog. Examples: `demo.vt100`, `help.open`. A frontend never registers a second handler for a command another frontend has: it changes how a command works through a host method or a handle field (`_switch_to_cfg_path`, `ctx.internal.edit_file`), so `/cfg.load` and the `/edit` family are one builtin each (registry `one-handler-per-command`).
 
-Hooks and plugins share one registry and one dispatch path; a hook is just a late, host-supplied entry that can override a plugin of the same name (see [Loading order](#loading-order-later-overrides-earlier)). A host declares a hook as a plugin declares its `COMMAND`, a `Command` with its full name (`register_hook(Command(name="ss.svg", ...), source="app")`), and the engine builds its entries through the loader's own path (`loader.command_entries`), so every `Command` field reaches a hook; a dotted name joins its family and takes the family's group, as a loaded subcommand does. The rule of thumb: if a command can be expressed through `PluginContext`, it's a plugin (large, portable set); if it genuinely needs Textual/host state, it's a hook (small, frontend-bound set).
+Hooks and plugins share one registry and one dispatch path; a hook is just a late, host-supplied entry that can override a plugin of the same name (see [Loading order](#loading-order-later-overrides-earlier)). A host declares a hook as a plugin declares its `COMMAND`, a `Command` with its full name (`register_hook(Command(name="demo.vt100", ...), source="app")`), and the engine builds its entries through the loader's own path (`loader.command_entries`), so every `Command` field reaches a hook; a dotted name joins its family and takes the family's group, as a loaded subcommand does. The rule of thumb: if a command can be expressed through `PluginContext`, it's a plugin (large, portable set); if it genuinely needs Textual/host state, it's a hook (small, frontend-bound set).
 
 ### PluginContext
 
@@ -337,7 +337,7 @@ Session moments (app start, a config load, a connect, a script) reach plugins as
 1. builtins/commands/        - built-in command plugins (one module per command family)
 2. termapy_cfg/plugin/       - user plugins (all configs on this machine)
 3. termapy_cfg/<name>/plugin/ - per-config plugins (one config only)
-4. App hooks (app_hooks.py, cli.py) - commands needing frontend access (ss.svg, demo.vt100, help.open)
+4. App hooks (app_hooks.py, cli.py) - commands needing frontend access (demo.vt100, help.open)
 ```
 
 A user plugin with the same name as a built-in replaces it. App hooks override everything, since they need what only a frontend has (Textual widgets and the screen in the TUI, a browser for `help.open`).
@@ -572,7 +572,7 @@ The rules the layers rely on are listed in [docs/rules.md](docs/rules.md), the r
 │  └──────────────────────────────────────────┘    │
 │  ┌──────────────────────────────────────────┐    │
 │  │ App Hooks - commands needing Textual     │    │
-│  │ ss.svg, ss.txt, help.open, demo.vt100    │    │
+│  │ help.open, demo.vt100                    │    │
 │  └──────────────────────────────────────────┘    │
 │  cli.py - CLITerminal, the plain-text peer       │
 │  mcp/server.py - MCPHost, the MCP peer           │

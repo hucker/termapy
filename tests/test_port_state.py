@@ -113,8 +113,11 @@ class TestTheColor:
                 (True, "termapy tui, PID 22056"),
             ),
             (ChipFacts(device="COM7"), (None, None)),
-            (ChipFacts(device="COM7", in_use="no"), (False, None)),
-            (ChipFacts(device="COM7", in_use="yes (python (PID 8842))"), (True, None)),
+            (ChipFacts(device="COM7", in_use=False), (False, None)),
+            (
+                ChipFacts(device="COM7", in_use=True, in_use_by="python (PID 8842)"),
+                (True, None),
+            ),
         ],
     )
     def test_the_record_says_what_was_checked(self, facts, expected):

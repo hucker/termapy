@@ -379,7 +379,13 @@ class TestMode:
 
         # Assert
         actual = result.data
-        expected = {"baud": 115200, "custom": False, "byte_size": 8, "parity": "N", "stop_bits": 1}
+        expected = {
+            "baud_rate": 115200,
+            "custom": False,
+            "byte_size": 8,
+            "parity": "N",
+            "stop_bits": 1,
+        }
         assert actual == expected, "four frame facts with their JSON types, no prose to parse"
 
     def test_bare_data_follows_a_set(self, cli):
@@ -390,7 +396,13 @@ class TestMode:
 
         # Assert
         actual = result.data
-        expected = {"baud": 9600, "custom": False, "byte_size": 7, "parity": "E", "stop_bits": 1}
+        expected = {
+            "baud_rate": 9600,
+            "custom": False,
+            "byte_size": 7,
+            "parity": "E",
+            "stop_bits": 1,
+        }
         assert actual == expected, "the data is read at the query, not cached"
 
     def test_baud_and_frame_apply_to_the_port_and_the_cfg(self, cli):
@@ -554,7 +566,7 @@ class TestInfo:
         assert (data["port"], data["connected"], data["baud_rate"]) == ("DEMO", True, 115200), (
             "settings as values"
         )
-        assert data["chip"]["model"] == "DEMO", "the chip record, keyed like /port.chip.<field>"
+        assert data["chip"]["chip"] == "DEMO", "the chip record, keyed like /port.chip.<field>"
         actual = sorted(data["signals"])
         expected = ["cd", "cts", "dsr", "dtr", "ri", "rts"]
         assert actual == expected, "the six hardware lines"
@@ -1017,15 +1029,30 @@ class TestChip:
         )
 
     def test_a_field_for_one_port_is_the_bare_value(self, cli, monkeypatch):
-        """/port.chip.serial COM4 returns just the field, the shape a script captures."""
+        """/port.chip.serial_number COM4 returns just the field, the shape a script captures."""
         monkeypatch.setenv("TERMAPY_DEMO_FLEET", "1")
-        result = cli.repl.dispatch_full("/port.chip.serial COM4")
+        result = cli.repl.dispatch_full("/port.chip.serial_number COM4")
         assert result.value == "0001"
 
-    def test_a_field_for_every_port_is_device_prefixed(self, cli, monkeypatch):
-        """/port.chip.model * answers with a device-to-value mapping, '-' kept as the roster has it, and counts the ports."""
+    def test_a_number_field_answers_the_number_and_prints_it_spelled(
+        self, cli, capsys, monkeypatch
+    ):
+        """/port.chip.max_baud_rate COM3 answers 3000000, an int a script can use, and prints up to 3,000,000 baud."""
+        # Arrange
         monkeypatch.setenv("TERMAPY_DEMO_FLEET", "1")
-        result = cli.repl.dispatch_full("/port.chip.model *")
+        capsys.readouterr()
+
+        # Act
+        result = cli.repl.dispatch_full("/port.chip.max_baud_rate COM3")
+
+        # Assert
+        assert result.value == 3_000_000, "the value is the number"
+        assert "up to 3,000,000 baud" in capsys.readouterr().out, "the line is for a person"
+
+    def test_a_field_for_every_port_is_device_prefixed(self, cli, monkeypatch):
+        """/port.chip.chip * answers with a device-to-value mapping, '-' kept as the roster has it, and counts the ports."""
+        monkeypatch.setenv("TERMAPY_DEMO_FLEET", "1")
+        result = cli.repl.dispatch_full("/port.chip.chip *")
         assert result.data == {
             "COM3": "FTDI FT232R / FT245R",
             "COM4": "Silicon Labs CP2102",
@@ -1038,7 +1065,7 @@ class TestChip:
         monkeypatch.setenv("TERMAPY_DEMO_FLEET", "1")
         capsys.readouterr()
         # Act
-        cli.repl.dispatch_full("/port.chip.serial *")
+        cli.repl.dispatch_full("/port.chip.serial_number *")
         serial_out = capsys.readouterr().out
         cli.repl.dispatch_full("/port.chip.vid_pid *")
         vid_pid_out = capsys.readouterr().out
@@ -1091,11 +1118,13 @@ class TestChip:
         expected = set(CHIP_FIELDS)
         assert actual == expected, "one label per field, no strays"
 
-    def test_an_unknown_field_value_reads_n_a(self, cli, monkeypatch):
-        """A field the roster leaves empty renders n/a rather than None."""
+    def test_an_unknown_field_value_reads_n_a(self, cli, capsys, monkeypatch):
+        """A field the roster leaves empty prints n/a for a person and answers None, JSON's null."""
         monkeypatch.setenv("TERMAPY_DEMO_FLEET", "1")
+        capsys.readouterr()
         result = cli.repl.dispatch_full("/port.chip.driver COM3")
-        assert result.value == "n/a"
+        assert result.value is None, "unknown is null, not a word"
+        assert "n/a" in capsys.readouterr().out, "the line says n/a"
 
 
 # ── /port.list ──────────────────────────────────────────────────────────────

@@ -68,7 +68,7 @@ def _attached(board: Board):
     """
     for facts in _gather_all_chip_facts(fast=True):
         if facts.vid_pid in board.usb:
-            return facts.device, facts.serial
+            return facts.device, facts.serial_number
     return None
 
 

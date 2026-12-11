@@ -271,7 +271,7 @@ def register_cfg_vars(
     )
     # port / baud_rate live under cfg["serial"] post-v22.
     set_context_var("CFG.PORT", lambda: cfg_value(get_cfg(), "serial.port"))
-    set_context_var("CFG.BAUD", lambda: str(cfg_value(get_cfg(), "serial.baud_rate")))
+    set_context_var("CFG.BAUD_RATE", lambda: str(cfg_value(get_cfg(), "serial.baud_rate")))
     set_context_var("CFG.PORT_CFG", lambda: connection_string(get_cfg(), "short"))
     set_context_var("CFG.PORT_FULL", lambda: connection_string(get_cfg(), "medium"))
 
@@ -298,8 +298,10 @@ def register_port_vars(
         PORT_SETTINGS,
         SIGNAL_LINES,
         UNPROBED_CHIP_FIELDS,
+        chip_record,
         gather_chip_facts,
     )
+    from termapy.scripting import value_text
 
     def _name() -> str:
         port = get_port()
@@ -318,10 +320,10 @@ def register_port_vars(
             return ""  # a port lost under us has no lines to read
 
     def _chip(field_name: str) -> str:
+        """The fact as ``chip_record`` has it, as text a script passes on: ``3000000``, not ``up to 3,000,000 baud``."""
         name = _name()
         facts = gather_chip_facts(name, name, fast=True, enrich=True) if name else None
-        value = getattr(facts, field_name, None) if facts is not None else None
-        return "" if value is None else str(value)
+        return value_text(chip_record(facts)[field_name]) if facts is not None else ""
 
     set_context_var("PORT.STATE", lambda: "connected" if get_port() is not None else "disconnected")
     set_context_var("PORT.NAME", _name)

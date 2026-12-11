@@ -317,7 +317,7 @@ def classify_serial_error(
         facts = _gather_all_chip_facts(fast=True, source=source)
         if facts:
             conn = ", ".join(
-                f"{fact.device} ({fact.manufacturer or '?'}, SN {fact.serial or 'n/a'})"
+                f"{fact.device} ({fact.manufacturer or '?'}, SN {fact.serial_number or 'n/a'})"
                 for fact in facts
             )
             lines.append(f"Currently connected: {conn}")

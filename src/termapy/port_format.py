@@ -87,7 +87,7 @@ COLUMN_HEADERS: dict[str, str] = {
     "vid_pid": "VID:PID",
     # The serial number reads the same in every view: the label the
     # /port.chip page and the /port.chip.<field> tables use.
-    "sn": CHIP_FIELD_LABELS["serial"].upper(),
+    "sn": CHIP_FIELD_LABELS["serial_number"].upper(),
     "driver": "DRIVER",
     "location": "LOCATION",
     # Two chars wide: bInterfaceNumber, present for a composite device --
@@ -190,11 +190,6 @@ def find_chips(pattern: str = "") -> list[tuple[int, int, ChipInfo]]:
     return sorted(rows, key=lambda row: (row[0], row[1]))
 
 
-def _checked_in_use(in_use: str | None) -> bool | None:
-    """``ChipFacts.in_use`` as a record's ``in_use``: True or False when a probe checked, None when none did."""
-    return None if in_use is None else in_use.startswith("yes")
-
-
 def facts_to_json_record(facts: ChipFacts) -> dict:
     """Build a stable JSON record from a ChipFacts.
 
@@ -233,16 +228,17 @@ def facts_to_json_record(facts: ChipFacts) -> dict:
         "description": facts.description,
         # The device's own product string, as reported: what it calls itself.
         "product": facts.product,
-        "chip": facts.model if facts.model and facts.model != "unknown" else None,
-        "speed": _normalize_speed(facts.usb_speed),
+        "chip": facts.chip,
+        "speed": facts.speed,
         "vid": vid,
         "pid": pid,
-        "vid_pid": facts.vid_pid.upper() if facts.vid_pid and ":" in facts.vid_pid else None,
-        "serial_number": facts.serial,
-        # True or False only when something checked: a probe (--ports
-        # --json, /port.info) or a termapy session's breadcrumb.  A listing
-        # does not check every port, so None means not checked, never "free".
-        "in_use": True if facts.session else _checked_in_use(facts.in_use),
+        "vid_pid": facts.vid_pid.upper() if facts.vid_pid else None,
+        "serial_number": facts.serial_number,
+        # True or False only when something checked: the in-use probe
+        # (/port.chip, /port.info, --info) or a termapy session's
+        # breadcrumb.  A listing probes no port, so None means not checked,
+        # never "free".
+        "in_use": True if facts.session else facts.in_use,
         # The termapy session holding it, when a listing asked
         # (``port_control.fill_sessions``): "this session" or "termapy mcp,
         # PID 17140".  Other programs are not seen here.
@@ -265,19 +261,6 @@ def facts_to_json_record(facts: ChipFacts) -> dict:
         # that field is always just the path.
         "interface_number": facts.interface_number,
     }
-
-
-def _normalize_speed(usb_speed: str | None) -> str | None:
-    """Reduce the verbose usb_speed string to a short label or None."""
-    if not usb_speed:
-        return None
-    if "Full-Speed" in usb_speed:
-        return "Full-Speed"
-    if "High-Speed" in usb_speed:
-        return "High-Speed"
-    if "Super-Speed" in usb_speed:
-        return "Super-Speed"
-    return None
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -310,7 +293,9 @@ _RECORD_CELLS: dict[str, Callable[[dict], str]] = {
     "sn": lambda record: record["serial_number"] or "",
     "driver": lambda record: record["driver"] or "",
     "location": lambda record: record["location"] or "",
-    "interface_number": lambda record: record["interface_number"] or "",
+    "interface_number": lambda record: (
+        "" if record["interface_number"] is None else str(record["interface_number"])
+    ),
 }
 
 

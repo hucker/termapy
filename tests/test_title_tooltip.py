@@ -86,20 +86,20 @@ class TestPortTooltipPairs:
 
     def test_the_serial_row_uses_the_shared_label(self):
         """The port tooltip labels the serial number Serial #, as /port.chip and /port.list do."""
-        actual = port_tooltip_pairs(ChipFacts(serial="D20JSV68A"))
+        actual = port_tooltip_pairs(ChipFacts(serial_number="D20JSV68A"))
         expected = [("Serial #", "D20JSV68A")]
         assert actual == expected, "one label for the serial number in every view"
 
     def test_none_fields_are_dropped(self):
         """Unknown (None) fields are omitted rather than shown as (none) rows."""
         # Arrange -- only two fields known (typical non-USB / partial gather).
-        facts = ChipFacts(description="USB Serial Port", vid_pid="0403:6015")
+        facts = ChipFacts(description="USB Serial Port", location="1-8.4")
 
         # Act
         actual = port_tooltip_pairs(facts)
 
         # Assert
-        expected = [("Description", "USB Serial Port"), ("VID:PID", "0403:6015")]
+        expected = [("Description", "USB Serial Port"), ("Location", "1-8.4")]
         assert actual == expected, (
             "None fields skipped; known fields kept in order, under their page labels"
         )
@@ -107,14 +107,14 @@ class TestPortTooltipPairs:
     def test_field_order_is_stable(self):
         """Rows follow a fixed display order, independent of which fields were set first."""
         # Arrange -- populate fields out of display order.
-        facts = ChipFacts(in_use="no", description="d", model="m")
+        facts = ChipFacts(in_use=False, description="d", chip="m")
 
         # Act
         keys = [k for k, _ in port_tooltip_pairs(facts)]
 
-        # Assert -- description before model before in_use (display order,
+        # Assert -- description before chip before in_use (display order,
         # not the order they were set).
-        assert keys == ["Description", "Model", "In Use"], "fixed display order"
+        assert keys == ["Description", "Chip", "In Use"], "fixed display order"
 
     def test_non_display_fields_are_excluded(self):
         """device, product, interface and permissions are gathered but never shown."""
@@ -136,7 +136,7 @@ class TestPortIdentityPairs:
     def test_the_device_is_the_port_and_its_number_the_serial(self):
         """A device found by serial number shows as port = the device, serial # = the number."""
         # Arrange
-        facts = ChipFacts(device="COM9", serial="58E6C5716A840000")
+        facts = ChipFacts(device="COM9", serial_number="58E6C5716A840000")
 
         # Act
         actual = port_identity_pairs("COM9", facts)

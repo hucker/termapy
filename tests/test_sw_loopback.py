@@ -35,9 +35,9 @@ def test_loopback_facts_are_honest():
     )
     # No invented identity -- a loopback has no USB attributes.
     assert facts.vid_pid is None, "no fake VID:PID"
-    assert facts.serial is None, "no fake serial number"
+    assert facts.serial_number is None, "no fake serial number"
     assert facts.manufacturer is None, "no fake manufacturer"
-    assert facts.model is None, "no fake chip model"
+    assert facts.chip is None, "no fake chip model"
 
 
 def test_loopback_opens_and_echoes():

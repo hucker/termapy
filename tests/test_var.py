@@ -888,7 +888,7 @@ class TestDirectiveIntegration:
 
 
 class TestCfgContextVars:
-    """CFG.PORT / CFG.BAUD read the v22-nested serial keys, not flat."""
+    """CFG.PORT / CFG.BAUD_RATE read the v22-nested serial keys, not flat."""
 
     def test_cfg_port_and_baud_read_nested_serial(self):
         """Port and baud come from the serial section; the integer baud becomes text."""
@@ -898,11 +898,11 @@ class TestCfgContextVars:
 
         # Act
         actual_port = _CONTEXT_VARS["CFG.PORT"]()
-        actual_baud = _CONTEXT_VARS["CFG.BAUD"]()
+        actual_baud = _CONTEXT_VARS["CFG.BAUD_RATE"]()
 
         # Assert -- not the empty string a flat get("port") would yield
         assert actual_port == "COM4", "CFG.PORT reads cfg['serial']['port']"
-        assert actual_baud == "115200", "CFG.BAUD reads cfg['serial']['baud_rate']"
+        assert actual_baud == "115200", "CFG.BAUD_RATE reads cfg['serial']['baud_rate']"
 
     def test_cfg_port_empty_when_no_serial_section(self):
         """A cfg with no serial section gives an empty CFG.PORT, not a KeyError."""
@@ -1275,7 +1275,13 @@ class TestPortContextVars:
         context = snapshot(cli.repl.ctx)["context"]
         actual = {
             name: context[name]
-            for name in ("PORT.BAUD_RATE", "PORT.PARITY", "PORT.DTR", "PORT.RI", "PORT.SERIAL")
+            for name in (
+                "PORT.BAUD_RATE",
+                "PORT.PARITY",
+                "PORT.DTR",
+                "PORT.RI",
+                "PORT.SERIAL_NUMBER",
+            )
         }
 
         # Assert
@@ -1284,7 +1290,7 @@ class TestPortContextVars:
             "PORT.PARITY": "N",
             "PORT.DTR": "1",
             "PORT.RI": "0",
-            "PORT.SERIAL": "TERMAPY-DEMO",
+            "PORT.SERIAL_NUMBER": "TERMAPY-DEMO",
         }
         assert actual == expected
 

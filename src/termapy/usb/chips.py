@@ -36,13 +36,13 @@ class ChipInfo:
     cannot achieve sub-millisecond round-trip latency regardless of
     host or driver tuning.
 
-    ``max_baud`` is the highest baud rate the chip supports per its
+    ``max_baud_rate`` is the highest baud rate the chip supports per its
     datasheet.  ``0`` means "not a UART" (HID-only, bootloader, etc.).
     """
 
     model: str
     speed: str
-    max_baud: int
+    max_baud_rate: int
 
 
 # Each vendor block names the primary source its PIDs and part names were
@@ -51,7 +51,7 @@ class ChipInfo:
 # verified" is curated without one.  Until then the table named parts from
 # memory beside correct PIDs, and about a quarter of its names were a
 # neighboring part's (review 2026-07-03, R2607-04, reopened 2026-10-25).
-# ``speed`` and ``max_baud`` travel with the part name they were written for.
+# ``speed`` and ``max_baud_rate`` travel with the part name they were written for.
 USB_SERIAL_CHIPS: dict[tuple[int, int], ChipInfo] = {
     # FTDI (vid 0x0403) -- Linux drivers/usb/serial/ftdi_sio_ids.h
     (0x0403, 0x6001): ChipInfo("FTDI FT232R / FT245R", "full", 3_000_000),
@@ -109,7 +109,7 @@ USB_SERIAL_CHIPS: dict[tuple[int, int], ChipInfo] = {
     # interface 0 as "MPLAB PICkit 5 In-Circuit Debugger", and interface 1
     # is the CDC serial port its user's guide calls VCOM.  High-Speed per
     # that guide (DS-50003525A p. 80: "USB speeds of 480 Mbit/s").
-    # max_baud not verified: the guide states no VCOM limit.
+    # max_baud_rate not verified: the guide states no VCOM limit.
     (0x04D8, 0x9036): ChipInfo("Microchip MPLAB PICkit 5 (VCOM)", "high", 1_000_000),
     # STMicroelectronics (vid 0x0483) -- usb.ids; 374F "Mini" not verified
     (0x0483, 0x5740): ChipInfo("STM32 Virtual COM Port", "full", 2_000_000),

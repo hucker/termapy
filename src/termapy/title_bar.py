@@ -191,37 +191,39 @@ def port_tooltip_pairs(facts: ChipFacts | None) -> list[tuple[str, object]]:
     """Build the kv body for the port-button tooltip from chip facts.
 
     Pure selection logic (tested in ``tests/test_title_tooltip.py``):
-    picks the display fields in a fixed order, drops the ones the
-    platform couldn't determine (``None``), and falls back to a single
-    status line when the port wasn't enumerable at all (DEMO, unplugged
-    cable, non-USB device).  Each row is keyed by the label the
-    ``/port.chip`` page uses (``CHIP_FIELD_LABELS``), so the tooltip
-    reads like that page: ``Serial #``, ``VID:PID``, ``USB speed``.
+    picks the display fields in a fixed order, drops the ones there is
+    nothing to say about, and falls back to a single status line when the
+    port wasn't enumerable at all (unplugged cable, nothing listed).  Each
+    row is keyed by the label the ``/port.chip`` page uses
+    (``CHIP_FIELD_LABELS``) and spelled as that page spells it
+    (``chip_fact_text``), so the tooltip reads like that page: ``Serial
+    #``, ``VID:PID``, ``USB Speed``, ``up to 3,000,000 baud``.
     """
-    from termapy.port_control import CHIP_FIELD_LABELS
+    from termapy.port_control import CHIP_FIELD_LABELS, chip_fact_text, chip_record
 
     if facts is None:
         return [("Status", "no USB chip info available")]
+    record = chip_record(facts)
     pairs: list[tuple[str, object]] = []
     for field_name in (
         "description",
         "manufacturer",
         "vendor",
-        "model",
-        "usb_speed",
+        "chip",
+        "speed",
         "vid_pid",
         "location",
-        "serial",
-        "negotiated",
+        "serial_number",
+        "negotiated_mbps",
         "driver",
-        "latency_timer",
-        "max_baud",
+        "latency_timer_ms",
+        "max_baud_rate",
         "in_use",
     ):
-        value = getattr(facts, field_name)
-        if value is None:
+        spelled = chip_fact_text(field_name, record)
+        if spelled is None:
             continue
-        pairs.append((CHIP_FIELD_LABELS[field_name], value))
+        pairs.append((CHIP_FIELD_LABELS[field_name], spelled[0]))
     return pairs
 
 
@@ -237,8 +239,8 @@ def port_identity_pairs(device: str, facts: ChipFacts | None) -> list[tuple[str,
     from termapy.port_control import CHIP_FIELD_LABELS
 
     pairs: list[tuple[str, object]] = [("port", device or "?")]
-    if facts is not None and facts.serial:
-        pairs.append((CHIP_FIELD_LABELS["serial"].lower(), facts.serial))
+    if facts is not None and facts.serial_number:
+        pairs.append((CHIP_FIELD_LABELS["serial_number"].lower(), facts.serial_number))
     return pairs
 
 

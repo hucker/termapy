@@ -22,6 +22,7 @@ from termapy.plugins import (
     Column,
     Command,
     PieceLine,
+    TextLine,
     UsageError,
 )
 from termapy.plugins.params import ParamSpec
@@ -392,7 +393,7 @@ def _handler_chip(ctx: PluginContext, args: str) -> CmdResult:
 def _handler_chip_list(ctx: PluginContext, args: str) -> CmdResult:
     """Dump the USB-serial chip lookup table.
 
-    Prints one row per known (VID:PID, chip model, speed, max_baud).
+    Prints one row per known (VID:PID, chip model, speed, max_baud_rate).
     An optional name pattern narrows it to the chips any column of which
     matches (``port_format.find_chips``).  Typical use:
     ``/port.chip.list ftdi``, ``/port.chip.list 0403``, ``/port.chip.list high``.
@@ -411,19 +412,19 @@ def _handler_chip_list(ctx: PluginContext, args: str) -> CmdResult:
             "vid_pid": f"{vid:04X}:{pid:04X}",
             "model": info.model,
             "speed": info.speed,
-            "max_baud": info.max_baud,
+            "max_baud_rate": info.max_baud_rate,
         }
         for vid, pid, info in rows
     ]
     return CmdResult.table("USB-serial chips", "chip", _CHIP_COLUMNS, records)
 
 
-# /port.chip.list columns: the records keep max_baud an int for a data consumer.
+# /port.chip.list columns: the records keep max_baud_rate an int for a data consumer.
 _CHIP_COLUMNS = (
     Column("VID:PID", lambda record: record["vid_pid"]),
     Column("CHIP MODEL", lambda record: record["model"]),
     Column("SPEED", lambda record: record["speed"]),
-    Column("MAX BAUD", lambda record: f"{record['max_baud']:,}", right=True),
+    Column("MAX BAUD RATE", lambda record: f"{record['max_baud_rate']:,}", right=True),
 )
 
 
@@ -435,37 +436,42 @@ def _make_chip_field_handler(field: str) -> Callable[[PluginContext, str], CmdRe
     the current port from cfg["serial"]["port"].
     """
     label = port_control.CHIP_FIELD_LABELS[field]
+
+    def _cell(record: dict) -> str:
+        """The field as the page spells it (``chip_fact_text``), ``n/a`` when unknown."""
+        spelled = port_control.chip_fact_text(field, record)
+        return spelled[0] if spelled is not None else "n/a"
+
     columns = (
         Column("DEVICE", lambda record: record["device"] or "?"),
-        Column(
-            label.upper(), lambda record: "n/a" if record[field] is None else str(record[field])
-        ),
+        Column(label.upper(), _cell),
     )
 
     def _handler(ctx: PluginContext, args: str) -> CmdResult:
         current = ctx.cfg["serial"]["port"] or ""
         connected = current if ctx.serial.is_connected() else ""
         if args.strip() == "*":
-            records = port_control.chip_field_records(field, connected)
+            records = port_control.chip_field_records(connected)
             if not records:
                 ctx.io.output("No serial ports found", "yellow")
                 return CmdResult.ok(value="")
             # The data maps each device to its value, so a consumer looks a port up.
             by_device = {str(record["device"]): record[field] for record in records}
             return CmdResult.table(f"Chip {label}", "port", columns, records, data=by_device)
-        result = port_control.chip_field(field, args, current, connected)
-        msgs, _ = result
-        if len(msgs) == 1 and msgs[0][1]:
-            # A colored single line is why there is no value (no such port,
-            # no current port): the failure, not a value to hand on.
-            return CmdResult.fail(msg=msgs[0][0])
-        _apply(ctx, result)
-        # Single-port single-field call: return value via CmdResult.value
-        # so silent mode is useful for scripting.
-        msgs, _ = result
-        if len(msgs) == 1:
-            return CmdResult.ok(value=msgs[0][0])
-        return CmdResult.ok(value=_joined_value(result))
+        report = port_control.chip_field(field, args, current, connected)
+        if report.problem is not None:
+            # No such port, no current port: the failure, not a value to hand on.
+            return CmdResult.fail(msg=report.problem[0])
+        for item in report.items:
+            if not isinstance(item, TextLine):
+                continue
+            if item.color:
+                ctx.io.output(item.text, item.color)
+            else:
+                ctx.io.output(item.text)
+        # The fact in its own type, so a script and an agent get the number,
+        # not the line (registry value-typed).
+        return CmdResult.ok(value=report.value)
 
     # The /help.dev text of each command built here (registry handler-docstring).
     _handler.__doc__ = f"Report the {field} of the current port's USB-serial chip, of a named port, or of every port (*) as a table."
@@ -531,7 +537,7 @@ def _handler_baud_rate(ctx: PluginContext, args: str) -> CmdResult:
     rate = _read_value(result)
     data = port_control.baud_facts(ctx.cfg, rate)
     ctx.io.result(rate)
-    return CmdResult.ok(value=data["baud"], data=data)
+    return CmdResult.ok(value=data["baud_rate"], data=data)
 
 
 def _make_hw_handler(line: str) -> Callable[[PluginContext, str], CmdResult]:
@@ -578,18 +584,18 @@ def _port_info_long_help(ctx: PluginContext) -> str:
 _CHIP_FIELD_HELP = {
     "device": "Show port device name.",
     "description": "Show OS-reported port description.",
-    "manufacturer": "Show USB manufacturer string.",
+    "manufacturer": "Show USB manufacturer, in its short form.",
     "product": "Show USB product string.",
-    "serial": "Show USB serial number of the cable.",
+    "serial_number": "Show USB serial number of the cable.",
     "location": "Show USB topology location.",
     "interface": "Show interface label (multi-channel chips).",
     "vid_pid": "Show USB VID:PID hex string.",
-    "model": "Show identified chip model from the lookup table.",
-    "usb_speed": "Show theoretical USB speed class for the chip.",
-    "negotiated": "Show OS-reported negotiated USB link speed (Linux only).",
+    "chip": "Show identified chip model from the lookup table.",
+    "speed": "Show theoretical USB speed class for the chip.",
+    "negotiated_mbps": "Show OS-reported negotiated USB link speed in Mbit/s (Linux only).",
     "driver": "Show the OS driver name (Linux + Windows).",
-    "latency_timer": "Show FTDI latency timer value (Linux + FTDI only).",
-    "max_baud": "Show maximum baud rate the chip supports.",
+    "latency_timer_ms": "Show FTDI latency timer in ms (Linux + FTDI only).",
+    "max_baud_rate": "Show maximum baud rate the chip supports.",
     "permissions": "Show read/write permission status for the device.",
     "in_use": "Show whether another process has the port open.",
 }

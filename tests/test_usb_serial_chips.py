@@ -58,7 +58,7 @@ class TestChipLookup:
         assert actual is not None, "FT232R in table"
         assert actual.model.startswith("FTDI FT232R"), "chip name"
         assert actual.speed == "full", "FT232R is Full-Speed"
-        assert actual.max_baud == 3_000_000, "datasheet max baud"
+        assert actual.max_baud_rate == 3_000_000, "datasheet max baud"
 
     def test_ftdi_ft232h_is_high_speed(self):
         """FT232H is marked High-Speed, the one FTDI part here that differs from FT232R."""
@@ -151,14 +151,14 @@ class TestChipTableStructure:
         assert bad_keys == [], f"bad keys: {bad_keys}"
 
     def test_max_baud_is_non_negative(self):
-        """``max_baud`` is a non-negative int (0 means 'not a UART')."""
+        """``max_baud_rate`` is a non-negative int (0 means 'not a UART')."""
         # Act / Assert
         bad = [
-            (k, v.max_baud)
+            (k, v.max_baud_rate)
             for k, v in USB_SERIAL_CHIPS.items()
-            if not (isinstance(v.max_baud, int) and v.max_baud >= 0)
+            if not (isinstance(v.max_baud_rate, int) and v.max_baud_rate >= 0)
         ]
-        assert bad == [], f"max_baud must be >= 0 int; violations: {bad}"
+        assert bad == [], f"max_baud_rate must be >= 0 int; violations: {bad}"
 
 
 class TestSourcedNames:

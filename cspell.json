@@ -282,6 +282,7 @@
     "MAXDWORD",
     "Mbaud",
     "Mbit",
+    "mbps",
     "mchpwinusbdevice",
     "MCRF",
     "mday",

@@ -62,14 +62,14 @@ PICO = find_board("pico")
 BOARDS_DIR = Path(__file__).parent.parent / "src" / "termapy" / "boards"
 
 # A Pico running the starter, as the port list reports it.
-PICO_PORT = ChipFacts(device="COM5", serial="E66548545710822C", vid_pid="2E8A:0005")
+PICO_PORT = ChipFacts(device="COM5", serial_number="E66548545710822C", vid_pid="2E8A:0005")
 # An FTDI adapter, a port that is not a Pico.
-FTDI_PORT = ChipFacts(device="COM7", serial="BG03U7VTA", vid_pid="0403:6001")
+FTDI_PORT = ChipFacts(device="COM7", serial_number="BG03U7VTA", vid_pid="0403:6001")
 
 ESP32S3 = find_board("esp32s3")
 # The bench ESP32-S3 running MicroPython, on the chip's own USB: the serial
 # number is its factory MAC in hex and MicroPython's two unfilled bytes.
-ESP32S3_PORT = ChipFacts(device="COM9", serial="58E6C5716A840000", vid_pid="303A:4001")
+ESP32S3_PORT = ChipFacts(device="COM9", serial_number="58E6C5716A840000", vid_pid="303A:4001")
 # Its USB-to-UART bridge, a CH340K, which has no serial number.
 CH340K_PORT = ChipFacts(device="COM6", vid_pid="1A86:7522")
 
@@ -77,7 +77,7 @@ CH340K_PORT = ChipFacts(device="COM6", vid_pid="1A86:7522")
 PICO_ARDUINO = find_board("pico-arduino")
 ESP32S3_ARDUINO = find_board("esp32s3-arduino")
 # The same Pico running the Arduino starter: the core gives USB the same serial number.
-PICO_ARDUINO_PORT = ChipFacts(device="COM5", serial="E66548545710822C", vid_pid="2E8A:000A")
+PICO_ARDUINO_PORT = ChipFacts(device="COM5", serial_number="E66548545710822C", vid_pid="2E8A:000A")
 
 _MICROPYTHON_BOARDS = [board for board in BOARDS if board.runtime is MICROPYTHON]
 _ARDUINO_BOARDS = [board for board in BOARDS if board.runtime is ARDUINO]
@@ -498,7 +498,7 @@ class TestCreateConfig:
 
     def test_two_boards_take_the_first_and_count_the_rest(self, tmp_path):
         """With two Picos attached the first in port order is chosen, and the other is reported."""
-        second = ChipFacts(device="COM9", serial="0123456789ABCDEF", vid_pid="2E8A:0005")
+        second = ChipFacts(device="COM9", serial_number="0123456789ABCDEF", vid_pid="2E8A:0005")
         created = create_board_config(PICO, tmp_path, source=ports(PICO_PORT, second))
         assert (created.device, created.others) == ("COM5", 1)
 
@@ -517,7 +517,7 @@ class TestCreateConfig:
 
     def test_an_existing_config_is_not_replaced(self, tmp_path):
         """A config by that name for another board is refused: a board config is never overwritten."""
-        other = ChipFacts(device="COM9", serial="0123456789ABCDEF", vid_pid="2E8A:0005")
+        other = ChipFacts(device="COM9", serial_number="0123456789ABCDEF", vid_pid="2E8A:0005")
         create_board_config(PICO, tmp_path, source=ports(other))
         before = (tmp_path / "pico" / "pico.cfg").read_text(encoding="utf-8")
         with pytest.raises(ConfigExistsError):

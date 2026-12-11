@@ -309,7 +309,7 @@ class TestIdentity:
     def test_a_hidden_port_never_makes_a_serial_number_ambiguous(self):
         """Two devices share serial 0001; with one allowed, 0001 resolves to it, never an ambiguity naming the other."""
         # Arrange
-        twins = [*FLEET, ChipFacts(device="COM5", serial="0001")]
+        twins = [*FLEET, ChipFacts(device="COM5", serial_number="0001")]
 
         # Act
         actual = resolve_port_for_open("0001", source=lambda: list(twins), policy=_listed("COM4"))
@@ -401,7 +401,7 @@ class TestListing:
         facts = port_control._gather_all_chip_facts(
             fast=True, source=_fleet, policy=_listed(allowed)
         )
-        actual = [(fact.device, fact.serial) for fact in facts]
+        actual = [(fact.device, fact.serial_number) for fact in facts]
         assert actual == expected
 
     def test_mcp_with_no_list_lists_nothing(self):
@@ -426,7 +426,7 @@ class TestListing:
             UsbRecord("1-1", description="FTDI", vid_pid="0403:6001", serial="AAA"),
             UsbRecord("1-2", description="FTDI", vid_pid="0403:6001", serial="BBB"),
         ]
-        allowed = [ChipFacts(device="COM3", serial="AAA", location="1-1")]
+        allowed = [ChipFacts(device="COM3", serial_number="AAA", location="1-1")]
 
         # Act
         roots = gather_usb_tree(source=lambda: records, facts_list=allowed, policy=_listed("COM3"))

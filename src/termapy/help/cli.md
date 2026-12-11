@@ -154,11 +154,11 @@ $ termapy --info
   Description : USB Serial Device (COM3)
   Manufacturer: Microsoft
   Serial #    : 020026702RYN040952
-  Location    : 1-8.3:x.1
+  Location    : 1-8.3
+  Interface # : 1
   VID:PID     : 04D8:000A
-  Model       : unknown
+  Chip        : unknown
   USB Speed   : unknown (chip not in lookup table)
-  Permissions : n/a
   In Use      : no
   (chip 04D8:000A not in termapy's lookup table -- please report at https://github.com/hucker/termapy/issues so we can add it)
 
@@ -167,11 +167,10 @@ $ termapy --info
   Manufacturer : FTDI
   Serial #     : D20JSV68A
   VID:PID      : 0403:6015
-  Model        : FTDI FT230X / FT231X / FT234XD
+  Chip         : FTDI FT230X / FT231X / FT234XD
   USB Speed    : USB Full-Speed (1 ms min latency)
   Latency Timer: n/a (Windows - check Device Manager)
-  Max Baud     : 3,000,000 baud
-  Permissions  : n/a
+  Max Baud Rate: up to 3,000,000 baud
   In Use       : no
 ```
 
@@ -184,8 +183,9 @@ found or no ports are connected.
 
 ## JSON output
 
-`--json` emits a JSON array instead of the column table, for `--ports`
-and `--usb`.  Filter it with the tool you script in:
+`--json` emits JSON instead of the text: an array for `--ports` and
+`--usb`, and for `--info` the port's record (an array of them for every
+port).  Filter it with the tool you script in:
 
 ```sh
 termapy --ports --json | jq -r '.[] | select(.vid_pid == "0403:6001") | .device'
@@ -232,9 +232,11 @@ driver — a Microchip USB-serial chip running on Microsoft's
 `vendor = "Microchip"` (VID `0x04D8`).  Engineers diagnosing devices
 benefit from seeing all three.
 
-Numeric fields stay numeric; missing values are `null` (not omitted).
-`vid_pid` is the canonical uppercase-hex form (`10C4:EA60`) for literal
-matching.  `driver` is the kernel module name on Linux (`ftdi_sio`,
+Numbers stay numbers and switches booleans, in every port document
+(`--ports`, `--info`, `--usb`); missing values are `null` (not omitted).
+`interface_number` is a number (`0`, `1`) for a composite device and
+`null` otherwise.  `vid_pid` is the canonical uppercase-hex form
+(`10C4:EA60`) for literal matching.  `driver` is the kernel module name on Linux (`ftdi_sio`,
 `cdc_acm`, `ch341`, `cp210x`, ...) and the Windows service name
 (`FTDIBUS`, `usbser`, `silabser`, ...).  On macOS `driver` is `null` for
 now.
@@ -247,9 +249,31 @@ so `null` does not mean free: PuTTY or another program may have it.
 mode, PID, config, port settings, when it started and from what program;
 `null` when `session` is.
 `in_use` is `true` or `false` only when something checked (the in-use
-probe `--ports --json` runs, or a session's breadcrumb), and `null` when
-nothing did.  At a terminal `--ports` colors a port another termapy
-session holds yellow.
+probe `--info` runs, or a session's breadcrumb), and `null` when nothing
+did: `--ports` probes no port.  At a terminal `--ports` colors a port
+another termapy session holds yellow.
+
+`--info --json` is the same record, under the same names, followed by
+the facts only the chip page has:
+
+```json
+{
+  "...": "every --ports field, as above",
+  "interface": null,
+  "negotiated_mbps": 480,
+  "latency_timer_ms": 16,
+  "max_baud_rate": 3000000,
+  "permissions": "ok",
+  "in_use_by": "python (PID 8842)"
+}
+```
+
+`negotiated_mbps` is the link speed the OS negotiated (Linux),
+`latency_timer_ms` the FTDI latency timer (Linux), `max_baud_rate` the chip's
+datasheet limit (not the rate the port runs at), `permissions` `"ok"` or `"denied"` (`null` on Windows),
+and `in_use_by` the program the probe found holding the port (Linux and
+macOS; `null` on Windows, where the probe can only tell that it is held).
+`/port.chip --json` and `/port.info --json`'s `chip` are the same record.
 
 ### Hardware-free CI: `--ports DEMO`
 

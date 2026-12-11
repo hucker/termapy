@@ -217,7 +217,7 @@ def build_device_state(
     if port_obj is not None:
         baud = getattr(port_obj, "baudrate", None)
         if baud is not None:
-            port_info["baud"] = baud
+            port_info["baud_rate"] = baud
         # 8N1 string: "<bytesize><parity><stopbits>"
         bs = getattr(port_obj, "bytesize", None)
         par = getattr(port_obj, "parity", None)

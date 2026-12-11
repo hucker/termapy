@@ -5181,10 +5181,7 @@ def derive(ctx, cfg):
 # registering a second handler under the same name.  This builds the TUI
 # (headless), CLI and MCP command tables and compares each name's handler
 # code.  The allowlist names what still differs and why; it only shrinks.
-KNOWN_DIVERGENT_COMMANDS: dict[str, str] = {
-    "ss.svg": "a stub builtin the TUI replaces (Chuck 2026-10-16: convert later)",
-    "ss.txt": "a stub builtin the TUI replaces (convert later)",
-}
+KNOWN_DIVERGENT_COMMANDS: dict[str, str] = {}
 
 
 def _handler_identity(handler) -> object:
@@ -5316,7 +5313,7 @@ def test_every_registered_handler_has_a_docstring(frontend_plugins):
     # Assert
     assert undocumented == [], (
         "a handler without a docstring answers /help.dev with '(no docstring)'; a factory "
-        f"stamps one per command, a TUI hook goes through app_hooks._bind: {undocumented}"
+        f"stamps one per command, a TUI hook is a named function: {undocumented}"
     )
 
 

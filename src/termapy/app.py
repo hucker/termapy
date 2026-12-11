@@ -528,7 +528,6 @@ class SerialTerminal(TerminalHost, App):
         self._first_run = first_run
         self._initial_output_level = output_level
         self.session_log = SessionLog()
-        self.last_screenshot: str | None = None
         self.repl = ReplEngine(
             cfg,
             config_path,

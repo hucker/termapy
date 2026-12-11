@@ -140,18 +140,22 @@ def emit_python_module(vendors: dict[int, str], source_url: str) -> str:
     )
 
 
-_DATE_LINE_RE = re.compile(r"^(Generated: |GENERATED_DATE: str = ).*$", re.M)
+_STAMP_LINE_RE = re.compile(
+    r"^(Generated: |GENERATED_DATE: str = |Source: |SOURCE_URL: str = ).*$", re.M
+)
 
 
 def _same_vendor_data(old_text: str, new_text: str) -> bool:
-    """True when two generated modules differ only by their date stamps.
+    """True when two generated modules differ only by their date and source stamps.
 
-    The generator stamps the local date in two places (the module docstring
-    and the ``GENERATED_DATE`` constant).  Masking both leaves exactly the
-    vendor data plus the boilerplate, so equality here means upstream has
-    not moved.
+    The generator stamps the local date and the URL it read in two places
+    each (the module docstring and the ``GENERATED_DATE`` / ``SOURCE_URL``
+    constants).  Masking all four leaves exactly the vendor data plus the
+    boilerplate, so equality here means upstream has not moved.  The source
+    is masked too because the two mirrors carry the same file: whichever
+    answered must not rewrite an unchanged table (v0.85.0's prep did).
     """
-    return _DATE_LINE_RE.sub("", old_text) == _DATE_LINE_RE.sub("", new_text)
+    return _STAMP_LINE_RE.sub("", old_text) == _STAMP_LINE_RE.sub("", new_text)
 
 
 def main() -> int:

@@ -226,7 +226,7 @@ class TestWrite:
             "addr_hex": "0x00001000",
             "count": 2,
             "before_hex": "1B00",
-            "before_skipped": "",
+            "before_skipped": None,
             "after_hex": "2C01",
             "origin": "cli",
         }, "spaced hex pairs accepted; record carries before and after"
@@ -373,7 +373,7 @@ class TestValueWrites:
             "addr_hex": "0x00001000",
             "count": 2,
             "before_hex": "1B00",
-            "before_skipped": "",
+            "before_skipped": None,
             "after_hex": "2C01",
             "origin": "cli",
             "target": "gTemp",

@@ -52,10 +52,10 @@ def _record(target: Target) -> dict:
     return {
         "name": target.name,
         "language": target.language,
-        "platform": target.platform,
+        "platform": target.platform or None,
         "files": list(target.sources),
         "bytes": source_size(target),
-        "guide": target.guide,
+        "guide": target.guide or None,
         "copy": _copy_command(target),
     }
 

@@ -237,6 +237,10 @@ with no rows of text beside it:
   the structure itself.
 - `/var`, `/port.usb` and profile-mapped device commands have their own shapes.
 
+In every shape a fact termapy does not have is `null`, and so is a float
+that is not a number: `/mem.read 0x1000 f32` on erased flash prints `nan`,
+and its JSON says `null` with the bytes in `bytes_hex`.
+
 For everything else it
 is `null` and the command's rendered answer arrives in `output_lines` (markup
 flattened to plain text) -- `/help --json` is one envelope containing the

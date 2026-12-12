@@ -460,9 +460,6 @@ def _make_chip_field_handler(field: str) -> Callable[[PluginContext, str], CmdRe
         connected = current if ctx.serial.is_connected() else ""
         if args.strip() == "*":
             records = port_control.chip_field_records(connected)
-            if not records:
-                ctx.io.output("No serial ports found", "yellow")
-                return CmdResult.ok(value="")
             # The data maps each device to its value, so a consumer looks a port up.
             by_device = {str(record["device"]): record[field] for record in records}
             return CmdResult.table(f"Chip {label}", "port", columns, records, data=by_device)

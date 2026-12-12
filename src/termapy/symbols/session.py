@@ -235,7 +235,7 @@ def _device_record(device: Device) -> Record:
         file=Path(folders.DEV, device.path.name).as_posix() if device.path else "",
         path=str(device.path.resolve()) if device.path else "",
         count=len(device),
-        detail={"ref": device.ref},
+        detail={"ref": device.ref or None},
     )
 
 
@@ -268,8 +268,8 @@ def _load_sidecar(ctx: PluginContext, config_path: str) -> tuple[SymbolTable | N
         path=full,
         count=len(table),
         detail={
-            "source": table.source,
-            "converter": recipe.get("converter", ""),
+            "source": table.source or None,
+            "converter": recipe.get("converter") or None,
             "typed": sum(1 for symbol in table.symbols if symbol.type),
             "status": verdict.status,
         },

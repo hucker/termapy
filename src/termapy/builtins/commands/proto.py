@@ -950,7 +950,7 @@ def _handler_crc_info(ctx: PluginContext, args: str) -> CmdResult:
     )
     data = {
         "name": name,
-        "description": desc,
+        "description": desc or None,
         "width": w,
         "poly": entry["poly"],
         "init": entry["init"],

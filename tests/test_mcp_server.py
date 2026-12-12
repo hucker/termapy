@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import math
 import os
 import time
 from pathlib import Path
@@ -618,6 +619,33 @@ class TestUnifiedEnvelope:
         assert result["value"] == value and type(result["value"]) is type(value), (
             "the agent gets the value typed, not spelled"
         )
+
+    @pytest.mark.rule("json-answer-is-json")
+    def test_a_reading_that_is_no_number_reaches_the_agent_as_null(self, host):
+        """The reply's value and data say null for a NaN, so its text is JSON, and an absent value is null too."""
+        # Arrange
+        from termapy.plugins import CmdResult, PluginInfo
+
+        answers = iter(
+            [CmdResult.ok(value=math.nan, data={"rows": [math.inf, 1.5]}), CmdResult.ok(value=None)]
+        )
+        host.repl.register_plugin(
+            PluginInfo(
+                name="__probe",
+                args="",
+                help="synthetic test plugin",
+                handler=lambda ctx, args: next(answers),
+            )
+        )
+
+        # Act
+        reading = asyncio.run(host.run_command_async("/__probe", "normal", 5.0))
+        absent = asyncio.run(host.run_command_async("/__probe", "normal", 5.0))
+
+        # Assert
+        assert (reading["value"], reading["data"]) == (None, {"rows": [None, 1.5]})
+        assert json.dumps(reading, allow_nan=False), "the standard's JSON, no bare NaN"
+        assert absent["value"] is None, "no value is null here as it is for --json"
 
     def test_mcp_info_returns_its_record_as_data_at_normal_level(self, host):
         """/mcp.info reaches an MCP client as one record of real values, pid first, and no rows of display text beside it."""

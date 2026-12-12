@@ -422,7 +422,7 @@ class TestAutoLoadProfileOnConnect:
                     "path": str((cfg_dir / "test.profile.json").resolve()),
                     "count": 1,
                     "detail": {"revision": "1.0.0"},
-                    "error": "",
+                    "error": None,
                 }
             ]
             assert actual == expected, "one row, the file relative to the config folder"

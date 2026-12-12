@@ -854,11 +854,6 @@ class MCPHost(TerminalHost):
                 if len(self._expect_history) > 50:
                     self._expect_history = self._expect_history[-50:]
 
-            # Pass result.value through verbatim so profile-shaped responses
-            # (dicts/lists/numbers) survive to the LLM.  Coerce only the
-            # legacy empty-string default -- never stringify dicts.
-            value: Any = result.value if result.value not in (None, "") else ""
-
             # "No config loaded." is where an agent with no config first learns
             # it has one to choose, so the reply says what the choices are.
             error = result.error or ""
@@ -874,22 +869,14 @@ class MCPHost(TerminalHost):
             pending_async = list(self._async_events)
             self._async_events.clear()
 
-            # ONE envelope, unconditionally.  The self-describing special
-            # case (skip the outer wrap when value carried its own cmd/
-            # success/error envelope) is gone: shaped responses now ride in
-            # ``data`` and ``value`` is back to a scalar, so there is
-            # nothing to duplicate and an agent codes against exactly one
-            # response schema.  ``data`` is None for commands with no
-            # structured form -- their information is in ``value`` and
-            # ``output_lines`` as always.
+            # The terminal's one envelope (``CmdResult.envelope``), so an agent
+            # codes against one shape here and at ``--json``, plus the two
+            # keys only this host collects.  ``data`` is None for a command
+            # with no structured form -- its information is in ``value`` and
+            # ``output_lines``.
             return {
-                "cmd": command,
-                "success": bool(result.success),
+                **result.envelope(command, output_lines),
                 "error": error,
-                "value": value,
-                "data": result.data,
-                "elapsed_s": float(result.elapsed_s or 0.0),
-                "output_lines": output_lines,
                 "captured_artifacts": artifacts,
                 "async_events": pending_async,
             }

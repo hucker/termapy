@@ -53,6 +53,7 @@ from termapy.folders import (
     SYMBOLS_SUFFIX,
     data_folder,
     default_file_name,
+    discard_temporary,
     ensure_folder,
     file_suggestion,
     inside,
@@ -1177,15 +1178,12 @@ def cfg_history_path(config_path: str | None) -> str:
 
 
 def cleanup_profile_temps(config_path: str) -> None:
-    """Delete stale _profile_tmp_*.run files from the run directory."""
+    """Delete the _profile_tmp_*.run files a killed process left in run/; a run deletes its own."""
     run_dir = data_folder(config_path, RUN)
     if not run_dir.is_dir():
         return
     for path in run_dir.glob(PROFILE_TMP_GLOB):
-        try:
-            path.unlink()
-        except OSError:
-            pass
+        discard_temporary(path)
 
 
 def cfg_plugins_dir(config_path: str) -> Path:

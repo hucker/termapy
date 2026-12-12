@@ -4263,6 +4263,7 @@ class SerialTerminal(TerminalHost, App):
         profile: bool = False,
         verbose: bool = False,
         echo: bool = False,
+        temporary: bool = False,
     ) -> None:
         """Threaded wrapper for repl.run_script (needs @work decorator).
 
@@ -4285,6 +4286,7 @@ class SerialTerminal(TerminalHost, App):
                 profile=profile,
                 verbose=verbose,
                 echo=echo,
+                temporary=temporary,
                 progress=_progress,
                 on_nest=_on_nest,
             )

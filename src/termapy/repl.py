@@ -45,6 +45,7 @@ from termapy.folders import (
     SS,
     data_folder,
     default_file_name,
+    discard_temporary,
     ensure_folder,
     file_suggestion,
     list_entries,
@@ -335,6 +336,7 @@ class ScriptCtx:
     verbose: bool
     progress: Callable | None
     on_nest: Callable | None
+    temporary: bool = False
     lines: list = field(default_factory=list)
     step: int = 0
     total: int = 0
@@ -3120,6 +3122,9 @@ class ReplEngine:
             diag_log.info(
                 "script end: %s (%.1f s)", path.name, time.perf_counter() - sctx.script_t0
             )
+            # Before the depth drops, so once no script runs its file is gone.
+            if sctx.temporary:
+                discard_temporary(path)
             self._script_depth -= 1
             if self._script_stack:
                 self._script_stack.pop()
@@ -3169,6 +3174,7 @@ class ReplEngine:
         on_nest: Callable[[], None] | None = None,
         verbose: bool = False,
         echo: bool = False,
+        temporary: bool = False,
     ) -> None:
         """Execute a script file line by line (call from a background thread).
 
@@ -3184,6 +3190,8 @@ class ReplEngine:
                 the prompt (``/run --echo``).  Overrides the default of
                 forcing ``echo_repl`` off for a script, for this run only;
                 the user's interactive value is restored when it ends.
+            temporary: Delete the file when the run ends, however it ends
+                (``/run.profile.cmd``'s one-line script).
         """
         w = write or self.write
         # The frontend may hand the run to a different thread than the one
@@ -3207,6 +3215,7 @@ class ReplEngine:
             verbose=verbose,
             progress=progress,
             on_nest=on_nest,
+            temporary=temporary,
         )
         with self._script_session(path, sctx):
             self._open_script(path, sctx)

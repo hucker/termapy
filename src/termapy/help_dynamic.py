@@ -91,6 +91,11 @@ def compose(*parts: str | None) -> str:
 # ─────────────────────────────────────────────────────────────────────────────
 
 
+def _config_loaded(ctx: _Ctx) -> bool:
+    """Whether ``ctx`` has a config: with none, a data folder is ``.`` and holds nothing of the config's."""
+    return bool(getattr(ctx, "config_path", ""))
+
+
 def folder_dir(ctx: _Ctx, kind: str) -> Path:
     """The active config's folder ``kind``, any ``folders.FOLDERS`` key: ``folders.data_folder``.
 
@@ -109,8 +114,11 @@ def file_count(ctx: _Ctx, kind: str, pattern: str | None = None) -> int:
     listing's length, so it matches what ``/<kind>.list`` shows: no
     dotfiles (``.cap_seq``), no folders.  Returns 0 when the directory
     doesn't exist -- callers shouldn't have to distinguish "empty" from
-    "missing" for display.
+    "missing" for display -- and with no config, where the listing is
+    refused and ``.`` is the working folder, not the config's.
     """
+    if not _config_loaded(ctx):
+        return 0
     try:
         return len(list_entries(folder_dir(ctx, kind), pattern or FOLDER_PATTERNS.get(kind, "*")))
     except OSError:
@@ -123,8 +131,12 @@ def folder_line(ctx: _Ctx, kind: str, noun: str | None = None) -> str:
     ``noun`` defaults to the folder's ``FolderSpec.noun`` (``script`` for
     run/), ``"file"`` for a folder the table does not hold. The
     pluralization is naive (append 's') -- fine for the nouns this is used
-    with.
+    with.  ``""`` with no config: the folder's ``.list`` answers "No config
+    loaded.", so there is no listing to count (registry
+    ``folder-listing-one-owner``), and ``compose`` drops the line.
     """
+    if not _config_loaded(ctx):
+        return ""
     n = file_count(ctx, kind)
     spec = spec_for(kind)
     label = noun or (spec.noun if spec is not None else "file")

@@ -151,6 +151,18 @@ class TestFolderHelpers:
         assert actual == expected, "file_count respects *.run glob"
         assert FOLDER_PATTERNS["run"] == "*.run", "run pattern sanity check"
 
+    @pytest.mark.rule("folder-listing-one-owner")
+    def test_no_config_counts_nothing_and_says_nothing(self):
+        """With no config the folder is ``.``, the working folder: its files are not the config's, so none count and no line shows."""
+        # Arrange
+        ctx = SimpleNamespace(config_path="")
+
+        # Act
+        actual = (file_count(ctx, "cap"), folder_line(ctx, "cap"))
+
+        # Assert
+        assert actual == (0, ""), "no count, and compose drops the empty line"
+
     def test_file_count_zero_when_folder_missing(self, tmp_path):
         """A data folder not created yet counts as zero; folders are lazy, so missing is normal."""
         # Arrange - no folder at all

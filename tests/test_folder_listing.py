@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+import re
 import time
 from pathlib import Path
 
@@ -20,9 +21,11 @@ from pilot_wait import until
 from textual.widgets import Button
 
 from termapy.cli import CLITerminal
+from termapy.defaults import default_cfg
 from termapy.folders import file_suggestion
 from termapy.help_dynamic import file_count
 from termapy.mcp.server import _snapshot_cap_dir
+from termapy.plugins.capabilities import STATE_MESSAGES
 
 CAPTURES = ["first.txt", "second.txt"]
 
@@ -71,6 +74,25 @@ def test_every_surface_skips_the_counter_and_subfolders(cli):
         "the newest capture, not the newer counter"
     )
     assert file_suggestion(cap, ".cap_se") == "", "a dotfile is never offered"
+
+
+@pytest.mark.rule("folder-listing-one-owner")
+def test_with_no_config_help_counts_nothing_as_the_listing_lists_nothing(capsys):
+    """With no config /cap.list answers No config loaded., and /help cap counts no files, where it counted the working folder's."""
+    # Arrange
+    terminal = CLITerminal(default_cfg(), "", no_color=True, term_width=120)
+    capsys.readouterr()
+
+    # Act
+    listed = terminal.repl.dispatch("cap.list")
+    terminal.repl.dispatch("help cap")
+    page = capsys.readouterr().out
+
+    # Assert
+    assert listed.error == STATE_MESSAGES["config_loaded"], "the listing needs a config"
+    assert re.search(r"\d+ files? in cap/", page) is None, (
+        "no count of a folder the config does not have"
+    )
 
 
 @pytest.mark.rule("folder-listing-one-owner")

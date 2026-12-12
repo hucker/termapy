@@ -385,7 +385,7 @@ COMMAND = Command(
             help="Record commands to a .run script (bare {prefix}run.record stops).",
             long_help=_RECORD_LONG_HELP,
             handler=_handler_record,
-            needs=CapabilitySet(edit_files=True),
+            needs=CapabilitySet.EDIT_FILES,
         ),
         "edit": edit_command("run"),
         "last": Command(
@@ -436,11 +436,13 @@ COMMAND = Command(
             ),
             handler=_handler_profile,
             files="run",
+            needs=CapabilitySet.CONFIG_LOADED,
             sub_commands={
                 "cmd": Command(
                     args="<command>",
                     help="Profile a single command.",
                     handler=_handler_profile_cmd,
+                    needs=CapabilitySet.CONFIG_LOADED,
                 ),
                 **build_folder_subcommands("prof"),
             },

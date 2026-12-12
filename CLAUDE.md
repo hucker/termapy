@@ -144,7 +144,9 @@ The rules in one line each; each id is a `docs/rules.md` row.
   (`subprocess`, `webbrowser`, `input()`, `platform`) live only in their
   homes (`raw-primitive-one-home`); a handler that calls a gated door
   declares the need or checks `ctx.capabilities` (`gated-call-declares-need`);
-  a TUI affordance dispatches the command, never the primitive.
+  a TUI affordance dispatches the command, never the primitive. termapy
+  makes one web request on its own, the opt-out weekly update check
+  (`web-request-one-home`, `update-check-limits`).
   `TERMAPY_WITHHOLD` only takes cells away (`withhold-only-narrows`); a
   write of what a person authors needs `edit_files`
   (`authored-writes-need-edit-files`), a change to the device

@@ -6000,6 +6000,71 @@ def test_a_raw_primitive_is_referenced_only_in_its_home():
     )
 
 
+# Every module that can make a web request -> the files that may import it.
+# ``update_check.py`` asks PyPI, the one request termapy makes on its own;
+# ``help_server.py`` asks this machine's own help server whether it is up.
+# The raw-socket ways out are RAW_MODULE_HOMES's ``socket`` row, and a
+# ``socket://`` or ``rfc2217://`` port is pyserial's, opened by name.
+WEB_CLIENT_HOMES: dict[str, frozenset[str]] = {
+    "urllib.request": frozenset({"update_check.py", "help_server.py"}),
+    "http.client": frozenset({"update_check.py"}),
+    **dict.fromkeys(
+        ("aiohttp", "ftplib", "httpx", "requests", "smtplib", "urllib3", "websockets"),
+        frozenset(),
+    ),
+}
+
+
+def _web_client_imports(tree: ast.AST) -> set[str]:
+    """The ``WEB_CLIENT_HOMES`` modules ``tree`` imports, in any spelling."""
+    named: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            named |= {alias.name for alias in node.names}
+        elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
+            named |= {node.module, *(f"{node.module}.{alias.name}" for alias in node.names)}
+    return {
+        module
+        for module in WEB_CLIENT_HOMES
+        if any(name == module or name.startswith(f"{module}.") for name in named)
+    }
+
+
+@pytest.mark.rule("web-request-one-home")
+def test_only_the_update_check_makes_a_web_request():
+    """The modules that can make a web request are imported in their listed homes and nowhere else."""
+    # Arrange / Act
+    actual = {
+        (module, path.relative_to(SRC).as_posix())
+        for path in _package_python_files()
+        for module in _web_client_imports(ast.parse(path.read_text(encoding="utf-8")))
+    }
+
+    # Assert
+    expected = {(module, home) for module, homes in WEB_CLIENT_HOMES.items() for home in homes}
+    assert actual == expected, (
+        "termapy makes one web request on its own, update_check's, and the README says so."
+        "\nA new one is a decision (docs/decisions.md), a row here and a line in the README."
+    )
+
+
+@pytest.mark.rule("web-request-one-home")
+def test_web_client_guard_fires_on_a_probe():
+    """The guard sees each spelling of an import, inside a function too, and passes urllib.parse and a relative import."""
+    # Arrange
+    probe = (
+        "from urllib import request\n"
+        "from urllib.parse import urlsplit\n"
+        "from . import requests\n"
+        "def f():\n"
+        "    import http.client as hc\n"
+        "    from httpx._client import Client\n"
+    )
+
+    # Act / Assert
+    assert _web_client_imports(ast.parse(probe)) == {"urllib.request", "http.client", "httpx"}
+
+
 @pytest.mark.rule("raw-primitive-one-home")
 def test_raw_primitive_homes_have_no_stale_entries():
     """Every listed home still references its primitive, so the tables only shrink."""

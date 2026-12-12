@@ -186,6 +186,8 @@ Each `TERMAPY_MCP_*` flag takes any boolean token (`1`, `on`, `true`, `yes`, ...
 
 `TERMAPY_ALLOWED_PORTS` limits the ports termapy opens and lists in every frontend: one regular expression over port names and USB serial numbers (`COM7|BG03U7VTA`). Unset, the TUI and CLI may open any port and an MCP server none. Keep it where an agent can't edit it; see [Serial ports](https://github.com/hucker/termapy/blob/main/src/termapy/help/ports.md#limiting-which-ports-termapy-may-open) and [MCP server](https://github.com/hucker/termapy/blob/main/src/termapy/help/mcp-server.md#which-ports-it-may-open).
 
+termapy makes one web request on its own. At most once a week, and never in a new install's first week, the TUI asks pypi.org for termapy's current version, so it can show the Update button. The request says `User-Agent: termapy` and nothing else: no version, no identifier, nothing about your devices. PyPI sees your network address, as it does when you install, and nothing is downloaded or installed. A browser may also load a font: from Google when it shows `--web`, and from Cloudflare when it opens an SVG screenshot on a computer without Fira Code. To turn the weekly check off, run `/app.config.edit` and set `"update_check": false`; see [Installation](https://github.com/hucker/termapy/blob/main/src/termapy/help/installation.md#the-update-check).
+
 No flag opens the rest to an MCP client: a shell (`/os`), renaming or deleting files, writing into `plugin/` or `viz/`, replacing or adding to a file outside the config's folder, and setting a command your own sessions run at connect. These limit termapy's own commands; a client that can write files some other way is outside them.
 
 <details>

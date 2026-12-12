@@ -1,28 +1,31 @@
-"""Background PyPI update check for termapy.
+"""The weekly update check: one request to PyPI, and whether the user allows it.
 
-Runs at most once per 7 days from the TUI (only), compares the
-installed termapy version against the latest PyPI release, and
-returns the latest version string when an upgrade is available.
+The one web request termapy makes on its own (registry
+``web-request-one-home``), kept as small as it can be (registry
+``update-check-limits``):
 
-Design contract: **any failure is silent**.  Network down, PyPI
-returning garbage, state file corrupt, clock skew, unparseable
-version string -- all of these make the check give up and return
-None.  The user must never see an error from this feature; an
-unexpected one goes to the diagnostic log (``diag_log``).
+- **Who asks:** the TUI, on a background thread.  ``/app.ver.latest`` and
+  ``/app.ver.info`` ask when someone runs them.
+- **What is sent:** a GET of termapy's public page on pypi.org, with
+  ``User-Agent: termapy``.  No version, no identifier, nothing about the
+  machine or its devices.
+- **When:** at most once in 7 days, a failed attempt included, and never in
+  the first 7 days: a new install is current, and its user has had no
+  chance yet to say no.
+- **What is taken from the reply:** one version number.  A redirect, a
+  reply over 1 MB, or anything that is not a version number is dropped.
+  Nothing is downloaded or installed.
+- **Off:** ``"update_check": false`` in the app-wide ``config.json``
+  (``/app.config.edit``).  A ``config.json`` termapy cannot read is off too.
 
-The caller (see ``app.py``) runs this on a background thread and,
-if the return value is non-None, writes a single multi-line banner
-to the output window.  There is no dialog, no "ignore" state, no
-install-method detection.  If the user is still out of date in 7
-days, they see the banner again; if they upgraded, the version
-check returns None naturally.
+**Any failure is silent.**  Network down, PyPI's page moved, changed or
+gone, state file corrupt: the check gives up for the week, shows nothing,
+and writes one line to the diagnostic log (``diag_log``) that says why.
 
-Intentional simplicity:
-
-- No release-age gate.  A release that's up is a release to know
-  about; chasing sprint thrashing is over-engineering.
-- No ``notified_version`` tracking.  Every check either prints or
-  doesn't; the 7-day ``last_checked`` gate is the only throttle.
+PyPI's JSON page is the source because ``info.version`` is PyPI's own
+answer for the current release, which skips a withdrawn one; its smaller
+addresses list every release and leave the choice to the reader (decision
+2026-12-12).
 """
 
 from __future__ import annotations
@@ -33,17 +36,45 @@ from datetime import UTC, datetime, timedelta
 from packaging.version import InvalidVersion, Version
 
 from termapy import diag_log
-from termapy.app_dirs import load_app_state, save_app_state
+from termapy.app_dirs import (
+    APP_CONFIG_DEFAULTS,
+    load_app_config,
+    load_app_state,
+    save_app_state,
+)
+from termapy.scripting import parse_bool
 
 # Tunables -- module-level so tests can patch them cleanly.
 _PYPI_JSON_URL = "https://pypi.org/pypi/termapy/json"
 _HTTP_TIMEOUT_S = 2.0
 _CHECK_INTERVAL_DAYS = 7
+# PyPI's reply was 140 KB in 2026-12.
+_MAX_REPLY_BYTES = 1_000_000
+_MAX_VERSION_CHARS = 64
+# A failure's reason can quote the server (its status line).
+_MAX_REASON_CHARS = 200
 
 # Subkey under which this feature stores its slice of state.json.
 # Other features get their own subkeys; the file is a shared dict
 # keyed by feature name so we don't scatter N small JSON files.
 _STATE_KEY = "update_check"
+# The setting in the app-wide config.json.
+_SETTING = "update_check"
+
+
+def enabled() -> bool:
+    """Whether termapy may ask PyPI on its own: ``update_check`` in the app-wide ``config.json``, on by default.
+
+    A file or a value that cannot be read is off: someone wrote it, most
+    likely to say no, so a typo never becomes a request.  The diagnostic
+    log says why.
+    """
+    try:
+        value = load_app_config().get(_SETTING, APP_CONFIG_DEFAULTS[_SETTING])
+        return value if isinstance(value, bool) else parse_bool(str(value), what=_SETTING)
+    except (OSError, ValueError) as e:
+        diag_log.warning("update check off, config.json error: %s", e, once=_SETTING)
+        return False
 
 
 def _load_state() -> dict:
@@ -85,58 +116,81 @@ def _parse_iso(value: str) -> datetime | None:
     return dt
 
 
-def _due_for_check(state: dict, now: datetime) -> bool:
-    """Return True if a fresh PyPI fetch is warranted.
+def _claim_week(now: datetime) -> bool:
+    """Whether this start may ask PyPI: the last attempt is 7 days old, and this one is on record.
 
-    Due when either:
-
-    - No version has ever been cached (``latest_seen`` absent) -- e.g.
-      right after upgrading to a build that added the field.  Without
-      this, an existing user with a recent ``last_checked`` would see a
-      blank tooltip status line for up to a full interval.  Bounded:
-      one fetch seeds it, then the timestamp rule takes over.
-    - ``last_checked`` is missing/unparseable, or >= _CHECK_INTERVAL_DAYS
-      old.
+    The attempt is written down before the request and read back, so no
+    failure, kill or second window asks again within the week, and a state
+    folder that cannot be written means no request rather than one at every
+    start.  With no time on record (a new install), or one in the future (a
+    clock set back), a new week starts and nothing is asked.
     """
-    if not state.get("latest_seen"):
-        return True  # never cached a version -> seed it now
+    state = _load_state()
     last = _parse_iso(state.get("last_checked", ""))
-    if last is None:
-        return True  # Never checked, or unparseable -- check now.
-    return now - last >= timedelta(days=_CHECK_INTERVAL_DAYS)
+    in_past = last is not None and last <= now
+    if in_past and now - last < timedelta(days=_CHECK_INTERVAL_DAYS):
+        return False
+    _save_state({**state, "last_checked": now.isoformat()})
+    return in_past and _load_state().get("last_checked") == now.isoformat()
 
 
-def _fetch_pypi_latest() -> str | None:
-    """Return the latest termapy version from PyPI, or None on any error.
+def _valid_version(value: object) -> str | None:
+    """``value`` as a version number, None for anything else: all that a reply or the state file can put on screen."""
+    if not isinstance(value, str) or len(value) > _MAX_VERSION_CHARS:
+        return None
+    try:
+        return str(Version(value))
+    except InvalidVersion:
+        return None
 
-    Uses stdlib ``urllib`` so we don't pull in ``requests``, imported
-    here because only this background check needs it (~20 ms at startup
-    otherwise).  Any exception (network, HTTP non-200, JSON parse, missing
-    fields) returns None.
+
+def _fetch_pypi_latest(url: str = _PYPI_JSON_URL) -> str | None:
+    """The latest termapy version on PyPI, or None on any error, its reason one line in the diagnostic log.
+
+    One GET, answered by ``url`` itself.  The opener is made of only what
+    that takes, the system's proxy and the certificate check included: it
+    has no part that follows a redirect or opens a file or FTP address, so
+    no reply can send it anywhere else.  ``urllib`` is imported here because
+    only this check needs it (~20 ms at startup otherwise).
+
+    Args:
+        url: The address asked; a test gives its own server's.
     """
-    import urllib.error
+    import http.client
     import urllib.request
 
-    try:
-        req = urllib.request.Request(
-            _PYPI_JSON_URL,
-            headers={"Accept": "application/json", "User-Agent": "termapy"},
-        )
-        with urllib.request.urlopen(req, timeout=_HTTP_TIMEOUT_S) as resp:
-            if resp.status != 200:
-                return None
-            payload = json.loads(resp.read().decode("utf-8"))
-        return payload["info"]["version"]
-    except (
-        urllib.error.URLError,
-        urllib.error.HTTPError,
-        TimeoutError,
-        OSError,
-        ValueError,
-        json.JSONDecodeError,
-        KeyError,
-        TypeError,
+    opener = urllib.request.OpenerDirector()
+    for handler in (
+        urllib.request.ProxyHandler,
+        urllib.request.HTTPHandler,
+        urllib.request.HTTPSHandler,
+        urllib.request.HTTPErrorProcessor,
+        urllib.request.HTTPDefaultErrorHandler,
     ):
+        opener.add_handler(handler())
+    request = urllib.request.Request(
+        url, headers={"Accept": "application/json", "User-Agent": "termapy"}
+    )
+    try:
+        with opener.open(request, timeout=_HTTP_TIMEOUT_S) as reply:
+            body = reply.read(_MAX_REPLY_BYTES + 1)
+        if len(body) > _MAX_REPLY_BYTES:
+            raise ValueError(f"the reply is over {_MAX_REPLY_BYTES} bytes")
+        version = _valid_version(json.loads(body)["info"]["version"])
+        if version is None:
+            raise ValueError("the reply names no valid version")
+        return version
+    # URLError, HTTPError and a timeout are OSErrors; bad JSON and bad UTF-8 ValueErrors.
+    except (
+        OSError,
+        http.client.HTTPException,
+        ValueError,
+        LookupError,
+        TypeError,
+        RecursionError,
+    ) as e:
+        reason = "".join(filter(str.isprintable, f"{type(e).__name__}: {e}"))
+        diag_log.warning("no termapy version from PyPI: %s", reason[:_MAX_REASON_CHARS])
         return None
 
 
@@ -149,13 +203,11 @@ def _is_newer(latest: str, current: str) -> bool:
 
 
 def check_now(current_version: str) -> tuple[str | None, bool]:
-    """On-demand version compare against PyPI.  No throttle, no state writes.
+    """On-demand version compare against PyPI.  No throttle, no setting, no state writes.
 
-    Used by ``/ver.check`` and any other interactive path where the
-    user explicitly asked for a fresh comparison -- ``check()``'s
-    7-day cadence + silent-failure contract is meant for the
-    background banner and would lie to a user typing ``/ver.check``
-    on day two.
+    Used by ``/app.ver.latest`` and ``/app.ver.info``, where the user
+    asked for a fresh comparison: ``update_check`` and the 7-day limit
+    are about what termapy does unasked.
 
     Args:
         current_version: Installed termapy version (typically from
@@ -185,8 +237,9 @@ def cached_status(current_version: str) -> tuple[str | None, bool]:
     compares it to ``current_version``.
 
     The value is at most ``_CHECK_INTERVAL_DAYS`` stale, matching the
-    background banner's cadence; interactive callers wanting a fresh
-    answer use ``check_now`` instead.
+    background check's cadence; interactive callers wanting a fresh
+    answer use ``check_now`` instead.  With the check off there is
+    nothing to say: an old answer would only grow more wrong.
 
     Args:
         current_version: Installed termapy version.
@@ -194,13 +247,14 @@ def cached_status(current_version: str) -> tuple[str | None, bool]:
     Returns:
         Tuple of ``(latest_seen, outdated)``.  ``latest_seen`` is the
         cached PyPI version string, or ``None`` if no check has ever
-        succeeded (nothing to show -- caller stays silent).
+        succeeded or the check is off (nothing to show -- caller stays
+        silent).
         ``outdated`` is True iff ``latest_seen`` is strictly higher
         than ``current_version``.  Never raises.
     """
     try:
-        latest = _load_state().get("latest_seen")
-        if not isinstance(latest, str) or not latest:
+        latest = _valid_version(_load_state().get("latest_seen")) if enabled() else None
+        if latest is None:
             return None, False
         return latest, _is_newer(latest, current_version)
     except Exception:
@@ -210,42 +264,22 @@ def cached_status(current_version: str) -> tuple[str | None, bool]:
 
 
 def check(current_version: str) -> str | None:
-    """Run one update check.  Return the latest version, or None.
+    """Ask PyPI if the setting and the week allow it.  Return a newer version, or None.
 
-    Bail-out rules (all return None):
-
-    - Less than ``_CHECK_INTERVAL_DAYS`` since the last check.
-    - PyPI unreachable or malformed response.
-    - Latest version is not strictly greater than ``current_version``.
-    - Any unexpected exception anywhere in the pipeline.
-
-    The state file's ``last_checked`` timestamp is updated on every
-    check attempt (success or network failure) so a flaky connection
-    doesn't cause us to hit PyPI on every startup.
+    None when the check is off, when the week is not up (``_claim_week``),
+    when PyPI gave no version number, when the version is not newer than
+    ``current_version``, and on any unexpected exception.
     """
     try:
-        now = _now()
-        state = _load_state()
-
-        if not _due_for_check(state, now):
+        if not enabled() or not _claim_week(_now()):
             return None
-
         latest = _fetch_pypi_latest()
-        # Record the attempt regardless of success.  On a successful
-        # fetch also cache the version PyPI reported (newer or not) so
-        # ``cached_status`` can render an up-to-date/behind message
-        # network-free -- even on days the 7-day throttle skips the
-        # fetch entirely.
-        state["last_checked"] = now.isoformat()
-        if latest is not None:
-            state["latest_seen"] = latest
-        _save_state(state)
-
-        if latest is None:
-            return None
-        if not _is_newer(latest, current_version):
-            return None
-        return latest
+        # Kept for ``cached_status``, newer or not.  No answer replaces an old
+        # "you have the latest version", which nothing now backs, and leaves
+        # an old "update available", which is still true.
+        if latest is not None or not cached_status(current_version)[1]:
+            _save_state({**_load_state(), "latest_seen": latest})
+        return latest if latest and _is_newer(latest, current_version) else None
     except Exception:
         # Catch-all guard: nothing from this module should ever propagate.
         diag_log.exception("update check raised")

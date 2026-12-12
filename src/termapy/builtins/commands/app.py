@@ -13,7 +13,7 @@ Command surface:
 - ``/app.state.dump``   print ``state.json`` contents to the terminal
 - ``/app.state.edit``   open ``state.json`` in the system editor
 - ``/app.config``       print ``config.json``'s path
-- ``/app.config.dump``  print ``config.json`` contents to the terminal
+- ``/app.config.dump``  print the app-wide settings: ``config.json`` over the defaults
 - ``/app.config.edit``  open ``config.json`` in the system editor
 - ``/app.alive``        list the termapys running on this machine
 - ``/app.stop``         stop the termapys a target picks, after a yes; bare, list them
@@ -22,8 +22,8 @@ There is no bare ``/app`` -- every action is a subcommand.  Both
 ``state.json`` and ``config.json`` expose ``.edit`` for symmetry,
 but ``state.json`` is app-written (PyPI update timestamps, caches);
 hand-editing it will usually be silently overwritten or confuse
-the update checker.  Stick to ``config.json`` for anything you
-want to persist.
+the update checker.  ``config.json`` is the user's
+(``app_dirs.APP_CONFIG_DEFAULTS`` names its settings).
 
 Linux splits state and config into separate XDG directories; on
 Windows and macOS they share one folder.  ``/app.explore`` and
@@ -38,12 +38,14 @@ from typing import TYPE_CHECKING
 
 from termapy import breadcrumbs
 from termapy.app_dirs import (
+    APP_CONFIG_DEFAULTS,
     app_config_dir,
     app_config_file,
     app_state_dir,
     app_state_file,
     load_app_config,
     load_app_state,
+    seed_app_config,
 )
 from termapy.folder_ops import FILE_COLUMNS, file_record
 from termapy.folders import list_entries
@@ -200,27 +202,31 @@ def _handler_config(ctx: PluginContext, args: str) -> CmdResult:
 
 
 def _handler_config_dump(ctx: PluginContext, args: str) -> CmdResult:
-    """Print ``config.json`` contents as pretty JSON.
+    """Print the app-wide settings as JSON: ``config.json``'s, and the default of each it leaves out.
 
-    Missing or empty file renders as ``{}``.  No feature reads this
-    file yet; it's reserved for future global preferences.
+    What is in force, so a machine with no file still shows every setting.
+    A file that cannot be read fails with the reason rather than showing
+    the defaults, which would be false.
     """
-    cfg = load_app_config()
-    payload = json.dumps(cfg, indent=4)
+    try:
+        settings = {**APP_CONFIG_DEFAULTS, **load_app_config()}
+    except (OSError, ValueError) as e:
+        return CmdResult.fail(msg=f"config.json error: {e}")
+    payload = json.dumps(settings, indent=4)
     ctx.io.result(payload, "dim")
     return CmdResult.ok(value=payload)
 
 
 def _handler_config_edit(ctx: PluginContext, args: str) -> CmdResult:
-    """Open ``config.json`` in the system editor.
+    """Open ``config.json`` in the system editor, every setting in it.
 
-    Creates the file with an empty object if it doesn't exist, so
-    the editor always opens something editable.
+    A setting the file lacks is added at its default first, so the editor
+    shows what there is to change (``app_dirs.seed_app_config``).
     """
-    path = app_config_file()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    if not path.exists():
-        path.write_text("{}\n", encoding="utf-8")
+    try:
+        path = seed_app_config()
+    except OSError as e:
+        return CmdResult.fail(msg=f"config.json error: {e}")
     ctx.fs.open_file(path)
     return CmdResult.ok(value=path)
 
@@ -266,7 +272,7 @@ def _handler_ver_latest(ctx: PluginContext, args: str) -> CmdResult:
     installed = _installed_version()
     latest, _ = check_now(installed if installed != "unknown" else "0")
     if latest is None:
-        return CmdResult.fail(msg="Could not reach PyPI.")
+        return CmdResult.fail(msg="Could not get the version from PyPI.")
     ctx.io.result(latest)
     return CmdResult.ok(value=latest)
 
@@ -288,7 +294,7 @@ def _handler_ver_info(ctx: PluginContext, args: str) -> CmdResult:
 
     latest, outdated = check_now(installed)
     if latest is None:
-        return CmdResult.fail(msg="Could not reach PyPI.")
+        return CmdResult.fail(msg="Could not get the version from PyPI.")
 
     if outdated:
         line = f"installed v{installed}  ->  latest v{latest}  (update available)"
@@ -554,17 +560,21 @@ COMMAND = Command(
             help="Print config.json path.",
             intro=(
                 "The app-wide config.json, shared by every config: print its path or "
-                "contents, or open it in an editor."
+                "settings, or open it in an editor."
             ),
             long_help=(
                 "Bare: print the path.\n"
-                "  {prefix}app.config.dump     print config.json contents\n"
-                "  {prefix}app.config.edit     open config.json in the system editor"
+                "  {prefix}app.config.dump     print the settings in force\n"
+                "  {prefix}app.config.edit     open config.json in the system editor\n"
+                "\n"
+                'The one setting is update_check: "update_check": false stops the TUI '
+                "asking PyPI once a week whether a newer termapy is out.  It takes effect "
+                "at the next start."
             ),
             handler=_handler_config,
             sub_commands={
                 "dump": Command(
-                    help="Print config.json contents to the terminal.",
+                    help="Print the app-wide settings: config.json's, and the default of any it leaves out.",
                     handler=_handler_config_dump,
                     shows=True,
                 ),
@@ -590,9 +600,9 @@ COMMAND = Command(
                         "Set as CmdResult.value so scripts can capture it "
                         "with $(LATEST) <- {prefix}app.ver.latest.\n"
                         "\n"
-                        "Bypasses the 7-day throttle used by the background "
-                        "banner -- this always hits PyPI fresh.  Network "
-                        "failure returns an error.  Times out after 2 seconds.\n"
+                        "Asks PyPI each time it is run, also when update_check is off in "
+                        "{prefix}app.config: that setting stops only the weekly check.  "
+                        "Network failure returns an error.  Times out after 2 seconds.\n"
                         "\n"
                         "See {prefix}app.ver.info for a verbose installed-vs-PyPI compare."
                     ),
@@ -606,9 +616,9 @@ COMMAND = Command(
                         "human-readable line: either 'up to date' or "
                         "'update available' along with both version numbers.\n"
                         "\n"
-                        "Bypasses the 7-day throttle used by the background "
-                        "banner -- this always hits PyPI fresh.  Network "
-                        "failure returns an error.  Times out after 2 seconds.\n"
+                        "Asks PyPI each time it is run, also when update_check is off in "
+                        "{prefix}app.config: that setting stops only the weekly check.  "
+                        "Network failure returns an error.  Times out after 2 seconds.\n"
                         "\n"
                         "Sets CmdResult.value to the latest PyPI version.  "
                         "See {prefix}app.ver.latest for just the bare PyPI value, or "

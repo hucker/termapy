@@ -6,8 +6,8 @@ Surface under test:
 - /app.state           print state.json path
 - /app.state.dump      print state.json contents
 - /app.config          print config.json path
-- /app.config.dump     print config.json contents
-- /app.config.edit     create-if-missing + open config.json via ctx.fs.open_file
+- /app.config.dump     print the app-wide settings, config.json over the defaults
+- /app.config.edit     add the settings it lacks + open config.json via ctx.fs.open_file
 
 No bare /app handler -- the top-level Command has handler=None.
 """
@@ -19,6 +19,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from termapy.app_dirs import APP_CONFIG_DEFAULTS
 from termapy.builtins.commands import app as app_plugin
 
 # -- Fixtures ----------------------------------------------------------------
@@ -267,15 +268,42 @@ class TestAppConfig:
         assert result.success, "ok"
         assert str(config_dir / "config.json") in actual, "full path printed"
 
-    def test_dump_missing_file_is_empty_object(self, pin_app_dirs, ctx):
-        """A missing config.json dumps as {} and succeeds rather than erroring."""
+    def test_dump_missing_file_shows_the_defaults(self, pin_app_dirs, ctx):
+        """With no config.json the dump shows every setting at its default: what is in force."""
         # Act
         result = app_plugin._handler_config_dump(ctx, "")
 
         # Assert
-        actual = "\n".join(ctx.lines).strip()
         assert result.success, "missing file is ok"
-        assert actual == "{}", "empty dump"
+        assert json.loads("\n".join(ctx.lines)) == APP_CONFIG_DEFAULTS
+
+    def test_dump_shows_what_the_user_set(self, pin_app_dirs, ctx):
+        """A setting in config.json wins over its default in the dump."""
+        # Arrange
+        _, config_dir = pin_app_dirs
+        config_dir.mkdir(parents=True)
+        (config_dir / "config.json").write_text('{"update_check": false}', encoding="utf-8")
+
+        # Act
+        app_plugin._handler_config_dump(ctx, "")
+
+        # Assert
+        assert json.loads("\n".join(ctx.lines)) == {"update_check": False}
+
+    def test_dump_of_a_broken_file_fails_with_the_reason(self, pin_app_dirs, ctx):
+        """A config.json that is not JSON fails the dump; showing the defaults would be false."""
+        # Arrange
+        _, config_dir = pin_app_dirs
+        config_dir.mkdir(parents=True)
+        (config_dir / "config.json").write_text('{"update_check": ', encoding="utf-8")
+
+        # Act
+        result = app_plugin._handler_config_dump(ctx, "")
+
+        # Assert
+        assert not result.success
+        assert result.error.startswith("config.json error: "), result.error
+        assert ctx.lines == []
 
     def test_dump_populated(self, pin_app_dirs, ctx):
         """An existing config.json dumps with its keys and values intact."""
@@ -300,7 +328,7 @@ class TestAppConfig:
 
 class TestAppConfigEdit:
     def test_creates_file_if_missing(self, pin_app_dirs, ctx):
-        """A missing config.json is seeded with {} before it is opened for editing."""
+        """A missing config.json is written with every setting before it is opened for editing."""
         # Arrange
         _, config_dir = pin_app_dirs
 
@@ -310,13 +338,28 @@ class TestAppConfigEdit:
         # Assert
         config_file = config_dir / "config.json"
         assert result.success, "ok"
-        assert config_file.exists(), "created empty config.json"
-        actual_content = config_file.read_text().strip()
-        assert actual_content == "{}", "seeded with empty JSON object"
+        actual = json.loads(config_file.read_text(encoding="utf-8"))
+        assert actual == APP_CONFIG_DEFAULTS, "the file names every setting"
+        ctx.open_file.assert_called_once_with(config_file)
+
+    def test_a_broken_file_is_opened_as_it_is(self, pin_app_dirs, ctx):
+        """A config.json that is not JSON opens unchanged, for the user to mend."""
+        # Arrange
+        _, config_dir = pin_app_dirs
+        config_dir.mkdir(parents=True)
+        config_file = config_dir / "config.json"
+        config_file.write_text('{"update_check": ', encoding="utf-8")
+
+        # Act
+        result = app_plugin._handler_config_edit(ctx, "")
+
+        # Assert
+        assert result.success, result.error
+        assert config_file.read_text(encoding="utf-8") == '{"update_check": '
         ctx.open_file.assert_called_once_with(config_file)
 
     def test_preserves_existing_file(self, pin_app_dirs, ctx):
-        """Editing opens an existing config.json without overwriting its content."""
+        """What the user wrote stays, and a setting the file lacks is added at its default."""
         # Arrange
         _, config_dir = pin_app_dirs
         config_dir.mkdir(parents=True, exist_ok=True)
@@ -327,8 +370,8 @@ class TestAppConfigEdit:
         # Act
         result = app_plugin._handler_config_edit(ctx, "")
 
-        # Assert - content is NOT overwritten
+        # Assert
         actual = json.loads(config_file.read_text())
         assert result.success, "ok"
-        assert actual == payload, "existing content preserved"
+        assert actual == {**APP_CONFIG_DEFAULTS, **payload}
         ctx.open_file.assert_called_once_with(config_file)

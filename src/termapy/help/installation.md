@@ -41,6 +41,40 @@ Upgrade:
 pip install --upgrade "termapy[all]"
 ```
 
+## The update check
+
+The full-screen terminal asks pypi.org whether a newer termapy is out,
+and shows the **Update** button when there is one.  It is the only web
+request termapy makes on its own:
+
+- at most once in 7 days, a failed attempt included, and never in the
+  first 7 days after you install;
+- one request for termapy's public page, with `User-Agent: termapy`:
+  no version, no identifier, nothing about your devices.  PyPI sees your
+  network address, as it does when you install;
+- only the version number is read from the answer.  Nothing is
+  downloaded or installed;
+- if PyPI cannot be reached, or answers with something else, nothing
+  shows on screen.  The diagnostic log gets one line that says why, and
+  the next try is a week later.
+
+To turn it off, run `/app.config.edit` and set `update_check` to `false`
+in the file it opens:
+
+```json
+{
+    "update_check": false
+}
+```
+
+It takes effect the next time termapy starts, in every project on this
+machine.  To set it on many machines, write that file before termapy
+first runs; `/app.config` prints its path.  A file termapy cannot read
+counts as off.  `/app.config.dump` prints the setting in force.
+
+`/app.ver.latest` and `/app.ver.info` ask PyPI when you run them,
+whatever the setting says.
+
 ## What `[all]` includes
 
 `[all]` is a catch-all that bundles every optional extra so you don't

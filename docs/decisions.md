@@ -3526,3 +3526,23 @@ port is open, a script runs), `ctx.capabilities` what the session was given.
 unused only because `/dev` and `/sym` reached them through `getattr`; they read them plainly
 now. **Where:** `plugins/context.py`, `plugins/handles/`, `repl.py`, `terminal_host.py`,
 `app.py`, `cli.py`, `mcp/server.py`, `builtins/commands/`; rule `context-surface-used`.
+
+## 2026-12-12 — The update check: opt out, weekly, one request
+
+termapy asked PyPI for its current version from the first start, with no way to turn it off
+and nothing in the docs that said so, and a machine that had never reached PyPI asked at
+every start. Chuck: opt out, since nobody would turn it on, and "as benign as possible". The
+setting is `update_check` in the app-wide `config.json`, its first one: whether a machine may
+reach the internet is a fact about the machine, not about a project's config. A file that
+cannot be read counts as off, because someone wrote it and most likely to say no. A new
+install asks nothing for a week: it is current, and its user has had no chance to say no.
+
+PyPI has no small address for the current version. Its JSON page is 140 KB, its simple index
+48 KB and its release feed 13 KB; the last two list releases and leave it to the reader to
+skip a withdrawn one, where `info.version` is PyPI's own answer, so the JSON page stays.
+Weighed and dropped: PyPI's `ETag`, which makes an unchanged answer empty, because termapy
+would store a value the server chose and send it back, the way a tracking cookie works; a
+one-line file on the docs site, which adds a second site to trust and goes stale when a docs
+deploy fails; GitHub's latest-release redirect, which sets cookies. **Where:**
+`update_check.py`, `app_dirs.py` (`APP_CONFIG_DEFAULTS`), `builtins/commands/app.py`; rules
+`update-check-limits`, `web-request-one-home`.

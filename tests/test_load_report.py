@@ -42,13 +42,13 @@ class TestRecord:
         # Assert
         expected = {
             "kind": "device",
-            "name": "",
-            "layer": "",
-            "file": "",
-            "path": "",
+            "name": None,
+            "layer": None,
+            "file": None,
+            "path": None,
             "count": 0,
             "detail": {},
-            "error": "",
+            "error": None,
         }
         assert actual == expected, "one shape for every row"
 
@@ -191,7 +191,7 @@ class TestLoadReport:
 
         # Assert
         actual = [record["name"] for record in report.records]
-        assert actual == ["", "two"], "the plugin row stays, one profile row, the latest"
+        assert actual == [None, "two"], "the plugin row stays, one profile row, the latest"
 
     def test_put_nothing_drops_the_kind(self):
         """A disconnect puts no profile rows, which removes the one there."""

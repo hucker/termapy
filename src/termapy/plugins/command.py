@@ -40,6 +40,7 @@ plus a couple of helpers.
 
 from __future__ import annotations
 
+import math
 import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -334,6 +335,25 @@ def canonical_flags(flags: Mapping[str, str]) -> list[tuple[str, list[str], str]
     return [(flag, sorted(aliases_of[flag]), descriptions[flag]) for flag in sorted(descriptions)]
 
 
+def finite(value: Any) -> Any:
+    """``value`` with each float JSON cannot carry (NaN, an infinity) as None, at any depth.
+
+    ``json.dumps`` writes them as ``NaN`` and ``Infinity``, which are not
+    JSON, so one such float in memory made the whole answer unreadable to
+    a strict reader.  The text a person reads still says ``nan``.
+
+    Args:
+        value: A command's ``value`` or ``data``.
+    """
+    if isinstance(value, float):
+        return value if math.isfinite(value) else None
+    if isinstance(value, dict):
+        return {key: finite(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [finite(item) for item in value]
+    return value
+
+
 @dataclass
 class CmdResult:
     """Result returned by every plugin/hook handler and by dispatch().
@@ -505,25 +525,28 @@ class CmdResult:
             return ""
         return f"{self.err_prefix} {self.error}"
 
-    def envelope(self, cmd: str, output_lines: list[str]) -> dict[str, Any]:
+    def envelope(self, cmd: str, output_lines: list[Any]) -> dict[str, Any]:
         """This result as a terminal's JSON envelope, the one shape every ``--json`` answer prints.
 
         ``cmd, success, error, value, data, output_lines, elapsed_s``: what
         a command answers and what a device exchange in request mode
         answers, and what a ``-e ... --json`` run that ended before its
         command ran answers too (``cli_flags.answer_startup_failure``).
+        Under MCP it is the reply, with the host's two keys on top.  A float
+        JSON has no word for is None (:func:`finite`).
 
         Args:
             cmd: The command as issued (prefix included for a termapy
                 command, bare for a device line).
-            output_lines: Prose captured during the dispatch.
+            output_lines: Prose captured during the dispatch, each line as
+                the host records one (text, or MCP's text with its color).
         """
         return {
             "cmd": cmd,
             "success": self.success,
             "error": self.error or "",
-            "value": self.value,
-            "data": self.data,
+            "value": finite(self.value),
+            "data": finite(self.data),
             "output_lines": output_lines,
             "elapsed_s": round(self.elapsed_s, 4),
         }

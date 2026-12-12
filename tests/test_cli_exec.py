@@ -687,3 +687,19 @@ class TestJsonOneShotAlwaysAnswers:
         # Assert
         [envelope] = _envelopes(result.stdout)
         assert (result.returncode, envelope["value"]) == (0, "hi"), result.stderr
+
+    @pytest.mark.rule("list-one-format")
+    def test_a_chip_fact_for_every_port_is_an_empty_list_when_there_are_none(
+        self, tmp_path, monkeypatch
+    ):
+        """/port.chip.<field> * with no port to list answers count 0 and {}, as every empty list does, not a sentence."""
+        # Arrange -- a port list that allows none of the machine's
+        monkeypatch.setenv("TERMAPY_ALLOWED_PORTS", "NOSUCHPORT")
+
+        # Act
+        result = _run("--json", "-e", "/port.chip.driver *", cfg_dir=str(tmp_path))
+
+        # Assert
+        [envelope] = _envelopes(result.stdout)
+        actual = (envelope["value"], envelope["data"], envelope["output_lines"])
+        assert actual == (0, {}, []), result.stderr

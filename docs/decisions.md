@@ -3546,3 +3546,26 @@ one-line file on the docs site, which adds a second site to trust and goes stale
 deploy fails; GitHub's latest-release redirect, which sets cookies. **Where:**
 `update_check.py`, `app_dirs.py` (`APP_CONFIG_DEFAULTS`), `builtins/commands/app.py`; rules
 `update-check-limits`, `web-request-one-home`.
+
+## 2026-12-12 — A JSON answer is JSON, and null is its word for nothing
+
+Chuck asked whether the list layout and the info-page layout both make clean JSON in all
+cases. About 900 answers said yes, with three exceptions, fixed together. A float that is NaN
+or infinite came out as `NaN` or `Infinity`, Python's words and not JSON's, so a strict reader
+refused the whole answer: `/mem.read` and `/mem.dump` of erased flash as `f32` did it, at
+`--json` and in the text of an MCP reply. It is now `null`, changed where the answer is built
+and not in each command, so a plugin's answer and a device's own reply get it too. `"NaN"` as
+text was weighed and dropped: a number that is sometimes a string makes every reader check the
+type, and the bytes beside it say which NaN or infinity it was. The MCP reply is now built by
+the same `CmdResult.envelope`, so its `value` is `null` for no value, where it said `""`, and
+its `elapsed_s` is rounded as the terminal's is.
+
+The records the 2026-12-11 survey left for their own pass now say `null` for a missing fact
+(`/sym`, `/dev`, `/cfg.loaded`, `/firmware.lib`, `/help.group`, `/mem`). A blanket `""` to
+`null` at the exit was weighed and dropped: an empty variable or environment value is text
+that is empty, so only the record's builder knows. The guard walks every list and info page on
+the demo device, which the last survey dropped for number-shaped text; for `""` it needs only
+two exemptions, the user's own variables. And `/port.chip.<field> *` with no ports is an empty
+list, not a sentence. **Where:** `plugins/command.py` (`finite`), `mcp/server.py`,
+`symbols/format.py`, `load_report.py`, `memory.py`, `builtins/commands/`; rules
+`json-answer-is-json`, `null-for-nothing`.

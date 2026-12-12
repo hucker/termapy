@@ -97,7 +97,7 @@ def symbol_columns(*, address_bits: int = 32) -> tuple[Column, ...]:
         Column("NAME", lambda record: record["name"], run=lambda record: f"sym {record['name']}"),
         Column("SECTION", lambda record: section_label(record["section"])),
         Column("SIZE", lambda record: str(record["size"]) if record["size"] else "", right=True),
-        Column("FILE", lambda record: record["file"]),
+        Column("FILE", lambda record: record["file"] or ""),
         Column(
             "NOTE",
             lambda record: symbol_note(record, address_bits=address_bits),
@@ -107,23 +107,23 @@ def symbol_columns(*, address_bits: int = 32) -> tuple[Column, ...]:
 
 
 def symbol_record(symbol: Symbol, *, address_bits: int = 32) -> dict[str, Any]:
-    """The agent record for one symbol (int and hex addresses; every key)."""
+    """The agent record for one symbol (int and hex addresses; every key, None for what is not known)."""
     return {
         "name": symbol.name,
         "addr": symbol.addr,
         "addr_hex": hex_addr(symbol.addr, address_bits),
         "end": symbol.end,
         "size": symbol.size,
-        "section": symbol.section,
-        "file": symbol.file,
-        "type": symbol.type,
-        "space": symbol.space,
+        "section": symbol.section or None,
+        "file": symbol.file or None,
+        "type": symbol.type or None,
+        "space": symbol.space or None,
         "rmw": symbol.rmw,
         "access": symbol.access,
         "read_effect": symbol.read_effect,
         "value": symbol.value,
-        "pointee": symbol.pointee,
-        "alias_of": symbol.alias_of,
+        "pointee": symbol.pointee or None,
+        "alias_of": symbol.alias_of or None,
     }
 
 
@@ -135,8 +135,8 @@ def region_record(region: Region, *, address_bits: int = 32) -> dict[str, Any]:
         "start_hex": hex_addr(region.start, address_bits),
         "end": region.end,
         "size": region.size,
-        "access": region.access,
-        "space": region.space,
+        "access": region.access or None,
+        "space": region.space or None,
     }
 
 
@@ -160,17 +160,17 @@ def lookup_record(
         address_bits: Hex width for ``addr_hex``.
 
     Returns:
-        A record with the same keys on hit and miss (``symbol`` is null on
-        a miss).
+        A record with the same keys on hit and miss (``symbol`` and
+        ``symbolic`` are null on a miss).
     """
     return {
         "query": parsed.text,
         "addr": parsed.addr,
         "addr_hex": hex_addr(parsed.addr, address_bits),
-        "symbolic": symbolic_name(at, parsed.addr) if at is not None else "",
+        "symbolic": symbolic_name(at, parsed.addr) if at is not None else None,
         "symbol": symbol_record(at, address_bits=address_bits) if at is not None else None,
         "offset": parsed.offset,
-        "suffix": parsed.suffix,
+        "suffix": parsed.suffix or None,
     }
 
 
@@ -205,7 +205,7 @@ def device_columns(*, address_bits: int = 32) -> tuple[Column, ...]:
         Column("LAYER", lambda record: record["layer"] or "-"),
         Column("PLACEMENT", placement),
         # Only a file that did not load fills it, so it shows only then.
-        Column("PROBLEM", lambda record: record["error"], hide_empty=True),
+        Column("PROBLEM", lambda record: record["error"] or "", hide_empty=True),
     )
 
 
@@ -264,7 +264,7 @@ def register_columns() -> tuple[Column, ...]:
         Column("ACCESS", lambda record: record["access"]),
         Column("FLAGS", register_flags, style=lambda record: "yellow"),
         Column("PERIPHERAL", lambda record: record["peripheral"] or "-"),
-        Column("DESCRIPTION", lambda record: record["description"]),
+        Column("DESCRIPTION", lambda record: record["description"] or ""),
     )
 
 
@@ -290,16 +290,16 @@ def register_records(registers: list[Register], *, address_bits: int = 32) -> li
             "access": register.symbol.access,
             "read_effect": register.symbol.read_effect,
             "rmw": register.symbol.rmw,
-            "peripheral": register.peripheral,
-            "group": register.group,
-            "description": register.description,
+            "peripheral": register.peripheral or None,
+            "group": register.group or None,
+            "description": register.description or None,
             "reset": register.reset,
             "fields": [
                 {
                     "name": field.name,
                     "bit": field.bit,
                     "width": field.width,
-                    "description": field.description,
+                    "description": field.description or None,
                     "values": {str(value): label for value, label in field.values},
                 }
                 for field in register.fields
@@ -330,9 +330,9 @@ def library_records(
         {
             "device": part.device,
             "loaded": part.device in loaded,
-            "description": part.description,
-            "vendor": part.vendor,
-            "category": part.category,
+            "description": part.description or None,
+            "vendor": part.vendor or None,
+            "category": part.category or None,
             "registers": part.registers,
             "layer": part.layer,
             "path": str(part.path),
@@ -353,17 +353,18 @@ def device_records(devices: list[Device]) -> list[dict[str, Any]]:
     return [
         {
             "device": device.name,
-            "description": device.description,
-            "vendor": device.vendor,
+            "description": device.description or None,
+            "vendor": device.vendor or None,
             "relocatable": device.relocatable,
             "instances": [
-                {"name": instance.name, "base": instance.base} for instance in device.instances
+                {"name": instance.name or None, "base": instance.base}
+                for instance in device.instances
             ],
             "registers": len(device),
-            "layer": device.layer,
-            "path": str(device.path) if device.path else "",
+            "layer": device.layer or None,
+            "path": str(device.path) if device.path else None,
             "loaded": True,
-            "error": "",
+            "error": None,
         }
         for device in devices
     ]
@@ -381,13 +382,13 @@ def device_error_records(errors: list[str]) -> list[dict[str, Any]]:
         records.append(
             {
                 "device": file,
-                "description": "",
-                "vendor": "",
+                "description": None,
+                "vendor": None,
                 "relocatable": False,
                 "instances": [],
                 "registers": 0,
-                "layer": "",
-                "path": "",
+                "layer": None,
+                "path": None,
                 "loaded": False,
                 "error": problem or error,
             }
@@ -406,15 +407,15 @@ def table_record(table: SymbolTable, *, file: str = "") -> dict[str, Any]:
     bits = table.address_bits
     verdict = check_staleness(table)
     return {
-        "path": file,
-        "source": table.source,
-        "imported": table.imported,
+        "path": file or None,
+        "source": table.source or None,
+        "imported": table.imported or None,
         "recipe": table.recipe,
         "witness": table.witness,
         "status": verdict.status,
-        "status_reason": verdict.reason,
+        "status_reason": verdict.reason or None,
         "fixable": verdict.fixable,
-        "rebuild_command": verdict.command,
+        "rebuild_command": verdict.command or None,
         "address_bits": bits,
         "endian": table.endian,
         "count": len(table),

@@ -981,7 +981,7 @@ demo> /mem.dump gTemp 16
 demo> /mem.write gTemp 300
   Set gTemp = 300
 demo> /mem.write.json gTemp 300
-  {"cmd": "/mem.write gTemp 300", "success": true, "error": "", "value": 300, "data": {"addr": 4096, "addr_hex": "0x00001000", "count": 2, "before_hex": "2C01", "before_skipped": "", "after_hex": "2C01", "origin": "cli", "target": "gTemp", "type": "u16", "value": 300, "before": 300}, "output_lines": ["Set gTemp = 300"], "elapsed_s": 0}
+  {"cmd": "/mem.write gTemp 300", "success": true, "error": "", "value": 300, "data": {"addr": 4096, "addr_hex": "0x00001000", "count": 2, "before_hex": "2C01", "before_skipped": null, "after_hex": "2C01", "origin": "cli", "target": "gTemp", "type": "u16", "value": 300, "before": 300}, "output_lines": ["Set gTemp = 300"], "elapsed_s": 0}
 demo> /mem.dump gTemp 4
   2C 01 00 50                                       |,..P|  gTemp
 demo> /mem.dump 0x9000 4

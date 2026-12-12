@@ -486,7 +486,7 @@ class TestLoadReport:
         assert actual["detail"] == expected_detail, "every export, by kind"
         assert actual["count"] == 5, "the count is everything registered"
         assert actual["name"] == "full", "the row is named for the module"
-        assert actual["error"] == "", "it loaded"
+        assert actual["error"] is None, "it loaded"
 
     def test_broken_and_empty_files_are_error_rows(self, rig):
         """A file that raised, or exported nothing, is a row carrying why."""

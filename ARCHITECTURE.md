@@ -1147,6 +1147,7 @@ carries the current count).  Every test module and what it covers, from its docs
 | test_hw_loopback_gate.py            | The hw_loopback gate: a demanded run fails loud, and nothing runs on GitHub Actions                                                                |
 | test_hygiene.py                     | The three tool gates as tests: ruff finds nothing, ruff format would change nothing, ty finds nothing                                              |
 | test_install_info.py                | Tests for `termapy.install_info.upgrade_command`                                                                                                   |
+| test_json_answers.py                | A JSON answer is JSON, and says null for what it does not know                                                                                     |
 | test_lazy_folders.py                | The data-folder rule, driven end to end from a config with NO data folders                                                                         |
 | test_load_report.py                 | Tests for termapy.load_report: the record shape, the table and the session report                                                                  |
 | test_log_fingerprint.py             | `/log.fingerprint`: the session provenance report and each of its sections                                                                         |

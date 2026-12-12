@@ -157,11 +157,11 @@ class TestAutoload:
             "count": DEMO_COUNT,
             "detail": {
                 "source": "demo firmware (hand-written)",
-                "converter": "",
+                "converter": None,
                 "typed": sum(1 for symbol in table.symbols if symbol.type),
                 "status": "unknown",
             },
-            "error": "",
+            "error": None,
         }
         assert actual == expected, "named for its build, counted, with no verdict to give"
         assert "Loaded - 1 file" in _texts(output), "interactive sessions see the report"
@@ -655,8 +655,8 @@ class TestDevices:
             "file": "dev/part.device.json",
             "path": str((config_path.parent / "dev" / "part.device.json").resolve()),
             "count": 2,
-            "detail": {"ref": ""},
-            "error": "",
+            "detail": {"ref": None},
+            "error": None,
         }
         assert actual == expected, "a file holding its own registers names no ref"
 
@@ -1647,7 +1647,7 @@ class TestSymSearch:
         """symbol_note feeds the NOTE column and a symbol line's tail alike: alias, pointer target, value, or nothing."""
         from termapy.symbols.format import symbol_note
 
-        base = {"alias_of": "", "value": None, "pointee": ""}
+        base = {"alias_of": None, "value": None, "pointee": None}
         assert symbol_note({**base, "alias_of": "PORTC_DIR"}) == "= PORTC_DIR", (
             "an alias names its register"
         )

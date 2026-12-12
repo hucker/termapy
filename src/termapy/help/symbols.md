@@ -373,8 +373,8 @@ record with the same keys on a hit and a miss:
 ```json
 {"query": "0x2010", "addr": 8208, "addr_hex": "0x00002010", "symbolic": "main+0x10",
  "symbol": {"name": "main", "addr": 8192, "addr_hex": "0x00002000", "end": 8634, "size": 442,
-            "section": "text", "file": "main.c", "type": "", "space": "", "rmw": true},
- "offset": 0, "suffix": ""}
+            "section": "text", "file": "main.c", "type": null, "space": null, "rmw": true},
+ "offset": 0, "suffix": null}
 ```
 
 See also: [Demo mode](demo.md) for the bundled table, [Protocol

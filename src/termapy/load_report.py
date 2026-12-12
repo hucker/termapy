@@ -23,12 +23,12 @@ A record's keys are the same for every kind:
 - ``name``: what loaded (the plugin module, the build, the device, the profile)
 - ``layer``: ``global`` or the config's name
 - ``file``: the file, relative to that layer's folder
-- ``path``: the same file in full, ``""`` when there is none (a device
+- ``path``: the same file in full, None when there is none (a device
   error names its file only in ``error``)
 - ``count``: what it registered (commands and hooks, symbols, registers,
   profile commands)
 - ``detail``: the kind's own facts, a fixed set of keys per kind
-- ``error``: why it did not load; ``""`` when it did
+- ``error``: why it did not load; None when it did
 
 A failure is printed where it happens, as it always was (an error is
 never silent), and is also a row here, so an agent that never saw the
@@ -73,13 +73,13 @@ def load_record(
     """One row of the report, every key present (see the module docstring)."""
     return {
         "kind": kind,
-        "name": name,
-        "layer": layer,
-        "file": file,
-        "path": path,
+        "name": name or None,
+        "layer": layer or None,
+        "file": file or None,
+        "path": path or None,
         "count": count,
         "detail": detail or {},
-        "error": error,
+        "error": error or None,
     }
 
 
@@ -139,7 +139,7 @@ def profile_record(profile: dict[str, Any], *, file: str, path: str, layer: str)
         file=file,
         path=path,
         count=len(profile.get("commands") or {}),
-        detail={"revision": str(profile.get("profile_revision") or "")},
+        detail={"revision": str(profile.get("profile_revision") or "") or None},
     )
 
 
@@ -227,9 +227,9 @@ def _note(record: Record) -> str:
 
 COLUMNS: Final[tuple[Column, ...]] = (
     Column("KIND", lambda record: record["kind"]),
-    Column("NAME", lambda record: record["name"]),
-    Column("LAYER", lambda record: record["layer"]),
-    Column("FILE", lambda record: record["file"]),
+    Column("NAME", lambda record: record["name"] or ""),
+    Column("LAYER", lambda record: record["layer"] or ""),
+    Column("FILE", lambda record: record["file"] or ""),
     Column("COUNT", lambda record: "" if record["error"] else str(record["count"]), right=True),
     Column("NOTE", _note),
 )
@@ -242,9 +242,11 @@ def diag_line(record: Record) -> str:
     a failed row ends with its ``error:`` note.  The callers that add rows
     write it (``diag_log``), so this module stays free of I/O.
     """
-    location = f"{record['layer']} {record['file']}".strip()
+    location = " ".join(part for part in (record["layer"], record["file"]) if part)
     count = "" if record["error"] else f"{record['count']}, "
-    return f"{record['kind']} {record['name']} ({location}): {count}{_note(record)}".rstrip(", ")
+    return f"{record['kind']} {record['name'] or ''} ({location}): {count}{_note(record)}".rstrip(
+        ", "
+    )
 
 
 def result(records: list[Record]) -> CmdResult:

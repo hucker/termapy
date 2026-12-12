@@ -434,7 +434,7 @@ def row_record(row: DumpRow, *, address_bits: int = DEFAULT_ADDRESS_BITS) -> dic
         "addr_hex": hex_addr(row.addr, address_bits),
         "hex": row.hex,
         "ascii": row.ascii,
-        "symbolic": row.label,
+        "symbolic": row.label or None,
     }
 
 

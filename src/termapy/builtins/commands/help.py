@@ -1609,7 +1609,7 @@ def _groups_table(ctx: PluginContext, present: list[str]) -> CmdResult:
             {
                 "group": group,
                 "commands": [name for name, _ in members],
-                "note": _group_note([plugin for _, plugin in members], ctx),
+                "note": _group_note([plugin for _, plugin in members], ctx) or None,
             }
         )
     columns = (
@@ -1620,7 +1620,7 @@ def _groups_table(ctx: PluginContext, present: list[str]) -> CmdResult:
         ),
         Column("COMMANDS", lambda record: str(len(record["commands"])), right=True),
         Column("NAMES", lambda record: _truncate(", ".join(record["commands"]), _FOLD_NAMES_W)),
-        Column("NOTE", lambda record: record["note"]),
+        Column("NOTE", lambda record: record["note"] or ""),
     )
     return CmdResult.table("groups", "group", columns, records)
 

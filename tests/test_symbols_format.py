@@ -119,14 +119,14 @@ class TestSymbolRecord:
             "size": 0x1BA,
             "section": "text",
             "file": "main.c",
-            "type": "",
-            "space": "",
+            "type": None,
+            "space": None,
             "rmw": True,
             "access": "ro",
             "read_effect": False,
             "value": None,
-            "pointee": "",
-            "alias_of": "",
+            "pointee": None,
+            "alias_of": None,
         }
         assert actual == expected, (
             "int and hex addr side by side; every key present; code is read-only by its section"
@@ -148,7 +148,7 @@ class TestLookupRecord:
         assert (actual["addr"], actual["addr_hex"]) == (0x1100A, "0x0001100A")
         assert actual["symbolic"] == "main+0x10", "symbolic form of the hit"
         assert actual["symbol"] == symbol_record(_MAIN), "the symbol record rides inside"
-        assert (actual["offset"], actual["suffix"]) == (0, "")
+        assert (actual["offset"], actual["suffix"]) == (0, None)
 
     def test_miss_has_same_keys(self):
         """A miss has the same keys as a hit, with a null symbol, so agents need no branch."""
@@ -161,7 +161,7 @@ class TestLookupRecord:
 
         # Assert
         assert set(miss) == set(hit), "hit and miss share one key set"
-        assert miss["symbol"] is None and miss["symbolic"] == "", "null symbol, empty symbolic"
+        assert miss["symbol"] is None and miss["symbolic"] is None, "nothing there"
 
 
 @pytest.mark.rule("data-structured-twin")
@@ -201,7 +201,7 @@ class TestTableRecord:
                 "end": 0x20010000,
                 "size": 0x10000,
                 "access": "rw",
-                "space": "",
+                "space": None,
             },
             {
                 "name": "cfg",
@@ -209,10 +209,10 @@ class TestTableRecord:
                 "start_hex": "0x00804000",
                 "end": 0x00804004,
                 "size": 4,
-                "access": "",
-                "space": "",
+                "access": None,
+                "space": None,
             },
-        ], "one record per region, every key present, unknown access empty"
+        ], "one record per region, every key present, unknown access null"
         assert rows["regions"] == "2  (ram 0x20000000+0x10000 rw, cfg 0x00804000+0x4)", (
             "prose names each region as ORIGIN+LENGTH, access only when known"
         )

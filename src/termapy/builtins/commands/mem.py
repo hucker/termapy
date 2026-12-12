@@ -555,7 +555,7 @@ def _modify_record(
         "addr": word_addr,
         "addr_hex": hex_addr(word_addr, info.address_bits),
         "width": target.width,
-        "field": target.field,
+        "field": target.field or None,
         "low": target.low,
         "bits": target.bit_width,
         "before_word": int.from_bytes(old, info.byte_order),
@@ -948,7 +948,7 @@ def _handler_write(ctx: PluginContext, args: str) -> CmdResult:
         "addr_hex": hex_addr(parsed.addr, bits),
         "count": count,
         "before_hex": before.hex().upper() if before is not None else None,
-        "before_skipped": skipped,
+        "before_skipped": skipped or None,
         "after_hex": data.hex().upper(),
         "origin": _origin(),
     }

@@ -11,6 +11,7 @@ from termapy.folder_ops import (
     file_click,
     folder_links,
     folder_list_command,
+    newest_click,
     print_click,
     root_file_click,
     written_file_click,
@@ -246,6 +247,20 @@ def test_a_written_file_clicks_as_its_listing_does(tmp_path):
         ("outside", True): "",
         ("outside", False): "",
     }
+    assert actual == expected
+
+
+@pytest.mark.rule("links-print-without-desktop")
+def test_the_newest_file_opens_prints_or_lists():
+    """The palette's Show Newest: the viewer on a desktop; without one a capture prints, screenshots list; a script folder has none."""
+    actual = [
+        newest_click("cap", gui_apps=True),
+        newest_click("cap", gui_apps=False),
+        newest_click("ss", gui_apps=True),
+        newest_click("ss", gui_apps=False),
+        newest_click("run", gui_apps=False),
+    ]
+    expected = ["cap.show", "cap.dump", "ss.show", "ss.list", ""]
     assert actual == expected
 
 

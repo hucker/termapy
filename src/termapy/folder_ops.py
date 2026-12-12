@@ -64,6 +64,7 @@ from termapy.folders import (
     ROOT_FILE_OPEN,
     RUN,
     VIZ,
+    FolderSpec,
     default_file_name,
     ensure_folder,
     file_suggestion,
@@ -393,6 +394,27 @@ def _own_editor(ext: str) -> bool:
     return ext in TERMAPY_EDITS
 
 
+def _opener(spec: FolderSpec, *, gui_apps: bool) -> str:
+    """The command that opens one of ``spec``'s files: its declared ``open``, or ``.show``, or with no desktop ``.dump``; ``""`` for none."""
+    return spec.open_command if gui_apps or spec.open else spec.print_command
+
+
+def newest_click(folder: str, *, gui_apps: bool) -> str:
+    """The command that shows ``folder``'s newest file: its opener run bare, or, with nothing to print it, the folder's list.
+
+    A ``.show`` and a ``.dump`` with no name take the newest file, so the
+    opener bare is the newest; where there is no desktop and the folder has
+    no ``.dump`` (screenshots), its ``.list`` shows the newest first.  The
+    palette's Show Newest entries run this (registry
+    ``links-print-without-desktop``).  A folder that declares its own
+    ``open`` (``run``, ``sym.load``) has no newest file to show: ``""``.
+    """
+    spec = spec_for(folder)
+    if spec is None or spec.open:
+        return ""
+    return _opener(spec, gui_apps=gui_apps) or folder_list_command(folder)
+
+
 def file_click(
     folder: str, name: str, size: int | None = None, *, gui_apps: bool
 ) -> tuple[str, str]:
@@ -414,7 +436,7 @@ def file_click(
     if not spec.open_command:
         opens = print_click(f"{folder}/{name}", size, gui_apps=gui_apps)
     else:
-        opener = spec.open_command if gui_apps or spec.open else spec.print_command
+        opener = _opener(spec, gui_apps=gui_apps)
         opens = f"{opener} {name}" if opener else ""
     editable = spec.edit and (gui_apps or _own_editor(spec.ext))
     edits = f"{spec.edit} {name}" if editable else ""

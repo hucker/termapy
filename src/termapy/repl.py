@@ -1701,8 +1701,9 @@ class ReplEngine:
             return "open"
         if bare and plugin.state:
             return "show"
-        if bare and plugin.bare_command:
-            return self.link_verb(plugin.bare_command)
+        bare_command = plugin.bare_command_here(self.ctx.capabilities.gui_apps)
+        if bare and bare_command:
+            return self.link_verb(bare_command)
         first = plugin.help.split()[0] if plugin.help else ""
         return first.rstrip(":,.").lower() or "run"
 
@@ -1859,7 +1860,8 @@ class ReplEngine:
         otherwise ``PluginInfo.bare_command`` runs: a declared
         ``bare_sub`` child (``/mem`` -> ``/mem.info`` everywhere), else
         the picker's list (``/cfg.load`` -> ``/cfg.list`` in the CLI and
-        MCP).  The handler never sees a declared bare call, so no handler
+        MCP); where the session has no desktop, a ``bare_without_desktop``
+        twin runs in its place (``/cap`` -> ``/cap.list``).  The handler never sees a declared bare call, so no handler
         opens a picker or lists itself and ``/help`` states the bare form
         from the declaration (registry ``bare-declared``).  Runs after
         flag and param parsing, so ``args`` is what the handler would
@@ -1875,8 +1877,8 @@ class ReplEngine:
                 return open_picker(picker)
 
             return _open
-        target = plugin.bare_command
-        if target in self.commands:
+        target = plugin.bare_command_here(self.ctx.capabilities.gui_apps)
+        if target and target.split()[0] in self.commands:
 
             def _run(ctx: PluginContext, args: str) -> CmdResult:
                 return self.dispatch(target, report=False)

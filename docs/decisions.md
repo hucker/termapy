@@ -3478,3 +3478,23 @@ as before, and `/show.cfg` needs only a config. **Where:** `folder_ops.py`, `fol
 (an empty click leaves a cell plain), `capture.py`, `app.py` (`_FILE_BUTTONS`),
 `builtins/commands/` (`cap.py`, `cfg.py`, `log.py`, `proto.py`, `run.py`, `show.py`); rule
 `links-print-without-desktop`.
+
+## 2026-12-11 — A bare form that opens a desktop app has a twin
+
+The first no-desktop branch left two things that still opened a viewer over SSH: the
+palette's Show Newest Screenshot and Show Newest Text Capture, and bare `/log`, `/ss` and
+`/cap`, so a bare command and its button disagreed exactly where the button had been
+fixed. Chuck asked for both. A bare form is a declaration (`bare-declared`), so its
+no-desktop form is one too: `Command.bare_without_desktop` names the subcommand and
+arguments a bare call runs in place of `bare_sub` where there is no desktop (`/cap` and
+`/ss` list, `/log` and `/log.diag` print the newest `LOG_TAIL_LINES` lines), `/help` states
+both on the SYNOPSIS line, and the loader refuses a twin that needs a desktop itself or
+sits beside a bare form that needs none. The Log, SS and Cap buttons now run the bare
+commands, so the button and the command are one declaration and the app's table keeps
+only the tooltips. A bare form that tried the opener and fell back on refusal was weighed
+and dropped: a declared twin is what `/help` can state and the loader can check. The
+palette's Show Newest entries take `folder_ops.newest_click`, the folder's opener run bare:
+the newest capture prints (`/cap.dump`), and screenshots, which nothing prints, list newest
+first (`/ss.list`). **Where:** `plugins/command.py`, `plugins/loader.py`, `repl.py`,
+`builtins/commands/` (`cap.py`, `ss.py`, `log.py`, `help.py`), `folder_ops.py`, `app.py`;
+rule `links-print-without-desktop`.

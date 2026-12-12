@@ -338,6 +338,7 @@ def _flatten_command(
         children.append(f"{full_name}.{sub_name}".lower())
 
     _check_child(full_name, children, "bare_sub", node.bare_sub)
+    _check_bare_without_desktop(full_name, children, node)
     _check_child(full_name, children, "help_list", node.help_list)
     listing = sub_commands.get(node.help_list) if node.help_list else None
     if listing is not None and (
@@ -377,6 +378,7 @@ def _flatten_command(
         files=node.files,
         picker=node.picker,
         bare_sub=node.bare_sub,
+        bare_without_desktop=node.bare_without_desktop,
         help_list=node.help_list,
         group=group,
         maturity=maturity,
@@ -429,6 +431,32 @@ def _check_child(full_name: str, children: list[str], key: str, sub: str) -> Non
         raise ValueError(
             f"{full_name}: {key} {sub!r} names no subcommand (subcommands: {short_names})"
         )
+
+
+def _check_bare_without_desktop(full_name: str, children: list[str], node: Command) -> None:
+    """Fail at load when ``bare_without_desktop`` is not the twin of a bare form that needs a desktop.
+
+    It must name a subcommand, sit beside a ``bare_sub`` whose command
+    needs ``gui_apps`` (else the twin never runs), and need no desktop
+    itself (else it is refused where it runs).  Registry
+    ``links-print-without-desktop``.
+
+    Raises:
+        ValueError: The declaration breaks one of the three.
+    """
+    twin = node.bare_without_desktop.split()[0] if node.bare_without_desktop else ""
+    if not twin:
+        return
+    _check_child(full_name, children, "bare_without_desktop", twin)
+    subs = node.sub_commands or {}
+    opener = subs.get(node.bare_sub)
+    if opener is None or not opener.needs.gui_apps:
+        raise ValueError(
+            f"{full_name}: bare_without_desktop needs a bare_sub that needs a desktop "
+            f"(bare_sub {node.bare_sub!r})"
+        )
+    if subs[twin].needs.gui_apps:
+        raise ValueError(f"{full_name}: bare_without_desktop {twin!r} itself needs a desktop")
 
 
 def _make_interior_handler(full_name: str, children: list[str], intro: str = "") -> Callable:

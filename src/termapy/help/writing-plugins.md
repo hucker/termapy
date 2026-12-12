@@ -1046,6 +1046,11 @@ termapy's own `/mem` runs `/mem.info` this way (bare shows state).  A
 TUI; other hosts run your `bare_sub` if you declare one, else the
 picker's own list (`/run.list`), so a command that takes a script name,
 as `/tool.run` does, declares `picker="run"` and needs no bare branch.
+A `bare_sub` that opens a desktop app (a viewer, the file manager)
+declares `bare_without_desktop`, the subcommand and arguments that run in
+its place where there is no desktop (SSH): `/cap` lists the folder it
+would open (`bare_without_desktop="list"`), `/log` prints the log's
+newest lines.  The loader refuses a twin that itself needs a desktop.
 `/help` prints the declarations as the command's bare form.
 Declare `help_list="list"` to end `/help tool` with that subcommand's
 table, as `/help log` ends with the logs; it must take no arguments,

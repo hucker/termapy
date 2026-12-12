@@ -264,6 +264,12 @@ def test_a_page_runs_nothing_but_pages_and_bare_forms(tmp_path):
     bare_forms = {name for name, plugin in plugins.items() if plugin.picker} | {
         plugin.bare_command for plugin in plugins.values() if plugin.bare_command
     }
+    # A bare form's twin where there is no desktop is declared as well (/log.dump 40).
+    bare_forms |= {
+        plugin.bare_command_here(gui_apps=False)
+        for plugin in plugins.values()
+        if plugin.bare_without_desktop
+    }
     # A help_list's rows do what they do in the list (load a config, run a
     # script, open a screenshot), and its "more" line runs the list.  A state
     # command's own page shows its answer the same way, and its bare form

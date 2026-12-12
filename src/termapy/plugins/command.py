@@ -561,6 +561,14 @@ class Command:
             convention: bare shows state).  A ``picker=`` needs none: where
             the host has no picker its list runs (``PICKERS``).  Must name
             a declared subcommand; the loader fails loud otherwise.
+        bare_without_desktop: What a bare call runs in place of
+            ``bare_sub`` where the session has no desktop the user sees
+            (``gui_apps``: SSH, a ``--web`` tab on the network): a
+            subcommand and its arguments, the terminal's version of what
+            ``bare_sub`` opens (``/cap`` lists the folder it would open,
+            ``/log`` prints the log's newest lines).  The loader holds it
+            to a ``bare_sub`` that needs a desktop and to a subcommand that
+            needs none (registry ``links-print-without-desktop``).
         raw_args: When True, REPL transforms are skipped for this command.
             Use for commands that take variable names as arguments.
         flags: Mapping of ``--flag`` (or short ``-f``) to either a
@@ -691,6 +699,7 @@ class Command:
     handler: Callable | None = None
     sub_commands: dict[str, Command] | None = None
     bare_sub: str = ""
+    bare_without_desktop: str = ""
     raw_args: bool = False
     flags: dict[str, str] = field(default_factory=dict)
     needs: CapabilitySet = field(default_factory=CapabilitySet)
@@ -1059,6 +1068,9 @@ class PluginInfo:
             ``Command.picker``.
         bare_sub: Subcommand a bare invocation runs (after ``picker``,
             where the host has none), inherited from ``Command.bare_sub``.
+        bare_without_desktop: What a bare invocation runs in place of
+            ``bare_sub`` where there is no desktop, a subcommand and its
+            arguments, inherited from ``Command.bare_without_desktop``.
         help_list: Subcommand whose table ends the ``/help`` page:
             ``Command.help_list``, else the bare call's own subcommand when
             it reports state, resolved at load.
@@ -1097,6 +1109,7 @@ class PluginInfo:
     cfg: Mapping[str, str] = field(default_factory=dict)
     picker: str = ""
     bare_sub: str = ""
+    bare_without_desktop: str = ""
     help_list: str = ""
     group: str = GROUP_DEFAULT
     maturity: str = "stable"
@@ -1161,6 +1174,16 @@ class PluginInfo:
         if self.bare_sub:
             return f"{self.name}.{self.bare_sub}"
         return PICKERS.get(self.picker, "")
+
+    def bare_command_here(self, gui_apps: bool) -> str:
+        """The command line a bare call runs in a session with a desktop (``gui_apps``) or without one.
+
+        Without one, ``bare_without_desktop`` when declared (``/cap`` runs
+        ``cap.list``, ``/log`` runs ``log.dump 40``), else ``bare_command``.
+        """
+        if not gui_apps and self.bare_without_desktop:
+            return f"{self.name}.{self.bare_without_desktop}"
+        return self.bare_command
 
 
 def _store(info: PluginInfo, name: str, value: object) -> None:

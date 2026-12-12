@@ -211,7 +211,7 @@ src/termapy/
 ├── title_bar.py            #              Title-bar rendering for the TUI App
 ├── tree_render.py          #              Render a 2-level file tree with box-drawing connectors
 ├── typed_lines.py          #              The lines typed at the prompt, in order, per config: what `/run.last` replays
-├── update_check.py         #              Background PyPI update check for termapy
+├── update_check.py         #              The weekly update check: one request to PyPI, and whether the user allows it
 ├── usb_tree.py             #              Enumerate the whole USB tree, not just the ports that carry a UART
 ├── variables.py            #              Variable engine: the `$(NAME)` namespace, storage, and expansion
 ├── vt100.py                #              --vt100 passthrough mode: a raw, Textual-free serial terminal on the engine
@@ -1269,7 +1269,7 @@ carries the current count).  Every test module and what it covers, from its docs
 | test_tx_chunk.py                    | Tests for chunked writes: with tx_chunking on, SerialPort.write hands a long write to the driver in 192-byte pieces                                |
 | test_tx_pacing.py                   | Tests for transmit pacing -- tx_char_delay_ms and tx_line_delay_ms on every device line, never on binary                                           |
 | test_typed_lines.py                 | Tests for typed_lines -- the lines typed at the prompt, per config, that /run.last replays                                                         |
-| test_update_check.py                | Tests for update_check.check and its bail-out paths                                                                                                |
+| test_update_check.py                | The weekly update check: when it may ask PyPI, what it sends, what it takes from the reply, and that every failure is silent                       |
 | test_usage_error.py                 | Dispatch-level tests for the UsageError mechanism                                                                                                  |
 | test_usb_mfg.py                     | Tests for termapy.usb.aliases -- USB manufacturer alias folding                                                                                    |
 | test_usb_serial_chips.py            | Tests for termapy.usb.chips -- VID:PID -> ChipInfo lookup                                                                                          |

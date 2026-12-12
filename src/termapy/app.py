@@ -1067,7 +1067,8 @@ class SerialTerminal(TerminalHost, App):
     def _check_for_updates(self) -> None:
         """Background thread: check PyPI for a newer termapy release.
 
-        Silent on any failure, rate-limited to once per 7 days.  If a
+        Silent on any failure, at most once in 7 days, and not at all with
+        ``update_check`` off in the app-wide ``config.json``.  If a
         newer version is out, unhides the ``Update`` button in the
         title bar.  Clicking that button opens ``UpdateAvailableDialog``
         which shows the two version numbers and offers an Info button

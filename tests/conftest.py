@@ -122,22 +122,27 @@ def pytest_report_header(config) -> str:
 
 @pytest.fixture(autouse=True, scope="session")
 def _isolate_app_state(tmp_path_factory):
-    """Point the app state folder at a temporary one for the whole run.
+    """Point the app state and config folders at temporary ones for the whole run.
 
-    Every session a test starts leaves a breadcrumb there (``breadcrumbs``)
-    and the update check keeps its timestamps there; a test run must never
-    write into the user's own app folder.  A test that needs its own folder
-    still sets ``TERMAPY_STATE_DIR`` with monkeypatch, which restores this.
+    Every session a test starts leaves a breadcrumb in the state folder
+    (``breadcrumbs``) and the update check keeps its timestamps there; a
+    test run must never write into the user's own app folder, nor change
+    its answer with the settings in it (``update_check``).  A test that
+    needs its own folder still sets ``TERMAPY_STATE_DIR`` or
+    ``TERMAPY_CONFIG_DIR`` with monkeypatch, which restores this.
     """
     import os
 
-    saved = os.environ.get("TERMAPY_STATE_DIR")
-    os.environ["TERMAPY_STATE_DIR"] = str(tmp_path_factory.mktemp("app_state"))
+    names = ("TERMAPY_STATE_DIR", "TERMAPY_CONFIG_DIR")
+    saved = {name: os.environ.get(name) for name in names}
+    for name in names:
+        os.environ[name] = str(tmp_path_factory.mktemp(name.lower()))
     yield
-    if saved is None:
-        os.environ.pop("TERMAPY_STATE_DIR", None)
-    else:
-        os.environ["TERMAPY_STATE_DIR"] = saved
+    for name, value in saved.items():
+        if value is None:
+            os.environ.pop(name, None)
+        else:
+            os.environ[name] = value
 
 
 @pytest.fixture(autouse=True, scope="session")

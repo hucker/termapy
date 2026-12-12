@@ -10,7 +10,7 @@ The top bar has the title-bar buttons plus a centered config name:
 | **Cfg**         | Top-left    | Load / Edit / Explorer (Finder, Files) / New / Rename / Delete a config |
 | **Run**         | Top-left    | Run / Edit / New / Rename / Delete a script     |
 | **Proto**       | Top-left    | Run / Debug / Edit / New / Rename / Delete a .pro script |
-| **Update**      | Top-left    | Appears only when a newer termapy is on PyPI    |
+| **Update**      | Top-left    | Appears only when the weekly check finds a newer termapy on PyPI ([turn it off](installation.md#the-update-check)) |
 | **Config name** | Center      | Click to edit the currently-loaded config       |
 | **Port name**   | Top-right   | Click to open the serial port picker            |
 | **Status**      | Far-right   | Green Connected or red Disconnected; click to connect or disconnect |

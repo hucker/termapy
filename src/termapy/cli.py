@@ -631,7 +631,7 @@ class CLITerminal(TerminalHost):
         self.engine.start_reader(
             on_lines=on_lines,
             on_clear=lambda: self._raw("\x1b[2J\x1b[H", end=""),
-            on_capture_done=lambda: self._stop_capture(),
+            on_capture_done=self._capture_done,
             on_error=lambda detail: self._err(f"Serial error: {detail}"),
             on_disconnect=on_disconnect,
             on_hex=on_hex,

@@ -644,7 +644,6 @@ class SerialTerminal(TerminalHost, App):
             open_fn=self._open_serial,
             log=self._log_line,
         )
-        self._cap_timer: Timer | None = None
         self._cap_progress_timer: Timer | None = None
         # The running auto-reconnect's cancel token; a fresh one per run, so
         # an old loop that is still winding down can never act or block the
@@ -1625,11 +1624,6 @@ class SerialTerminal(TerminalHost, App):
         """
         diag_log.exception("TUI event handler raised")
         self._status(f"Exception: {type(e).__name__}: {e}{diag_log.traceback_note()}", "red")
-
-    def _disconnect(self) -> None:
-        if self._capture.active:
-            self._cap_stop()
-        super()._disconnect()
 
     def _on_disconnected(self) -> None:
         """TUI post-disconnect: notify, update status, title, placeholder, buttons (on main)."""
@@ -2973,7 +2967,7 @@ class SerialTerminal(TerminalHost, App):
             if event[0] == "clear":
                 self._clear_output()
             elif event[0] == "capdone":
-                self._cap_stop()
+                self._capture_done()
             elif event[0] == "echo":
                 self._status(event[1], "dim")
             elif event[0] == "error":
@@ -3045,7 +3039,7 @@ class SerialTerminal(TerminalHost, App):
         """Start a capture on the main thread; ``capture_view._cap_start`` is the implementation.
 
         The host wires this onto ``internal.start_capture``.  ``/cap`` runs on
-        a worker, and the capture mounts Textual timers and an overlay.
+        a worker, and the capture mounts an overlay with a Textual timer.
         """
         from termapy.capture_view import _cap_start
 
@@ -3064,8 +3058,8 @@ class SerialTerminal(TerminalHost, App):
         """The host's capture stop, routed through ``_cap_stop``.
 
         Shared host code (``_feed_rx_consumers`` on a failed write) calls
-        ``_stop_capture``; in the TUI a stop must also cancel the timer and
-        tear down the progress overlay, which only ``_cap_stop`` does.
+        ``_stop_capture``; in the TUI a stop must also tear down the progress
+        overlay, which only ``_cap_stop`` does.
         """
         return self._cap_stop(announce)
 

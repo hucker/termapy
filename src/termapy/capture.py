@@ -104,6 +104,9 @@ class CaptureEngine:
         3. Engine writes to file, calls ``on_progress`` and ``on_echo``.
         4. When target reached or ``stop()`` called, calls ``on_complete``.
 
+    The engine starts no thread and no timer.  Who feeds it asks
+    ``time_is_up()`` as it reads, and stops a capture that has ``finished``.
+
     Callbacks:
         on_progress(CaptureProgress) - periodic progress update.
         on_echo(line: str) - echo formatted line to terminal (if enabled).
@@ -129,12 +132,13 @@ class CaptureEngine:
         self._bytes: int = 0
         self._lines: int = 0  # lines written: text lines or CSV rows
         self._target: int = 0
-        # Latches when the byte target is hit.  The host stops the capture
-        # asynchronously (the reader posts "capdone" rather than blocking on
-        # the main thread), so without this the reader would keep appending
-        # past the target in the gap before ``stop()`` actually runs.
-        self._target_done: bool = False
-        self._end: float = 0.0
+        # Latches when the byte target is hit or the time is up.  The host
+        # stops the capture asynchronously (the reader posts "capdone" rather
+        # than blocking on the main thread), so without this the reader would
+        # keep appending past the end in the gap before ``stop()`` actually
+        # runs.
+        self._finished: bool = False
+        self._end: float = 0.0  # monotonic clock at which the time is up; 0.0: no limit
         self._total: float = 0.0
         self._started: float = 0.0  # monotonic clock at start(); feeds CaptureResult.elapsed_s
         self._columns: list = []
@@ -160,6 +164,31 @@ class CaptureEngine:
     def active(self) -> bool:
         """True if a capture session is in progress."""
         return self._fh is not None
+
+    @property
+    def finished(self) -> bool:
+        """True once the running capture has ended by itself and waits for its ``stop()``.
+
+        It reached its byte target, ran out of time or could not write.
+        """
+        return self._finished or bool(self._write_error)
+
+    def time_is_up(self) -> bool:
+        """Whether the running capture's time just ran out: True once per capture.
+
+        The serial reader asks on every pass, so a limit holds on a quiet
+        device and in every frontend (registry ``capture-ends-on-time``).
+        From here on ``feed_bytes`` takes no more.  ``feed_text`` still does:
+        the TUI feeds it from a queue, and the lines ahead of the end there
+        arrived in time.
+        """
+        if not self._fh:
+            return False
+        with self._lock:
+            if self._finished or not self._end or time.monotonic() < self._end:
+                return False
+            self._finished = True
+            return True
 
     @property
     def mode(self) -> str:
@@ -207,7 +236,7 @@ class CaptureEngine:
             sep: Column separator for formatted output.
             echo: Print formatted values to terminal (bin mode).
             hex_mode: Parse hex text lines instead of raw bytes.
-            timeout: Safety timeout in seconds (bin mode).
+            timeout: Safety timeout in seconds (bin mode); 0.0 for none.
 
         Returns:
             True if capture started, False on error.
@@ -221,31 +250,34 @@ class CaptureEngine:
         except (OSError, ValueError):
             return False
 
-        self._fh = fh
-        self._path = path
-        self._mode = mode
-        self._raw = not columns
-        self._bytes = 0
-        self._lines = 0
-        self._write_error = ""
-        self._columns = columns or []
-        self._record_size = record_size
-        self._sep = sep
-        self._echo = echo
-        self._header_written = False
-        self._buf = bytearray()
-        self._hex_mode = hex_mode
-        self._hex_line_buf = ""
-        self._started = time.monotonic()
+        with self._lock:
+            self._path = path
+            self._mode = mode
+            self._raw = not columns
+            self._bytes = 0
+            self._lines = 0
+            self._write_error = ""
+            self._columns = columns or []
+            self._record_size = record_size
+            self._sep = sep
+            self._echo = echo
+            self._header_written = False
+            self._buf = bytearray()
+            self._hex_mode = hex_mode
+            self._hex_line_buf = ""
+            self._started = time.monotonic()
 
-        if mode == "text":
-            self._end = time.monotonic() + duration
-            self._total = duration
-            self._target = 0
-        else:
-            self._target = target_bytes
-            self._total = float(target_bytes)
-            self._end = 0.0
+            if mode == "text":
+                self._end = self._started + duration
+                self._total = duration
+                self._target = 0
+            else:
+                self._target = target_bytes
+                self._total = float(target_bytes)
+                self._end = self._started + timeout if timeout > 0 else 0.0
+
+            # Last: the reader takes an open file as a capture to feed.
+            self._fh = fh
 
         return True
 
@@ -261,10 +293,11 @@ class CaptureEngine:
         Returns:
             CaptureResult if a capture was active, None otherwise.
         """
-        if not self._fh:
-            return None
-
         with self._lock:
+            # Asked under the lock: the reader ending a finished capture and a
+            # /cap.stop can come at once, and the second finds nothing to stop.
+            if not self._fh:
+                return None
             if self._hex_mode and self._hex_line_buf.strip() and not self._write_error:
                 # A last line the device never terminated is still a line
                 # (unless the stream was refused: then what follows the
@@ -309,8 +342,8 @@ class CaptureEngine:
         """
         if not self._fh or self._mode != "bin":
             return False
-        if self._target_done:
-            # Target already met; the pending stop simply has not run yet.
+        if self._finished:
+            # Target met or time up; the pending stop simply has not run yet.
             # Discarding here is what keeps "capture N bytes" exact now that
             # the stop is asynchronous.
             return True
@@ -340,7 +373,7 @@ class CaptureEngine:
                 keep = max(0, self._target - self._bytes)
                 self._buf = self._buf[:keep]
                 self._flush_bin()
-                self._target_done = True
+                self._finished = True
                 return True  # caller should call stop()
 
         if len(self._buf) >= 4096:
@@ -505,7 +538,7 @@ class CaptureEngine:
         self._raw = False
         self._bytes = 0
         self._target = 0
-        self._target_done = False
+        self._finished = False
         self._end = 0.0
         self._total = 0.0
         self._columns = []

@@ -498,15 +498,17 @@ class SerialEngine:
 
     @property
     def serial_claimed(self) -> bool:
-        """True while a synchronous reader has claimed the port.
+        """True while a synchronous reader has claimed the port, or a binary capture runs.
 
         When True, incoming bytes accumulate in ``rx_queue`` for
         ``serial_read_raw()`` to drain instead of flowing through
         ``on_lines`` (terminal display + session log).  The setter
         is internal -- ``PluginContext.serial_io()`` is the public
-        path for entering and exiting this state.
+        path for entering and exiting this state.  A capture sets
+        nothing: its claim is that it runs (registry
+        ``capture-owns-claim``).
         """
-        return self._serial_claimed
+        return self._serial_claimed or self._capture.mode == "bin"
 
     @serial_claimed.setter
     def serial_claimed(self, value: bool) -> None:
@@ -732,7 +734,11 @@ class SerialEngine:
         return not alive
 
     def disconnect(self) -> None:
-        """Stop the reader, then close the port.
+        """Stop the reader, end a capture still running, then close the port.
+
+        A frontend that shows the capture ends it before this; the CLI
+        leaving does not, and what the capture held went unwritten
+        (registry ``capture-ends-with-the-port``).
 
         The reader normally closes its own handle on the way out, so the
         close below is the fallback for the reader-never-started case (and
@@ -743,6 +749,7 @@ class SerialEngine:
         # Read before stop_reader: the reader closes and disowns its port on the way out.
         device = self.open_device
         self.stop_reader()
+        self._capture.stop()
         if device:
             diag_log.info("port close: %s", device)
         if self._port_obj:
@@ -775,7 +782,8 @@ class SerialEngine:
         Args:
             on_lines: Called with a batch of display lines.
             on_clear: Called when a clear-screen escape is detected.
-            on_capture_done: Called when binary capture hits its target.
+            on_capture_done: Called when a capture has ended by itself: its
+                time is up, its byte target is met or it could not write.
             on_error: Called with error detail string on serial read error.
             on_disconnect: Called when the port disconnects unexpectedly.
             on_hex: Called in place of ``on_lines`` while the hex view is
@@ -823,6 +831,10 @@ class SerialEngine:
                                 diag_log.exception(
                                     "RX observer %r raised", rx_observer, once=("rx", rx_observer)
                                 )
+
+                    # Before this pass's data is delivered: it came after the end.
+                    if on_capture_done and self._capture.time_is_up():
+                        on_capture_done()
 
                     # Resync the receive-newline mode from the (shared) cfg
                     # each chunk so /term.eol.rx takes effect live, without a

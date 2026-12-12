@@ -80,6 +80,9 @@ _SIZE_RE = re.compile(r"\s+\d+(?:\.\d)? +(?:B|KB|MB)\b")
 # tx_bytes stays exact: every write finishes before the next script line.
 _RX_BYTES_RE = re.compile(r"^(\s*rx_bytes\s*: )\d+$")
 
+# A capture's completion line ends with how long it ran; mask that alone.
+_CAPTURE_TIME_RE = re.compile(r"^(\s*Capture complete: .* in )[^()]+\)$")
+
 # /help capability's usb_tree row names the frontends that have the USB tree,
 # and that is every one on Windows and Linux and none on macOS (registry
 # usb-tree-capability); mask the list so the gold reads the same on each.
@@ -108,6 +111,7 @@ def _normalize(text: str) -> list[str]:
     - 'Running script:' lines (path varies by platform/location)
     - Verbose timing lines like '[1/3] AT (0.015s)' (nondeterministic)
     - ``"elapsed_s": <n>`` inside JSON envelopes -> ``"elapsed_s": 0``
+    - A capture's running time in its completion line -> ``<TIME>``
     - ``/term.info``'s ``rx_bytes`` count -> ``<N>`` (the last reply may still be arriving)
     - ``/help capability``'s ``usb_tree`` frontends -> ``[<OS>]`` (they follow the OS)
     - File sizes in listings (``1.2 KB``) -> ``<SIZE>`` (CRLF/LF checkouts differ),
@@ -128,6 +132,7 @@ def _normalize(text: str) -> list[str]:
             continue
         line = _ELAPSED_RE.sub('"elapsed_s": 0', line)
         line = _RX_BYTES_RE.sub(r"\1<N>", line)
+        line = _CAPTURE_TIME_RE.sub(r"\1<TIME>)", line)
         line = _USB_TREE_ROW_RE.sub(r"\1[<OS>]", line)
         line = _SIZE_RE.sub("  <SIZE>", line)
         line = _collapse_listing_header(line)

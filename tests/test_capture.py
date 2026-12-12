@@ -1031,3 +1031,94 @@ class TestLineCount:
         # Assert
         expected = {"path": "out.txt", "bytes": 12, "lines": 2, "elapsed_s": 1.235}
         assert actual == expected
+
+
+# -- The end of a capture ------------------------------------------------------
+
+
+class TestTimeIsUp:
+    """The reader asks ``time_is_up`` on every pass; a zero-length limit is up at once."""
+
+    @pytest.mark.rule("capture-ends-on-time")
+    def test_says_so_once_per_capture(self, tmp_path):
+        """One True per timed capture, the second capture included, and none when idle."""
+        # Arrange
+        engine = CaptureEngine()
+        idle = engine.time_is_up()
+
+        # Act
+        answers = []
+        for name in ("a.txt", "b.txt"):
+            engine.start(path=tmp_path / name, file_mode="w", mode="text", duration=0.0)
+            before = engine.finished
+            answers.append((before, engine.time_is_up(), engine.time_is_up(), engine.finished))
+            engine.stop()
+
+        # Assert
+        assert idle is False, "nothing runs, so no time is up"
+        assert answers == [(False, True, False, True)] * 2, "said once, and finished from then on"
+        assert engine.finished is False, "an idle engine has no finished capture"
+
+    @pytest.mark.rule("capture-ends-on-time")
+    def test_no_limit_never_ends(self, tmp_path):
+        """A binary capture without timeout= runs until its bytes, a stop or the port's end."""
+        # Arrange
+        engine = CaptureEngine()
+        engine.start(path=tmp_path / "a.bin", file_mode="wb", mode="bin", target_bytes=10)
+
+        # Act
+        actual = (engine.time_is_up(), engine.finished)
+
+        # Assert
+        assert actual == (False, False)
+        engine.stop()
+
+    @pytest.mark.rule("capture-ends-on-time")
+    def test_bytes_after_the_end_stay_out(self, tmp_path):
+        """Between the end and the stop, which the TUI runs from a queue, no byte is added."""
+        # Arrange
+        engine = CaptureEngine()
+        path = tmp_path / "a.bin"
+        engine.start(path=path, file_mode="wb", mode="bin", target_bytes=10, timeout=60.0)
+        engine.feed_bytes(b"abc")
+        engine._end = time.monotonic()  # the minute is over
+
+        # Act
+        up = engine.time_is_up()
+        stop_needed = engine.feed_bytes(b"late")
+        engine.stop()
+
+        # Assert
+        assert (up, stop_needed) == (True, True), "the caller is told to stop the capture"
+        assert path.read_bytes() == b"abc"
+
+    def test_two_stops_at_once_end_it_once(self, tmp_path):
+        """The reader and a /cap.stop can end one capture together: one gets the result, neither raises."""
+        # Arrange
+        done: list[CaptureResult] = []
+        engine = CaptureEngine(on_complete=done.append)
+        results: list[object] = []
+
+        def stop_it(gate: threading.Barrier) -> None:
+            gate.wait()
+            try:
+                results.append(engine.stop())
+            except Exception as exc:  # noqa: BLE001 -- what the thread would have died of
+                results.append(exc)
+
+        # Act
+        rounds = 200
+        for number in range(rounds):
+            engine.start(path=tmp_path / f"{number}.txt", file_mode="w", mode="text", duration=60.0)
+            gate = threading.Barrier(2)
+            threads = [threading.Thread(target=stop_it, args=(gate,)) for _ in range(2)]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join()
+
+        # Assert
+        raised = [result for result in results if isinstance(result, Exception)]
+        assert raised == [], "the second stop finds nothing to stop"
+        ended = [result for result in results if result is not None]
+        assert (len(ended), len(done)) == (rounds, rounds), "each capture ended, and said so, once"

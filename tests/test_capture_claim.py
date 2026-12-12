@@ -6,9 +6,9 @@ written for a script-wide proto mode that survived the rename to
 claimed: in the TUI until script end, in the CLI and MCP for the whole
 session, and every line consumer (``/expect``, profile commands, MCP
 responses) went blind (docs/review/2026-10-10-v0.76.0-fable-5.1.md, C3).
-Runs on the ``CLITerminal`` DEMO rig (``conftest.py``'s ``cli``) because
-the release lives in ``TerminalHost``, the base the CLI and
-MCP share; the TUI's copy in ``capture_view`` is the same one-liner.
+Since 2026-12-12 nothing releases it: ``SerialEngine.serial_claimed`` is
+true while a binary capture runs, in every frontend.  Runs on the
+``CLITerminal`` DEMO rig (``conftest.py``'s ``cli``).
 """
 
 from __future__ import annotations
@@ -73,3 +73,18 @@ class TestCaptureOwnsItsClaim:
         # Assert
         assert held is True, "an active capture holds the claim past script end"
         assert cli.engine.serial_claimed is False, "released by its own stop"
+
+    @pytest.mark.rule("capture-owns-claim")
+    def test_another_claim_ending_leaves_the_captures(self, cli):
+        """A command that reads the port itself during a capture gives back its own claim, not the capture's."""
+        # Arrange
+        cli.repl.dispatch("cap.bin t.bin bytes=1000")
+
+        # Act
+        with cli.ctx.serial.io():
+            pass
+
+        # Assert
+        assert cli.engine.serial_claimed is True, "the capture still runs"
+        cli.repl.dispatch("cap.stop")
+        assert cli.engine.serial_claimed is False, "and its claim ends with it"

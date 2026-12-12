@@ -636,6 +636,12 @@ $(GOLD_FILE) <- /print kept in the file > gold_var.txt
 /cap.delete gold_cap.txt
 /cap.stop.silent
 /cap.delete gold_cap.txt
+/print === section: closing the port ends the capture ===
+/cap.text gold_port.txt timeout=60s
+/port.disconnect
+/port.connect
+/cap.stop
+/cap.delete gold_port.txt
 /print === section: port by USB serial number (DEMO answers to TERMAPY-DEMO) ===
 /port.disconnect
 /port.connect TERMAPY-DEMO

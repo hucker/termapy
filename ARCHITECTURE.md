@@ -747,6 +747,7 @@ To show the mode doing something a terminal-aware frontend uniquely can, `--vt10
 ```text
 SerialEngine.read_loop() [background thread]
   → serial.read() → rx_queue (bounded; oldest chunk dropped when full)
+  → CaptureEngine.time_is_up()? → on_capture_done (asked on every pass, data or not)
   → SerialReader.process(data) → ReaderResult
     → binary capture active? → CaptureEngine.feed_bytes() → skip display
     → serial_claimed? → suppress display (the claimant reads rx_queue)
@@ -800,9 +801,14 @@ went out (registry `tx-only-what-went-out`).
 /cap.struct → CaptureEngine.start(path, mode, target, columns, ...)
   → SerialReader feeds bytes via CaptureEngine.feed_bytes()
   → on each record: apply format spec → write CSV row
-  → on target reached: CaptureEngine.stop() → CaptureResult
+  → target reached, or the timeout ran out: on_capture_done
+    → TerminalHost._capture_done() → CaptureEngine.stop() → CaptureResult
   cmd= sends device trigger after capture starts + drain
 ```
+
+A capture's time limit, `/cap.text`'s included, is the reader's to watch, so it
+holds on a quiet device and in every frontend (registry `capture-ends-on-time`).
+Closing the port ends a running capture (registry `capture-ends-with-the-port`).
 
 ### Script execution
 

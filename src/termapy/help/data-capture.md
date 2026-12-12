@@ -12,7 +12,7 @@ The line is its answer, so `/cap.stop --json` holds it in `output_lines` and
 While a capture runs, its file is the capture's. A `>` or `>>`, `/cap.out`,
 `/cap.poll --overwrite`, `/cap.rename` or `/cap.delete` that names it fails
 with `File in use: log.txt (the running capture writes it)` and changes
-nothing; `/cap.stop` frees it.
+nothing; `/cap.stop` frees it. Closing the port ends the capture too.
 
 ## Text capture (timed)
 
@@ -24,6 +24,7 @@ nothing; `/cap.stop` frees it.
 File is always the first argument. All keywords can appear in any order
 except `cmd=` which must be last (it consumes everything after it).
 Mode defaults to `new`. Duration: e.g. `2s`, `500ms`.
+The capture ends when that time is up, even if the device sends nothing.
 Data is written as ANSI-stripped text, one line at a time.
 
 ```text
@@ -38,7 +39,8 @@ Data is written as ANSI-stripped text, one line at a time.
 /cap.stop
 ```
 
-Captures raw binary bytes straight to a file.
+Captures raw binary bytes straight to a file. It ends at `bytes=`, or when
+`timeout=` runs out, with the bytes that came by then.
 
 ```text
 /cap.bin raw.bin bytes=256 cmd=read_all

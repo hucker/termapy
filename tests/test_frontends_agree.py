@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import asyncio
 import time
+from collections.abc import Callable
 from pathlib import Path
 from threading import get_ident
 
@@ -25,15 +26,23 @@ from termapy.mcp.server import MCPHost
 from termapy.pickers import on_script_picked
 
 
-def _host(tmp_path: Path, frontend: str) -> CLITerminal | MCPHost:
-    """A CLI or MCP host on a DEMO config that does not connect at load."""
-    cfg, config_path = write_config(tmp_path, "rig", eol="\r", auto_connect=False)
+def _host(tmp_path: Path, frontend: str, port: str = "DEMO") -> CLITerminal | MCPHost:
+    """A CLI or MCP host on a config naming ``port`` that does not connect at load."""
+    cfg, config_path = write_config(tmp_path, "rig", port=port, eol="\r", auto_connect=False)
     if frontend == "cli":
         host = CLITerminal(cfg, str(config_path), no_color=True, term_width=120)
     else:
         host = MCPHost(cfg, str(config_path), verbose=False)
     host.repl.global_root = tmp_path
     return host
+
+
+def _waited(predicate: Callable[[], object], seconds: float = 5.0) -> bool:
+    """Poll ``predicate`` until it is truthy or ``seconds`` pass; return the last answer."""
+    end = time.monotonic() + seconds
+    while not predicate() and time.monotonic() < end:
+        time.sleep(0.01)
+    return bool(predicate())
 
 
 class _RefusingPort(FakeSerial):
@@ -389,5 +398,148 @@ def test_the_port_button_is_port_connect(tmp_path):
             actual = (app.is_connected, "/port.connect" in app._get_screen_text())
             assert actual == (True, True), "the button ran the command"
             app._disconnect()
+
+    asyncio.run(scenario())
+
+
+@pytest.mark.sw_loopback
+@pytest.mark.rule("capture-ends-on-time")
+@pytest.mark.parametrize("frontend", ["cli", "mcp"])
+def test_a_timed_text_capture_ends_on_time(tmp_path, frontend):
+    """/cap.text ends when its timeout runs out on a quiet device, where the CLI and MCP recorded until /cap.stop."""
+    # Arrange
+    host = _host(tmp_path, frontend, port="loop://")
+    assert host._connect() is True, "the loopback opens"
+    cap = Path(host.config_path).parent / "cap"
+
+    # Act -- twice: the second start needs the first capture gone
+    ended = []
+    for name in ("a.txt", "b.txt"):
+        started = host.repl.dispatch(f"cap.text {name} timeout=500ms")
+        assert started.success is True, started.error
+        host.ctx.serial.write(b"in time\r\n")
+        ended.append(_waited(lambda: not host.capture.active))
+        host.ctx.serial.write(b"late\r\n")
+        assert _waited(lambda: "late" in list(host.repl._recent_lines)), "the late line arrived"
+        host.repl._recent_lines.clear()
+
+    # Assert
+    assert ended == [True, True], "no /cap.stop was needed"
+    actual = [(cap / name).read_text(encoding="utf-8") for name in ("a.txt", "b.txt")]
+    assert actual == ["in time\n"] * 2, "each file holds its own time and nothing after it"
+    host._disconnect()
+
+
+@pytest.mark.sw_loopback
+@pytest.mark.rule("capture-ends-on-time")
+@pytest.mark.parametrize("frontend", ["cli", "mcp"])
+def test_a_binary_capture_ends_at_its_safety_timeout(tmp_path, frontend):
+    """/cap.bin with a device that falls short ends at timeout=, writes what came and lets go of the port."""
+    # Arrange
+    host = _host(tmp_path, frontend, port="loop://")
+    assert host._connect() is True, "the loopback opens"
+    cap = Path(host.config_path).parent / "cap"
+
+    # Act
+    started = host.repl.dispatch("cap.bin short.bin bytes=100 timeout=500ms")
+    claimed = host.engine.serial_claimed
+    host.ctx.serial.write(b"abc")
+    ended = _waited(lambda: not host.capture.active)
+    host.ctx.serial.write(b"after\r\n")
+
+    # Assert
+    assert (started.success, claimed, ended) == (True, True, True), started.error
+    assert (cap / "short.bin").read_bytes() == b"abc", "the three bytes that came are in the file"
+    assert host.engine.serial_claimed is False, "the port is free again"
+    assert _waited(lambda: "after" in list(host.repl._recent_lines)), (
+        "the next line is a line again, not a byte of the capture"
+    )
+    host._disconnect()
+
+
+@pytest.mark.sw_loopback
+@pytest.mark.rule("capture-ends-with-the-port")
+@pytest.mark.parametrize("frontend", ["cli", "mcp"])
+def test_closing_the_port_ends_the_capture(tmp_path, frontend):
+    """/port.disconnect ends a running capture and writes what it holds, as the TUI always did."""
+    # Arrange
+    host = _host(tmp_path, frontend, port="loop://")
+    cap = Path(host.config_path).parent / "cap"
+
+    # Act -- twice: a capture left behind refused the next one
+    left = []
+    for name in ("a.bin", "b.bin"):
+        assert host._connect() is True, "the loopback opens"
+        started = host.repl.dispatch(f"cap.bin {name} bytes=100")
+        assert started.success is True, started.error
+        host.ctx.serial.write(b"abc")
+        assert _waited(lambda: bytes(host.capture._buf) == b"abc"), "the capture holds the bytes"
+        host.repl.dispatch("port.disconnect")
+        left.append((host.capture.active, host.engine.serial_claimed))
+
+    # Assert
+    assert left == [(False, False)] * 2, "no capture and no claim outlive the port"
+    actual = [(cap / name).read_bytes() for name in ("a.bin", "b.bin")]
+    assert actual == [b"abc"] * 2, "what had arrived is in the file"
+
+
+@pytest.mark.sw_loopback
+@pytest.mark.rule("capture-ends-with-the-port")
+def test_leaving_the_cli_writes_what_a_capture_holds(tmp_path):
+    """A --run script that ends during a capture leaves the bytes that came in the file, where they were lost."""
+    # Arrange
+    cfg, config_path = write_config(tmp_path, "rig", port="loop://", eol="\r", auto_connect=False)
+    script = tmp_path / "short.run"
+    script.write_text("/cap.bin held.bin bytes=100\nhello\n/delay 300ms\n", encoding="utf-8")
+    host = CLITerminal(cfg, str(config_path), no_color=True, term_width=120, run_script=str(script))
+    host.repl.global_root = tmp_path
+
+    # Act
+    host.run()
+
+    # Assert
+    actual = (config_path.parent / "cap" / "held.bin").read_bytes()
+    assert actual == b"hello\r", "the bytes the loopback returned"
+    assert host.capture.active is False, "the capture ended with the session"
+
+
+@pytest.mark.rule("capture-ends-on-time")
+@pytest.mark.parametrize("frontend", ["cli", "mcp"])
+def test_an_end_reported_late_spares_the_next_capture(tmp_path, frontend):
+    """The reader's word that a capture is done, heard after another started, ends nothing."""
+    # Arrange
+    host = _host(tmp_path, frontend)
+    assert host._connect() is True, "the DEMO port opens"
+    assert host.repl.dispatch("cap.text next.txt timeout=60s").success is True
+
+    # Act
+    host._capture_done()
+
+    # Assert
+    assert host.capture.active is True, "the capture that runs now has not finished"
+    host._disconnect()
+
+
+@pytest.mark.rule("capture-ends-on-time")
+def test_an_end_reported_late_spares_the_next_capture_in_the_tui(tmp_path):
+    """The TUI hears the reader through a queue, so a capture stopped and started again in between keeps running."""
+
+    async def scenario():
+        # Arrange
+        app = _tui(tmp_path)
+        async with app.run_test() as pilot:
+            await pilot.pause()
+            assert app._connect() is True, "the DEMO port opens"
+            started, _ = await dispatch_on_worker(pilot, app, "/cap.text next.txt timeout=60s")
+            assert started.success is True, started.error
+
+            # Act
+            app._rx_enqueue(("capdone",))
+            drained = await until(pilot, lambda: not app._rx_events and not app._rx_posted)
+
+            # Assert
+            actual = (drained, app._capture.active)
+            assert actual == (True, True), "the capture that runs now has not finished"
+            await dispatch_on_worker(pilot, app, "/cap.stop")
 
     asyncio.run(scenario())

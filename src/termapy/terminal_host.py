@@ -386,8 +386,6 @@ class TerminalHost:
                 if report:
                     self.status(_ALREADY_CONNECTED, "yellow")
                 return False
-            if self.capture.active:
-                self._stop_capture()
             self._disconnect()
         previous = serial_cfg["port"]
         if port:
@@ -530,9 +528,10 @@ class TerminalHost:
     def _disconnect(self) -> None:
         """Disconnect from the serial port.
 
-        Handles the shared logic: fire lifecycle, engine.disconnect(),
-        clear device-specific state.  Subclasses override
-        ``_on_disconnected()`` for UI updates.
+        Handles the shared logic: end a running capture (registry
+        ``capture-ends-with-the-port``), fire lifecycle,
+        engine.disconnect(), clear device-specific state.  Subclasses
+        override ``_on_disconnected()`` for UI updates.
         """
         if not self.engine.is_connected:
             self.status(STATE_MESSAGES["serial_connected"], "yellow")
@@ -542,6 +541,8 @@ class TerminalHost:
         # the port_obj is gone, so reading it here is the only
         # place this works.
         actual = self.engine.open_device or self.cfg["serial"]["port"]
+        if self.capture.active:
+            self._stop_capture()
         self.repl.fire_lifecycle("on_disconnect")
         self.engine.disconnect()
         self._clear_device_state()
@@ -1362,10 +1363,7 @@ class TerminalHost:
     # -- Capture helpers ------------------------------------------------------
 
     def _start_capture(self, **kwargs: Any) -> bool:
-        """Start a capture session.
-
-        Subclasses may override to add UI (timer, progress).
-        """
+        """Start a capture session; the TUI overrides it to show the progress."""
         if self.capture.active:
             self.status(state_message("capture_idle", self.prefix))
             return False
@@ -1375,8 +1373,6 @@ class TerminalHost:
             return False
         mode = kwargs.get("mode", "?")
         path = kwargs.get("path", "?")
-        if mode != "text":
-            self.engine.serial_claimed = True
         self.status(f"Capture started: {path} ({mode})")
         return True
 
@@ -1386,16 +1382,22 @@ class TerminalHost:
         The completion message is reported by the CaptureEngine's
         ``on_complete`` callback (fired inside ``stop()``) unless
         ``announce`` is False, when the caller (``/cap.stop``) answers with
-        it; here we only release the serial claim.  Subclasses may override
-        to add UI (timer cleanup, progress).
+        it.  The TUI overrides it to take the progress down.
 
         Args:
             announce: Whether the host prints the completion line.
         """
-        result = self.capture.stop(announce=announce)
-        # Unconditional: the capture owns its claim (see capture_view._cap_stop).
-        self.engine.serial_claimed = False
-        return result
+        return self.capture.stop(announce=announce)
+
+    def _capture_done(self) -> None:
+        """The reader found the capture done: stop it, unless the one running now is another.
+
+        Every frontend's ``on_capture_done``.  The TUI hears it through a
+        queue, so a capture stopped and started again meanwhile is the next
+        one and has not finished (registry ``capture-ends-on-time``).
+        """
+        if self.capture.finished:
+            self._stop_capture()
 
     # -- Help ------------------------------------------------------------------
 

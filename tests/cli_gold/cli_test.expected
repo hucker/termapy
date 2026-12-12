@@ -1311,7 +1311,7 @@ NAME
   /cap - Data capture tools.
 
 SYNOPSIS
-  /cap -- bare: runs /cap.explore
+  /cap -- bare: runs /cap.explore; with no desktop, /cap.list
 
 DESCRIPTION
   Save device output to a file in the config's cap/ folder, as text, as
@@ -1342,7 +1342,7 @@ NAME
   /ss - Screenshot tools: save SVG/PNG/text, manage folder.
 
 SYNOPSIS
-  /ss -- bare: runs /ss.explore
+  /ss -- bare: runs /ss.explore; with no desktop, /ss.list
 
 DESCRIPTION
   Save what is on screen as an SVG or PNG image or as text, and manage the

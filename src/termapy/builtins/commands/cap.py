@@ -892,8 +892,10 @@ COMMAND = Command(
     ),
     long_help=_cap_folder_line,
     handler=None,
-    # Bare /cap does what the Cap button does: open cap/.
+    # Bare /cap is the Cap button: open cap/, or list it where there is no
+    # desktop to open it on.
     bare_sub="explore",
+    bare_without_desktop="list",
     # /help cap ends with /cap.list's table.  explore and list both come
     # from build_folder_subcommands("cap") at the end of sub_commands.
     help_list="list",

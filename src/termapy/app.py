@@ -81,12 +81,14 @@ from termapy.dialogs import (
     SessionChanges,
     UpdateAvailableDialog,
 )
-from termapy.folder_ops import written_file_click
+from termapy.folder_ops import newest_click, written_file_click
 from termapy.folders import (
+    CAP,
     CONFIG_SUFFIX,
     FOLDER_EXTS,
     FOLDER_PATTERNS,
     LOG_TAIL_LINES,
+    SS,
 )
 from termapy.help_tooltip import build_help_tooltip
 from termapy.history_nav import HistoryNavigator, read_history, record_history
@@ -2276,36 +2278,30 @@ class SerialTerminal(TerminalHost, App):
         # session has no desktop to open a browser on (a --web tab).
         self._dispatch_on_thread(self._repl_line("help.open"))
 
-    # What the Log, SS and Cap buttons (and the palette's entries for them)
-    # run, and how each one's tooltip starts: with a desktop the user sees,
-    # and without one (gui_apps: SSH, a --web tab served to the network),
-    # where a viewer or a file manager would open on a screen nobody is
-    # looking at, the pane's twin that prints or lists (registry
-    # links-print-without-desktop).
-    _FILE_BUTTONS: dict[str, dict[bool, tuple[str, str]]] = {
-        "btn-log": {
-            True: ("log.show", "View current log file"),
-            False: (f"log.dump {LOG_TAIL_LINES}", f"Print the log's last {LOG_TAIL_LINES} lines"),
-        },
-        "btn-ss-dir": {
-            True: ("ss.explore", "Open screenshot folder"),
-            False: ("ss.list", "List screenshots"),
-        },
-        "btn-cap-dir": {
-            True: ("cap.explore", "Open captures folder"),
-            False: ("cap.list", "List captures"),
-        },
+    # The Log, SS and Cap buttons (and the palette's entries for them) run
+    # bare /log, /ss and /cap, whose declared bare forms open the log or the
+    # folder, or, with no desktop the user sees (gui_apps: SSH, a --web tab
+    # on the network), print or list it (bare_without_desktop; registry
+    # links-print-without-desktop).  Each one's command, and how its tooltip
+    # starts with a desktop and without one.
+    _FILE_BUTTONS: dict[str, tuple[str, dict[bool, str]]] = {
+        "btn-log": (
+            "log",
+            {True: "View current log file", False: f"Print the log's last {LOG_TAIL_LINES} lines"},
+        ),
+        "btn-ss-dir": ("ss", {True: "Open screenshot folder", False: "List screenshots"}),
+        "btn-cap-dir": ("cap", {True: "Open captures folder", False: "List captures"}),
     }
 
-    def _file_button(self, btn_id: str) -> tuple[str, str]:
-        """The command button ``btn_id`` runs in this session, and how its tooltip starts (``_FILE_BUTTONS``)."""
-        return self._FILE_BUTTONS[btn_id][self.repl.ctx.capabilities.gui_apps]
+    def _file_button_tip(self, btn_id: str) -> str:
+        """How the tooltip of button ``btn_id`` starts in this session (``_FILE_BUTTONS``)."""
+        return self._FILE_BUTTONS[btn_id][1][self.repl.ctx.capabilities.gui_apps]
 
     def _run_file_button(self, btn_id: str) -> None:
-        """Dispatch what the Log, SS or Cap button runs here, once a config is loaded."""
+        """Dispatch the bare command the Log, SS or Cap button stands for, once a config is loaded."""
         if not self._require_config():
             return
-        self._dispatch_on_thread(self._repl_line(self._file_button(btn_id)[0]))
+        self._dispatch_on_thread(self._repl_line(self._FILE_BUTTONS[btn_id][0]))
 
     def _btn_log(self) -> None:
         self._run_file_button("btn-log")
@@ -2942,14 +2938,17 @@ class SerialTerminal(TerminalHost, App):
             callback=_on_submit,
         )
 
-    # The folder's own .show command picks the newest file and opens it
-    # through the gated opener, so a session without a desktop (a --web
-    # tab) is answered instead of a viewer opening on the serving machine.
+    # The folder's own .show picks the newest file and opens it; with no
+    # desktop to open it on, newest_click prints it or lists the folder.
     def _palette_show_newest_ss(self) -> None:
-        self._dispatch_quiet(self._repl_line("ss.show"))
+        """Open the newest screenshot, or with no desktop list them newest first (``newest_click``)."""
+        gui_apps = self.repl.ctx.capabilities.gui_apps
+        self._dispatch_quiet(self._repl_line(newest_click(SS, gui_apps=gui_apps)))
 
     def _palette_show_newest_cap(self) -> None:
-        self._dispatch_quiet(self._repl_line("cap.show"))
+        """Open the newest capture, or with no desktop print it (``newest_click``)."""
+        gui_apps = self.repl.ctx.capabilities.gui_apps
+        self._dispatch_quiet(self._repl_line(newest_click(CAP, gui_apps=gui_apps)))
 
     @staticmethod
     def _newest_file(directory: Path) -> Path | None:
@@ -3933,11 +3932,11 @@ class SerialTerminal(TerminalHost, App):
         self.call_after_refresh(self.repl.dispatch, "ss.txt")
 
     def action_open_screenshot(self) -> None:
-        """The SS button: ``/ss.explore``, or ``/ss.list`` with no desktop."""
+        """The SS button: bare ``/ss``, which opens ss/ or, with no desktop, lists it."""
         self._run_file_button("btn-ss-dir")
 
     def _open_captures_dir(self) -> None:
-        """The Cap button: ``/cap.explore``, or ``/cap.list`` with no desktop."""
+        """The Cap button: bare ``/cap``, which opens cap/ or, with no desktop, lists it."""
         self._run_file_button("btn-cap-dir")
 
     def _sync_cmd_prefix(self) -> None:
@@ -3958,7 +3957,7 @@ class SerialTerminal(TerminalHost, App):
 
     def _sync_file_buttons(self) -> None:
         """Refresh the tooltips that count a folder's files (SS, Scripts, Proto, Cap), and Log's."""
-        self.query_one("#btn-log", Button).tooltip = f"{self._file_button('btn-log')[1]}."
+        self.query_one("#btn-log", Button).tooltip = f"{self._file_button_tip('btn-log')}."
         self._sync_ss_button()
         self._sync_scripts_button()
         self._sync_proto_button()
@@ -3992,7 +3991,7 @@ class SerialTerminal(TerminalHost, App):
         svgs = self._count_files(ss_dir, "*.svg")
         pngs = self._count_files(ss_dir, "*.png")
         txts = self._count_files(ss_dir, "*.txt")
-        does = self._file_button("btn-ss-dir")[1]
+        does = self._file_button_tip("btn-ss-dir")
         if svgs or pngs or txts:
             btn.tooltip = f"{does} ({svgs} svg, {pngs} png, {txts} txt{self._newest_age(ss_dir)})."
         else:
@@ -4024,7 +4023,7 @@ class SerialTerminal(TerminalHost, App):
         """Update the Captures button tooltip with file counts and the newest file's age."""
         btn = self.query_one("#btn-cap-dir", Button)
         count = self._count_files(self.repl.cap_dir, FOLDER_PATTERNS["cap"])
-        does = self._file_button("btn-cap-dir")[1]
+        does = self._file_button_tip("btn-cap-dir")
         btn.tooltip = (
             f"{does} ({count} files{self._newest_age(self.repl.cap_dir)})."
             if count

@@ -62,28 +62,37 @@ def cli(tmp_path):
 
 @pytest.mark.rule("links-print-without-desktop")
 def test_the_log_ss_and_cap_buttons_print_and_list_in_the_pane(tmp_path):
-    """With no desktop, Log prints the log's newest lines and SS and Cap list their folders; nothing opens, and the tooltips say so."""
+    """With no desktop, Log, SS and Cap run bare /log, /ss and /cap, which print and list; nothing opens, and the tooltips say so."""
 
     async def scenario():
         # Arrange
         app, config_path = _tui(tmp_path)
+        for folder, name in (("cap", "boot.txt"), ("ss", "screen.svg")):
+            (config_path.parent / folder).mkdir()
+            (config_path.parent / folder / name).write_text("x\n", encoding="utf-8")
         async with app.run_test(size=(140, 40)) as pilot:
             await pilot.pause()
             opened = _set_desktop(app.repl.ctx, False)
             app._sync_file_buttons()
-            dispatched: list[str] = []
-            app.repl.add_post_dispatch_observer(lambda line, _result: dispatched.append(line))
+            ran: dict[str, object] = {}
+            prefix = cmd_prefix(app.cfg)
+            app.repl.add_post_dispatch_observer(
+                lambda line, result: ran.update({line.removeprefix(prefix): result.value})
+            )
 
             # Act
             for button in ("#btn-log", "#btn-ss-dir", "#btn-cap-dir"):
                 await pilot.click(button)
-            await until(pilot, lambda: len(dispatched) == 3)
+            await until(pilot, lambda: len(ran) == 3)
 
             # Assert
-            prefix = cmd_prefix(app.cfg)
-            actual = sorted(line.removeprefix(prefix) for line in dispatched)
-            expected = ["cap.list", f"log.dump {LOG_TAIL_LINES}", "ss.list"]
-            assert actual == expected, "each button runs its pane twin"
+            assert sorted(ran) == ["cap", "log", "ss"], "each button runs its bare command"
+            counts = {name: isinstance(value, int) for name, value in ran.items()}
+            assert counts == {"cap": True, "log": True, "ss": True}, (
+                "each answered with a count, as a list or a print does, never an opened path"
+            )
+            text = app._get_screen_text()
+            assert "boot.txt" in text and "screen.svg" in text, "the two folders are listed"
             assert opened == [], "no viewer and no file manager"
             tips = [
                 str(app.query_one(button, Button).tooltip)
@@ -166,3 +175,80 @@ def test_show_prints_with_no_desktop_and_stays_out_of_a_confined_session(cli, tm
     actual = (shown.success, shown_cfg.success, confined.success)
     assert actual == (True, True, False), "it needs host-wide file access, not a desktop"
     assert "filesystem_unconfined" in confined.error, confined.error
+
+
+@pytest.mark.rule("links-print-without-desktop")
+def test_a_bare_form_that_opens_a_desktop_app_has_a_twin(cli):
+    """Every bare form whose command needs a desktop declares what runs without one: /log, /log.diag, /ss, /cap."""
+    # Arrange
+    plugins = cli.repl.ctx.internal.plugins
+
+    # Act
+    desktop_bare = sorted(
+        name
+        for name, plugin in plugins.items()
+        if plugin.bare_command in plugins and plugins[plugin.bare_command].needs.gui_apps
+    )
+    without_twin = [name for name in desktop_bare if not plugins[name].bare_without_desktop]
+
+    # Assert
+    assert without_twin == [], "declare bare_without_desktop, the terminal's version"
+    assert desktop_bare == ["cap", "log", "log.diag", "ss"], "the probe: the guard has work"
+    twins = {name: plugins[name].bare_command_here(gui_apps=False) for name in desktop_bare}
+    assert twins == {
+        "cap": "cap.list",
+        "log": f"log.dump {LOG_TAIL_LINES}",
+        "log.diag": f"log.diag.dump {LOG_TAIL_LINES}",
+        "ss": "ss.list",
+    }
+
+
+@pytest.mark.rule("links-print-without-desktop")
+@pytest.mark.parametrize(
+    ("bare_sub", "twin", "message"),
+    [
+        ("show", "nosuch", "bare_without_desktop 'nosuch' names no subcommand"),
+        ("list", "list", "needs a bare_sub that needs a desktop"),
+        ("show", "show", "'show' itself needs a desktop"),
+    ],
+)
+def test_the_loader_holds_the_twin_to_its_shape(bare_sub, twin, message):
+    """A twin must name a subcommand, sit beside a bare form that needs a desktop, and need none itself."""
+    from termapy.plugins import CapabilitySet, CmdResult, Command
+    from termapy.plugins.loader import command_entries
+
+    # Arrange
+    def handler(ctx, args):
+        return CmdResult.ok(value="")
+
+    command = Command(
+        name="probe",
+        help="Probe the twin.",
+        bare_sub=bare_sub,
+        bare_without_desktop=twin,
+        sub_commands={
+            "show": Command(help="Open it.", handler=handler, needs=CapabilitySet.GUI_APPS),
+            "list": Command(help="List them.", handler=handler),
+        },
+    )
+
+    # Act / Assert
+    with pytest.raises(ValueError, match=message):
+        command_entries(command, "test")
+
+
+@pytest.mark.rule("links-print-without-desktop")
+def test_bare_cap_opens_on_a_desktop_and_lists_without_one(cli):
+    """Bare /cap opens cap/ in the file manager on a desktop and lists it, opening nothing, without one."""
+    # Arrange
+    opened = _set_desktop(cli.ctx, True)
+
+    # Act
+    on_desktop = cli.repl.dispatch_full("/cap")
+    opened_on_desktop = list(opened)
+    opened = _set_desktop(cli.ctx, False)
+    without = cli.repl.dispatch_full("/cap")
+
+    # Assert
+    actual = (on_desktop.success, len(opened_on_desktop), without.success, opened, without.value)
+    assert actual == (True, 1, True, [], 0), "the folder opened once, then was listed (empty)"

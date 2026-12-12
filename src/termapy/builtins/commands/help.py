@@ -636,7 +636,8 @@ def _bare_pieces(plugin: PluginInfo, name: str, prefix: str, plugins: Mapping) -
     the dispatcher's order -- the picker where the host has one, then
     ``PluginInfo.bare_command``, the ``bare_sub`` or the picker's list:
     ``bare: opens the Cfg picker in the TUI; elsewhere runs /cfg.list``,
-    ``bare: runs /mem.info``.  A click does what the line says: the
+    ``bare: runs /mem.info``, ``bare: runs /cap.explore; with no desktop,
+    /cap.list`` (a ``bare_without_desktop`` twin).  A click does what the line says: the
     picker's name runs the bare command, which opens it, as its button
     does, and the command it runs elsewhere runs itself when it declares
     ``shows``.  One that does not fills the input line instead:
@@ -647,6 +648,11 @@ def _bare_pieces(plugin: PluginInfo, name: str, prefix: str, plugins: Mapping) -
     target = plugin.bare_command
     if target in plugins:
         sub = [Piece(prefix + target, Link(target, run=plugins[target].shows))]
+    twin = plugin.bare_command_here(gui_apps=False)
+    if sub and twin != target:
+        # The twin that runs where there is no desktop: the same page in every session.
+        runs = plugins[twin.split()[0]].shows
+        sub += [Piece("; with no desktop, "), Piece(prefix + twin, Link(twin, run=runs))]
     if plugin.picker:
         picker = [
             Piece("bare: opens the "),

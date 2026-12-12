@@ -538,8 +538,10 @@ COMMAND = Command(
         "A transcript of this session: the commands, the device's replies and what "
         "termapy said.  {prefix}log.diag is termapy's own record of each run, with tracebacks."
     ),
-    # Bare /log does what the Log button does: open the session log.
+    # Bare /log is the Log button: open the session log, or print its newest
+    # lines where there is no desktop to open it on.
     bare_sub="show",
+    bare_without_desktop=f"dump {LOG_TAIL_LINES}",
     help_list="list",
     long_help=(
         "Each frontend keeps its own session log beside the config: the\n"
@@ -560,8 +562,9 @@ COMMAND = Command(
             help="The diagnostic log: termapy's record of each run, with tracebacks.",
             intro=_DIAG_INTRO,
             long_help=_DIAG_LONG_HELP,
-            # Bare opens it, as bare /log opens the session log.
+            # Bare opens it, or prints its newest lines, as bare /log does.
             bare_sub="show",
+            bare_without_desktop=f"dump {LOG_TAIL_LINES}",
             help_list="list",
             sub_commands={
                 "dump": Command(

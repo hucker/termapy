@@ -73,8 +73,8 @@ after every command and at a connect or disconnect; `-` means no port is open.
 
 Where there is no desktop to open them on (over SSH, or a `--web` tab
 served to the network), **Log** prints the session log's newest lines and
-**SS** and **Cap** list their folders in the log window instead.  On a
-desktop, bare `/log`, `/ss` and `/cap` do what the three buttons do.
+**SS** and **Cap** list their folders in the log window instead.  Bare
+`/log`, `/ss` and `/cap` do what the three buttons do, either way.
 `/help <cmd>` states a command's bare form in its SYNOPSIS.
 
 Scripts are picked and run from the **Run** button in the title bar

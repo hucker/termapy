@@ -101,7 +101,7 @@ sends to the device) waits in the input line for Enter.
 | `/board.firmware <board> {folder=<path>}` | Copy the code that runs on the board into the config's `firmware/` folder (a relative `folder=` is under the config's folder) and print the command that puts it on the board; never overwrites |
 | `/board.list`             | Same as bare `/board`                                                       |
 | `/board.new <board> {cfg=<name>}` | Create the board's config and profile, connecting by the attached board's USB serial number; never replaces a config |
-| `/cap`                    | Open the cap/ folder (same as the Cap button and `/cap.explore`)            |
+| `/cap`                    | Open the cap/ folder, or list it with no desktop (the Cap button)           |
 | `/cap.bin <f> ...`        | Capture raw binary bytes to a file                                          |
 | `/cap.hex <f> ...`        | Capture hex text lines, decode with format spec to CSV                      |
 | `/cap.out <f> {mode=new\|append} cmd=<command>` | Write what a termapy command prints to a file in cap/; a line ending in `> f` or `>> f` says the same |
@@ -160,7 +160,7 @@ sends to the device) waits in the input line for Enter.
 | `/help.plugin`            | List loaded plugins grouped by source                                       |
 | `/help.run`               | List available .run scripts with descriptions                               |
 | `/help.target`            | Show only imported target device commands                                   |
-| `/log`                    | Open the session log (same as the Log button and `/log.show`)               |
+| `/log`                    | Open the session log, or print its end with no desktop (the Log button)     |
 | `/log.delete`             | Delete the session log file; it stays stopped until `/log.start` (TUI only) |
 | `/log.diag`               | Open this run's diagnostic log: termapy's own record, with tracebacks       |
 | `/log.diag.dump {N}`      | Print this run's diagnostic log (all, or an N-line slice)                   |
@@ -242,7 +242,7 @@ sends to the device) waits in the input line for Enter.
 | `/seq.reset`              | Reset all sequence counters to zero                                         |
 | `/show <name>`            | Show a file                                                                 |
 | `/show.cfg`               | Show the current config file                                                |
-| `/ss`                     | Open the screenshot folder (same as the SS button and `/ss.explore`)        |
+| `/ss`                     | Open the screenshot folder, or list it with no desktop (the SS button)      |
 | `/ss.svg {name}`          | Save an SVG screenshot                                                      |
 | `/ss.png {name}`          | Save a PNG screenshot (the `png` extra)                                     |
 | `/ss.txt {name} {N}`      | Save a text screenshot (all, or an N-line slice)                            |

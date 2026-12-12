@@ -208,8 +208,10 @@ COMMAND = Command(
         "the screenshots kept in this config's ss/ folder."
     ),
     long_help=_ss_long_help,
-    # Bare /ss does what the SS button does: open ss/.
+    # Bare /ss is the SS button: open ss/, or list it where there is no
+    # desktop to open it on.
     bare_sub="explore",
+    bare_without_desktop="list",
     # /help ss ends with /ss.list's table.  explore and list both come
     # from build_folder_subcommands("ss") at the end of sub_commands.
     help_list="list",

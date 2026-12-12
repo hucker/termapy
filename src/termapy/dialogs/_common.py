@@ -166,7 +166,7 @@ class FileOptionList(OptionList):
 
     Shared by the script, proto, and config pickers so a file looks the
     same wherever it is picked.  ``files`` should already be in display
-    order (the pickers pass ``folder_ops.list_entries``, newest first).
+    order (the pickers pass ``folders.list_entries``, newest first).
     The name is plain; size, age, and the optional detail are ``dim`` so
     the eye lands on the name and reads the rest on demand.
 

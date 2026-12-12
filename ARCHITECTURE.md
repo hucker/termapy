@@ -1108,6 +1108,7 @@ carries the current count).  Every test module and what it covers, from its docs
 | test_firmware_monitor.py            | The C command monitor, `termapy/firmware/c/termapy_monitor.c`, on the host                                                                         |
 | test_folder_families.py             | Every data folder has the one command family, from its FolderSpec row: sym, dev, dev.lib, proto.viz and firmware join the rest                     |
 | test_folder_links.py                | What a click on a file does, declared once per folder, and read alike by every .list table and /cfg.info's tree                                    |
+| test_folder_listing.py              | Which files a folder holds has one answer, `folders.list_entries`, and every surface that lists, counts or picks the newest agrees with it         |
 | test_folder_ops_delete.py           | The shared `.delete` folder handler (`/cap.delete`, `/run.delete`, ...)                                                                            |
 | test_folder_ops_dump.py             | Containment tests for the shared `.dump` folder handler                                                                                            |
 | test_folder_ops_listing.py          | Tests for the shared listing producers in `folder_ops`                                                                                             |

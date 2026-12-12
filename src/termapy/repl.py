@@ -32,7 +32,7 @@ from termapy.defaults import (
     quiet_start,
 )
 from termapy.env_flags import TRUSTED_PLUGINS_ONLY
-from termapy.folder_ops import list_entries, stamped_path
+from termapy.folder_ops import stamped_path
 from termapy.folders import (
     CAP,
     FOLDER_EXTS,
@@ -46,6 +46,7 @@ from termapy.folders import (
     default_file_name,
     ensure_folder,
     file_suggestion,
+    list_entries,
     prune_empty_folders,
 )
 from termapy.help_dynamic import is_state_line

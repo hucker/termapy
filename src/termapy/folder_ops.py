@@ -70,6 +70,7 @@ from termapy.folders import (
     file_suggestion,
     inside,
     is_inside,
+    list_entries,
     spec_for,
     validate_file_stem,
 )
@@ -84,29 +85,6 @@ from termapy.scripting import filename_timestamp, format_age, format_size, selec
 
 if TYPE_CHECKING:
     from termapy.plugins import PluginContext
-
-
-def _mtime(path: Path) -> float:
-    """Modification time, or 0.0 when the file vanished between glob and stat."""
-    try:
-        return path.stat().st_mtime
-    except OSError:
-        return 0.0
-
-
-def list_entries(path: Path, pattern: str) -> list[Path]:
-    """Files matching ``pattern`` in ``path``, newest first (name breaks ties).
-
-    Dotfiles (``.cmd_history.txt``, ``.gitignore``) are never listed.
-    Newest-first is the order that answers "which one did I just make?",
-    the question every ``/x.list`` exists for.
-    """
-    if not path.is_dir():
-        return []
-    files = [
-        file for file in path.glob(pattern) if file.is_file() and not file.name.startswith(".")
-    ]
-    return sorted(files, key=lambda file: (-_mtime(file), file.name))
 
 
 # A folder .list's one argument, on the generic listing and on a family's own
@@ -681,17 +659,11 @@ def _named_or_newest(
     """
     if name:
         return _named_file(ctx, folder, ext, name)
-    data_dir = ctx.fs.folder(folder)
-    files: list[Path] = []
-    if data_dir.exists():
-        if pattern == "*":
-            files = [file for file in data_dir.glob(pattern) if file.is_file()]
-        else:
-            files = list(data_dir.glob(pattern))
+    files = list_entries(ctx.fs.folder(folder), pattern)
     if not files:
         ctx.io.result(f"{folder}/ is empty.")
         return CmdResult.ok(value="")
-    return max(files, key=lambda f: f.stat().st_mtime)
+    return files[0]
 
 
 def _make_show_handler(
@@ -742,11 +714,15 @@ def _make_dump_handler(
         except OSError as e:
             return CmdResult.fail(msg=f"Read error: {e}")
         truncated = size > DUMP_MAX_BYTES
-        notes = (
-            [(f"First {format_size(DUMP_MAX_BYTES)} of {format_size(size)} shown.", "yellow")]
-            if truncated
-            else []
-        )
+        notes = []
+        if truncated:
+            notes = [
+                (f"First {format_size(DUMP_MAX_BYTES)} of {format_size(size)} shown.", "yellow")
+            ]
+        elif not size:
+            # Nothing to print says so, and names the file a bare .dump
+            # picked (registry noop-says-so).
+            notes = [(f"{path.name} is empty.", "green")]
         return CmdResult.record(
             {"path": str(path), "bytes": size, "truncated": truncated},
             [TextLine(line, "dim") for line in text.splitlines()],

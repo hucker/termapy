@@ -209,6 +209,20 @@ class TestDumpAnswer:
         assert result.success, result.error
         assert result.value == "ok\ufffd\ufffd\x00end", "the bytes it could not decode, replaced"
 
+    @pytest.mark.rule("noop-says-so")
+    def test_an_empty_file_says_so_and_names_itself(self, cli, capsys):
+        """A bare .dump whose newest file is empty prints one line naming it, where it printed nothing."""
+        # Arrange
+        (self._cap(cli) / "blank.txt").write_bytes(b"")
+        capsys.readouterr()
+
+        # Act
+        result = cli.repl.dispatch("cap.dump")
+
+        # Assert
+        assert (result.success, result.value, result.data["bytes"]) == (True, "", 0)
+        assert "blank.txt is empty." in capsys.readouterr().out
+
     def test_a_file_past_the_cap_is_cut_and_says_so(self, cli):
         """Past DUMP_MAX_BYTES the value holds the first part, data says it was cut, and a note tells a person."""
         # Arrange

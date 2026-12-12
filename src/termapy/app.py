@@ -12,7 +12,7 @@ import os
 import sys
 import threading
 import time
-from collections import OrderedDict
+from collections import Counter, OrderedDict
 from collections.abc import Callable, Mapping, Sequence
 from functools import partial
 from pathlib import Path
@@ -89,6 +89,7 @@ from termapy.folders import (
     FOLDER_PATTERNS,
     LOG_TAIL_LINES,
     SS,
+    list_entries,
 )
 from termapy.help_tooltip import build_help_tooltip
 from termapy.history_nav import HistoryNavigator, read_history, record_history
@@ -100,7 +101,7 @@ from termapy.plugins import (
     cfg_users,
 )
 from termapy.plugins.capabilities import STATE_MESSAGES, requires_text, unavailable_text
-from termapy.plugins.views import Link, Piece
+from termapy.plugins.views import Link, Piece, counted
 from termapy.proto_debug import ProtoDebugScreen
 from termapy.protocol import ProtoScript, builtins_viz_dir, load_visualizers_from_dir
 from termapy.repl import SETTING_CHANGED, SETTING_NO_VALUE, SETTING_VALUE, ReplEngine
@@ -728,14 +729,13 @@ class SerialTerminal(TerminalHost, App):
         Skips ss/, plugin/, viz/, and .py files.
         """
         names: list[str] = []
-        for d, pattern in [
+        for folder, pattern in [
             (self.repl.scripts_dir, FOLDER_PATTERNS["run"]),
             (self.repl.proto_dir, FOLDER_PATTERNS["proto"]),
         ]:
-            if d.exists():
-                for f in sorted(d.glob(pattern)):
-                    if f.is_file():
-                        names.append(f"{d.name}/{f.name}")
+            names += [
+                f"{folder.name}/{file.name}" for file in sorted(list_entries(folder, pattern))
+            ]
         return names
 
     def _rebuild_suggester_commands(self) -> None:
@@ -2950,18 +2950,6 @@ class SerialTerminal(TerminalHost, App):
         gui_apps = self.repl.ctx.capabilities.gui_apps
         self._dispatch_quiet(self._repl_line(newest_click(CAP, gui_apps=gui_apps)))
 
-    @staticmethod
-    def _newest_file(directory: Path) -> Path | None:
-        """Return the most recently modified file in *directory*, or None."""
-        if not directory.exists():
-            return None
-        files = [
-            file for file in directory.iterdir() if file.is_file() and not file.name.startswith(".")
-        ]
-        if not files:
-            return None
-        return max(files, key=lambda f: f.stat().st_mtime)
-
     def _palette_exit(self) -> None:
         self._ask_unsaved_then("Exit", self._exit_now)
 
@@ -3968,32 +3956,24 @@ class SerialTerminal(TerminalHost, App):
         self._on_main(self._sync_file_buttons)
 
     @staticmethod
-    def _count_files(directory: Path, pattern: str) -> int:
-        """Count files matching a glob pattern in a directory."""
-        if not directory.exists():
-            return 0
-        return len(list(directory.glob(pattern)))
-
-    def _newest_age(self, directory: Path) -> str:
-        """``", newest 10m ago"`` for a tooltip, or ``""`` when the folder is empty."""
-        newest = self._newest_file(directory)
-        if newest is None:
+    def _newest_age(files: list[Path]) -> str:
+        """``", newest 10m ago"`` for a tooltip from a ``list_entries`` listing, or ``""`` when it is empty."""
+        if not files:
             return ""
         try:
-            return f", newest {format_age(newest.stat().st_mtime)}"
+            return f", newest {format_age(files[0].stat().st_mtime)}"
         except OSError:
             return ""
 
     def _sync_ss_button(self) -> None:
         """Update the SS button tooltip with file counts and the newest file's age."""
         btn = self.query_one("#btn-ss-dir", Button)
-        ss_dir = self.repl.ss_dir
-        svgs = self._count_files(ss_dir, "*.svg")
-        pngs = self._count_files(ss_dir, "*.png")
-        txts = self._count_files(ss_dir, "*.txt")
+        files = list_entries(self.repl.ss_dir, FOLDER_PATTERNS[SS])
+        kinds = Counter(file.suffix.casefold() for file in files)
+        svgs, pngs, txts = kinds[".svg"], kinds[".png"], kinds[".txt"]
         does = self._file_button_tip("btn-ss-dir")
         if svgs or pngs or txts:
-            btn.tooltip = f"{does} ({svgs} svg, {pngs} png, {txts} txt{self._newest_age(ss_dir)})."
+            btn.tooltip = f"{does} ({svgs} svg, {pngs} png, {txts} txt{self._newest_age(files)})."
         else:
             btn.tooltip = f"{does} (empty)."
 
@@ -4003,9 +3983,9 @@ class SerialTerminal(TerminalHost, App):
             btn = self.query_one("#btn-scripts", Button)
         except NoMatches:
             return  # Run button hidden via run_enabled=false
-        count = self._count_files(self.repl.scripts_dir, FOLDER_PATTERNS["run"])
+        files = list_entries(self.repl.scripts_dir, FOLDER_PATTERNS["run"])
         hk = _hotkey_label("btn-scripts")
-        suffix = f"{count} available{self._newest_age(self.repl.scripts_dir)}" if count else "empty"
+        suffix = f"{len(files)} available{self._newest_age(files)}" if files else "empty"
         btn.tooltip = f"Run a script ({hk}, {suffix})."
 
     def _sync_proto_button(self) -> None:
@@ -4014,19 +3994,19 @@ class SerialTerminal(TerminalHost, App):
             btn = self.query_one("#btn-proto", Button)
         except NoMatches:
             return  # Proto button hidden via proto_enabled=false (a quick open's default)
-        count = self._count_files(self.repl.proto_dir, FOLDER_PATTERNS["proto"])
+        files = list_entries(self.repl.proto_dir, FOLDER_PATTERNS["proto"])
         hk = _hotkey_label("btn-proto")
-        suffix = f"{count} available{self._newest_age(self.repl.proto_dir)}" if count else "empty"
+        suffix = f"{len(files)} available{self._newest_age(files)}" if files else "empty"
         btn.tooltip = f"Protocol test scripts ({hk}, {suffix})."
 
     def _sync_cap_button(self) -> None:
         """Update the Captures button tooltip with file counts and the newest file's age."""
         btn = self.query_one("#btn-cap-dir", Button)
-        count = self._count_files(self.repl.cap_dir, FOLDER_PATTERNS["cap"])
+        files = list_entries(self.repl.cap_dir, FOLDER_PATTERNS["cap"])
         does = self._file_button_tip("btn-cap-dir")
         btn.tooltip = (
-            f"{does} ({count} files{self._newest_age(self.repl.cap_dir)})."
-            if count
+            f"{does} ({counted(len(files), 'file')}{self._newest_age(files)})."
+            if files
             else f"{does} (empty)."
         )
 

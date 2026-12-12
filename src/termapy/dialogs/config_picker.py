@@ -40,7 +40,7 @@ from termapy.dialogs._common import (
     _title_row_width,
     box_css,
 )
-from termapy.folder_ops import list_entries
+from termapy.folders import list_entries
 
 if TYPE_CHECKING:
     from termapy.port_control import PortSource

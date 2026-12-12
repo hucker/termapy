@@ -49,7 +49,6 @@ from termapy.folder_ops import (
     file_click,
     file_record,
     folder_list_command,
-    list_entries,
     root_file_click,
 )
 from termapy.folders import (
@@ -59,6 +58,7 @@ from termapy.folders import (
     PLUGIN,
     file_suggestion,
     inside,
+    list_entries,
     sidecar_path,
 )
 from termapy.help_dynamic import cfg_status, compose
@@ -610,12 +610,8 @@ def _handler_help(ctx: PluginContext, args: str) -> CmdResult:
 
 
 def _names(directory: Path, pattern: str) -> list[str]:
-    """Return sorted filenames matching pattern in directory; dotfiles never, as no .list shows them."""
-    return sorted(
-        path.name
-        for path in directory.glob(pattern)
-        if path.is_file() and not path.name.startswith(".")
-    )
+    """The names ``list_entries`` lists, sorted by name for the tree."""
+    return sorted(path.name for path in list_entries(directory, pattern))
 
 
 def _tree_click(config_path: str, *, gui_apps: bool) -> Callable[[str, str], tuple[str, str]]:

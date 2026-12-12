@@ -35,8 +35,7 @@ from termapy.dialogs._common import (
     _title_row_width,
     box_css,
 )
-from termapy.folder_ops import list_entries
-from termapy.folders import FOLDER_PATTERNS
+from termapy.folders import FOLDER_PATTERNS, list_entries
 
 if TYPE_CHECKING:
     from textual.widgets.button import ButtonVariant

@@ -17,7 +17,8 @@ from dataclasses import fields
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from termapy.folder_ops import file_record, list_entries
+from termapy.folder_ops import file_record
+from termapy.folders import list_entries
 from termapy.plugins import MATURITY_MEANINGS, CapabilitySet, interpolate_help, resolve_long_help
 from termapy.plugins.capabilities import attainable
 from termapy.profile import TypeRegistry, typedef_to_catalog

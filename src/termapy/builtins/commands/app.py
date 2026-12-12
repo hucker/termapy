@@ -249,12 +249,19 @@ def _installed_version() -> str:
         return "unknown"
 
 
+def _dated(version: str, released: str | None) -> str:
+    """``v0.85.0 (Dec 2026)``: a version and its release month, when there is one."""
+    from termapy.release_date import release_month
+
+    return f"v{version} ({release_month(released)})" if released else f"v{version}"
+
+
 def _handler_ver(ctx: PluginContext, args: str) -> CmdResult:
     """Print the installed termapy version and its release month: the line is the value, the bare fields the data."""
-    from termapy.release_date import RELEASE_DATE, release_month
+    from termapy.release_date import RELEASE_DATE
 
     ver = _installed_version()
-    ver_str = f"termapy v{ver} ({release_month()})"
+    ver_str = f"termapy {_dated(ver, RELEASE_DATE)}"
     ctx.io.result(ver_str)
     return CmdResult.ok(value=ver_str, data={"version": ver, "released": RELEASE_DATE})
 
@@ -267,41 +274,53 @@ def _handler_ver_latest(ctx: PluginContext, args: str) -> CmdResult:
     throttle used by the background banner -- the user typed the
     command, they want a fresh answer.
     """
-    from termapy.update_check import check_now
+    from termapy.update_check import latest_release
 
-    installed = _installed_version()
-    latest, _ = check_now(installed if installed != "unknown" else "0")
+    latest = latest_release()
     if latest is None:
         return CmdResult.fail(msg="Could not get the version from PyPI.")
-    ctx.io.result(latest)
-    return CmdResult.ok(value=latest)
+    ctx.io.result(latest.version)
+    return CmdResult.ok(value=latest.version)
 
 
 def _handler_ver_info(ctx: PluginContext, args: str) -> CmdResult:
-    """Verbose human-readable installed-vs-PyPI comparison.
+    """What ``/app.ver`` says, with the newest release beside it and whether termapy checks for one weekly.
 
-    Matches the ``/X.info`` convention (/cfg.info, /port.info, etc.).
-    Bypasses the 7-day throttle used by the background banner.
+    ``data`` starts with ``/app.ver``'s own fields, so the page is never
+    less than the bare command.  PyPI not answering costs its rows alone:
+    the rest is known here.  ``outdated`` is None when the two versions
+    cannot be compared, a source checkout's included.
     """
-    from termapy.update_check import check_now
+    from termapy.install_info import upgrade_command
+    from termapy.release_date import RELEASE_DATE
+    from termapy.update_check import enabled, is_newer, latest_release
 
     installed = _installed_version()
-    if installed == "unknown":
-        return CmdResult.fail(
-            msg="Cannot check for updates: termapy is not installed "
-            "(running from a source checkout?)."
-        )
-
-    latest, outdated = check_now(installed)
-    if latest is None:
-        return CmdResult.fail(msg="Could not get the version from PyPI.")
-
+    latest = latest_release()
+    comparable = latest is not None and installed != "unknown"
+    outdated = is_newer(latest.version, installed) if comparable else None
+    weekly = enabled()
+    rows = [
+        ("Installed", _dated(installed, RELEASE_DATE)),
+        ("Latest", _dated(*latest) if latest else "No answer from PyPI"),
+    ]
+    if outdated is not None:
+        rows.append(("Status", "Update available" if outdated else "Up to date"))
     if outdated:
-        line = f"installed v{installed}  ->  latest v{latest}  (update available)"
-    else:
-        line = f"installed v{installed}  (up to date; latest v{latest})"
-    ctx.io.result(line)
-    return CmdResult.ok(value=latest)
+        rows.append(("Upgrade", upgrade_command()))
+    rows.append(("Weekly Check", "On" if weekly else "Off"))
+    return CmdResult.record(
+        {
+            "version": installed,
+            "released": RELEASE_DATE,
+            "latest": latest.version if latest else None,
+            "latest_released": latest.released if latest else None,
+            "outdated": outdated,
+            "update_check": weekly,
+        },
+        rows,
+        value=installed,
+    )
 
 
 _APP_LONG_HELP = """\
@@ -310,9 +329,9 @@ one but this, {prefix}app.stop all this one too (last, through {prefix}exit).
 
 Files: {prefix}app.state and {prefix}app.config print a path; add .dump to print
 the file, .edit to open it.  state.json is written by termapy (update-check
-times), so a hand edit is usually overwritten; config.json is for global
-preferences, though no feature reads it yet.  {prefix}app.ver.latest and
-{prefix}app.ver.info compare with PyPI."""
+times), so a hand edit is usually overwritten; config.json is yours, and its
+update_check turns the weekly check for a new termapy off.  {prefix}app.ver.latest
+and {prefix}app.ver.info ask PyPI when you run them."""
 
 
 # ── /app.alive, /app.stop ─────────────────────────────────────────────────────
@@ -604,25 +623,23 @@ COMMAND = Command(
                         "{prefix}app.config: that setting stops only the weekly check.  "
                         "Network failure returns an error.  Times out after 2 seconds.\n"
                         "\n"
-                        "See {prefix}app.ver.info for a verbose installed-vs-PyPI compare."
+                        "{prefix}app.ver.info shows it beside the installed version."
                     ),
                     handler=_handler_ver_latest,
                 ),
                 "info": Command(
-                    help="Print installed-vs-PyPI version comparison.",
+                    help="Print the installed version, the newest one on PyPI, and whether to upgrade.",
                     long_help=(
-                        "Fetches the latest termapy version from PyPI and "
-                        "compares it to the installed version.  Prints a "
-                        "human-readable line: either 'up to date' or "
-                        "'update available' along with both version numbers.\n"
+                        "Everything {prefix}app.ver says, with the newest release on PyPI "
+                        "beside it, the upgrade command when it is newer, and whether "
+                        "termapy checks weekly (update_check in {prefix}app.config).\n"
                         "\n"
-                        "Asks PyPI each time it is run, also when update_check is off in "
-                        "{prefix}app.config: that setting stops only the weekly check.  "
-                        "Network failure returns an error.  Times out after 2 seconds.\n"
+                        "Asks PyPI each time it is run, also when update_check is off: that "
+                        "setting stops only the weekly check.  With no answer in 2 seconds "
+                        "the rest of the page still prints.\n"
                         "\n"
-                        "Sets CmdResult.value to the latest PyPI version.  "
-                        "See {prefix}app.ver.latest for just the bare PyPI value, or "
-                        "{prefix}app.ver for just the installed version."
+                        "CmdResult.value is the installed version; {prefix}app.ver.latest "
+                        "returns PyPI's."
                     ),
                     handler=_handler_ver_info,
                 ),

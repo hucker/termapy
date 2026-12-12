@@ -3396,7 +3396,7 @@ NOT_IN_GOLD: dict[str, str] = {
     "help.cli": "prints argparse's help, whose layout differs across the Python versions the gold runs on; tests/test_help_cli.py pins it against the parser",
     "app.state.edit": _OPENS_APP,
     "app.ver": "prints the version, which changes every release",
-    "app.ver.info": "prints the version and how this machine installed termapy",
+    "app.ver.info": "prints the version, and asks PyPI for the newest one",
     "app.ver.latest": _HARDWARE,
     "board.list": "lists which dev boards are plugged in, which differs per machine",
     "cap.bin": "a capture runs on the device's timing; tests/test_capture*.py drive it",

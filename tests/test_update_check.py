@@ -14,6 +14,7 @@ from typing import Any
 import pytest
 
 from termapy import diag_log, update_check
+from termapy.update_check import Release
 
 pytestmark = pytest.mark.rule("update-check-limits")
 
@@ -38,14 +39,14 @@ def freeze_time(monkeypatch):
 
 @pytest.fixture
 def mock_pypi(monkeypatch):
-    """Pin update_check._fetch_pypi_latest to a settable return value, counting the times it is ``asked``."""
+    """Pin update_check.latest_release to the version in ``result``, counting the times it is ``asked``."""
     holder: dict[str, Any] = {"result": None, "asked": 0}
 
-    def _answer() -> str | None:
+    def _answer() -> Release | None:
         holder["asked"] += 1
-        return holder["result"]
+        return Release(holder["result"], "2026-06-01") if holder["result"] else None
 
-    monkeypatch.setattr(update_check, "_fetch_pypi_latest", _answer)
+    monkeypatch.setattr(update_check, "latest_release", _answer)
     return holder
 
 
@@ -229,14 +230,19 @@ class TestOffSwitch:
         # Act / Assert
         assert update_check.cached_status("0.66.0") == (None, False)
 
-    def test_a_typed_command_still_asks(self, pin_state_dir, mock_pypi):
-        """/app.ver.latest's check_now asks with the setting off: someone typed it."""
+    def test_asking_directly_heeds_no_setting_and_records_nothing(self, pin_state_dir, pypi):
+        """latest_release, /app.ver.latest's way, asks twice with the check off and leaves no state file."""
         # Arrange
         (pin_state_dir / "config.json").write_text('{"update_check": false}', encoding="utf-8")
-        mock_pypi["result"] = "0.66.1"
+        pypi.body = _says("0.66.1")
 
-        # Act / Assert
-        assert update_check.check_now("0.66.0") == ("0.66.1", True)
+        # Act
+        answers = [update_check.latest_release(pypi.url) for _ in range(2)]
+
+        # Assert
+        assert answers == [Release("0.66.1", None)] * 2
+        assert len(pypi.requests) == 2
+        assert not (pin_state_dir / "state.json").exists(), "only the weekly check keeps a record"
 
 
 # -- The request itself, against a local server ------------------------------
@@ -293,12 +299,12 @@ class TestRequest:
         pypi.body = _says("0.61.0")
 
         # Act
-        actual = update_check._fetch_pypi_latest(pypi.url)
+        actual = update_check.latest_release(pypi.url)
 
         # Assert
         [(path, headers)] = pypi.requests
         headers.pop("Host")
-        assert (actual, path) == ("0.61.0", "/pypi/termapy/json")
+        assert (actual, path) == (Release("0.61.0", None), "/pypi/termapy/json")
         assert headers == {
             "Accept-Encoding": "identity",
             "Accept": "application/json",
@@ -310,6 +316,25 @@ class TestRequest:
         """The address it asks unless a test says otherwise is termapy's own page on pypi.org."""
         assert update_check._PYPI_JSON_URL == "https://pypi.org/pypi/termapy/json"
 
+    @pytest.mark.parametrize(
+        ("urls", "released"),
+        [
+            pytest.param(
+                [{"upload_time_iso_8601": "2026-12-11T15:22:18.103805Z"}], "2026-12-11", id="a date"
+            ),
+            pytest.param([], None, id="no files"),
+            pytest.param([{"upload_time_iso_8601": "soon"}], None, id="not a date"),
+            pytest.param({"sdist": 1}, None, id="another shape"),
+        ],
+    )
+    def test_the_release_date_is_an_extra(self, pypi, urls, released):
+        """The date PyPI gives comes with the version, and a reply without one still names the version."""
+        # Arrange
+        pypi.body = json.dumps({"info": {"version": "0.61.0"}, "urls": urls}).encode()
+
+        # Act / Assert
+        assert update_check.latest_release(pypi.url) == Release("0.61.0", released)
+
     def test_a_redirect_is_not_followed(self, pypi):
         """A redirect ends the check: the second address is never asked."""
         # Arrange
@@ -317,7 +342,7 @@ class TestRequest:
         pypi.body = _says("0.61.0")
 
         # Act
-        actual = update_check._fetch_pypi_latest(pypi.url)
+        actual = update_check.latest_release(pypi.url)
 
         # Assert
         assert (actual, len(pypi.requests)) == (None, 1)
@@ -343,7 +368,7 @@ class TestRequest:
         pypi.body = make_body()
 
         # Act / Assert
-        assert update_check._fetch_pypi_latest(pypi.url) is None
+        assert update_check.latest_release(pypi.url) is None
 
     @pytest.mark.parametrize(
         ("status", "headers", "body", "reason"),
@@ -378,8 +403,8 @@ class TestRequest:
         """With PyPI's page gone, moved or changed, 10 starts a day for 15 days log two lines that say why."""
         # Arrange: the real request, sent to this machine's stand-in.
         pypi.status, pypi.headers, pypi.body = status, headers, body
-        fetch = update_check._fetch_pypi_latest
-        monkeypatch.setattr(update_check, "_fetch_pypi_latest", lambda: fetch(pypi.url))
+        fetch = update_check.latest_release
+        monkeypatch.setattr(update_check, "latest_release", lambda: fetch(pypi.url))
         first = freeze_time["now"]
 
         # Act
@@ -402,7 +427,7 @@ class TestRequest:
 
         # Act
         with caplog.at_level(logging.WARNING, logger=diag_log.LOGGER_NAME):
-            update_check._fetch_pypi_latest(pypi.url)
+            update_check.latest_release(pypi.url)
 
         # Assert
         [line] = [record.getMessage() for record in caplog.records if "PyPI" in record.getMessage()]
@@ -415,14 +440,14 @@ class TestRequest:
         pypi.headers = {"X-Long": "x" * 70_000}
 
         # Act / Assert
-        assert update_check._fetch_pypi_latest(pypi.url) is None
+        assert update_check.latest_release(pypi.url) is None
 
 
 # -- 7-day check interval ----------------------------------------------------
 
 
 class TestCheckInterval:
-    def test_recent_check_skips_fetch(self, pin_state_dir, freeze_time, mock_pypi, monkeypatch):
+    def test_recent_check_skips_fetch(self, pin_state_dir, freeze_time, mock_pypi):
         """Inside the 7-day window with a cached version, PyPI is never contacted."""
         # Arrange - last check was 1 day ago AND a version is already
         # cached, so the throttle applies; fetch must not be called.
@@ -434,20 +459,14 @@ class TestCheckInterval:
                 "latest_seen": "0.60.0",
             },
         )
-        fetch_called = [False]
-
-        def _fail_if_fetched():
-            fetch_called[0] = True
-            return "0.61.0"
-
-        monkeypatch.setattr(update_check, "_fetch_pypi_latest", _fail_if_fetched)
+        mock_pypi["result"] = "0.61.0"
 
         # Act
         actual = update_check.check(current_version="0.60.0")
 
         # Assert
         assert actual is None, "returns None when inside 7-day window"
-        assert fetch_called[0] is False, "skips network when inside window"
+        assert mock_pypi["asked"] == 0, "skips network when inside window"
 
     def test_old_check_triggers_fetch(self, pin_state_dir, freeze_time, mock_pypi):
         """A check older than the window fetches again and reports the newer release."""
@@ -515,7 +534,7 @@ class TestVersionCompare:
 class TestFetchFailure:
     def test_pypi_unreachable_returns_none(self, due, freeze_time, mock_pypi):
         """A failed fetch still stamps the attempt so a flaky network is not hammered."""
-        # Arrange - _fetch_pypi_latest returns None on any network issue.
+        # Arrange - latest_release returns None on any network issue.
         mock_pypi["result"] = None
 
         # Act
@@ -565,11 +584,11 @@ class TestNeverRaises:
     def test_arbitrary_exception_in_fetch_is_swallowed(self, due, monkeypatch):
         """An unexpected exception from the fetch is swallowed into a None result."""
 
-        # Arrange - make _fetch_pypi_latest raise something unexpected.
+        # Arrange - make latest_release raise something unexpected.
         def _explode():
             raise RuntimeError("totally unexpected")
 
-        monkeypatch.setattr(update_check, "_fetch_pypi_latest", _explode)
+        monkeypatch.setattr(update_check, "latest_release", _explode)
 
         # Act / Assert - must not raise
         actual = update_check.check(current_version="0.60.0")
@@ -597,96 +616,6 @@ class TestParseIso:
     def test_anything_else_is_none(self, value):
         """Text that is not a timestamp, or not text at all, is None rather than an exception."""
         assert update_check._parse_iso(value) is None, "a bad state value never raises"
-
-
-# -- check_now: on-demand path used by /app.ver.latest and /app.ver.info ------------
-
-
-class TestCheckNow:
-    """``check_now`` powers ``/app.ver.latest`` and ``/app.ver.info`` -- the
-    user-typed-the-command path.  Different contract from
-    ``check``: no 7-day throttle, no state-file writes, network
-    failure returns ``(None, False)`` for the caller to surface.
-    """
-
-    def test_returns_latest_and_outdated_true_when_newer(self, mock_pypi):
-        """A newer PyPI release comes back verbatim with outdated set."""
-        # Arrange
-        mock_pypi["result"] = "0.66.1"
-
-        # Act
-        latest, outdated = update_check.check_now("0.66.0")
-
-        # Assert
-        assert latest == "0.66.1", "PyPI version returned verbatim"
-        assert outdated is True, "0.66.1 > 0.66.0 -> outdated"
-
-    def test_returns_latest_and_outdated_false_when_same(self, mock_pypi):
-        """An equal PyPI version is still returned, with outdated cleared."""
-        # Arrange
-        mock_pypi["result"] = "0.66.0"
-
-        # Act
-        latest, outdated = update_check.check_now("0.66.0")
-
-        # Assert
-        assert latest == "0.66.0", "PyPI version returned even when same"
-        assert outdated is False, "same version -> not outdated"
-
-    def test_returns_none_when_pypi_fetch_fails(self, mock_pypi):
-        """A failed fetch yields (None, False) for the command to report."""
-        # Arrange
-        mock_pypi["result"] = None
-
-        # Act
-        latest, outdated = update_check.check_now("0.66.0")
-
-        # Assert
-        assert latest is None, "fetch failure surfaces as None"
-        assert outdated is False, "no latest -> can't be outdated"
-
-    def test_does_not_touch_state_file(
-        self,
-        pin_state_dir,
-        mock_pypi,
-    ):
-        """The interactive path never writes state.json; only the background check does."""
-        # Arrange -- check_now must NOT write state.json (that's the
-        # background banner's contract; this is the interactive path).
-        mock_pypi["result"] = "0.66.1"
-
-        # Act
-        update_check.check_now("0.66.0")
-
-        # Assert
-        assert not (pin_state_dir / "state.json").exists(), (
-            "check_now must not write state.json -- only check() does"
-        )
-
-    def test_bypasses_7_day_throttle(
-        self,
-        pin_state_dir,
-        freeze_time,
-        mock_pypi,
-    ):
-        """A check one minute ago does not stop the on-demand path from fetching."""
-        # Arrange -- state.json shows we just checked 1 minute ago.
-        # check() would skip; check_now must fetch anyway.
-        now = freeze_time["now"]
-        _write_state(
-            pin_state_dir,
-            {
-                "last_checked": (now - timedelta(minutes=1)).isoformat(),
-            },
-        )
-        mock_pypi["result"] = "0.66.1"
-
-        # Act
-        latest, outdated = update_check.check_now("0.66.0")
-
-        # Assert -- throttle is bypassed; we got the PyPI value.
-        assert latest == "0.66.1", "throttle bypassed; PyPI hit anyway"
-        assert outdated is True, "still detects newer version"
 
 
 # -- latest_seen persistence (feeds the Help-tooltip status line) ------------
@@ -782,7 +711,7 @@ class TestCachedStatus:
         def _no_network():
             raise AssertionError("cached_status must not hit the network")
 
-        monkeypatch.setattr(update_check, "_fetch_pypi_latest", _no_network)
+        monkeypatch.setattr(update_check, "latest_release", _no_network)
 
         # Act
         latest, outdated = update_check.cached_status("0.66.0")

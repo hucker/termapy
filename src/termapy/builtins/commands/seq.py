@@ -25,11 +25,6 @@ if TYPE_CHECKING:
     from termapy.plugins import PluginContext
 
 
-def _now() -> str:
-    """Return a filename-safe timestamp (YYYYmmdd_HHMMSS)."""
-    return filename_timestamp()
-
-
 def on_app_prestart(ctx: PluginContext) -> None:
     """Start the session clock: seed the seq namespace with a start-time timestamp.
 
@@ -42,7 +37,7 @@ def on_app_prestart(ctx: PluginContext) -> None:
     is the raw monotonic clock behind ``{elapsed}``.
     """
     seq = ctx.ns("seq")
-    seq["_start_time"] = _now()
+    seq["_start_time"] = filename_timestamp()
     seq["_start_perf"] = time.monotonic()
 
 
@@ -55,7 +50,7 @@ def on_script_start(ctx: PluginContext) -> None:
     """
     seq = ctx.ns("seq")
     seq.clear()
-    seq["_start_time"] = _now()
+    seq["_start_time"] = filename_timestamp()
     seq["_start_perf"] = time.monotonic()
 
 

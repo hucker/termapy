@@ -172,7 +172,7 @@ class CapabilitySet:
     #        until the user answers).
     confirm_dialog: bool = _restricted("a Yes/Cancel prompt (the TUI's dialog, the CLI's y/n)")
 
-    # What:  Can capture the rendered screen (``save_screenshot``,
+    # What:  Can capture the rendered screen (``export_screenshot``,
     #        ``get_screen_text``).  Requires a graphical render surface.
     # Where: TUI only.  CLI renders to a plain terminal; there is no
     #        serialized screen state to capture.
@@ -279,8 +279,7 @@ class CapabilitySet:
         attainable=True,
     )
 
-    # What:  No capture is running (``ctx.internal.capture_active()`` is
-    #        false), so a new one may start.
+    # What:  No capture is running, so a new one may start.
     # Where: Dynamic -- evaluated per dispatch.  The commands that start a
     #        capture (/cap.text, .bin, .struct, .hex) declare it, so starting
     #        a second fails with the reason instead of a status line beside a
@@ -983,10 +982,9 @@ ENVIRONMENTS: dict[str, CapabilitySet] = {
 def environment_capabilities(name: str) -> CapabilitySet:
     """The capabilities frontend ``name`` publishes: its row of the one table.
 
-    Every host assigns this to ``ctx.capabilities`` (then
-    ``ctx.sync_capabilities()``), so the set the dispatch gate reads and the
-    set ``/help`` describes are the same row (registry
-    ``web-is-an-environment``).  Built when asked, so the row reads the
+    Every host assigns this to ``ctx.capabilities``, so the set the dispatch
+    gate reads, the one the handles' gates ask and the one ``/help``
+    describes are the same row (registry ``web-is-an-environment``).  Built when asked, so the row reads the
     environment as it stands when the host is constructed: the same as at
     import in a running termapy (the flags are import-time constants), and
     what a test that sets a flag before building a host relies on.

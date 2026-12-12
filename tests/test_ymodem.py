@@ -8,7 +8,7 @@ import pytest
 
 from termapy.cli import CLITerminal
 from termapy.demo import FakeSerial, _xmodem_crc16
-from termapy.folders import ensure_folder
+from termapy.folders import CAP, ensure_folder
 
 # -- Helpers ----------------------------------------------------------------
 
@@ -425,7 +425,7 @@ class TestRecvCommand:
     def test_a_completed_receive_replaces_the_file_at_the_name(self, cli: CLITerminal) -> None:
         """A finished transfer replaces an older file at the name and leaves no staging folder."""
         # Arrange
-        cap = cli.ctx.fs.cap_dir
+        cap = cli.ctx.fs.folder(CAP)
         ensure_folder(cap)
         target = cap / "firmware_v1.bin"
         target.write_bytes(b"old contents")

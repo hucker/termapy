@@ -39,7 +39,6 @@ def engine(tmp_path):
 
     caps = CapabilitySet(filesystem_unconfined=True)
     eng.ctx.capabilities = caps
-    eng.ctx.fs.capabilities = caps
 
     return eng, output
 

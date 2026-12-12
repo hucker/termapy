@@ -22,7 +22,7 @@ from pathlib import Path
 import pytest
 
 from termapy.cli import CLITerminal
-from termapy.folders import ensure_folder
+from termapy.folders import PROTO, ensure_folder
 from termapy.protocol import get_crc_registry
 
 
@@ -35,7 +35,7 @@ def _pro(folder: Path, name: str, text: str) -> Path:
 
 def _proto_folder(cli: CLITerminal) -> Path:
     """The rig's proto/ data folder, created the one sanctioned way."""
-    return ensure_folder(cli.repl.ctx.fs.proto_dir)
+    return ensure_folder(cli.repl.ctx.fs.folder(PROTO))
 
 
 # One of every flat directive: a passing text expect, a quiet and a loud
@@ -302,7 +302,7 @@ class TestRun:
 
     def test_a_missing_file_names_the_folder_once(self, cli, capsys):
         """A file found neither as given nor in proto/ fails with one line naming both, printed once."""
-        proto_dir = cli.repl.ctx.fs.proto_dir
+        proto_dir = cli.repl.ctx.fs.folder(PROTO)
         capsys.readouterr()
         result = cli.repl.dispatch_full("/proto.run nope")
         out = capsys.readouterr().out

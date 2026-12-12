@@ -527,7 +527,6 @@ class TestUnderMcp:
         """With host-wide paths on, >> onto a file outside the config's folder is refused."""
         # Arrange
         host.ctx.capabilities = replace(host.ctx.capabilities, filesystem_unconfined=True)
-        host.ctx.sync_capabilities()
         victim = tmp_path / "victim.txt"
         victim.write_text("mine\n", encoding="utf-8")
 

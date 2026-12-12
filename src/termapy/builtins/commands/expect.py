@@ -108,9 +108,9 @@ def _missed(ctx: PluginContext, msg: str) -> CmdResult:
     """
     if ctx.internal.in_script():
         stop = ctx.internal.script_stop_event
-        if stop is not None and stop.is_set():
+        if stop.is_set():
             return CmdResult.fail(msg="Script stopped.")
-        ctx.internal.script_stop()
+        stop.set()
     return CmdResult.fail(msg=msg)
 
 

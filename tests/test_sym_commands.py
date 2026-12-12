@@ -79,7 +79,7 @@ def _build(tmp_path: Path, *, unconfined: bool = True, oneshot: bool = False):
         # exactly the leak the temp global_root exists to prevent.
         library_layers=lambda: library_layers(str(config_path), tmp_path),
         in_script=lambda: engine.in_script,
-        script_stop=lambda: engine._script_stop.set(),
+        script_stop_event=engine._script_stop,
         apply_cfg=engine._apply_cfg,
         dispatch=engine.dispatch,
     )
@@ -1616,13 +1616,13 @@ class TestSymSearch:
         engine, config_path, output = sym_env
         _load(engine, config_path)
         before = len(output)
-        engine.ctx.wants_data = True
+        engine.ctx._wants_data = True
 
         # Act
         try:
             result = engine.dispatch("sym.search g*")
         finally:
-            engine.ctx.wants_data = False
+            engine.ctx._wants_data = False
 
         # Assert
         assert [rec["name"] for rec in result.data] == ["gTemp", "gPressure", "gFlags"]

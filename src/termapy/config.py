@@ -760,6 +760,18 @@ def save_settings(path: str | Path, changes: list[SessionChange]) -> None:
     write_config_file(path, cfg)
 
 
+def describe_saved(path: str | Path, saved: list[SessionChange]) -> str:
+    """The line a save answers with, in every frontend: where, then each key and the value written.
+
+    The path is absolute, as every reply naming a written file is (registry
+    ``writes-in-cfg-folder``), and a value is spelled as ``/cfg <key>``
+    answers it (``cfg_value_text``).  A bare key list read as prose:
+    ``Saved title to ...`` named no setting and no value.
+    """
+    settings = ", ".join(f"{change.path} = {cfg_value_text(change.session)}" for change in saved)
+    return f"Saved to {Path(path).absolute()}: {settings}"
+
+
 #: The keys termapy puts on a loaded config for the session and never in its
 #: file: where it was loaded from, what a migration did and the warnings to
 #: show.  Any other ``_`` key is the file's own, a note such as ``_comment``,

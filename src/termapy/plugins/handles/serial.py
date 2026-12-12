@@ -31,11 +31,10 @@ from termapy.defaults import cfg_value
 
 @dataclass
 class SerialHandle:
-    """Serial I/O: TX, RX, observers, claim/release.
+    """Serial I/O: TX, RX, observers, exclusive access.
 
     The raw pyserial object is deliberately NOT exposed here -- it lives on
-    ``ctx.internal.port`` (the explicitly-unstable, built-ins-only escape
-    hatch) so this stable handle stays free of pyserial coupling.
+    ``ctx.internal.port`` so this handle stays free of pyserial coupling.
     """
 
     # ── Connection state ─────────────────────────────────────────────
@@ -72,13 +71,9 @@ class SerialHandle:
     # read as bytes arrive rather than letting it fill.
     rx_queue: Any = None
 
-    # ── Claim/release primitives ─────────────────────────────────────
-    # Prefer the ``io()`` context manager below; these are exposed for
-    # the rare case where a handler needs to span multiple call sites.
-    claim: Callable = lambda: None
-    release: Callable = lambda: None
-
-    # ── Observer register/unregister (private; use ctx managers) ─────
+    # ── Claim/release, register/unregister (private; use ctx managers) ──
+    _claim: Callable = lambda: None
+    _release: Callable = lambda: None
     _add_rx_observer: Callable = lambda cb: None
     _remove_rx_observer: Callable = lambda cb: None
     _add_tx_observer: Callable = lambda cb: None
@@ -148,16 +143,12 @@ class SerialHandle:
                 ctx.serial.drain()
                 ctx.serial.send(cmd)
                 response = ctx.serial.read_raw()
-
-        This is the only public path -- the bare ``claim``/``release``
-        primitives exist on the handle for completeness but should not
-        be used in new code.
         """
-        self.claim()
+        self._claim()
         try:
             yield
         finally:
-            self.release()
+            self._release()
 
     @contextmanager
     def rx_observer(

@@ -15,6 +15,7 @@ author copies, and they use nothing an external plugin cannot (registry
 
 from __future__ import annotations
 
+import threading
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -133,25 +134,22 @@ class InternalHandle:
     # test fake -> callers fall back to the static ctx.capabilities.
     effective_capabilities: Callable | None = None
     start_script: Callable | None = None  # (args) -> (Path | None, CmdResult)
-    # script_stop()/script_stop_event: signal the engine's script runner
-    # to abort (a threading.Event it owns); reached here, not imported.
-    script_stop: Callable = lambda: None
-    script_stop_event: Any = None
-    add_post_dispatch_observer: Callable | None = None  # (cb) -> token
-    remove_post_dispatch_observer: Callable | None = None  # (token) -> None
-    is_recording: Callable | None = None  # () -> bool; TUI Record button reads this
+    # The engine's script stop: set() ends the running script or paste at its
+    # next line.  A command that waits takes it from plugins.waiting.claim_stop.
+    script_stop_event: threading.Event = field(default_factory=threading.Event)
+    # add_post_dispatch_observer(cb) -> remove: cb(line, result) fires after
+    # every outermost dispatch until remove() is called.
+    add_post_dispatch_observer: Callable[..., Callable[[], None]] = lambda cb: lambda: None
     # typed_lines() -> list[TypedLine]: the active config's lines typed at
     # the prompt, oldest first (/run.last).  The host marks the read: a
     # typed line that read them is not kept, so a replay never replays
     # itself.  [] where nothing is typed (MCP).
     typed_lines: Callable = lambda: []
 
-    # Raw pyserial handle (serial.Serial | None).  The deliberate escape
-    # hatch for built-ins that need pyserial's own API -- DTR/RTS/CTS/DSR,
-    # break, byte-size/parity/stop-bits, in_waiting.  Kept OFF ctx.serial
-    # (the stable, third-party-facing handle) so external plugins can't
-    # couple to pyserial through the clean API; port_control is the seam
-    # that actually drives it.
+    # Raw pyserial handle (serial.Serial | None), for what needs pyserial's
+    # own API -- DTR/RTS/CTS/DSR, break, byte-size/parity/stop-bits,
+    # in_waiting.  Kept off ctx.serial so that handle has no pyserial in it;
+    # port_control is the seam that actually drives this one.
     port: Callable = lambda: None  # -> serial.Serial | None
 
     # ═══ Frontend escape hatch ════════════════════════════════════════
@@ -167,8 +165,6 @@ class InternalHandle:
     # changed into its config file (TerminalHost.save_session_changes), the
     # one save /cfg.save and the TUI's unsaved question share.
     save_session: Callable[[], list] = lambda: []
-    # describe_saved(saved) -> str: the line a save answers with.
-    describe_saved: Callable[[list], str] = lambda saved: ""
 
     # load_config(name): resolve name, disconnect + reconnect; -> CmdResult.
     # Stays here (not on ctx.serial): it's a config-switch orchestration
@@ -196,8 +192,6 @@ class InternalHandle:
     # when none was running.  It prints nothing: the caller answers
     # with the result (its ``summary`` is the completion line).
     stop_capture: Callable = lambda: None
-    # Whether a capture is running: the dispatch gate's ``capture_idle``.
-    capture_active: Callable[[], bool] = lambda: False
     open_proto_debug: Callable = lambda path, script: None  # TUI: ProtoDebugScreen
 
     run_script: Callable | None = None  # (path, profile, verbose); TUI via @work
@@ -241,9 +235,8 @@ class InternalHandle:
     # ``edit_file`` below, which gates it on file_editor.
     _edit_file_impl: Callable = lambda path: None
 
-    # Capability snapshot for the edit_file gate; PluginContext sets it in
-    # sync_capabilities, as for the fs and ui handles.
-    capabilities: CapabilitySet = field(default_factory=CapabilitySet)
+    # What the edit_file gate asks: the context's CapabilitySet of the moment.
+    _capabilities: Callable[[], CapabilitySet] = CapabilitySet
 
     def edit_file(self, path: Path) -> None:
         """Open a project file for editing, this frontend's way.
@@ -254,7 +247,7 @@ class InternalHandle:
                 (or ``GUI_APPS``, for a file only the system editor opens) on
                 your Command to gate dispatch instead.
         """
-        if not self.capabilities.file_editor:
+        if not self._capabilities().file_editor:
             raise MissingCapability(
                 "ctx.internal.edit_file requires file_editor capability; "
                 "declare needs=CapabilitySet.FILE_EDITOR on your Command"
@@ -269,8 +262,8 @@ class InternalHandle:
 
     xfer_cancel: Any = None  # threading.Event - Escape cancels a transfer
 
-    # open_picker(name, one of command.PICKERS) -> CmdResult; opens the
-    # dialog.  Called by the dispatcher for a bare Command(picker=...).
-    open_picker: Callable | None = None
+    # _open_picker(name, one of command.PICKERS) -> CmdResult; opens the
+    # dialog.  The dispatcher's own, for a bare Command(picker=...).
+    _open_picker: Callable | None = None
     # update_find_bar(state dict | None) -> None; /find re-renders the FindBar.
     update_find_bar: Callable | None = None

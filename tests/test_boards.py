@@ -597,7 +597,6 @@ def env(tmp_path, monkeypatch) -> Env:
     engine = ReplEngine(cfg, str(config_path), lambda text, color=None: output.append(text))
     engine.ctx.ns("flags")["output_level"] = "verbose"
     engine.ctx.capabilities = CapabilitySet(filesystem_unconfined=True, edit_files=True)
-    engine.ctx.sync_capabilities()
     engine.ctx.config_path = str(config_path)  # a loaded config, as a frontend sets it
     return Env(engine, output)
 
@@ -671,7 +670,6 @@ def _interactive(env: Env, *, confirm=None) -> None:
     env.engine.ctx.internal.dispatch = lambda line: engine.dispatch(line, report=False)
     env.engine.ctx.internal.apply_cfg = engine._apply_cfg
     env.engine.ctx.capabilities = person_capabilities(confirm_dialog=confirm is not None)
-    env.engine.ctx.sync_capabilities()
     if confirm is not None:
         env.engine.ctx.ui._confirm_impl = confirm
 

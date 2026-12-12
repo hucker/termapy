@@ -26,6 +26,7 @@ from termapy.builtins.commands._zmodem_handlers import (
     _handler_send as _handler_zmodem_send,
 )
 from termapy.defaults import cfg_value
+from termapy.folders import CAP
 from termapy.plugins import CapabilitySet, CmdResult, Command
 
 if TYPE_CHECKING:
@@ -56,8 +57,9 @@ def _handler_root(ctx: PluginContext, args: str) -> CmdResult:
             resolved = Path(root).resolve()
             ctx.io.result(str(resolved))
             return CmdResult.ok(value=str(resolved))
-        ctx.io.result(str(ctx.fs.cap_dir))
-        return CmdResult.ok(value=str(ctx.fs.cap_dir))
+        folder = str(ctx.fs.folder(CAP))
+        ctx.io.result(folder)
+        return CmdResult.ok(value=folder)
 
     # Set the root
     path = Path(arg)

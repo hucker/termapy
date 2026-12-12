@@ -47,20 +47,16 @@ from termapy.config import (
     SessionChange,
     cfg_dir,
     cfg_history_path,
+    describe_saved,
     is_quick_config,
     load_config,
     on_connect_commands,
     session_log_file,
 )
-
-# Config-path resolution lives in termapy.config_resolve (Textual-free).
-# Re-exported under the original underscored names so existing
-# `from termapy.app import _find_config` callers keep working while
-# entry.py / cli_flags.py can import from config_resolve directly.
 from termapy.config_resolve import (
-    find_config as _find_config,
+    find_config,
     proto_script_name,
-    resolve_config as _resolve_config,
+    resolve_config,
     resolve_proto_path,
 )
 from termapy.defaults import DEFAULT_CMD_PREFIX, cfg_value, cmd_prefix, default_cfg
@@ -502,14 +498,14 @@ class SerialTerminal(TerminalHost, App):
         ("Connect / Disconnect", "_btn_title_right"),
         ("Edit Config", "_palette_edit_config"),
         ("Load Config...", "_palette_load_config"),
-        ("New Config", "_palette_new_config"),
+        ("New Config", "_new_config"),
         ("Load Run Script...", "_btn_scripts"),
         ("View Log File", "_palette_view_log"),
         ("Delete Log File", "_palette_delete_log"),
         ("Clear Screen", "_palette_clear"),
-        ("Save SVG Screenshot", "_palette_ss_svg"),
+        ("Save SVG Screenshot", "action_screenshot"),
         ("Save PNG Screenshot", "_palette_ss_png"),
-        ("Save Text Screenshot", "_palette_ss_txt"),
+        ("Save Text Screenshot", "action_text_screenshot"),
         ("Open Screenshot Folder", "action_open_screenshot"),
         ("Open Captures Folder", "_open_captures_dir"),
         ("Show Newest Screenshot", "_palette_show_newest_ss"),
@@ -573,7 +569,6 @@ class SerialTerminal(TerminalHost, App):
         self._output_width: int | None = None
         self._suggester = CommandSuggester(complete_file=self.repl.complete_file_arg)
         self._cached_commands: list[str] = []
-        self._popup_mode: str = "commands"
         self._line_counter: int = 0
         self._xfer_cancel = threading.Event()
         # RX handoff, reader thread -> main thread.  The reader appends
@@ -590,7 +585,7 @@ class SerialTerminal(TerminalHost, App):
         # Serializes command execution.  Every command path -- typed input,
         # UI buttons, palette, and each script line -- funnels through
         # _dispatch_single / _dispatch_quiet, which both mutate shared
-        # PluginContext state (serial.write, _call_level, active_flags,
+        # PluginContext state (serial.write, _call_level, _active_flags,
         # io._write) around the handler call.  Two workers running at once
         # would stomp that save/restore, so a non-blocking re-entrant lock
         # admits one dispatch at a time.  Non-blocking is required: the main
@@ -1190,16 +1185,8 @@ class SerialTerminal(TerminalHost, App):
         ctx.io._write_segments = self._write_link_segments
         ctx.io.width = lambda: self._output_width
         ctx.io.log = self._log_line
-        ctx.io.status_bar = self._set_status_bar
         ctx.dispatch = self._dispatch_single
-        # A plugin's notification is text unless it asks otherwise.
-        ctx.io.notify = lambda text, **kw: self._on_main(
-            partial(self.notify, markup=False), text, **kw
-        )
         ctx.io.clear_screen = lambda: self._on_main(self._clear_output)
-        ctx.ui._save_screenshot_impl = lambda *a, **kw: self._on_main(
-            self.save_screenshot, *a, **kw
-        )
         ctx.ui._export_screenshot_impl = lambda: self._on_main(self.export_screenshot)
         ctx.ui._get_screen_text_impl = lambda: self._on_main(self._get_screen_text)
         ctx.ui._exit_app_impl = self._exit_from_command
@@ -1213,7 +1200,6 @@ class SerialTerminal(TerminalHost, App):
 
         ctx.environment = "WEB" if self.is_web else "TUI"  # /help marks it (current)
         ctx.capabilities = environment_capabilities(ctx.environment)
-        ctx.sync_capabilities()  # push caps into the handles' snapshots
 
         self.repl.set_context(ctx)
         # The refresh redraws the title, border and hardware buttons, and
@@ -1533,24 +1519,6 @@ class SerialTerminal(TerminalHost, App):
         except SHUTDOWN_RACE:
             pass  # widgets gone during shutdown
         self._log_lines("#", text.splitlines() or [""])
-
-    def _set_status_bar(self, text: str, timeout: float = 5.0) -> None:
-        """Show transient text in the status bar (thread-safe).
-
-        Display + auto-clear behavior lives in the StatusBar widget; this
-        only marshals to the main thread when a plugin calls it from a
-        background thread (via ``ctx.io.status_bar``).
-        """
-        if self._main_thread_id != threading.get_ident():
-            try:
-                self.call_from_thread(self._set_status_bar, text, timeout)
-            except RuntimeError:
-                pass
-            return
-        try:
-            self.query_one("#status-bar", StatusBar).show(text, timeout)
-        except SHUTDOWN_RACE:
-            pass  # widget gone during shutdown
 
     def _ask(self, screen: ModalScreen) -> object:
         """Push a modal from a worker and block until it is answered.
@@ -2291,15 +2259,13 @@ class SerialTerminal(TerminalHost, App):
     def _btn_record(self) -> None:
         """Toggle /run.record by dispatching the REPL command.
 
-        The button stores no recording state of its own; it queries
-        ``ctx.internal.is_recording()`` (the single source of truth,
-        backed by the recorder builtin's module state) and dispatches
+        The button stores no recording state of its own; it asks
+        ``_is_recording`` (the recorder's own state) and dispatches
         the appropriate form of ``/run.record``.  All work -- file
         open, observer registration, state tracking, no-clobber
         guarantee -- lives in ``builtins/commands/_run_record.py``.
         """
-        is_rec = self.ctx.internal.is_recording
-        if is_rec is not None and is_rec():
+        if self._is_recording():
             # Recording: a bare /run.record stops it.
             self._dispatch_on_thread(self._repl_line("run.record"))
             self._refresh_record_button()
@@ -2313,6 +2279,13 @@ class SerialTerminal(TerminalHost, App):
                 ),
                 callback=self._on_record_filename,
             )
+
+    @staticmethod
+    def _is_recording() -> bool:
+        """Whether ``/run.record`` is writing a file: the recorder's own state, imported when asked."""
+        from termapy.builtins.commands import _run_record
+
+        return _run_record.is_active()
 
     def _on_record_filename(self, name: str | None) -> None:
         """Modal callback for the Record button's filename prompt."""
@@ -2334,8 +2307,7 @@ class SerialTerminal(TerminalHost, App):
             btn = self.query_one("#btn-record", Button)
         except NoMatches:
             return  # Record button hidden via record_enabled=false
-        is_rec = self.ctx.internal.is_recording
-        if is_rec is not None and is_rec():
+        if self._is_recording():
             btn.label = "<Stop>"
             btn.variant = "error"
         else:
@@ -2789,14 +2761,11 @@ class SerialTerminal(TerminalHost, App):
             return False
         finally:
             self._dispatch_guard.release()
-        self._status(self.describe_saved(saved), "green")
+        self._status(describe_saved(self.config_path, saved), "green")
         return True
 
     def _palette_load_config(self) -> None:
         self.push_screen(self._config_picker(self.config_path), callback=self._on_config_picked)
-
-    def _palette_new_config(self) -> None:
-        self._new_config()
 
     def _palette_view_log(self) -> None:
         self._run_file_button("btn-log")
@@ -2869,15 +2838,9 @@ class SerialTerminal(TerminalHost, App):
     def _palette_term_info(self) -> None:
         self._dispatch_quiet(self._repl_line("term.info"))
 
-    def _palette_ss_svg(self) -> None:
-        self.action_screenshot()
-
     def _palette_ss_png(self) -> None:
         # Deferred one refresh, as Ctrl+S is, so the closing palette is not in the shot.
         self.call_after_refresh(self._dispatch_quiet, self._repl_line("ss.png"))
-
-    def _palette_ss_txt(self) -> None:
-        self.action_text_screenshot()
 
     def _palette_help(self) -> None:
         self._dispatch_quiet(self._repl_line("help.open"))
@@ -3313,7 +3276,7 @@ class SerialTerminal(TerminalHost, App):
         """Write one line whose linked pieces can be clicked (``IOHandle._write_segments``).
 
         With a ``color`` the line reads as a ``_status`` line in it (a
-        table row, ``result_segments``); with None, as a markup line, each piece in its own
+        table row, ``_result_segments``); with None, as a markup line, each piece in its own
         style (a help row, ``output_markup_segments``).  A linked piece is underlined and its
         click action names the link's id, never its command, so no text
         from a record (a file name, say) ever reaches an action string.
@@ -3888,12 +3851,6 @@ class SerialTerminal(TerminalHost, App):
         """
         return
 
-    def action_clear_log(self) -> None:
-        try:
-            self.query_one("#output", RichLog).clear()
-        except SHUTDOWN_RACE:
-            pass
-
     def action_screenshot(self, filename: str | None = None, path: str | None = None) -> None:
         """Ctrl+S, Alt+S and the palette: dispatch ``/ss.svg``, so its gate and its answer are the command's.
 
@@ -4378,7 +4335,7 @@ def _run_proto_headless(opts: ProtoArgs) -> None:
     elif opts.config:
         config_path = opts.config
     else:
-        found, _ = _find_config()
+        found, _ = find_config()
         if not found:
             print("termapy: no config found. Use --demo or --cfg-dir.", file=sys.stderr)
             sys.exit(2)
@@ -4556,7 +4513,7 @@ def _run_tui_mode(opts: TuiArgs) -> Switch | None:
         return _run_switch_after(app)
 
     if opts.config:
-        config_path = _resolve_config(opts.config)
+        config_path = resolve_config(opts.config)
         if config_path is None:
             print(
                 f"termapy: config not found: {Path(opts.config).resolve()}",
@@ -4581,7 +4538,7 @@ def _run_tui_mode(opts: TuiArgs) -> Switch | None:
         _reset_terminal()
         return _run_switch_after(app)
 
-    config_path, show_picker = _find_config()
+    config_path, show_picker = find_config()
 
     if config_path:
         try:

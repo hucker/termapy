@@ -137,7 +137,7 @@ The rules in one line each; each id is a `docs/rules.md` row.
   A command or config key declares the capability it needs (`needs=`,
   `CfgKey.needs`; `cfg-key-needs-declared`); a check in code reads the named
   field, never `interactive` for a limit. A command that writes a user-named
-  file calls `ctx.fs.guard_code_folder` and `ctx.fs.guard_file_write`.
+  file calls `ctx.fs.guard_file_write`.
   These limit termapy's own commands; they are not containment.
 - **Capabilities.** A frontend is a row of `BASE_ENVIRONMENTS`
   (`web-is-an-environment`, `web-network-confined`). Raw primitives
@@ -242,7 +242,7 @@ New commands are plugins in `builtins/`; one needing Textual is a hook in
   `table-value-is-count`, `table-fits-the-frontend`); a status page
   `CmdResult.record` (`record-one-format`); a clickable cell is a
   `Column(run=...)`, never text (`links-are-data`). Handlers never read
-  `ctx.wants_data` (`plugins-never-read-wants-data`). A command with nothing
+  `ctx._wants_data` (`plugins-never-read-wants-data`). A command with nothing
   to do says so in one line and succeeds (`noop-says-so`).
 - **Failures.** `CmdResult.fail(msg)` with the reason, printed once by
   dispatch, never `ok` beside a red line (`failure-is-failure`,

@@ -255,7 +255,6 @@ class TestBuildPluginContext:
         from termapy.plugins import CapabilitySet
 
         ctx.capabilities = CapabilitySet(confirm_dialog=True)
-        ctx.ui.capabilities = ctx.capabilities
 
         # Act
         actual = ctx.ui.confirm("proceed?")

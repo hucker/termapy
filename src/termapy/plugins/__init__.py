@@ -99,7 +99,6 @@ from termapy.plugins.command import (
     validate_synopsis,
 )
 from termapy.plugins.context import (
-    PluginConfig,
     PluginContext,
 )
 from termapy.plugins.handles import (
@@ -190,7 +189,6 @@ __all__ = [
     "DEFAULT_OUTPUT_LEVEL",
     "LEVEL_FLAGS",
     "OUTPUT_LEVELS",
-    "PluginConfig",
     "PluginContext",
     "escape_markup",
     "format_kv_lines",

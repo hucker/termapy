@@ -53,17 +53,15 @@ def env(tmp_path, monkeypatch):
     flags["echo"] = True
     flags["output_level"] = "verbose"
     # The internal handle the recorder reaches for is on ctx.internal;
-    # wire the observer pair to the underlying repl methods so the
+    # wire the observer to the underlying repl method so the
     # builtin sees a configured host (TerminalHost normally does
     # this, but this test bypasses TerminalHost).
     eng.ctx.internal.add_post_dispatch_observer = eng.add_post_dispatch_observer
-    eng.ctx.internal.remove_post_dispatch_observer = eng.remove_post_dispatch_observer
     # The engine's own context has no config: name this one, as a
     # frontend does, and ctx.fs's folders follow it.
     eng.ctx.config_path = str(config_path)
     # A person's session: recording writes a .run file, which needs edit_files.
     eng.ctx.capabilities = CapabilitySet(edit_files=True)
-    eng.ctx.sync_capabilities()
 
     # Ensure the recorder starts each test idle (defensive against
     # leaks from prior tests in the same session).

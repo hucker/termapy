@@ -33,7 +33,6 @@ def _set_desktop(ctx, desktop: bool) -> list[str]:
     to ``open_with_system`` in production); a list stands in for the viewer.
     """
     ctx.capabilities = replace(ctx.capabilities, gui_apps=desktop)
-    ctx.sync_capabilities()
     opened: list[str] = []
     ctx.fs._open_file_impl = lambda path: opened.append(str(path))
     return opened
@@ -168,7 +167,6 @@ def test_show_prints_with_no_desktop_and_stays_out_of_a_confined_session(cli, tm
     shown = cli.repl.dispatch_full(f"/show {notes}")
     shown_cfg = cli.repl.dispatch_full("/show.cfg")
     cli.ctx.capabilities = replace(cli.ctx.capabilities, filesystem_unconfined=False)
-    cli.ctx.sync_capabilities()
     confined = cli.repl.dispatch_full(f"/show {notes}")
 
     # Assert

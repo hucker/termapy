@@ -402,7 +402,6 @@ class TestPortConnectWithNoConfig:
         """A session that may not write configs connects as before: no quick config, none loaded."""
         # Arrange
         no_config.repl.ctx.capabilities = replace(no_config.repl.ctx.capabilities, edit_files=False)
-        no_config.repl.ctx.sync_capabilities()
 
         # Act
         result = no_config.repl.dispatch("port.connect DEMO")

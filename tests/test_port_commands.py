@@ -841,7 +841,7 @@ class TestConnectTimeout:
         """Escape or Ctrl+C during the wait cancels the connect: typed, it says so."""
         # Arrange -- the stop arrives while the second try misses
         cli._disconnect()
-        stops = iter([None, cli.repl.ctx.internal.script_stop])
+        stops = iter([None, cli.repl.ctx.internal.script_stop_event.set])
         opener = _OpensAfter(cli, misses=10, on_miss=lambda: (next(stops) or (lambda: None))())
 
         # Act

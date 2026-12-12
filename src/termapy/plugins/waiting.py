@@ -36,7 +36,7 @@ PROGRESS_MIN_S = 1.0
 Outcome = Literal["met", "elapsed", "stopped"]
 
 
-def claim_stop(ctx: PluginContext) -> threading.Event | None:
+def claim_stop(ctx: PluginContext) -> threading.Event:
     """The script-stop event, cleared when this command is the outermost cancellable operation.
 
     Typed at the prompt, a stop an earlier Escape left set would end the
@@ -50,10 +50,10 @@ def claim_stop(ctx: PluginContext) -> threading.Event | None:
         ctx: The command's context.
 
     Returns:
-        The event to wait on, or None in a host without one.
+        The event to wait on.
     """
     stop = ctx.internal.script_stop_event
-    if stop is not None and not ctx.internal.in_sequence():
+    if not ctx.internal.in_sequence():
         stop.clear()
     return stop
 
@@ -99,15 +99,12 @@ def wait(
                 return "met"
             if elapsed >= seconds:
                 return "elapsed"
-            step = min(interval, seconds - elapsed)
-            if stop is None:
-                time.sleep(step)
-            elif stop.wait(step):
+            if stop.wait(min(interval, seconds - elapsed)):
                 return "stopped"
     except KeyboardInterrupt:
         # The CLI's Ctrl+C is the TUI's Escape: it ends the wait and any
         # script the wait is in, instead of leaving the CLI's loop.
-        ctx.internal.script_stop()
+        stop.set()
         return "stopped"
     finally:
         if progress is not None:
@@ -136,13 +133,13 @@ def print_lines(ctx: PluginContext, lines: Sequence[str], color: str = "dim") ->
     printed = 0
     try:
         for line in lines:
-            if stop is not None and stop.is_set():
+            if stop.is_set():
                 break
             ctx.io.result(line, color)
             printed += 1
     except KeyboardInterrupt:
         # The CLI's Ctrl+C is the TUI's Escape, as in wait.
-        ctx.internal.script_stop()
+        stop.set()
     if printed < len(lines):
         ctx.io.result(f"Stopped after {printed} of {len(lines)} lines.", "yellow")
     return printed

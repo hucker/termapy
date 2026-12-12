@@ -10,7 +10,7 @@ import pytest
 
 from termapy.builtins.commands._xmodem_handlers import QueueByteReader
 from termapy.demo import FakeSerial, _xmodem_crc16
-from termapy.folders import ensure_folder
+from termapy.folders import CAP, ensure_folder
 from termapy.vendor.xmodem import XMODEM
 
 # -- QueueByteReader tests -------------------------------------------------
@@ -466,7 +466,7 @@ class TestRecvCommand:
     def test_a_completed_receive_replaces_the_file(self, cli):
         """A full transfer lands at the name with the 0x1A padding stripped, replacing the old file."""
         # Arrange -- an old file at the name, the device sending config.dat
-        target = cli.ctx.fs.cap_dir / "got.bin"
+        target = cli.ctx.fs.folder(CAP) / "got.bin"
         ensure_folder(target.parent)
         target.write_bytes(b"old contents")
         device = cli.engine.port_obj
@@ -490,7 +490,7 @@ class TestRecvCommand:
     def test_a_canceled_receive_leaves_the_old_file(self, cli):
         """A receive canceled before any data arrives fails and leaves the file at its name untouched."""
         # Arrange -- nothing is sending; the receive waits for a sender
-        target = cli.ctx.fs.cap_dir / "keep.bin"
+        target = cli.ctx.fs.folder(CAP) / "keep.bin"
         ensure_folder(target.parent)
         target.write_bytes(b"precious")
         results = []

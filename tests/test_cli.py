@@ -17,6 +17,7 @@ from termapy.cli import CLITerminal
 from termapy.cli_modes import PortsArgs, WatchPortsArgs
 from termapy.cli_prompt import PlainFileHistory
 from termapy.defaults import default_cfg
+from termapy.folders import RUN
 from termapy.migration import CURRENT_CONFIG_VERSION, VERSION_KEY
 from termapy.plugins import CapabilitySet, CmdResult
 from termapy.plugins.capabilities import STATE_MESSAGES, environment_capabilities
@@ -77,7 +78,6 @@ def _grant_gui_apps(cli):
     cli.ctx.capabilities = cli.ctx.capabilities.union(
         CapabilitySet(gui_apps=True, file_editor=True)
     )
-    cli.ctx.sync_capabilities()
 
 
 @pytest.mark.rule("web-is-an-environment")
@@ -479,7 +479,6 @@ class TestEditCfgCallableInCli:
         # Arrange -- force the gui_apps gate open and capture the impl
         # call without spawning a real editor.
         cli.ctx.capabilities = person_capabilities(gui_apps=True, file_editor=True)
-        cli.ctx.sync_capabilities()
         opened = []
         cli.ctx.fs._open_file_impl = lambda path: opened.append(path)
 
@@ -498,10 +497,9 @@ class TestEditCfgCallableInCli:
         """/edit foo bails even when run/foo.run exists; its folders are mixed, so it needs foo.run."""
         # Arrange
         cli.ctx.capabilities = person_capabilities(gui_apps=True, file_editor=True)
-        cli.ctx.sync_capabilities()
         opened = []
         cli.ctx.fs._open_file_impl = lambda path: opened.append(path)
-        scripts_dir = cli.ctx.fs.scripts_dir
+        scripts_dir = cli.ctx.fs.folder(RUN)
         scripts_dir.mkdir(parents=True, exist_ok=True)
         (scripts_dir / "foo.run").write_text("/print hi\n")
 
@@ -3889,7 +3887,6 @@ class TestEditConfined:
         from termapy.plugins import CapabilitySet
 
         cli.ctx.capabilities = CapabilitySet(interactive=True, file_editor=True, edit_files=True)
-        cli.ctx.sync_capabilities()
         opened: list = []
         cli.ctx.fs._open_file_impl = lambda path: opened.append(path)
         return opened
@@ -3900,7 +3897,7 @@ class TestEditConfined:
         """A .. name is refused with the confinement sentence before anything is looked up or opened."""
         # Arrange
         opened = self._confine(cli)
-        outside = Path(cli.ctx.fs.scripts_dir).parent.parent / "outside.run"
+        outside = cli.ctx.fs.folder(RUN).parent.parent / "outside.run"
         outside.write_text("# Outside\n", encoding="utf-8")
 
         # Act

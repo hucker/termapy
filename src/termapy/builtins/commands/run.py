@@ -19,7 +19,7 @@ plugin layer uses.
 
 Bare ``/run`` opens the Run picker when a host installs one
 (``picker="run"``: the dispatcher opens it where
-``ctx.internal.open_picker`` is set, the TUI); CLI and MCP run
+``ctx.internal._open_picker`` is set, the TUI); CLI and MCP run
 ``/run.list`` instead, the picker's contents (``PICKERS``).  Folder subcommands (.list/.dump/.show/.explore)
 come from the shared ``build_folder_subcommands`` helper, and
 ``/run.edit`` is ``/edit.run`` under its noun-first name
@@ -82,7 +82,7 @@ def _resolve_script(ctx: PluginContext, name: str) -> Path | None:
     (``welcome.run``), through ``folders.default_file_name``.  Returns
     ``None`` if the file doesn't exist or no config is loaded.
     """
-    path = default_file_name(ctx.fs.scripts_dir / name, FOLDER_EXTS[RUN])
+    path = default_file_name(ctx.fs.folder(RUN) / name, FOLDER_EXTS[RUN])
     return path if path.is_file() else None
 
 
@@ -104,7 +104,7 @@ def _handler_help(ctx: PluginContext, args: str) -> CmdResult:
     if name:
         path = _resolve_script(ctx, name)
         if path is None:
-            hint = file_suggestion(ctx.fs.scripts_dir, name, FOLDER_EXTS[RUN])
+            hint = file_suggestion(ctx.fs.folder(RUN), name, FOLDER_EXTS[RUN])
             return CmdResult.fail(msg=f"Script not found: {name}{hint}")
         _summary, full = extract_docstring(path)
         if not full:
@@ -125,7 +125,7 @@ def _handler_list(ctx: PluginContext, args: str) -> CmdResult:
     still appear with an empty title, so the listing is never silently
     filtered.
     """
-    files = listed_files(ctx, ctx.fs.scripts_dir, FOLDER_PATTERNS[RUN])
+    files = listed_files(ctx, ctx.fs.folder(RUN), FOLDER_PATTERNS[RUN])
     title = Column("TITLE", lambda record: record["title"])
     return file_table(
         "run/",
@@ -202,7 +202,7 @@ def _handler_profile_cmd(ctx: PluginContext, args: str) -> CmdResult:
     if not line.startswith(ctx.prefix) and "." in line.split()[0]:
         line = ctx.prefix + line
     name = f"{PROFILE_TMP_PREFIX}{int(time.time() * 1000)}{FOLDER_EXTS[RUN]}"
-    (ensure_folder(ctx.fs.scripts_dir) / name).write_text(line + "\n", encoding="utf-8")
+    (ensure_folder(ctx.fs.folder(RUN)) / name).write_text(line + "\n", encoding="utf-8")
     path, result = ctx.internal.start_script(name)
     if path:
         ctx.internal.run_script(path, profile=True)

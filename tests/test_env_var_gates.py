@@ -164,7 +164,6 @@ def _cli(tmp_path, cfg: dict | None = None, *, os_shell: bool):
     path.write_text(json.dumps(cfg), encoding="utf-8")
     cli = CLITerminal(cfg, str(path), no_color=True, term_width=120)
     cli.repl.ctx.capabilities = replace(cli.repl.ctx.capabilities, os_shell=os_shell)
-    cli.repl.ctx.sync_capabilities()
     return cli
 
 

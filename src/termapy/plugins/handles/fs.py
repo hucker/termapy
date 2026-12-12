@@ -4,31 +4,25 @@ Reachable as ``ctx.fs.*``.  Domain: every data folder in
 ``folders.FOLDERS`` under the active config's folder, the guards a write
 passes, and the system file-open primitive.
 
-Self-contained dataclass: the active config's path (wired by
-``PluginContext.__post_init__``) and the ``open_file`` callable (wired by
-the host) are callable fields.  Capability gating reads from the
-``capabilities`` field (a snapshot of the host's CapabilitySet, populated
-by ``PluginContext.__post_init__``).
+Self-contained dataclass: the ``open_file`` callable is wired by the host,
+the active config's path and the ``CapabilitySet`` the gates ask by
+``PluginContext.__post_init__``.
 """
 
 from __future__ import annotations
 
 import os
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 
 from termapy.folders import (
-    CAP,
     CONFIG_SUFFIX,
     FOLDER_NAMES,
     GENERATED,
     PLUGIN,
-    PROF,
     PROTO,
     PROTO_RESULTS,
-    RUN,
-    SS,
     VIZ,
     data_folder,
     inside,
@@ -61,8 +55,7 @@ class FilesystemHandle:
     """The active config's data folders + system file opener (gated by ``gui_apps``).
 
     Plugins read a folder via ``ctx.fs.folder(CAP)``, any ``FOLDERS`` key,
-    or one of the five named shorthands (``ctx.fs.cap_dir``), and open
-    files via ``ctx.fs.open_file(path)``.  ``open_file`` requires the
+    and open files via ``ctx.fs.open_file(path)``.  ``open_file`` requires the
     ``gui_apps`` capability -- on a headless or SSH-without-X11 host
     the system opener succeeds silently while opening on the wrong
     machine, which is worse than a clear refusal.
@@ -81,9 +74,8 @@ class FilesystemHandle:
     # host's capture engine answers, and guard_file_write refuses it.
     _capture_file: Callable[[], Path | None] = lambda: None
 
-    # Capability snapshot for the gates.  PluginContext sets this in
-    # __post_init__ to its own CapabilitySet.
-    capabilities: CapabilitySet = field(default_factory=CapabilitySet)
+    # What the gates ask: the context's CapabilitySet of the moment.
+    _capabilities: Callable[[], CapabilitySet] = CapabilitySet
 
     def folder(self, name: str) -> Path:
         """The active config's data folder ``name``, any ``folders.FOLDERS`` key; ``.`` with no config.
@@ -99,31 +91,6 @@ class FilesystemHandle:
         """
         return data_folder(self._config_path(), name)
 
-    @property
-    def ss_dir(self) -> Path:
-        """The screenshot folder, ``folder(SS)``."""
-        return self.folder(SS)
-
-    @property
-    def scripts_dir(self) -> Path:
-        """The ``.run`` script folder, ``folder(RUN)``."""
-        return self.folder(RUN)
-
-    @property
-    def proto_dir(self) -> Path:
-        """The ``.pro`` protocol script folder, ``folder(PROTO)``."""
-        return self.folder(PROTO)
-
-    @property
-    def cap_dir(self) -> Path:
-        """The capture folder, ``folder(CAP)``."""
-        return self.folder(CAP)
-
-    @property
-    def prof_dir(self) -> Path:
-        """The ``/run.profile`` timing folder, ``folder(PROF)``."""
-        return self.folder(PROF)
-
     def _require_gui_apps(self, method: str) -> None:
         """Raise MissingCapability unless the host provides ``gui_apps``.
 
@@ -131,7 +98,7 @@ class FilesystemHandle:
         the user cannot see (SSH without X11, a TUI served in a browser),
         which is worse than a clear refusal.
         """
-        if not self.capabilities.gui_apps:
+        if not self._capabilities().gui_apps:
             raise MissingCapability(
                 f"ctx.fs.{method} requires gui_apps capability; "
                 "declare needs=CapabilitySet.GUI_APPS on your Command"
@@ -195,7 +162,7 @@ class FilesystemHandle:
         target = inside(base, name)
         if target is not None:
             return target
-        if self.capabilities.filesystem_unconfined:
+        if self._capabilities().filesystem_unconfined:
             return (base / name).resolve()
         raise MissingCapability(
             f"Path {name!r} escapes the {base.name or folder}/ sandbox. {confined_text()}"
@@ -218,7 +185,7 @@ class FilesystemHandle:
         """
         p = Path(arg)
         escapes = p.is_absolute() or ".." in p.parts
-        if escapes and not self.capabilities.filesystem_unconfined:
+        if escapes and not self._capabilities().filesystem_unconfined:
             raise MissingCapability(
                 f"{what} {arg!r} is outside the config sandbox. {confined_text()}"
             )
@@ -236,6 +203,10 @@ class FilesystemHandle:
         ``plugin`` is only where a project happens to live, so a path outside
         the root is judged by its last part.
 
+        ``guard_file_write`` asks this for a file's folder; a command that
+        only has the folder a write will go in (``folder_ops.write_destination``)
+        asks it alone.
+
         Args:
             folder: The folder the file lands in.
 
@@ -243,7 +214,7 @@ class FilesystemHandle:
             MissingCapability: The folder is or sits in one that holds code, and
                 the host lacks ``code_folder_writes``.
         """
-        if self.capabilities.code_folder_writes:
+        if self._capabilities().code_folder_writes:
             return
         resolved = folder.resolve()
         config_folder = self._config_folder()
@@ -289,7 +260,8 @@ class FilesystemHandle:
         as a file that exists: Windows takes it as a device that keeps
         nothing, and a file made elsewhere with ``:`` in its name will not
         check out there.  Then the running capture's file is refused
-        (``guard_capture_file``).  Inside its config's folder an MCP client
+        (``guard_capture_file``), and a file in a code folder
+        (``guard_code_folder``).  Inside its config's folder an MCP client
         may write over a file, as a person can (decision 2026-11-05).
         Outside it a file is not the config's to change, by replacing it or
         by adding to it, without ``manage_files``, which no flag grants MCP
@@ -298,8 +270,7 @@ class FilesystemHandle:
         no one asking, without ``on_connect_commands`` (registry
         ``mcp-no-auto-run``).  Nor, without ``edit_files``, does it change a
         file a person writes: a config, or one in a data folder that is not
-        termapy's output (registry ``authored-writes-need-edit-files``).  A
-        code folder is ``guard_code_folder``'s answer.
+        termapy's output (registry ``authored-writes-need-edit-files``).
 
         Args:
             path: The file about to be written or appended to.
@@ -307,30 +278,33 @@ class FilesystemHandle:
         Raises:
             MissingCapability: The file's name is one some OS cannot hold;
                 the running capture writes the file; the host lacks
-                ``manage_files`` and the file exists outside the config's
-                folder or with no config loaded; it lacks
-                ``on_connect_commands`` and the file is a config file; or it
-                lacks ``edit_files`` and the file is one a person writes.
+                ``code_folder_writes`` and the file lands in a folder that
+                holds code; it lacks ``manage_files`` and the file exists
+                outside the config's folder or with no config loaded; it
+                lacks ``on_connect_commands`` and the file is a config file;
+                or it lacks ``edit_files`` and the file is one a person
+                writes.
         """
         reason = validate_portable_name(path.name)
         if reason is not None:
             raise MissingCapability(reason)
         self.guard_capture_file(path)
-        if not self.capabilities.manage_files and path.exists():
+        self.guard_code_folder(path.resolve().parent)
+        if not self._capabilities().manage_files and path.exists():
             config_folder = self._config_folder()
             if config_folder is None or not is_inside(path, config_folder):
                 raise MissingCapability(
                     f"File exists: {path.name} "
                     "(an MCP client never changes a file outside the config's folder)"
                 )
-        if not self.capabilities.on_connect_commands and _as_windows_writes(path.name).endswith(
+        if not self._capabilities().on_connect_commands and _as_windows_writes(path.name).endswith(
             CONFIG_SUFFIX
         ):
             raise MissingCapability(
                 f"File {path.name} would be a config file, whose on-connect commands run "
                 "in a person's session: an MCP client never writes one."
             )
-        if not self.capabilities.edit_files and self._authored(path):
+        if not self._capabilities().edit_files and self._authored(path):
             raise MissingCapability(
                 f"File {path.name} is one a person writes: changing it needs "
                 f"{requires_text(['edit_files'], '')}; {unavailable_text(['edit_files'])}"

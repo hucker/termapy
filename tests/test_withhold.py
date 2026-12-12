@@ -49,7 +49,6 @@ def _cli(tmp_path, *withheld: str, port: str = "DEMO") -> CLITerminal:
     cli = CLITerminal(cfg, str(path), no_color=True, term_width=120)
     cli.repl.global_root = tmp_path  # keep the checkout's plugin/ out of the boot
     cli.repl.ctx.capabilities = withhold(cli.repl.ctx.capabilities, withheld)
-    cli.repl.ctx.sync_capabilities()
     return cli
 
 

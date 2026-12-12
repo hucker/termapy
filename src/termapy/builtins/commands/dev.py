@@ -84,9 +84,7 @@ def _plugin_converters(ctx: PluginContext) -> tuple:
     Filtered to ``KIND = "device"``: the engine holds every kind in one
     list, and a symbol converter must never be offered as a device format.
     """
-    internal = getattr(ctx, "internal", None)
-    specs = getattr(internal, "converters", ()) or ()
-    return tuple(spec for spec in specs if spec.kind == DEVICE)
+    return tuple(spec for spec in ctx.internal.converters if spec.kind == DEVICE)
 
 
 def _known_formats(ctx: PluginContext) -> list[str]:
@@ -388,8 +386,8 @@ def _library_layers(ctx: PluginContext) -> list[tuple[Path, str]]:
     A hand-built test context may have no forwarder; then resolve with
     the real global root, which is what the engine would do unconfigured.
     """
-    forward = getattr(getattr(ctx, "internal", None), "library_layers", None)
-    return forward() if callable(forward) else library_layers(ctx.config_path)
+    forward = ctx.internal.library_layers
+    return forward() if forward is not None else library_layers(ctx.config_path)
 
 
 def _target_layer(ctx: PluginContext, to: str) -> tuple[Path, str] | CmdResult:
@@ -412,8 +410,8 @@ def _reload(ctx: PluginContext) -> list[str]:
     no forwarder; then re-resolve with the real global root, which is what
     the engine would do unconfigured.
     """
-    reload = getattr(getattr(ctx, "internal", None), "reload_devices", None)
-    if callable(reload):
+    reload = ctx.internal.reload_devices
+    if reload is not None:
         return list(reload())
     from termapy.devices import resolve_devices
 

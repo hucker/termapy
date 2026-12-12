@@ -32,7 +32,6 @@ def _make(tmp_path, connect: bool) -> CLITerminal:
     terminal.repl.global_root = tmp_path
     caps = terminal.ctx.capabilities.union(CapabilitySet(session_log=True))
     terminal.ctx.capabilities = caps
-    terminal.ctx.fs.capabilities = caps
     if connect:
         assert terminal._connect() is True, "the DEMO port opens"
     return terminal

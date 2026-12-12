@@ -299,7 +299,6 @@ class TestEnvAccessGate:
         path.write_text(json.dumps(default_cfg()), encoding="utf-8")
         cli = CLITerminal(default_cfg(), str(path), no_color=True, term_width=120)
         cli.repl.ctx.capabilities = replace(cli.repl.ctx.capabilities, env_access=env_access)
-        cli.repl.ctx.sync_capabilities()
         return cli
 
     def test_with_env_access_expands_and_lists(self, tmp_path):

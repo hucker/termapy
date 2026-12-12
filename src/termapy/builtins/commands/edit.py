@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from termapy.folder_ops import TERMAPY_EDITS, edit_cfg_command, edit_command
-from termapy.folders import EXT_TO_FOLDER, PLUGIN, file_suggestion
+from termapy.folders import EXT_TO_FOLDER, PLUGIN, PROTO, RUN, file_suggestion
 from termapy.plugins import CapabilitySet, CmdResult, Command, UsageError, refusal_text
 
 if TYPE_CHECKING:
@@ -43,17 +43,11 @@ def _search_place(ctx: PluginContext, name: str) -> tuple[Path, str] | None:
     ``run/x.run`` names its folder; otherwise the extension picks run/,
     proto/ or plugin/.  None for a kind of file no folder holds.
     """
-    named = {"run": ctx.fs.scripts_dir, "proto": ctx.fs.proto_dir}
     parts = Path(name).parts
-    if len(parts) == 2 and parts[0].lower() in named:
-        return named[parts[0].lower()], parts[1]
-    by_ext = {
-        "run": ctx.fs.scripts_dir,
-        "proto": ctx.fs.proto_dir,
-        "plugin": ctx.fs.folder(PLUGIN),
-    }
-    base = by_ext.get(EXT_TO_FOLDER.get(Path(name).suffix.lower(), ""))
-    return (base, name) if base else None
+    if len(parts) == 2 and parts[0].lower() in (RUN, PROTO):
+        return ctx.fs.folder(parts[0].lower()), parts[1]
+    folder = EXT_TO_FOLDER.get(Path(name).suffix.lower(), "")
+    return (ctx.fs.folder(folder), name) if folder in (RUN, PROTO, PLUGIN) else None
 
 
 def _resolve_file(ctx: PluginContext, name: str) -> Path | None:

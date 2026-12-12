@@ -280,19 +280,18 @@ class MCPHost(TerminalHost):
         """Return the captures directory, or None when no cfg is loaded.
 
         Captures are per-config (``<cfg_dir>/cap``).  With no cfg,
-        ``ctx.fs.cap_dir`` falls back to the process CWD
-        (``ReplEngine._data_subdir``), which for a server launched from
-        a source tree is the repo root -- listing or serving it as MCP
-        capture resources would expose arbitrary files (``.env``,
+        ``ctx.fs.folder(CAP)`` is the process CWD, which for a server
+        launched from a source tree is the repo root -- listing or serving
+        it as MCP capture resources would expose arbitrary files (``.env``,
         ``.pypirc``, keys) from the launch directory.  A bare slot
         therefore has NO captures surface until a cfg is loaded, exactly
         as its session log stays closed until then.  Gate on
-        ``config_path`` (set reliably by ``_switch_to_cfg_path``), not
-        on ``cap_dir.exists()`` -- CWD always exists.
+        ``config_path`` (set reliably by ``_switch_to_cfg_path``), not on
+        whether the folder exists -- CWD always does.
         """
         if not self.config_path:
             return None
-        return Path(self.ctx.fs.cap_dir)
+        return self.ctx.fs.folder(CAP)
 
     def read_capture(self, filename: str) -> str:
         """Read a capture artifact for the ``termapy://capture/`` resource.
@@ -478,8 +477,7 @@ class MCPHost(TerminalHost):
         self._refresh_log_paths()
         internal_handle = self._build_internal_handle()
         self.ctx = self._build_plugin_context(internal_handle)
-        # MCP-specific UI no-ops (no screen, no toast, no clear).
-        self.ctx.io.notify = lambda text, **kw: None
+        # MCP-specific UI no-ops (no screen, no clear).
         self.ctx.io.clear_screen = lambda: None
         self.ctx.ui._exit_app_impl = lambda: None
         self.ctx.ui._get_screen_text_impl = lambda: ""
@@ -503,8 +501,7 @@ class MCPHost(TerminalHost):
         # skip building their big prose tables entirely -- the response
         # carries ``data`` and ``output_lines`` stays empty rather than
         # doubling the payload.
-        self.ctx.wants_data = True
-        self.ctx.sync_capabilities()  # push caps into fs/ui handle snapshots
+        self.ctx._wants_data = True
         self.repl.set_context(self.ctx)
         # MCP runs without echoing typed input (there's no human typing):
         # REPL echo off, and device echo forced off regardless of cfg.

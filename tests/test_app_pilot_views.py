@@ -381,7 +381,6 @@ class TestCommandPopup:
                 assert ids == {"repl:proto.run"}, (
                     "one command, fill-in row only (its arg is required)"
                 )
-                assert app._popup_mode == "commands"
 
         _run(scenario)
 

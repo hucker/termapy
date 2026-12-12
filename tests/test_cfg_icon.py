@@ -58,17 +58,14 @@ def cfg_env(tmp_path, monkeypatch):
     # these feature tests run.  A headless MCP host lacks it -- that gating
     # is asserted in test_fs_sandbox.py.
     eng.ctx.capabilities = person_capabilities(gui_apps=True)
-    eng.ctx.sync_capabilities()
     flags = eng.ctx.ns("flags")
     flags["output_level"] = "verbose"
     return eng, cfg_dir, fake_home, output
 
 
 def _set_flag(ctx, name: str) -> None:
-    """Add a flag to ctx.active_flags so ctx.flag(name) returns True."""
-    if not hasattr(ctx, "active_flags") or ctx.active_flags is None:
-        ctx.active_flags = set()
-    ctx.active_flags.add(name)
+    """Add a flag to ctx._active_flags so ctx.flag(name) returns True."""
+    ctx._active_flags.add(name)
 
 
 # ── Pure helpers ─────────────────────────────────────────────────────────────

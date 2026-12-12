@@ -32,7 +32,7 @@ from termapy.cli import CLITerminal
 from termapy.defaults import default_cfg
 from termapy.demo import FakeSerial
 from termapy.folder_ops import staged_receive
-from termapy.folders import ensure_folder
+from termapy.folders import CAP, ensure_folder
 from termapy.zmodem_transport import (
     ZMODEM_CANCEL,
     QueueTransport,
@@ -324,7 +324,7 @@ class TestArguments:
 
     def test_a_missing_file_names_the_file_meant(self, cli: CLITerminal) -> None:
         """A misspelled file is 'File not found' with the near name beside it."""
-        _write_files(cli.ctx.fs.cap_dir, fw_v2=b"x")
+        _write_files(cli.ctx.fs.folder(CAP), fw_v2=b"x")
         result = cli.repl.dispatch_full("/xfer.zmodem.send fw_v3")
         assert result.error.startswith("File not found:"), result.error
         assert "fw_v2" in result.error, "the near name is offered"
@@ -359,7 +359,7 @@ class TestSendCommand:
         inbox = tmp_path / "inbox"
         inbox.mkdir()
         far_end.role = _receiver(inbox)
-        _write_files(far_cli.ctx.fs.cap_dir, **{"fw.bin": PAYLOAD})
+        _write_files(far_cli.ctx.fs.folder(CAP), **{"fw.bin": PAYLOAD})
 
         # Act
         result = _dispatch_against(far_cli, far_end, "/xfer.zmodem.send fw.bin")
@@ -379,7 +379,7 @@ class TestSendCommand:
         inbox = tmp_path / "inbox"
         inbox.mkdir()
         far_end.role = _receiver(inbox)
-        _write_files(far_cli.ctx.fs.cap_dir, **{"a.bin": PAYLOAD, "b.txt": b"second\n"})
+        _write_files(far_cli.ctx.fs.folder(CAP), **{"a.bin": PAYLOAD, "b.txt": b"second\n"})
 
         # Act
         result = _dispatch_against(far_cli, far_end, "/xfer.zmodem.send a.bin b.txt")
@@ -404,7 +404,7 @@ class TestSendCommand:
             return await engine.receive(str(first)) + await engine.receive(str(second))
 
         far_end.role = role
-        _write_files(far_cli.ctx.fs.cap_dir, **{"one.bin": PAYLOAD, "two.bin": PAYLOAD[::-1]})
+        _write_files(far_cli.ctx.fs.folder(CAP), **{"one.bin": PAYLOAD, "two.bin": PAYLOAD[::-1]})
 
         # Act
         result_one = _dispatch_against(far_cli, far_end, "/xfer.zmodem.send one.bin")
@@ -424,7 +424,7 @@ class TestSendCommand:
         """Esc while the far end stalls fails the send and puts the cancel sequence on the wire."""
         # Arrange -- the far end answers ZRINIT and then never sends ZRPOS
         far_end.role = _header_only(ZRINIT)
-        _write_files(far_cli.ctx.fs.cap_dir, **{"fw.bin": PAYLOAD})
+        _write_files(far_cli.ctx.fs.folder(CAP), **{"fw.bin": PAYLOAD})
         worker, results = _start_on_worker(far_cli, far_end, "/xfer.zmodem.send fw.bin")
         _wait_for(lambda: len(far_end.seen) > 0, "the ZFILE frame to reach the far end")
 
@@ -451,7 +451,7 @@ class TestRecvCommand:
         # Arrange
         (src,) = _write_files(tmp_path / "out", **{"data.bin": PAYLOAD})
         far_end.role = _sender([src])
-        cap = far_cli.ctx.fs.cap_dir
+        cap = far_cli.ctx.fs.folder(CAP)
         (target,) = _write_files(cap, **{"data.bin": b"old contents"})
 
         # Act
@@ -470,7 +470,7 @@ class TestRecvCommand:
         # Arrange
         (src,) = _write_files(tmp_path / "out", **{"fresh.bin": PAYLOAD})
         far_end.role = _sender([src])
-        cap = far_cli.ctx.fs.cap_dir
+        cap = far_cli.ctx.fs.folder(CAP)
         assert not cap.exists(), "a bare config has no cap/"
 
         # Act
@@ -487,7 +487,7 @@ class TestRecvCommand:
         # Arrange
         sources = _write_files(tmp_path / "out", **{"a.bin": PAYLOAD, "b.txt": b"second\n"})
         far_end.role = _sender(sources)
-        cap = far_cli.ctx.fs.cap_dir
+        cap = far_cli.ctx.fs.folder(CAP)
 
         # Act
         result = _dispatch_against(far_cli, far_end, "/xfer.zmodem.recv")
@@ -506,7 +506,7 @@ class TestRecvCommand:
         big = PAYLOAD * 3
         sources = _write_files(tmp_path / "out", **{"a.bin": b"first\n", "b.bin": big})
         far_end.role = _sender(sources)
-        cap = far_cli.ctx.fs.cap_dir
+        cap = far_cli.ctx.fs.folder(CAP)
 
         # Act
         result = _dispatch_against(far_cli, far_end, "/xfer.zmodem.recv")
@@ -522,7 +522,7 @@ class TestRecvCommand:
         """Esc while nothing arrives fails the receive, keeps the file at the name and tells the device."""
         # Arrange -- a silent far end; the receive waits for a header
         far_end.start.set()
-        cap = far_cli.ctx.fs.cap_dir
+        cap = far_cli.ctx.fs.folder(CAP)
         (target,) = _write_files(cap, **{"keep.bin": b"precious"})
         worker, results = _start_on_worker(far_cli, far_end, "/xfer.zmodem.recv")
         _wait_for(lambda: bool(list(cap.glob(".part-*"))), "the receive to open its staging folder")
@@ -542,7 +542,7 @@ class TestRecvCommand:
         """A ZABORT from the device ends the receive as a failure that says who canceled."""
         # Arrange
         far_end.role = _header_only(ZABORT)
-        cap = far_cli.ctx.fs.cap_dir
+        cap = far_cli.ctx.fs.folder(CAP)
         (target,) = _write_files(cap, **{"keep.bin": b"precious"})
 
         # Act
@@ -571,13 +571,13 @@ class TestDemoDevice:
 
         # Assert
         assert result.success, result.error
-        landed = cli.ctx.fs.cap_dir / "firmware_v1.bin"
+        landed = cli.ctx.fs.folder(CAP) / "firmware_v1.bin"
         assert landed.read_bytes() == bytes(i & 0xFF for i in range(2048)), "the canned payload"
 
     def test_a_push_reaches_the_device_vfs(self, cli: CLITerminal) -> None:
         """AT+ZMODEM=RECV then /xfer.zmodem.send puts the host's file on the device."""
         # Arrange
-        cap = cli.ctx.fs.cap_dir
+        cap = cli.ctx.fs.folder(CAP)
         (src,) = _write_files(cap, **{"upload.bin": PAYLOAD})
         device = cli.engine.port_obj
         assert isinstance(device, FakeSerial), "the DEMO engine opens a FakeSerial"
@@ -601,7 +601,7 @@ class TestDemoDevice:
         ``Unknown command 'OOAT+FS.LIST'``.
         """
         # Arrange -- a completed push
-        _write_files(cli.ctx.fs.cap_dir, **{"upload.bin": PAYLOAD})
+        _write_files(cli.ctx.fs.folder(CAP), **{"upload.bin": PAYLOAD})
         device = cli.engine.port_obj
         assert isinstance(device, FakeSerial), "the DEMO engine opens a FakeSerial"
         cli.repl.dispatch_full("AT+ZMODEM=RECV")

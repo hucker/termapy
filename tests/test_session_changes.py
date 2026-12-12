@@ -290,7 +290,6 @@ def test_naming_needs_manage_files(quick):
     from dataclasses import replace
 
     quick.repl.ctx.capabilities = replace(quick.repl.ctx.capabilities, manage_files=False)
-    quick.repl.ctx.sync_capabilities()
     quick.repl.dispatch_full("/term.timestamps on")
 
     # Act

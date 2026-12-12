@@ -349,8 +349,8 @@ class TestTheRead:
         """A read twice in a row gives one answer and leaves level, data preference and flags as found."""
         # Arrange
         ctx = cli.repl.ctx
-        ctx.active_flags = {"--outer"}
-        ctx.wants_data = True
+        ctx._active_flags = {"--outer"}
+        ctx._wants_data = True
         ctx._call_level = "quiet"
 
         # Act
@@ -359,7 +359,7 @@ class TestTheRead:
 
         # Assert
         assert first.value == second.value == "cr"
-        actual = (ctx.active_flags, ctx.wants_data, ctx._call_level, cli.repl._handler_depth)
+        actual = (ctx._active_flags, ctx._wants_data, ctx._call_level, cli.repl._handler_depth)
         assert actual == ({"--outer"}, True, "quiet", 0), "the outer command is undisturbed"
 
     def test_a_bare_form_that_runs_help_terminates(self, cli, capsys):

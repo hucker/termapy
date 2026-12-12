@@ -7,11 +7,12 @@ from typing import TYPE_CHECKING
 
 from termapy.defaults import cfg_value
 from termapy.folder_ops import build_folder_subcommands, written_file_click
-from termapy.folders import ensure_folder, new_file_name
+from termapy.folders import CAP, ensure_folder, new_file_name
 from termapy.help_dynamic import compose, folder_line
 from termapy.plugins import CapabilitySet, CmdResult, Command, UsageError, escape_markup
 from termapy.plugins.params import EnumValue, ParamSpec
 from termapy.plugins.views import Link, Piece, counted
+from termapy.plugins.waiting import claim_stop
 from termapy.protocol import get_crc_registry, parse_format_spec
 from termapy.scripting import parse_bool, parse_duration, resolve_seq_filename, value_text
 
@@ -122,8 +123,7 @@ def _resolve_path(ctx: PluginContext, filename: str) -> Path:
         ctx: The plugin context, for the sandbox and its guards.
         filename: The capture file as the user named it.
     """
-    path = ctx.fs.resolve(filename, "cap")
-    ctx.fs.guard_code_folder(path.parent)
+    path = ctx.fs.resolve(filename, CAP)
     ctx.fs.guard_file_write(path)
     return path
 
@@ -149,7 +149,7 @@ def _handler_text(ctx: PluginContext, args: str) -> CmdResult:
     cmd = ctx.arg("cmd")
 
     try:
-        filename = resolve_seq_filename(filename, ctx.fs.cap_dir)
+        filename = resolve_seq_filename(filename, ctx.fs.folder(CAP))
     except ValueError as e:
         return CmdResult.fail(msg=str(e))
 
@@ -185,7 +185,7 @@ def _handler_bin(ctx: PluginContext, args: str) -> CmdResult:
     cmd = ctx.arg("cmd")
 
     try:
-        filename = resolve_seq_filename(filename, ctx.fs.cap_dir)
+        filename = resolve_seq_filename(filename, ctx.fs.folder(CAP))
     except ValueError as e:
         return CmdResult.fail(msg=str(e))
 
@@ -315,7 +315,7 @@ def _handler_structured(ctx: PluginContext, args: str, hex_mode: bool = False) -
             )
 
     try:
-        filename = resolve_seq_filename(filename, ctx.fs.cap_dir)
+        filename = resolve_seq_filename(filename, ctx.fs.folder(CAP))
     except ValueError as e:
         return CmdResult.fail(msg=str(e))
 
@@ -447,7 +447,6 @@ def _handler_poll(ctx: PluginContext, args: str) -> CmdResult:
                     break
             else:
                 return CmdResult.fail(msg=f"Cannot find free filename near {p}")
-        ctx.fs.guard_code_folder(p.parent)
         ctx.fs.guard_file_write(p)  # only --overwrite can still name a file that exists
         path = p
         ensure_folder(path.parent)
@@ -507,13 +506,13 @@ def _handler_poll(ctx: PluginContext, args: str) -> CmdResult:
     # Header line to the terminal
     ctx.io.output("  " + "  ".join(getattr(name, align)(w) for name, w, align in header_cols))
 
-    stop_event = ctx.internal.script_stop_event
+    stop = claim_stop(ctx)
     samples_written = 0
     aborted_msg: str | None = None
 
     try:
         for i in range(count):
-            if stop_event is not None and stop_event.is_set():
+            if stop.is_set():
                 aborted_msg = "Poll interrupted."
                 break
 
@@ -563,7 +562,7 @@ def _handler_poll(ctx: PluginContext, args: str) -> CmdResult:
             if i + 1 < count and delay_s > 0:
                 tick_end = _time.monotonic() + delay_s
                 while _time.monotonic() < tick_end:
-                    if stop_event is not None and stop_event.is_set():
+                    if stop.is_set():
                         break
                     _time.sleep(min(0.05, tick_end - _time.monotonic()))
     finally:
@@ -639,7 +638,7 @@ def _handler_out(ctx: PluginContext, args: str) -> CmdResult:
     if ctx.internal.dispatch_to is None:
         return CmdResult.fail(msg="No engine to run the command.")
     try:
-        filename = resolve_seq_filename(ctx.arg("file"), ctx.fs.cap_dir)
+        filename = resolve_seq_filename(ctx.arg("file"), ctx.fs.folder(CAP))
     except ValueError as e:
         return CmdResult.fail(msg=str(e))
     path = _resolve_path(ctx, filename)

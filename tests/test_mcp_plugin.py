@@ -42,7 +42,7 @@ def env(tmp_path):
     # These tests read the prose a TUI/CLI user sees.  An MCP host wants
     # data, so dispatch would send /mcp.info's record and print no rows;
     # that path is pinned in test_mcp_server.py.
-    host.ctx.wants_data = False
+    host.ctx._wants_data = False
     output: list = []
     # Capture both write and write_markup so info-style handlers that
     # use format_kv_lines (which routes through write_markup) are
@@ -291,7 +291,7 @@ class TestMcpLogFromAnotherFrontend:
         """/log.list in the CLI, which keeps no log of its own, lists the MCP server's."""
         # Arrange
         cli = self._cli_beside_an_mcp_log(tmp_path)
-        cli.repl.ctx.wants_data = True
+        cli.repl.ctx._wants_data = True
 
         # Act
         result = cli.repl.dispatch("log.list", report=False)

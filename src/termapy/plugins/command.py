@@ -82,7 +82,7 @@ if TYPE_CHECKING:
 LongHelp = str | Callable[["PluginContext"], str]
 
 
-# The pickers a host's ``ctx.internal.open_picker`` opens -- each one the
+# The pickers a host's ``ctx.internal._open_picker`` opens -- each one the
 # dialog behind a button (Cfg, Run, Proto; the port name for ``port``; the
 # config picker's New, the Quick Setup wizard, for ``setup``) -- each with
 # the command that lists what it shows.  A bare call to a command declaring
@@ -372,7 +372,7 @@ class CmdResult:
     # means "this command has no structured form" -- a legitimate permanent
     # state for side-effect and prose-page commands.  Never put a prose
     # string here; that is what ``value``/``output_lines`` are for.  A
-    # handler never branches on ``ctx.wants_data`` (registry
+    # handler never branches on ``ctx._wants_data`` (registry
     # plugins-never-read-wants-data): it returns ``CmdResult.table(...)``
     # or ``CmdResult.record(...)`` and dispatch prints the view for a
     # person or hands ``data`` to a caller that wants it.

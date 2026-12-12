@@ -19,7 +19,7 @@ import pytest
 
 from termapy.cli import CLITerminal
 from termapy.config import setup_demo_config
-from termapy.folders import SYMBOLS_SUFFIX, file_suggestion
+from termapy.folders import CAP, SYMBOLS_SUFFIX, file_suggestion
 from termapy.plugins.views import Link, error_pieces
 
 pytestmark = pytest.mark.rule("did-you-mean-one")
@@ -349,7 +349,7 @@ def test_the_desktop_file_commands_name_the_file_meant(demo, tmp_path):
 def test_a_transfer_names_the_file_meant(demo):
     """/xfer.xmodem.send looks in the transfer folder, and its miss names the file meant."""
     # Arrange: a file in cap/, the default transfer root
-    cap = demo.repl.ctx.fs.cap_dir
+    cap = demo.repl.ctx.fs.folder(CAP)
     cap.mkdir(parents=True, exist_ok=True)
     (cap / "firmware.bin").write_bytes(b"firmware")
     assert demo._connect() is True, "the DEMO port opens"

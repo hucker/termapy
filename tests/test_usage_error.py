@@ -178,7 +178,6 @@ class TestDispatchRendersUsage:
         # Arrange -- a person's session, which has the environment
         eng, output, cfg = engine
         eng.ctx.capabilities = person_capabilities()
-        eng.ctx.sync_capabilities()
 
         # Act -- /env.set with missing value is the migrated arity path
         result = eng.dispatch("env.set ONLYNAME")

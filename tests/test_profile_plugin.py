@@ -188,7 +188,7 @@ class TestProfileInfo:
         # Arrange
         eng, ctx, _output = env
         eng.dispatch(f"profile.load {FIXTURES / 'at_modem.profile.json'}")
-        ctx.wants_data = False
+        ctx._wants_data = False
         markup: list[str] = []
         ctx.io._write_markup = markup.append
         # Act

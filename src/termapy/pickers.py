@@ -327,7 +327,7 @@ def on_proto_picked(app: SerialTerminal, result: tuple | None) -> None:
 def open_picker(app: SerialTerminal, name: str) -> CmdResult:
     """Open the picker/dialog for a top-level command name.
 
-    Wired into ``InternalHandle.open_picker`` from ``_register_tui_hooks``;
+    Wired into ``InternalHandle._open_picker`` from ``_register_tui_hooks``;
     the dispatcher calls it for a bare invocation of any command that
     declares ``picker=`` (``/cfg``, ``/run``, ``/proto``, ``/port``, the
     edit/run twins, ``/cfg.load``, and ``/cfg.new`` for the New Config

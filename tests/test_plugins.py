@@ -6,7 +6,6 @@ import pytest
 
 from termapy.plugins import (
     CapabilitySet,
-    PluginConfig,
     PluginContext,
     load_plugins_from_dir,
 )
@@ -587,8 +586,8 @@ class TestSerialIo:
         ctx = PluginContext(
             io=IOHandle(_write=lambda t, c=None: None),
             serial=SerialHandle(
-                claim=lambda: calls.append("claim"),
-                release=lambda: calls.append("release"),
+                _claim=lambda: calls.append("claim"),
+                _release=lambda: calls.append("release"),
             ),
         )
 
@@ -608,8 +607,8 @@ class TestSerialIo:
         ctx = PluginContext(
             io=IOHandle(_write=lambda t, c=None: None),
             serial=SerialHandle(
-                claim=lambda: calls.append("claim"),
-                release=lambda: calls.append("release"),
+                _claim=lambda: calls.append("claim"),
+                _release=lambda: calls.append("release"),
             ),
         )
 
@@ -948,236 +947,6 @@ class TestFireLifecycle:
 
         # Act + Assert - just must not raise
         eng.fire_lifecycle("on_app_stop")
-
-
-# ── PluginConfig ────────────────────────────────────────────────────────────
-
-
-class TestPluginConfig:
-    def test_get_set_save_reload(self, tmp_path):
-        """Values set and saved survive a fresh load from disk with their types intact."""
-        # Arrange
-        path = tmp_path / "test.cfg"
-        cfg = PluginConfig(path)
-
-        # Act
-        cfg["key1"] = "value1"
-        cfg["key2"] = 42
-        cfg.save()
-
-        # Assert - reload from disk
-        cfg2 = PluginConfig(path)
-        assert cfg2["key1"] == "value1", "should persist string value"
-        assert cfg2["key2"] == 42, "should persist int value"
-
-    def test_get_default(self, tmp_path):
-        """get() returns the caller's fallback for a key that was never set."""
-        # Arrange
-        cfg = PluginConfig(tmp_path / "missing.cfg")
-
-        # Act / Assert
-        assert cfg.get("nope", "fallback") == "fallback", "should return default for missing key"
-
-    def test_missing_file_returns_empty(self, tmp_path):
-        """A plugin with no saved settings yet starts from an empty config."""
-        # Arrange
-        cfg = PluginConfig(tmp_path / "missing.cfg")
-
-        # Assert
-        assert len(cfg) == 0, "missing file should yield empty config"
-
-    def test_pop(self, tmp_path):
-        """pop() returns the value, and after save the key is gone from disk too."""
-        # Arrange
-        path = tmp_path / "test.cfg"
-        cfg = PluginConfig(path)
-        cfg["key"] = "value"
-        cfg.save()
-
-        # Act
-        cfg2 = PluginConfig(path)
-        actual = cfg2.pop("key", None)
-        cfg2.save()
-
-        # Assert
-        assert actual == "value", "pop should return the value"
-        cfg3 = PluginConfig(path)
-        assert "key" not in cfg3, "key should be gone after pop + save"
-
-    def test_contains(self, tmp_path):
-        """The in operator reports set keys present and unset keys absent."""
-        # Arrange
-        cfg = PluginConfig(tmp_path / "test.cfg")
-        cfg["present"] = True
-
-        # Assert
-        assert "present" in cfg, "should report key as present"
-        assert "absent" not in cfg, "should report missing key as absent"
-
-    def test_del(self, tmp_path):
-        """del removes a key from the in-memory config."""
-        # Arrange
-        cfg = PluginConfig(tmp_path / "test.cfg")
-        cfg["key"] = "value"
-
-        # Act
-        del cfg["key"]
-
-        # Assert
-        assert "key" not in cfg, "key should be gone after del"
-
-    def test_creates_parent_dirs(self, tmp_path):
-        """save() creates missing parent folders, so a first write never fails on layout."""
-        # Arrange
-        path = tmp_path / "deep" / "nested" / "test.cfg"
-        cfg = PluginConfig(path)
-        cfg["key"] = "value"
-
-        # Act
-        cfg.save()
-
-        # Assert
-        assert path.exists(), "save should create parent directories"
-
-    def test_corrupt_file_returns_empty(self, tmp_path):
-        """Unparseable JSON on disk loads as an empty config instead of crashing the plugin."""
-        # Arrange
-        path = tmp_path / "bad.cfg"
-        path.write_text("not json{{{", encoding="utf-8")
-
-        # Act
-        cfg = PluginConfig(path)
-
-        # Assert
-        assert len(cfg) == 0, "corrupt JSON should yield empty config"
-
-    def test_items(self, tmp_path):
-        """items() yields every stored key-value pair."""
-        # Arrange
-        cfg = PluginConfig(tmp_path / "test.cfg")
-        cfg["a"] = 1
-        cfg["b"] = 2
-
-        # Act
-        actual = dict(cfg.items())
-
-        # Assert
-        assert actual == {"a": 1, "b": 2}, "items() should return all key-value pairs"
-
-
-class TestPluginContextPluginCfg:
-    def test_returns_plugin_config(self, tmp_path):
-        """plugin_cfg(name) resolves to <config_dir>/plugin/<name>.cfg beside the config."""
-        # Arrange
-        cfg_path = tmp_path / "test.cfg"
-        cfg_path.write_text("{}", encoding="utf-8")
-        from termapy.plugins import IOHandle
-
-        ctx = PluginContext(io=IOHandle(_write=lambda *a, **kw: None), config_path=str(cfg_path))
-
-        # Act
-        pcfg = ctx.plugin_cfg("myplugin")
-
-        # Assert
-        expected = tmp_path / "plugin" / "myplugin.cfg"
-        assert pcfg.path == expected, "should resolve to <config_dir>/plugin/<name>.cfg"
-
-    def test_caches_across_calls(self, tmp_path):
-        """Repeated plugin_cfg calls share one instance, so unsaved edits are not lost."""
-        # Arrange
-        cfg_path = tmp_path / "test.cfg"
-        cfg_path.write_text("{}", encoding="utf-8")
-        from termapy.plugins import IOHandle
-
-        ctx = PluginContext(io=IOHandle(_write=lambda *a, **kw: None), config_path=str(cfg_path))
-
-        # Act
-        pcfg1 = ctx.plugin_cfg("myplugin")
-        pcfg2 = ctx.plugin_cfg("myplugin")
-
-        # Assert
-        assert pcfg1 is pcfg2, "should return the same instance on repeated calls"
-
-    def test_follows_a_config_switch(self, tmp_path):
-        """A plugin reads the settings of the config now loaded, not the last one.
-
-        The TUI reuses ONE context for every config in a session
-        (``app._switch_config`` reassigns ``ctx.config_path`` rather than
-        rebuilding the context), so a cache keyed by plugin name alone
-        keeps handing back the first config's file.  That is how one
-        config's saved map path went on auto-loading under every config
-        visited afterwards.
-        """
-        # Arrange -- two configs; only the first saves a setting for this plugin
-        from termapy.plugins import IOHandle
-
-        first = tmp_path / "first" / "first.cfg"
-        second = tmp_path / "second" / "second.cfg"
-        for path in (first, second):
-            path.parent.mkdir()
-            path.write_text("{}", encoding="utf-8")
-        (first.parent / "plugin").mkdir()
-        (first.parent / "plugin" / "mapper.cfg").write_text(
-            '{"map_path": "first.map"}',
-            encoding="utf-8",
-        )
-        ctx = PluginContext(
-            io=IOHandle(_write=lambda *a, **kw: None),
-            config_path=str(first),
-        )
-        assert ctx.plugin_cfg("mapper").get("map_path") == "first.map", (
-            "precondition: the first config's setting is readable"
-        )
-
-        # Act -- the reassignment every config switch performs
-        ctx.config_path = str(second)
-        actual = ctx.plugin_cfg("mapper")
-
-        # Assert
-        expected = second.parent / "plugin" / "mapper.cfg"
-        assert actual.path == expected, "resolves under the config now loaded"
-        assert actual.get("map_path") is None, (
-            "the previous config's setting does not leak into this one"
-        )
-
-    def test_a_returning_config_keeps_its_own_settings(self, tmp_path):
-        """Switching away and back reaches the same config's file again."""
-        # Arrange
-        from termapy.plugins import IOHandle
-
-        first = tmp_path / "first" / "first.cfg"
-        second = tmp_path / "second" / "second.cfg"
-        for path in (first, second):
-            path.parent.mkdir()
-            path.write_text("{}", encoding="utf-8")
-        ctx = PluginContext(
-            io=IOHandle(_write=lambda *a, **kw: None),
-            config_path=str(first),
-        )
-        ctx.plugin_cfg("mapper")["map_path"] = "first.map"
-
-        # Act -- away, then back
-        ctx.config_path = str(second)
-        away = ctx.plugin_cfg("mapper").get("map_path")
-        ctx.config_path = str(first)
-        back = ctx.plugin_cfg("mapper").get("map_path")
-
-        # Assert
-        assert away is None, "the other config sees nothing of it"
-        assert back == "first.map", "returning reaches the same config's settings"
-
-    def test_raises_without_config_path(self):
-        """With no config loaded, plugin_cfg raises rather than writing to a guessed path."""
-        # Arrange
-        from termapy.plugins import IOHandle
-
-        ctx = PluginContext(io=IOHandle(_write=lambda *a, **kw: None), config_path="")
-
-        # Act / Assert
-        import pytest
-
-        with pytest.raises(RuntimeError, match="no config loaded"):
-            ctx.plugin_cfg("myplugin")
 
 
 # ── Named CapabilitySet profiles ─────────────────────────────────────────────

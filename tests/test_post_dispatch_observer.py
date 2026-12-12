@@ -1,8 +1,7 @@
-"""Tests for ``ReplEngine.add_post_dispatch_observer`` and friends.
+"""Tests for ``ReplEngine.add_post_dispatch_observer``.
 
-The observer pair (``add_post_dispatch_observer`` /
-``remove_post_dispatch_observer``) is the foundation for
-``/run.record``; it's also the path future features (audit log,
+The observer, and the call it returns that takes it out again, is the
+foundation for ``/run.record``; it's also the path future features (audit log,
 ``/!!`` repeat-last, MCP event streams) will subscribe to.
 
 Contract verified here:
@@ -15,7 +14,7 @@ Contract verified here:
 - Multiple observers all fire.
 - An exception inside one observer doesn't break dispatch and
   doesn't prevent later observers from firing.
-- ``remove_post_dispatch_observer`` is idempotent.
+- Removing an observer twice is harmless.
 """
 
 from __future__ import annotations
@@ -142,25 +141,30 @@ class TestPostDispatchObserver:
         """After removal an observer sees no further dispatches."""
         # Arrange
         seen: list[str] = []
-        token = engine.add_post_dispatch_observer(lambda line, _r: seen.append(line))
+        remove = engine.add_post_dispatch_observer(lambda line, _r: seen.append(line))
 
         # Act
         engine.dispatch("app.ver")
-        engine.remove_post_dispatch_observer(token)
+        remove()
         engine.dispatch("app.ver")
 
         # Assert -- only the first dispatch fired the observer.
         assert seen == ["app.ver"], "observer removed before second dispatch"
 
-    def test_remove_observer_is_idempotent(self, engine):
-        """Removing an observer that was never added is a silent no-op."""
-        # Arrange / Act -- removing an unregistered observer must not raise.
-        engine.remove_post_dispatch_observer(lambda _l, _r: None)
+    def test_removing_twice_leaves_the_others(self, engine):
+        """A second call to one observer's remove does nothing, and another observer still fires."""
+        # Arrange
+        seen: list[str] = []
+        remove = engine.add_post_dispatch_observer(lambda _l, _r: None)
+        engine.add_post_dispatch_observer(lambda line, _r: seen.append(line))
 
-        # Assert -- no exception means the test passes.  Sanity-check
-        # the engine is still operable.
-        result = engine.dispatch("app.ver")
-        assert result.success, "engine still works after spurious remove"
+        # Act
+        remove()
+        remove()
+        engine.dispatch("app.ver")
+
+        # Assert
+        assert seen == ["app.ver"], "the observer that stayed still fires"
 
     def test_observer_fires_for_empty_line(self, engine):
         """An empty line still notifies observers, so /run.record keeps blank lines."""
@@ -174,16 +178,3 @@ class TestPostDispatchObserver:
         # Assert -- observer sees the empty line.  Important for the
         # recorder's "preserve blank lines for readability" behavior.
         assert seen == [("", True)], f"observer fires for empty dispatch, got {seen}"
-
-    def test_observer_token_is_the_callable_itself(self, engine):
-        """The add token is the callable, so either reference deregisters it."""
-
-        # Arrange / Act -- token returned by add_* IS the callable, so
-        # remove_* can take either the original ref or the returned token.
-        def _obs(_l, _r):
-            pass
-
-        token = engine.add_post_dispatch_observer(_obs)
-
-        # Assert
-        assert token is _obs, "token is the same callable (deregister via either)"

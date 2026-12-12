@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from termapy.defaults import cfg_value
-from termapy.folders import ensure_folder, file_suggestion
+from termapy.folders import CAP, ensure_folder, file_suggestion
 from termapy.plugins import CmdResult, UsageError
 from termapy.scripting import resolve_seq_filename
 
@@ -80,7 +80,7 @@ class QueueByteReader:
 
 
 def _get_xfer_root(ctx: PluginContext) -> Path:
-    """Return the file transfer root directory from config, or cap_dir.
+    """Return the file transfer root directory from config, or the config's cap/ folder.
 
     Args:
         ctx: Plugin context.
@@ -91,7 +91,7 @@ def _get_xfer_root(ctx: PluginContext) -> Path:
     root = cfg_value(ctx.cfg, "file_xfer_root")
     if root:
         return Path(root).resolve()
-    return ctx.fs.cap_dir
+    return ctx.fs.folder(CAP)
 
 
 def _resolve_path(filename: str, root_dir: Path) -> Path:

@@ -178,14 +178,17 @@ class TestValidation:
 
 class TestStop:
     @pytest.mark.rule("plugin-never-clears-stop")
-    def test_a_stop_already_requested_ends_the_poll_before_the_first_tick(self, cli):
-        """The poll honors the script-stop event and never clears it: set beforehand, it samples nothing."""
-        cli.repl._script_stop.set()
-        try:
-            result = cli.repl.dispatch_full("/cap.poll count=3 delay=1s cmd=/print 1")
-        finally:
-            cli.repl._script_stop.clear()
-        assert result.success is False and result.error == "Poll interrupted."
+    def test_an_old_stop_does_not_end_a_typed_poll(self, cli):
+        """A stop an earlier Escape left set is cleared by a poll typed at the prompt, twice running."""
+        for _ in range(2):
+            # Arrange -- Escape pressed while something that never reads the stop ran
+            cli.repl.script_stop_event.set()
+
+            # Act
+            result = cli.repl.dispatch_full("/cap.poll count=2 delay=0 cmd=/print 1")
+
+            # Assert
+            assert (result.success, result.value) == (True, 2), result.error
 
     @pytest.mark.timing
     @pytest.mark.slow

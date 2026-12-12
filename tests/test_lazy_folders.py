@@ -59,7 +59,6 @@ def _grant_gui_apps(ctx) -> list[str]:
     # A CLI with a desktop has both: its system editor is its file editor.
     caps = ctx.capabilities.union(CapabilitySet(gui_apps=True, file_editor=True))
     ctx.capabilities = caps
-    ctx.fs.capabilities = caps
     opened: list[str] = []
     ctx.fs._open_file_impl = lambda path: opened.append(str(path))
     return opened

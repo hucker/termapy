@@ -110,7 +110,7 @@ def svg_to_png(svg: str) -> bytes:
 def _handler_svg(ctx: PluginContext, args: str) -> CmdResult:
     """Save a timestamped SVG screenshot of the terminal.
 
-    Writes ``<ss_dir>/<name>_<YYYYmmdd_HHMMSS>.svg`` and answers with the
+    Writes ``ss/<name>_<YYYYmmdd_HHMMSS>.svg`` and answers with the
     resolved path on the result channel, so ``.silent`` saves without a
     word, then tells the host the folder changed, so the SS button's
     counts follow.
@@ -124,7 +124,7 @@ def _handler_svg(ctx: PluginContext, args: str) -> CmdResult:
     """
     base = args.strip() or "screenshot"
     svg = ctx.ui.export_screenshot()
-    path = stamped_path(ensure_folder(ctx.fs.ss_dir), base, ".svg").resolve()
+    path = stamped_path(ensure_folder(ctx.fs.folder(SS)), base, ".svg").resolve()
     path.write_text(svg, encoding="utf-8")
     ctx.internal.folder_changed(SS)
     ctx.io.result(f"SVG screenshot saved: {path}", "green")
@@ -135,7 +135,7 @@ def _handler_png(ctx: PluginContext, args: str) -> CmdResult:
     """Save a timestamped PNG screenshot of the terminal.
 
     The screen's SVG, the one ``/ss.svg`` saves, drawn into pixels by
-    ``svg_to_png``.  Writes ``<ss_dir>/<name>_<YYYYmmdd_HHMMSS>.png`` and
+    ``svg_to_png``.  Writes ``ss/<name>_<YYYYmmdd_HHMMSS>.png`` and
     answers with the resolved path on the result channel, so ``.silent``
     saves without a word, then tells the host the folder changed, so the
     SS button's counts follow.
@@ -156,7 +156,7 @@ def _handler_png(ctx: PluginContext, args: str) -> CmdResult:
         png = svg_to_png(svg)
     except ImportError:
         return CmdResult.fail(msg=PNG_EXTRA_MISSING)
-    path = stamped_path(ensure_folder(ctx.fs.ss_dir), base, ".png").resolve()
+    path = stamped_path(ensure_folder(ctx.fs.folder(SS)), base, ".png").resolve()
     path.write_bytes(png)
     ctx.internal.folder_changed(SS)
     ctx.io.result(f"PNG screenshot saved: {path}", "green")
@@ -167,7 +167,7 @@ def _handler_txt(ctx: PluginContext, args: str) -> CmdResult:
     """Save a timestamped plain-text screenshot of the terminal scrollback.
 
     Writes the screen's text, ``ctx.ui.get_screen_text``, to
-    ``<ss_dir>/<name>_<YYYYmmdd_HHMMSS>.txt``.  An optional integer selects
+    ``ss/<name>_<YYYYmmdd_HHMMSS>.txt``.  An optional integer selects
     a slice: ``N>0`` saves the last N lines (most recent), ``N<0`` the
     first N; omit it for the whole buffer.  Answers with the line count and
     the resolved path on the result channel (``.silent`` says nothing),
@@ -191,7 +191,7 @@ def _handler_txt(ctx: PluginContext, args: str) -> CmdResult:
         raise UsageError(str(e)) from None
     raw = ctx.ui.get_screen_text()
     text = "\n".join(select_lines(raw.splitlines(), count))
-    path = stamped_path(ensure_folder(ctx.fs.ss_dir), base, ".txt").resolve()
+    path = stamped_path(ensure_folder(ctx.fs.folder(SS)), base, ".txt").resolve()
     path.write_text(text, encoding="utf-8")
     ctx.internal.folder_changed(SS)
     saved = len(text.splitlines())

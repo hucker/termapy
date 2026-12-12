@@ -1,15 +1,15 @@
-"""The handles a PluginContext carries: io, serial, fs, ui, and the internal escape hatch.
+"""The handles a PluginContext carries: io, serial, fs, ui and internal.
 
 Four modules own a capability-domain handle -- ``ctx.io``,
 ``ctx.serial``, ``ctx.fs``, ``ctx.ui`` -- each a focused public
 namespace.  The fifth, ``ctx.internal`` (:class:`InternalHandle`), is
-deliberately not a domain: it's the privileged, unstable escape hatch
-for built-in plugins only.
+deliberately not a domain: it holds the engine and host services, for any
+plugin.
 
-Each handle is a thin façade over the underlying flat fields on
-``PluginContext`` -- they delegate to ``self._ctx.<x>`` so
-post-construction overrides (TUI's ``ctx.write = self._status``,
-``app.py``'s post-build ``ctx.notify = ...``) flow through live.
+Each handle is a dataclass of callables the host wires at construction,
+plus methods built on them.  What a handle needs from the context (the
+output level, the config, the capabilities) is a callable
+``PluginContext.__post_init__`` wires, read when it is needed.
 
 Capability gating happens at the handle-method level for restrictive
 (default-False) capabilities only.  Baseline capabilities are

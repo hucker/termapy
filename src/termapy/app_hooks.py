@@ -26,7 +26,7 @@ def register_tui_hooks(app: SerialTerminal) -> None:
     # declares picker=) behave like clicking the matching title-bar
     # button: the dispatcher calls this for them.  CLI and MCP leave it
     # None, so their handlers' own bare fallbacks run.
-    app.repl.ctx.internal.open_picker = app._open_picker
+    app.repl.ctx.internal._open_picker = app._open_picker
 
     # Named, documented handlers: /help.dev prints these docstrings
     # (registry handler-docstring); a lambda would have none.
@@ -36,7 +36,7 @@ def register_tui_hooks(app: SerialTerminal) -> None:
 
     # /run and its sub_commands (.help, .list, .dump, .show, .explore,
     # .profile) are owned by the run.py builtin -- its
-    # picker="run" opens the Run picker through ctx.internal.open_picker,
+    # picker="run" opens the Run picker through ctx.internal._open_picker,
     # wired at the top of this function.
     # /app.tui, /app.cli and /app.vt100 are the app builtin's; the TUI's
     # act behind them is ctx.ui.switch_ui (SerialTerminal._switch_ui).

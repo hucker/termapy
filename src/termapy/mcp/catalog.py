@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from termapy.folder_ops import file_record
-from termapy.folders import list_entries
+from termapy.folders import CAP, list_entries
 from termapy.plugins import MATURITY_MEANINGS, CapabilitySet, interpolate_help, resolve_long_help
 from termapy.plugins.capabilities import attainable
 from termapy.profile import TypeRegistry, typedef_to_catalog
@@ -34,7 +34,7 @@ CATALOG_SCHEMA_VERSION: int = 1
 MCP_MATURITY = "preview"
 
 # Sentinel for build_device_state(captures_dir=...): distinguishes "the
-# caller did not specify a dir, fall back to ctx.fs.cap_dir" (legacy
+# caller did not specify a dir, fall back to ctx.fs.folder(CAP)" (legacy
 # direct-call behavior) from "the caller passed None, meaning no
 # captures are available" (the MCP host's answer for a bare, cfg-less
 # slot -- see MCPHost._active_cap_dir).
@@ -200,7 +200,7 @@ def build_device_state(
             Empty until Phase 5+.
         captures_dir: Directory whose files are listed as capture
             artifacts, or ``None`` to list none.  Omit entirely to fall
-            back to ``ctx.fs.cap_dir`` (legacy behavior for direct
+            back to ``ctx.fs.folder(CAP)`` (legacy behavior for direct
             callers/tests).  The MCP host passes an explicit value: the
             real cap dir when a cfg is loaded, ``None`` for a bare slot
             -- never CWD, which would expose the server's launch
@@ -250,10 +250,10 @@ def build_device_state(
 
     # Capture artifacts (live read of cap_dir).  Resolve which dir to
     # list: an explicit captures_dir wins (None => list nothing, the
-    # bare-slot answer); omitted falls back to ctx.fs.cap_dir.
+    # bare-slot answer); omitted falls back to ctx.fs.folder(CAP).
     captures: list[dict[str, Any]] = []
     if captures_dir is _CAP_DIR_UNSET:
-        cap_dir = Path(ctx.fs.cap_dir) if ctx.fs.cap_dir else None
+        cap_dir = ctx.fs.folder(CAP)
     else:
         cap_dir = Path(captures_dir) if captures_dir is not None else None
     if cap_dir:

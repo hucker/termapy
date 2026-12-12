@@ -4263,7 +4263,7 @@ class SerialTerminal(TerminalHost, App):
             pass  # event posted after widget tree teardown
 
     @work(thread=True)
-    def _run_script(
+    def _run_started_script(
         self,
         path: Path,
         profile: bool = False,

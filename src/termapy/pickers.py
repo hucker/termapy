@@ -259,10 +259,10 @@ def config_action(
 def on_script_picked(app: SerialTerminal, result: tuple | None) -> None:
     """Apply the script-picker result.
 
-    Dispatches to one of: run the script (clears vars, calls
-    ``app._run_script``), new (opens ScriptEditor), or edit (opens
-    ScriptEditor on the selected file).  Rename and Delete do not
-    dismiss the picker: they go through ``file_action``.
+    One of: run (``/run`` with the file's path, since a bare name is
+    looked for in the working folder first), new (opens ScriptEditor), or
+    edit (opens ScriptEditor on the selected file).  Rename and Delete do
+    not dismiss the picker: they go through ``file_action``.
 
     Args:
         app: The SerialTerminal instance.
@@ -273,9 +273,7 @@ def on_script_picked(app: SerialTerminal, result: tuple | None) -> None:
         return
     action = result[0]
     if action == "run":
-        path, _ = app.repl.start_script(result[1])
-        if path:
-            app._run_script(path)
+        app._dispatch_quiet(f"{cmd_prefix(app.cfg)}run {result[1]}")
     elif action in ("new", "edit") and not app.may_edit():
         return
     elif action == "new":

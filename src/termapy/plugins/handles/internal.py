@@ -19,9 +19,19 @@ import threading
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from termapy.plugins.capabilities import CapabilitySet, MissingCapability
+
+if TYPE_CHECKING:
+    from termapy.plugins.command import CmdResult
+
+
+def _no_script_runner(name: str, **_options: bool) -> CmdResult:
+    """The default ``run_script``: a host that runs no scripts."""
+    from termapy.plugins.command import CmdResult
+
+    return CmdResult.fail(msg=f"Not available here: {name}")
 
 
 @dataclass
@@ -133,7 +143,6 @@ class InternalHandle:
     # REQUIRED CAPABILITIES rows double as live status.  None on a bare
     # test fake -> callers fall back to the static ctx.capabilities.
     effective_capabilities: Callable | None = None
-    start_script: Callable | None = None  # (args) -> (Path | None, CmdResult)
     # The engine's script stop: set() ends the running script or paste at its
     # next line.  A command that waits takes it from plugins.waiting.claim_stop.
     script_stop_event: threading.Event = field(default_factory=threading.Event)
@@ -194,7 +203,11 @@ class InternalHandle:
     stop_capture: Callable = lambda: None
     open_proto_debug: Callable = lambda path, script: None  # TUI: ProtoDebugScreen
 
-    run_script: Callable | None = None  # (path, profile, verbose); TUI via @work
+    # run_script(name, profile=, verbose=, echo=) -> CmdResult: find the
+    # script ``name`` as /run does and run it.  The answer says whether it
+    # started: the TUI gives it at once and runs the script on a worker, the
+    # CLI and MCP when the script has ended.
+    run_script: Callable[..., CmdResult] = _no_script_runner
 
     # delay_progress(elapsed_s, total_s, done, label) -> None: how this
     # frontend draws a wait's progress (the TUI's bottom bar or script

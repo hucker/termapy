@@ -191,20 +191,31 @@ class TerminalHost:
         raise NotImplementedError
 
     def _run_script(
+        self, name: str, profile: bool = False, verbose: bool = False, echo: bool = False
+    ) -> CmdResult:
+        """Find the script ``name`` as ``/run`` does and run it: what ``ctx.internal.run_script`` is.
+
+        Returns:
+            Whether it started, with its path: ``ReplEngine.start_script``'s answer.
+        """
+        path, result = self.repl.start_script(name)
+        if path is not None:
+            self._run_started_script(path, profile=profile, verbose=verbose, echo=echo)
+        return result
+
+    def _run_started_script(
         self,
         path: Path,
         profile: bool = False,
         verbose: bool = False,
         echo: bool = False,
     ) -> None:
-        """Run a .run script through the REPL engine (default: synchronous).
+        """Run the lines of a script ``start_script`` let in; the per-frontend half of ``_run_script``.
 
-        Used by the ``/run`` built-in (via ``ctx.internal.run_script``) so
-        one handler works in every host.  CLI and MCP inherit this
-        synchronous default; ``SerialTerminal`` (TUI) overrides with a
-        Textual ``@work(thread=True)`` variant that also posts the
-        ``ScriptStarted`` / ``ScriptProgress`` / ``ScriptFinished``
-        messages the overlay UI listens for.
+        The CLI and MCP run them here, on the caller's thread.  The TUI
+        overrides it with a worker that also posts the ``ScriptStarted`` /
+        ``ScriptProgress`` / ``ScriptFinished`` messages its overlay
+        listens for.
 
         ``KeyboardInterrupt`` is caught so Ctrl-C stops a long-running
         script cleanly without dumping a traceback.
@@ -654,15 +665,7 @@ class TerminalHost:
             set_terminal_title=self.set_terminal_title,
             save_session=self.save_session_changes,
             terminal_title=lambda: self.terminal_title,
-            # /run's built-in handler reaches script-running via these
-            # two callbacks.  ``start_script`` is host-agnostic;
-            # ``run_script`` differs by host -- CLI / MCP inherit the
-            # synchronous TerminalHost._run_script, TUI overrides with
-            # @work(thread=True).
-            start_script=lambda args: self.repl.start_script(args),
-            run_script=lambda path, profile=False, verbose=False, echo=False: self._run_script(
-                path, profile=profile, verbose=verbose, echo=echo
-            ),
+            run_script=self._run_script,
             # Which file this frontend's session log is: one owner, the
             # host's session_log_path (registry session-log-one-owner).
             session_log_path=lambda: self.session_log_path(),

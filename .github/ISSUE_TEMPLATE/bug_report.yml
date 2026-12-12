@@ -1,0 +1,75 @@
+name: Bug report
+description: Something in termapy does not work, or does the wrong thing.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Only the first two boxes and the version are required. A short report is fine.
+        Issues are public: look over a log or capture before you paste it.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: Include the text of any error message.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The commands or keys, in order, starting from how you launched termapy.
+      placeholder: |
+        1. termapy --demo
+        2. /cap.text out.txt timeout=2s
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: termapy version
+      description: What `termapy --version` prints.
+      placeholder: termapy 0.85.0 (Dec 2026)
+    validations:
+      required: true
+  - type: dropdown
+    id: demo
+    attributes:
+      label: Does it also happen with the simulated device (`termapy --demo`)?
+      options:
+        - Not tried
+        - "Yes"
+        - "No"
+        - It needs real hardware
+  - type: dropdown
+    id: mode
+    attributes:
+      label: How were you running termapy?
+      multiple: true
+      options:
+        - The full-screen terminal (termapy)
+        - Plain text (--cli, --run or -e)
+        - Raw passthrough (--vt100)
+        - In a browser (--web)
+        - From an AI client (--mcp)
+        - Sharing ports (--serve)
+        - Installing or starting it
+  - type: input
+    id: system
+    attributes:
+      label: Operating system, terminal program and Python version
+      placeholder: Windows 11, Windows Terminal, Python 3.14
+  - type: input
+    id: device
+    attributes:
+      label: Serial adapter or board, and baud rate
+      placeholder: FT232R, 115200
+  - type: textarea
+    id: log
+    attributes:
+      label: Diagnostic log
+      description: >-
+        `/log.diag.dump` prints it, and `/log.diag.list` lists earlier runs.
+        It holds the command line, file paths and any traceback, and no device traffic.
+      render: text

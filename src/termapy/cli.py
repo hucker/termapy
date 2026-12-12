@@ -310,7 +310,6 @@ class CLITerminal(TerminalHost):
         self.ctx.io.clear_screen = lambda: self._raw("\x1b[2J\x1b[H", end="")
         self.ctx.ui._exit_app_impl = self._exit_from_command
         self.ctx.ui._switch_ui_impl = self._switch_ui
-        self.ctx.internal.apply_cfg = self._apply_cfg
         self.ctx.ui._get_screen_text_impl = lambda: ""
         # The CLI's capabilities are its row of the one table (registry
         # web-is-an-environment).  block_until is added dynamically by the
@@ -420,7 +419,7 @@ class CLITerminal(TerminalHost):
         self._exit_requested = True
         if switch_to is not None:
             self.switch_to = switch_to
-        self.repl._script_stop.set()
+        self.repl.script_stop_event.set()
 
     def _exit_from_command(self) -> None:
         """``/exit`` (``ctx.ui.exit_app``): leave, asking first when unsaved settings would go."""
@@ -498,9 +497,9 @@ class CLITerminal(TerminalHost):
             return CmdResult.ok(value="")
         return CmdResult.fail(msg=f"Not available in the CLI: {mode}")
 
-    def _apply_cfg(self, key: str, value: object) -> None:
-        """``ctx.internal.apply_cfg`` for the CLI: the engine's write, then the prompt follows ``cli_completion``."""
-        self.repl._apply_cfg(key, value)
+    def _apply_cfg(self, key: str, new_val: object) -> None:
+        """``ctx.internal.apply_cfg`` for the CLI: the host's change, then the prompt follows ``cli_completion``."""
+        super()._apply_cfg(key, new_val)
         if key == "cli_completion":
             self._session = self._build_session()
 
@@ -712,7 +711,7 @@ class CLITerminal(TerminalHost):
         if self._exit_requested:
             # start_script clears the stop for a new script, so a request to
             # leave that came in while the session started would be lost.
-            self.repl._script_stop.set()
+            self.repl.script_stop_event.set()
         failed = 0
 
         def dispatch(line: str) -> CmdResult:
@@ -932,38 +931,23 @@ class CLITerminal(TerminalHost):
         # skip the initial connect (no port selected yet), and let the
         # user type /port.connect <name> to pick one.  Every other path --
         # a real config file, --demo, --run with an inferred config --
-        # has a non-empty cfg["serial"]["port"] by contract, so the else branch
-        # here just connects as before.  A one-shot (-e) prints only what
-        # its command prints, so it skips the welcome as it skips the
-        # hint and the on-connect commands below.
-        if self.zero_config:
-            if not self.is_oneshot:
-                self._show_zero_config_welcome()
-        elif self._connects_first() and not self._open_for_the_run():
-            sys.exit(1)
-
-        # Show hint before on_connect_cmd so it appears first.  All
-        # connect-time autorun (banner, on_connect_cmd) is gated on
-        # is_oneshot: interactive modes run them; --run and --exec
-        # suppress them so piped/captured stdout contains only the
-        # user's script or command output.
+        # has a non-empty cfg["serial"]["port"] by contract, so it
+        # connects.  A one-shot (-e, --run) prints only what its command
+        # or script prints: no welcome, no hint, and no on-connect
+        # commands (_on_connected), so piped stdout holds only that.
+        if self.zero_config and not self.is_oneshot:
+            self._show_zero_config_welcome()
+        if not self.is_oneshot:
+            self._announce_config_notices(self.repl._cfg_data)
+        # The hint comes before the connect, so it is above what the
+        # on-connect commands print.
         if not self.is_oneshot:
             self.write(
                 f"Type commands, {self.prefix}help for REPL commands, Ctrl+C to quit",
                 "dim",
             )
-
-        # Run on_connect_cmd (same as TUI does after connecting), then
-        # the CLI-only cli_on_connect_cmd for any extras specific to
-        # the plain-text frontend.
-        if not self.is_oneshot:
-            # What the config's own commands set is the config's (registry
-            # on-connect-is-the-config).
-            with self._config_owns_its_changes():
-                for _, cmd in on_connect_commands(self.cfg, "cli_on_connect_cmd", profile=True):
-                    self._dispatch(cmd)
-                    if self.engine.is_connected and self.engine.serial_port:
-                        self.engine.serial_port.wait_for_idle()
+        if not self.zero_config and self._connects_first() and not self._open_for_the_run():
+            sys.exit(1)
 
         if self.run_script:
             self._run_script_mode(self.run_script)
@@ -974,6 +958,25 @@ class CLITerminal(TerminalHost):
         self._stop_watching()
         self.repl.fire_lifecycle("on_app_stop")
         return self.switch_to
+
+    def _on_connected(self, message: str) -> None:
+        """After every connect, the config's on-connect commands, as the TUI and MCP run them.
+
+        ``on_connect_cmd``, then ``cli_on_connect_cmd``, each run to idle.
+        Until 2026-12-12 the CLI ran them once, at start, whether the port
+        opened or not, and never after a ``/port.connect`` or a
+        ``/cfg.load``.  A one-shot runs none, so its stdout holds only its
+        command's output.
+        """
+        if self.is_oneshot:
+            return
+        # What the config's own commands set is the config's (registry
+        # on-connect-is-the-config).
+        with self._config_owns_its_changes():
+            for _, cmd in on_connect_commands(self.cfg, "cli_on_connect_cmd", profile=True):
+                self._dispatch(cmd)
+                if self.engine.is_connected and self.engine.serial_port:
+                    self.engine.serial_port.wait_for_idle()
 
     def _show_zero_config_welcome(self) -> None:
         """Print the zero-config welcome banner + port list + hint.

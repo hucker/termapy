@@ -244,12 +244,12 @@ reported as a type warning.
 | `title`                       | `""`                          | now                 | Title bar text (defaults to config filename) |
 | `border_color`                | `""`                          | now                 | Title bar and output border color (CSS name or hex like `#ff6600`; empty is blue). A title-bar button that would blend into it is drawn a shade apart, and a name the TUI cannot draw is a config warning |
 | `serial.port`                 | `""`                          | at the next connect | Port spec. Accepts a literal device (`"COM4"`, `"/dev/ttyUSB0"` or its short name `"ttyUSB0"`), a USB serial number (`"A1B2C3D4"`), a `\|`-separated fallback chain (`"A1B2C3D4\|COM3"`), a reserved name (`"DEMO"`), or a pyserial URL (`"rfc2217://host:2217"`). See [ports.md](ports.md) for the grammar. Auto-detected when only one port is connected. |
-| `serial.baud_rate`            | `115200`                      | at the next connect | Serial baud rate, one of the standard rates so a mistyped one is refused: 110, 300, 600, 1200, 2400, 4800, 9600, 14400, 19200, 28800, 38400, 57600, 115200, 230400, 460800, 921600. Any other rate from 300 up needs `custom_baud` |
+| `serial.baud_rate`            | `115200`                      | now                 | Serial baud rate, one of the standard rates so a mistyped one is refused: 110, 300, 600, 1200, 2400, 4800, 9600, 14400, 19200, 28800, 38400, 57600, 115200, 230400, 460800, 921600. Any other rate from 300 up needs `custom_baud` |
 | `serial.custom_baud`          | `false`                       | now                 | Allow a baud rate off the standard list (>= 300); modern drivers take arbitrary rates. A command that sets a rate asks for one with `custom=true`, which sets this for the session |
-| `serial.byte_size`            | `8`                           | at the next connect | Data bits per byte (5, 6, 7, or 8) |
-| `serial.parity`               | `N`                           | at the next connect | Parity: None, Even, Odd, Mark, or Space |
-| `serial.stop_bits`            | `1`                           | at the next connect | Stop bits (1, 1.5, or 2) |
-| `serial.flow_control`         | `none`                        | at the next connect | `none`, `rtscts`, `xonxoff`, or `manual` (shows DTR/RTS/Break buttons) |
+| `serial.byte_size`            | `8`                           | now                 | Data bits per byte (5, 6, 7, or 8) |
+| `serial.parity`               | `N`                           | now                 | Parity: None, Even, Odd, Mark, or Space |
+| `serial.stop_bits`            | `1`                           | now                 | Stop bits (1, 1.5, or 2) |
+| `serial.flow_control`         | `none`                        | now                 | `none`, `rtscts`, `xonxoff`, or `manual` (shows DTR/RTS/Break buttons) |
 | `auto_connect`                | `false`                       | at the next load    | Connect automatically when the app starts |
 | `auto_reconnect`              | `false`                       | now                 | Retry connection every 2.5s if the port drops or fails to open |
 | `on_connect_cmd`              | `""`                          | at the next connect | One command to run after connecting (all frontends); for several, `/run <name>` and a `.run` file |
@@ -359,7 +359,7 @@ first with size, last-updated age, port, baud, and title.
 
 The picker's actions:
 
-- **Load:** switch to the highlighted config. If the configured port is not available, a port picker is shown.
+- **Load:** switch to the highlighted config; it is `/cfg.load <name>`. When the config's port is not attached, a port picker asks which to use, for a typed `/cfg.load` too (never in a script).
 - **Edit:** open the highlighted config in the JSON editor
 - **New:** create a new config from defaults. If one serial port is detected it is used automatically; if multiple ports are found a picker is shown before opening the editor. A name that already exists asks before its `.cfg` is replaced; the rest of its folder is kept. `/cfg.new <name> <port>` does the same from the command line.
 - **Rename:** rename the highlighted config, the picker staying open. The `termapy_cfg/<name>/` folder and the `<name>.cfg` inside it move together (with the command history), and a title that was the old name becomes the new one. Renaming the active config asks about unsaved settings first, as Load does, then loads it under the new name. It is `/cfg.rename <name> <new>`.

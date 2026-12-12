@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING, Any, ClassVar
 
 from termapy import load_report
 from termapy.config import (
+    CURRENT_CONFIG_VERSION,
     SessionChange,
     cap_folder_of,
     cfg_value_text,
@@ -33,7 +34,7 @@ from termapy.config import (
     session_log_file,
 )
 from termapy.config_resolve import resolve_config
-from termapy.defaults import SESSION_FLAG_KEYS, cfg_value, quiet_start
+from termapy.defaults import SESSION_FLAG_KEYS, cfg_key_path, cfg_value, quiet_start
 from termapy.folders import DEV
 from termapy.plugins import CmdResult, InternalHandle, PluginContext
 from termapy.plugins.capabilities import STATE_MESSAGES, state_message
@@ -644,8 +645,8 @@ class TerminalHost:
             # /help's REQUIRED CAPABILITIES rows can render live status
             # without duplicating the single-point-of-truth logic.
             effective_capabilities=lambda: self.repl._effective_capabilities(),
-            script_stop=lambda: self.repl._script_stop.set(),
-            apply_cfg=self.repl._apply_cfg,
+            script_stop=lambda: self.repl.script_stop_event.set(),
+            apply_cfg=self._apply_cfg,
             # Every caller answers with the result (a forwarder, a
             # redirect), so the failure is printed once, at its exit.
             dispatch=lambda line: self.repl.dispatch(line, report=False),
@@ -666,7 +667,7 @@ class TerminalHost:
             open_quick_config=self.open_quick_config,
             unload_config=self.unload_config,
             xfer_cancel=getattr(self, "_xfer_cancel", None),
-            script_stop_event=self.repl._script_stop,
+            script_stop_event=self.repl.script_stop_event,
             set_terminal_title=self.set_terminal_title,
             save_session=self.save_session_changes,
             describe_saved=self.describe_saved,
@@ -1138,6 +1139,36 @@ class TerminalHost:
 
     # -- Port effects ---------------------------------------------------------
 
+    def _apply_cfg(self, key: str, new_val: object) -> None:
+        """``ctx.internal.apply_cfg``: a session config change, the same in every frontend.
+
+        An open port runs what the config now says: a port setting
+        (``baud_rate``, ``flow_control``, ...) changes it in place, as
+        ``/port.*`` does, and a new ``port`` reopens it.  Until 2026-12-12
+        the TUI reopened it for every setting, which reran the on-connect
+        commands, and the CLI and MCP left the port at the old one.  A
+        frontend adds what it shows by overriding and calling this first.
+
+        Raises:
+            ValueError: The open port does not take the value.
+            OSError: Its driver refused the value.  The config is unchanged
+                either way.
+        """
+        from termapy.port_control import SERIAL_KEYS, set_on_port
+
+        setting = (cfg_key_path(key) or key).removeprefix("serial.")
+        port = self.engine.port_obj if self.engine.is_connected else None
+        if port is None or setting not in SERIAL_KEYS:
+            self.repl._apply_cfg(key, new_val)
+        elif setting == "port":
+            self._disconnect()
+            self.repl._apply_cfg(key, new_val)
+            self._connect()
+        else:
+            set_on_port(port, setting, new_val)
+            self.repl._apply_cfg(key, new_val)
+            self._leave_breadcrumb()
+
     def _apply_port_effects(self, effects: dict) -> None:
         """Apply port_control side effects (cfg_update).
 
@@ -1327,6 +1358,7 @@ class TerminalHost:
         if self.engine.is_connected:
             self.repl.fire_lifecycle("on_disconnect")
             self.engine.disconnect()
+        self._announce_config_notices(cfg)
         self.repl.replace_cfg(cfg, config_path)
         self.config_path = config_path
         # One cfg object, three views: replace_cfg refreshed the engine's
@@ -1351,6 +1383,22 @@ class TerminalHost:
         if connect and cfg_value(cfg, "auto_connect"):
             self._connect()
         return CmdResult.ok(value=config_path)
+
+    def _announce_config_notices(self, cfg: dict) -> None:
+        """Say what reading ``cfg`` found: a migration with its steps, and each config warning.
+
+        ``config.load_config`` leaves them on the cfg; this pops them, so
+        each is said once, in every frontend, at a load and at start-up.
+        Until 2026-12-12 only the TUI said them, and only at a load.
+        """
+        migrated_from = cfg.pop("_migrated_from", None)
+        steps = cfg.pop("_migration_steps", [])
+        if migrated_from is not None:
+            self.status(f"Config migrated: v{migrated_from} -> v{CURRENT_CONFIG_VERSION}", "yellow")
+            for step in steps:
+                self.status(f"  {step}", "yellow")
+        for warning in cfg.pop("_config_warnings", []):
+            self.status(f"Config warning: {warning}", "yellow")
 
     # -- Capture helpers ------------------------------------------------------
 

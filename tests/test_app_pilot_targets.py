@@ -370,7 +370,7 @@ class TestConfigPicked:
             async with app.run_test() as pilot:
                 await pilot.pause()
                 app._on_config_picked(("load", other))
-                await pilot.pause()
+                await until(pilot, lambda: "Loaded config: other" in app._get_screen_text())
                 assert app.config_path == other, "switched"
                 assert app.cfg["title"] == "other", "the new config's values are live"
 
@@ -394,13 +394,15 @@ class TestConfigPicked:
 
                 # Act: what the config picker hands back when the user picks it
                 app._on_config_picked(("load", other))
-                await pilot.pause()
+                connected = await until(
+                    pilot, lambda: app.is_connected or isinstance(app.screen, PortPicker)
+                )
 
                 # Assert
                 assert not isinstance(app.screen, PortPicker), "its port is here: no picker"
                 assert app.config_path == other, "switched"
-                connected = await until(pilot, lambda: app.is_connected)
                 assert connected, "auto_connect found the port by its serial number"
+                await until(pilot, lambda: "Loaded config: board" in app._get_screen_text())
                 assert "Connected: DEMO" in app._get_screen_text(), "the screen names the device"
                 log = Path(app.session_log_path()).read_text(encoding="utf-8")
                 assert f"Resolved {port} -> DEMO" in log, "the log keeps how the number resolved"
@@ -479,7 +481,7 @@ class TestConfigPicked:
         _run(scenario)
 
     def test_load_of_a_port_not_here_asks_for_one(self, app_factory, tmp_path):
-        """A config whose port matches nothing attached opens the port picker before switching."""
+        """A config whose port matches nothing attached opens the port picker before switching, from /cfg.load's worker."""
         from serial.tools.list_ports import comports
 
         if not list(comports()):
@@ -496,7 +498,15 @@ class TestConfigPicked:
 
                 # Act
                 app._on_config_picked(("load", other))
-                await pilot.pause()
+                # The picker sets its tooltips once it is built; closing the
+                # app before that fails in its on_mount.
+                await until(
+                    pilot,
+                    lambda: any(
+                        button.tooltip
+                        for button in app.screen.query("#port-cancel").results(Button)
+                    ),
+                )
 
                 # Assert
                 assert isinstance(app.screen, PortPicker), "nothing matches: the user picks a port"
@@ -505,7 +515,7 @@ class TestConfigPicked:
         _run(scenario)
 
     def test_load_of_a_broken_file_reports_and_stays(self, app_factory, tmp_path):
-        """A load result naming an unreadable file reports the failure and keeps the current config."""
+        """A load result naming an unreadable file answers as /cfg.load does and keeps the current config."""
 
         async def scenario():
             app, _, path = app_factory()
@@ -514,8 +524,8 @@ class TestConfigPicked:
             async with app.run_test() as pilot:
                 await pilot.pause()
                 app._on_config_picked(("load", str(broken)))
-                await pilot.pause()
-                assert "Failed to load config" in app._get_screen_text()
+                await until(pilot, lambda: "Cannot load config" in app._get_screen_text())
+                assert "Cannot load config" in app._get_screen_text(), "the command's answer"
                 assert app.config_path == path, "unchanged"
 
         _run(scenario)

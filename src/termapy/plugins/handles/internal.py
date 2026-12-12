@@ -116,7 +116,10 @@ class InternalHandle:
     # None on a bare test fake.
     capture: Callable | None = None
 
-    apply_cfg: Callable = lambda key, val: None  # set cfg in-memory, no dialog
+    # apply_cfg(key, value): set a config key for the session, no dialog.  A
+    # port setting goes to the open port too, so it raises ValueError or
+    # OSError, changing nothing, when the port refuses the value.
+    apply_cfg: Callable = lambda key, val: None
     in_script: Callable = lambda: False
     # in_sequence() -> bool: a script or a paste runs, so a command that
     # would clear the shared stop as the outermost operation must not.

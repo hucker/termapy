@@ -15,6 +15,7 @@ Side effects dict keys:
 
 from __future__ import annotations
 
+import contextlib
 import functools
 import os
 import re
@@ -86,6 +87,39 @@ PORT_PROPS = {
     "parity": ("parity", str, "Parity", VALID_PARITIES),
     "stop_bits": ("stopbits", _stop_bits, "Stop bits", VALID_STOP_BITS),
 }
+
+
+def set_on_port(ser: Any, key: str, value: object) -> None:
+    """Give the open port a setting in place: the one way ``/port.*`` and ``/cfg`` do it.
+
+    Nothing closes, so no on-connect command reruns and a board that
+    restarts on DTR does not.  A refused value is taken back, since pyserial
+    keeps it and would send it again with the next setting.
+
+    Args:
+        ser: The open port.
+        key: A ``SERIAL_KEYS`` name other than ``port``, which only a
+            reopen changes.
+        value: The value, already checked.
+
+    Raises:
+        ValueError: pyserial does not take the value.
+        OSError: The driver refused it, or the port is gone.
+    """
+    if key == "flow_control":
+        wanted = {"rtscts": value == "rtscts", "xonxoff": value == "xonxoff"}
+    else:
+        wanted = {PORT_PROPS[key][0]: value}
+    before = {attr: getattr(ser, attr) for attr in wanted}
+    try:
+        for attr, new in wanted.items():
+            setattr(ser, attr, new)
+    except (ValueError, OSError):
+        for attr, old in before.items():
+            with contextlib.suppress(ValueError, OSError):
+                setattr(ser, attr, old)
+        raise
+
 
 # Regex for mode strings like N81, E71, O81.5
 # Parity-first ("N81"): termapy's original form.  Parity is N/E/O/M/S,
@@ -380,18 +414,16 @@ def set_mode(ser: Any | None, cfg: Mapping[str, Any], args: str) -> Result:
     msgs: list[Msg] = []
     try:
         if baud is not None:
-            ser.baudrate = baud
+            set_on_port(ser, "baud_rate", baud)
             cfg_update["baud_rate"] = baud
             if custom:
                 cfg_update["custom_baud"] = True
         if mode is not None:
             parity, byte_size, stop_bits = mode
-            ser.parity = parity
-            ser.bytesize = byte_size
-            ser.stopbits = stop_bits
-            cfg_update["parity"] = parity
-            cfg_update["byte_size"] = byte_size
-            cfg_update["stop_bits"] = stop_bits
+            frame = {"parity": parity, "byte_size": byte_size, "stop_bits": stop_bits}
+            for key, value in frame.items():
+                set_on_port(ser, key, value)
+            cfg_update.update(frame)
         # Build summary
         serial = cfg["serial"]
         sb = cfg_update.get("stop_bits", serial["stop_bits"])
@@ -2926,7 +2958,7 @@ def get_set_prop(ser: Any | None, cfg: Mapping[str, Any], key: str, args: str) -
         refusal = baud_error(typed, custom) if is_rate else None
         if refusal:
             return _result([_msg(refusal, "red")])
-        setattr(ser, attr, typed)
+        set_on_port(ser, key, typed)
         cfg_update: dict[str, Any] = {key: typed}
         if custom:
             cfg_update["custom_baud"] = True
@@ -2962,8 +2994,7 @@ def get_set_flow(ser: Any | None, cfg: Mapping[str, Any], args: str) -> Result:
         modes = "/".join([*VALID_FLOW_CONTROLS, SETTING_CYCLE])
         return _result([_msg(f"Invalid flow control: {val} (use {modes})", "red")])
     try:
-        ser.rtscts = val == "rtscts"
-        ser.xonxoff = val == "xonxoff"
+        set_on_port(ser, "flow_control", val)
         return _result(
             [_msg(val)],
             update_title=True,

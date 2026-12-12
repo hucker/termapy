@@ -211,7 +211,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         "baud",
         help="Line speed in bits per second; must match the device.",
         hint="Standard: 110 to 921600, 115200 most common. Others: custom_baud.",
-        applies="connect",
+        applies="now",
     ),
     CfgKey(
         "serial.custom_baud",
@@ -228,7 +228,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         choices=VALID_BYTE_SIZES,
         help="Data bits per character; 8 for nearly every modern device.",
         hint="5, 6, 7, 8. Default: 8",
-        applies="connect",
+        applies="now",
     ),
     CfgKey(
         "serial.parity",
@@ -237,7 +237,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         choices=VALID_PARITIES,
         help="Parity bit on each character; must match the device, usually N.",
         hint="N (None), E (Even), O (Odd), M (Mark), S (Space). Default: N",
-        applies="connect",
+        applies="now",
     ),
     CfgKey(
         "serial.stop_bits",
@@ -246,7 +246,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         choices=VALID_STOP_BITS,
         help="Stop bits ending each character; must match the device, usually 1.",
         hint="1, 1.5, 2. Default: 1",
-        applies="connect",
+        applies="now",
     ),
     CfgKey(
         "serial.flow_control",
@@ -255,7 +255,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         choices=VALID_FLOW_CONTROLS,
         help="How the port paces data: RTS/CTS wires, XON/XOFF bytes, or neither.",
         hint="none, rtscts, xonxoff, manual (shows DTR/RTS/Break buttons)",
-        applies="connect",
+        applies="now",
     ),
     # Connecting
     CfgKey(

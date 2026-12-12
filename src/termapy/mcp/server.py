@@ -142,7 +142,7 @@ class MCPHost(TerminalHost):
         ``stop_sessions`` deletes the breadcrumb of a session that is gone.
         """
         self._log_line("!", f"stop requested by termapy PID {by}; shutting down")
-        self.repl._script_stop.set()
+        self.repl.script_stop_event.set()
         _command_executor(self).submit(self.shut_down).result()
         diag_log.info("process exit: stopped by termapy PID %s", by)
         os._exit(0)

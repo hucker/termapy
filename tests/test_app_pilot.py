@@ -2695,7 +2695,7 @@ class TestConfirmIsStopAware:
                 assert box == [], "precondition: the confirm is still waiting"
 
                 # Act -- the user stops the script while the modal is up
-                app.repl._script_stop.set()
+                app.repl.script_stop_event.set()
                 deadline = asyncio.get_running_loop().time() + 5.0
                 while not box and asyncio.get_running_loop().time() < deadline:
                     await asyncio.sleep(0.05)
@@ -2707,7 +2707,7 @@ class TestConfirmIsStopAware:
                     "wait here is a worker teardown can never join"
                 )
                 assert box[0] is False, "an abandoned confirm fails closed"
-                app.repl._script_stop.clear()
+                app.repl.script_stop_event.clear()
 
         _run(scenario)
 
@@ -2741,13 +2741,13 @@ class TestConfirmIsStopAware:
                 time.sleep(0.2)  # main held: the worker waits in call_from_thread
 
                 # Act -- the stop lands before the dialog does
-                app.repl._script_stop.set()
+                app.repl.script_stop_event.set()
                 await _await_until(lambda: bool(box), "the confirm returned")
                 worker.join(2)
 
                 # Assert
                 assert box == [False], "a stop after the question is asked releases it, closed"
-                app.repl._script_stop.clear()
+                app.repl.script_stop_event.clear()
 
         _run(scenario)
 

@@ -523,10 +523,14 @@ class CapabilitySet:
     so the /log commands are unavailable there."""
 
     SCREEN_CAPTURE: ClassVar[CapabilitySet]
-    """Can capture the rendered screen (``screen_capture=True``).
+    """Saves the rendered screen into the loaded config's ``ss/``.
 
-    Screenshots and screen text need a graphical render surface -- TUI
-    only; the CLI has no serialized screen state."""
+    ``config_loaded=True, screen_capture=True`` -- ``/ss.svg``, ``/ss.png``,
+    ``/ss.txt``.  A screenshot needs a graphical render surface (TUI only;
+    the CLI has no serialized screen state) and a config whose ``ss/`` it
+    is written to: with none, ``ss/`` would be the working folder
+    (registry ``writes-in-cfg-folder``), so dispatch answers "No config
+    loaded." instead."""
 
     TUI_MODE: ClassVar[CapabilitySet]
     """Uses TUI-only runtime features (``tui_mode=True``).
@@ -622,7 +626,7 @@ CapabilitySet.INTERACTIVE = CapabilitySet(interactive=True)
 CapabilitySet.GUI_APPS = CapabilitySet(gui_apps=True)
 CapabilitySet.FILE_EDITOR = CapabilitySet(file_editor=True)
 CapabilitySet.SESSION_LOG = CapabilitySet(session_log=True, config_loaded=True)
-CapabilitySet.SCREEN_CAPTURE = CapabilitySet(screen_capture=True)
+CapabilitySet.SCREEN_CAPTURE = CapabilitySet(config_loaded=True, screen_capture=True)
 CapabilitySet.TUI_MODE = CapabilitySet(tui_mode=True)
 CapabilitySet.BLOCK_UNTIL = CapabilitySet(block_until=True)
 CapabilitySet.SERIAL_INTERACTIVE = CapabilitySet(serial_connected=True, interactive=True)

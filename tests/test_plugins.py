@@ -1192,7 +1192,10 @@ class TestCapabilityProfiles:
             (CapabilitySet.SERIAL_CONNECTED, CapabilitySet(serial_connected=True)),
             (CapabilitySet.INTERACTIVE, CapabilitySet(interactive=True)),
             (CapabilitySet.GUI_APPS, CapabilitySet(gui_apps=True)),
-            (CapabilitySet.SCREEN_CAPTURE, CapabilitySet(screen_capture=True)),
+            (
+                CapabilitySet.SCREEN_CAPTURE,
+                CapabilitySet(config_loaded=True, screen_capture=True),
+            ),
             (CapabilitySet.TUI_MODE, CapabilitySet(tui_mode=True)),
             (CapabilitySet.BLOCK_UNTIL, CapabilitySet(block_until=True)),
             (

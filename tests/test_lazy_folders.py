@@ -23,9 +23,11 @@ from textual.widgets import Input
 from termapy.builtins.commands.cfg import _all_sections
 from termapy.cli import CLITerminal
 from termapy.config import global_plugins_dir
+from termapy.defaults import default_cfg
 from termapy.dialogs import ProtoEditor, ScriptEditor
 from termapy.folders import FOLDER_NAMES, ensure_folder, prune_empty_folders
 from termapy.plugins import CapabilitySet
+from termapy.plugins.capabilities import STATE_MESSAGES
 
 XC32_MAP = Path(__file__).parent / "fixtures" / "maps" / "xc32_sample.map"
 
@@ -326,6 +328,21 @@ class TestCliWritersCreateTheirFolder:
         assert expected.is_dir(), f"{folder}/ exists by the time the file manager shows it"
         assert opened == [str(expected)], "and that is the folder handed to the file manager"
 
+    @pytest.mark.rule("writes-in-cfg-folder")
+    @pytest.mark.parametrize(
+        "line", ["run.record session", "run.profile hello", "run.profile.cmd /print hi"]
+    )
+    def test_a_writer_with_no_config_is_refused(self, line):
+        """With no config the run writers answer No config loaded., where they saved into the working folder."""
+        # Arrange
+        terminal = CLITerminal(default_cfg(), "", no_color=True, term_width=120)
+
+        # Act
+        result = terminal.repl.dispatch(line)
+
+        # Assert
+        assert result.error == STATE_MESSAGES["config_loaded"], "a data folder needs a config"
+
     @pytest.mark.slow  # a real (simulated) YMODEM transfer through the reader thread
     def test_ymodem_recv_creates_cap(self, cli):
         """A YMODEM receive on a bare config creates cap/ for the incoming file."""
@@ -443,7 +460,6 @@ class TestTuiWritersCreateTheirFolder:
 
         async def scenario():
             from termapy.app import SerialTerminal
-            from termapy.plugins.capabilities import STATE_MESSAGES
 
             # Arrange
             cfg, config_path = _write_cfg(tmp_path)
@@ -465,6 +481,36 @@ class TestTuiWritersCreateTheirFolder:
                 assert text.count(STATE_MESSAGES["config_loaded"]) == 2, (
                     "each shortcut says why, once"
                 )
+
+        _run(scenario)
+
+    @pytest.mark.rule("writes-in-cfg-folder")
+    def test_screenshot_keys_with_no_config_save_nothing(self, tmp_path):
+        """With no config Ctrl+S and Ctrl+T answer No config loaded., where they saved into the working folder."""
+
+        async def scenario():
+            from termapy.app import SerialTerminal
+
+            # Arrange
+            cfg, config_path = _write_cfg(tmp_path)
+            app = SerialTerminal(cfg, str(config_path))
+            app.repl.global_root = tmp_path
+            refusal = STATE_MESSAGES["config_loaded"]
+            async with app.run_test() as pilot:
+                await pilot.pause()
+                app.config_path = ""
+                app.repl.ctx.config_path = ""
+
+                # Act
+                app.action_screenshot()
+                app.action_text_screenshot()
+                await until(pilot, lambda: app._get_screen_text().count(refusal) == 2)
+
+                # Assert
+                text = app._get_screen_text()
+                actual = (text.count(refusal), text.count("screenshot saved"))
+                expected = (2, 0)
+                assert actual == expected, "each key gets the gate's answer, and nothing is saved"
 
         _run(scenario)
 

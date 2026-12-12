@@ -1,8 +1,9 @@
 """Built-in plugin: screenshot commands (ss.svg, ss.png, ss.txt + folder ops).
 
-All three need a rendered surface, so they declare ``screen_capture``
-and rely on dispatch's capability gate to produce a clean error in
-environments that don't provide it.  Each is one handler in every
+All three need a rendered surface and a loaded config whose ``ss/``
+they write to, so they declare ``CapabilitySet.SCREEN_CAPTURE`` and rely
+on dispatch's capability gate to produce a clean error where either is
+missing.  Each is one handler in every
 frontend (registry ``one-handler-per-command``), reaching the screen
 through ``ctx.ui``: ``export_screenshot`` for the SVG and PNG,
 ``get_screen_text`` for the text.

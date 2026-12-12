@@ -3275,6 +3275,21 @@ class ReplEngine:
         return self._script_depth > 0
 
     @property
+    def script_stop_event(self) -> Event:
+        """The one stop for a running script, a paste or a wait: Escape, Stop and a shutdown set it.
+
+        Shared by every frontend, so a frontend sets or waits on this and
+        never keeps a stop of its own.  Only the engine clears it, when an
+        outermost run starts (registry ``plugin-never-clears-stop``).
+        """
+        return self._script_stop
+
+    @property
+    def script_stack(self) -> list[str]:
+        """The names of the scripts running, outermost first; a copy, so a reader holds a snapshot."""
+        return self._script_stack[:]
+
+    @property
     def in_sequence(self) -> bool:
         """Whether a script or a paste runs: an operation outside the command that a stop ends.
 

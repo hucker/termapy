@@ -143,7 +143,8 @@ class TestHelpPages:
         ("key", "expected"),
         [
             ("max_grep_lines", "Takes effect: now"),
-            ("serial.baud_rate", "Takes effect: at the next connect"),
+            ("serial.baud_rate", "Takes effect: now"),
+            ("serial.port", "Takes effect: at the next connect"),
             ("auto_connect", "Takes effect: at the next load"),
             ("default_ui", "Takes effect: at the next start"),
         ],

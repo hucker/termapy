@@ -44,7 +44,6 @@ from termapy.capture import (
 from termapy.cli_modes import ProtoArgs, Switch, TuiArgs, WebArgs
 from termapy.config import (
     CONFIG_LOAD_ERRORS,
-    CURRENT_CONFIG_VERSION,
     SessionChange,
     cfg_dir,
     cfg_history_path,
@@ -1244,8 +1243,7 @@ class SerialTerminal(TerminalHost, App):
         if self.config_path:
             self._show_config_info(self.config_path)
         self._sync_all_buttons()
-        for w in self.repl._cfg_data.pop("_config_warnings", []):
-            self._status(f"Config warning: {w}", "yellow")
+        self._announce_config_notices(self.repl._cfg_data)
         if self.show_picker_on_start:
             self.push_screen(
                 self._config_picker(self.config_path),
@@ -1276,7 +1274,7 @@ class SerialTerminal(TerminalHost, App):
         # when not connected, so relying on it left the auto-reconnect worker
         # spinning and a parked script alive after the TUI was gone (T4/T5).
         self._reconnect_stop.set()
-        self.repl._script_stop.set()
+        self.repl.script_stop_event.set()
         self._disconnect()
         # No settle needed: _disconnect joins the reader, so by here it has
         # genuinely exited rather than probably-exited.  Last, so the end
@@ -1465,7 +1463,7 @@ class SerialTerminal(TerminalHost, App):
         else's.  Off the main thread only.  The shared stop event ends the
         wait: Escape, and the app stopping.
         """
-        stop = self.repl._script_stop
+        stop = self.repl.script_stop_event
         while (self._on_connect_runs > 0 or self.repl.in_script) and not stop.wait(0.05):
             pass
 
@@ -1589,7 +1587,7 @@ class SerialTerminal(TerminalHost, App):
         # question was asked, so it is judged here, before the dialog is
         # posted: judged after, a stop pressed while a busy main thread had
         # yet to show it read as stale, and the wait never ended.
-        stop = self.repl._script_stop
+        stop = self.repl.script_stop_event
         stale_stop = not self.repl.in_script and stop.is_set()
         try:
             self.call_from_thread(_show)
@@ -1705,6 +1703,8 @@ class SerialTerminal(TerminalHost, App):
         is applied.  ``_switch_config`` rebuilds the screen, so it runs on
         main, and ``_on_main`` waits for it from the dispatch worker.
         ``connect`` is the host's: False leaves the port to the caller.
+        When the config's port is not attached, a picker asks which to use
+        first (``_ask_for_a_missing_port``), except in a script.
         """
         # The question first, so a Save there is what the load reads (F1).
         if not self._may_leave("Load"):
@@ -1713,9 +1713,51 @@ class SerialTerminal(TerminalHost, App):
             cfg = load_config(config_path)
         except CONFIG_LOAD_ERRORS as e:
             return CmdResult.fail(msg=f"Cannot load config: {e}")
+        no_ports = False
+        if connect and not self.repl.in_script:
+            no_ports = self._ask_for_a_missing_port(cfg)
         self._on_main(self._switch_config, cfg, config_path, connect=connect)
         self._on_main(self._show_config_info, config_path)
+        if no_ports:
+            # After the switch, which clears the screen.
+            self.status("(no ports found)", "yellow")
         return CmdResult.ok(value=config_path)
+
+    def _ask_for_a_missing_port(self, cfg: dict) -> bool:
+        """Ask which port to use when ``cfg``'s is not attached and others are; True when none is (worker).
+
+        The pick goes into ``cfg`` before it is applied, so the load uses
+        it; Cancel keeps the config's port.  Asked at a typed ``/cfg.load``
+        and at the Cfg picker's Load alike, which dispatches it; a script's
+        load is never held by a dialog.  Present or not is
+        ``port_control.port_present``, the connect's own resolution, so a
+        serial number or a ``|`` chain loads like a COM name.
+
+        Returns:
+            True when no port is attached at all, which the caller says
+            after the switch has cleared the screen.
+        """
+        from termapy.port_control import system_ports
+
+        port = cfg["serial"]["port"]
+        # system_ports() failures are environmental: OSError on udev /
+        # IOKit / WMI hiccups, ImportError on platforms without
+        # list_ports.  Either reads as no ports attached.
+        try:
+            attached = bool(system_ports())
+            present = port_control.port_present(port)
+        except (OSError, ImportError):
+            attached, present = False, False
+        if present:
+            return False
+        if not attached:
+            return True
+        if port:
+            self.status(f"Port {port} not found", "yellow")
+        picked = self._ask(PortPicker(test_port=self._test_port))
+        if isinstance(picked, str) and picked:
+            cfg["serial"]["port"] = picked
+        return False
 
     def _unload(self) -> None:
         """``unload_config``'s apply step in the TUI: the screen's own switch, to the no-config start."""
@@ -1749,28 +1791,12 @@ class SerialTerminal(TerminalHost, App):
         # Read before the swap: the log the session is leaving.
         previous_log = self.session_log_path()
         self._clear_output()
-        migrated_from = cfg.pop("_migrated_from", None)
         # A reconnect still retrying belongs to the config being left.
         self._reconnect_stop.set()
         was_connected = self.is_connected
         if was_connected:
             self._disconnect()
-        # Per-step breakdown: one line per step of THIS load that ran an
-        # actual migrator (no-op versions are skipped).  Popped whether or
-        # not a migration ran.  The editor opens through load_config, so its
-        # text is already current; only a file changed on disk while the
-        # editor was open can hand an old saved list over, and that list
-        # describes past migrations, so dropping it loses nothing.
-        steps = cfg.pop("_migration_steps", [])
-        if migrated_from is not None:
-            self._status(
-                f"Config migrated: v{migrated_from} -> v{CURRENT_CONFIG_VERSION}",
-                "yellow",
-            )
-            for step in steps:
-                self._status(f"  {step}", "yellow")
-        for w in cfg.pop("_config_warnings", []):
-            self._status(f"Config warning: {w}", "yellow")
+        self._announce_config_notices(cfg)
         self.repl.replace_cfg(cfg, path)
         self.config_path = path
         if not keep_session:
@@ -1846,65 +1872,15 @@ class SerialTerminal(TerminalHost, App):
         self.exit()
         return CmdResult.ok(value="vt100")
 
-    def _check_port_and_switch(self, cfg: dict, path: str) -> None:
-        """If connecting would not find the configured port, prompt with PortPicker.
-
-        Present or not is ``port_control.port_present``, the connect's own
-        resolution, so a serial number or a ``|`` chain loads like a COM name.
-        """
-        port = cfg["serial"]["port"]
-        # system_ports() failures are environmental: OSError on udev / IOKit
-        # / WMI hiccups, ImportError on platforms without list_ports.
-        # Treat either as "no ports visible" and fall through.
-        try:
-            from termapy.port_control import system_ports
-
-            available = {p.device for p in system_ports()}
-            present = port_control.port_present(port)
-        except (OSError, ImportError):
-            available, present = set(), False
-
-        if present:
-            self._switch_config(cfg, path)
-            self._show_config_info(path)
-        elif available:
-            self._pending_cfg = cfg
-            self._pending_config_path = path
-            if port:
-                self._status(f"Port {port} not found", "yellow")
-            self.push_screen(
-                PortPicker(test_port=self._test_port), callback=self._on_load_port_picked
-            )
-        else:
-            self._switch_config(cfg, path)
-            self._show_config_info(path)
-            self._status("(no ports found)", "yellow")
-
-    def _on_load_port_picked(self, port: str | None) -> None:
-        cfg = self._pending_cfg
-        path = self._pending_config_path
-        if port is not None:
-            cfg["serial"]["port"] = port
-        self._switch_config(cfg, path)
-        self._show_config_info(path)
-
     def _on_config_picked(self, result: tuple | None) -> None:
         if result is None:
             return
         action = result[0]
         if action == "load":
-            chosen = str(result[1])
-
-            def load_then_switch() -> None:
-                # After the question, so a Save there is what is loaded (F1).
-                try:
-                    cfg = load_config(chosen)
-                except CONFIG_LOAD_ERRORS as e:
-                    self._status(f"Failed to load config: {e}", "red")
-                    return
-                self._check_port_and_switch(cfg, chosen)
-
-            self._ask_unsaved_then("Load", load_then_switch)
+            # /cfg.load, so the load is the command's: its question, its
+            # answer, its port prompt, the log and /run.record (registry
+            # affordance-dispatches).
+            self._dispatch_on_thread(self._repl_line(f"cfg.load {result[1]}"))
         elif action == "new":
             self._new_config()
         elif action == "edit":
@@ -1975,13 +1951,18 @@ class SerialTerminal(TerminalHost, App):
         update_conn_tooltip(self, widget, display)
 
     def _btn_title_right(self) -> None:
+        """The port button and the palette's Connect / Disconnect: ``/port.disconnect`` or ``/port.connect``.
+
+        Dispatched, so the gate, the answer and the log are the command's
+        (registry ``affordance-dispatches``); a retrying reconnect is the
+        button's own to cancel.
+        """
         if self._reconnecting:
             self._reconnect_stop.set()
             self._set_conn_status("Disconnected")
-        elif self.is_connected:
-            self._disconnect()
         else:
-            self._connect()
+            verb = "disconnect" if self.is_connected else "connect"
+            self._dispatch_on_thread(self._repl_line(f"port.{verb}"))
 
     def _btn_title_center(self) -> None:
         if self.config_path:
@@ -2545,7 +2526,7 @@ class SerialTerminal(TerminalHost, App):
         self._dispatch_quiet(self._repl_line("find.clear"))
 
     def _btn_script_stop(self) -> None:
-        self.repl._script_stop.set()
+        self.repl.script_stop_event.set()
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         """Route button clicks via _BUTTON_DISPATCH and _HW_BUTTONS, fall through for custom buttons."""
@@ -2839,10 +2820,8 @@ class SerialTerminal(TerminalHost, App):
         )
 
     def _palette_clear(self) -> None:
-        try:
-            self.query_one("#output", RichLog).clear()
-        except SHUTDOWN_RACE:
-            pass
+        """``/cls``, so line numbering starts again as after a typed one."""
+        self._dispatch_quiet(self._repl_line("cls"))
 
     def _palette_list_ports(self) -> None:
         self._dispatch_quiet(self._repl_line("port.list"))
@@ -2895,7 +2874,7 @@ class SerialTerminal(TerminalHost, App):
 
     def _palette_ss_png(self) -> None:
         # Deferred one refresh, as Ctrl+S is, so the closing palette is not in the shot.
-        self.call_after_refresh(self.repl.dispatch, "ss.png")
+        self.call_after_refresh(self._dispatch_quiet, self._repl_line("ss.png"))
 
     def _palette_ss_txt(self) -> None:
         self.action_text_screenshot()
@@ -3552,7 +3531,7 @@ class SerialTerminal(TerminalHost, App):
         ``plugin-never-clears-stop``).  Each line waits its turn behind
         on-connect commands (registry ``paste-waits-for-on-connect``).
         """
-        stop = self.repl._script_stop
+        stop = self.repl.script_stop_event
         if not self.repl.in_script:
             stop.clear()
         delay_s = cfg_value(self.cfg, "multiline_paste_delay_ms") / 1000.0
@@ -3585,9 +3564,12 @@ class SerialTerminal(TerminalHost, App):
     _BUSY_MSG = "Busy - a command is still running."
     # How long an off-main dispatch waits for the guard before giving up.
     _DISPATCH_WAIT_S = 2.0
+    # How long a key or a palette entry waits: past a setting-button refresh
+    # (about 1 ms), and too short to act on a press after the command it met.
+    _AFFORDANCE_WAIT_S = 0.25
 
-    def _acquire_dispatch_guard(self) -> bool:
-        """Take the dispatch guard: wait briefly off-main, never on main.
+    def _acquire_dispatch_guard(self, wait_s: float = _DISPATCH_WAIT_S) -> bool:
+        """Take the dispatch guard: wait up to ``wait_s`` off-main, never on main.
 
         Non-blocking on the MAIN thread is a hard requirement, not a
         preference: a worker holding the guard may be parked inside
@@ -3604,7 +3586,7 @@ class SerialTerminal(TerminalHost, App):
         """
         if self._main_thread_id == threading.get_ident():
             return self._dispatch_guard.acquire(blocking=False)
-        return self._dispatch_guard.acquire(timeout=self._DISPATCH_WAIT_S)
+        return self._dispatch_guard.acquire(timeout=wait_s)
 
     def _dispatch_single(self, cmd: str, *, report: bool = True) -> CmdResult:
         """Dispatch a single command (delegates to repl.dispatch_full).
@@ -3652,22 +3634,27 @@ class SerialTerminal(TerminalHost, App):
         """
         return self._dispatch_single(self._repl_line(f"port.test {url}"), report=False)
 
-    def _dispatch_quiet(self, cmd: str) -> CmdResult:
-        """Dispatch without echoing the command line to the output.
+    @work(thread=True)
+    def _dispatch_quiet(self, cmd: str) -> None:
+        """Dispatch on a worker without echoing the command line to the output.
 
-        Used by UI affordances (find-bar nav buttons, anything else
-        that fires repeatedly from a click) where echoing every
-        synthesized command would just clutter the scrollback.
-        Status / serial / log paths are unchanged -- the only
-        suppression is the input-echo line.  Shares _dispatch_guard with
-        _dispatch_single so a button press during a running command is
-        refused instead of racing it.
+        Used by UI affordances (the find bar's buttons, palette entries,
+        the screenshot keys) where echoing every synthesized command would
+        just clutter the scrollback.  Status / serial / log paths are
+        unchanged -- the only suppression is the input-echo line.  On a
+        worker, as typed input runs (registry ``commands-off-main``): until
+        2026-12-12 a palette entry ran its command on main, where a slow one
+        froze the screen.  Shares _dispatch_guard with _dispatch_single, so
+        an affordance used while a command runs answers Busy instead of
+        racing it, within ``_AFFORDANCE_WAIT_S``: a typed line waits longer,
+        since a refused one never reaches the device, but a screenshot held
+        until the command ends is of the wrong screen.
         """
-        if not self._acquire_dispatch_guard():
+        if not self._acquire_dispatch_guard(self._AFFORDANCE_WAIT_S):
             self._status(self._BUSY_MSG, "yellow")
-            return CmdResult.fail(msg=self._BUSY_MSG)
+            return
         try:
-            return self.repl.dispatch_full(
+            self.repl.dispatch_full(
                 cmd,
                 log=self._log_line,
                 echo_markup=lambda _markup: None,
@@ -3844,7 +3831,7 @@ class SerialTerminal(TerminalHost, App):
             elif cfg_value(self.cfg, "control_keys"):
                 self._dispatch_on_thread(self._repl_line("term.ctrl esc"))
             return
-        self.repl._script_stop.set()
+        self.repl.script_stop_event.set()
 
     def _nothing_running(self) -> bool:
         """Whether no script and no command runs, so a key has nothing of termapy's to stop.
@@ -3912,13 +3899,15 @@ class SerialTerminal(TerminalHost, App):
 
         Deferred one refresh so a palette that ran it has finished closing
         before the screen is drawn, and dispatched without an echo, so the
-        shot holds the screen as it was (review 2026-11-26, D11).
+        shot holds the screen as it was (review 2026-11-26, D11).  It takes
+        the dispatch guard on a worker, as every palette entry does, so it
+        answers Busy while a command runs (``_dispatch_quiet``).
         """
-        self.call_after_refresh(self.repl.dispatch, "ss.svg")
+        self.call_after_refresh(self._dispatch_quiet, self._repl_line("ss.svg"))
 
     def action_text_screenshot(self) -> None:
         """Ctrl+T, Alt+T and the palette: dispatch ``/ss.txt``, as Ctrl+S dispatches ``/ss.svg``."""
-        self.call_after_refresh(self.repl.dispatch, "ss.txt")
+        self.call_after_refresh(self._dispatch_quiet, self._repl_line("ss.txt"))
 
     def action_open_screenshot(self) -> None:
         """The SS button: bare ``/ss``, which opens ss/ or, with no desktop, lists it."""
@@ -4165,9 +4154,7 @@ class SerialTerminal(TerminalHost, App):
             self._sync_hw_visibility()
 
     def _refresh_after_cfg(self, key: str, new_val: object) -> None:
-        was_connected = self.is_connected
-        if key in port_control.SERIAL_KEYS and was_connected:
-            self._disconnect()
+        """Main thread: redraw what a config change shows; the host already gave it to the port (``_apply_cfg``)."""
         self._update_title()
         self._apply_border_color()
         self._sync_hw_visibility()
@@ -4175,8 +4162,6 @@ class SerialTerminal(TerminalHost, App):
             self._sync_cmd_prefix()
         if key in ("custom_buttons", "custom_buttons_side"):
             self._sync_custom_buttons()
-        if key in port_control.SERIAL_KEYS and was_connected:
-            self._connect()
 
     def _on_script_picked(self, result: tuple | None) -> None:
         """Delegate to ``pickers.on_script_picked``."""
@@ -4333,13 +4318,13 @@ class SerialTerminal(TerminalHost, App):
         _status and _dispatch_single are thread-safe, so no
         call_from_thread wrapper needed for write/dispatch.
         """
-        self.post_message(self.ScriptStarted(self.repl._script_stack[:]))
+        self.post_message(self.ScriptStarted(self.repl.script_stack))
 
         def _progress(step: int, total: int) -> None:
-            self.post_message(self.ScriptProgress(self.repl._script_stack[:], step, total))
+            self.post_message(self.ScriptProgress(self.repl.script_stack, step, total))
 
         def _on_nest() -> None:
-            self.post_message(self.ScriptStarted(self.repl._script_stack[:]))
+            self.post_message(self.ScriptStarted(self.repl.script_stack))
 
         try:
             self.repl.run_script(
@@ -4355,7 +4340,7 @@ class SerialTerminal(TerminalHost, App):
         except RuntimeError:
             pass
         finally:
-            self.post_message(self.ScriptFinished(self.repl._script_stack[:]))
+            self.post_message(self.ScriptFinished(self.repl.script_stack))
 
 
 def _reset_terminal() -> None:

@@ -148,7 +148,11 @@ def _handler(ctx: PluginContext, args: str) -> CmdResult:
     # The answer is the value, set or already so (registry
     # setting-reply-is-value).
     if new_val != container[leaf]:
-        ctx.internal.apply_cfg(key, new_val)
+        try:
+            ctx.internal.apply_cfg(key, new_val)
+        except (ValueError, OSError) as e:
+            # An open port takes its settings as they are set, and may refuse one.
+            return CmdResult.fail(msg=f"Port error: {e}")
     ctx.io.result(cfg_value_text(new_val))
     return _cfg_answer(new_val)
 

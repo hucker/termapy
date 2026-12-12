@@ -4590,10 +4590,6 @@ FAILURE_PRINTERS: dict[tuple[str, str], str] = {
         "repl.py",
         "ReplEngine.dispatch_full",
     ): "a line's own exit on the paths that never reach a handler; silent under report=False",
-    (
-        "app.py",
-        "SerialTerminal._dispatch_quiet",
-    ): "the find-bar buttons' entry point; its callers discard the result, so the Busy line is the only report",
 }
 
 _OUTPUT_SINKS = frozenset(

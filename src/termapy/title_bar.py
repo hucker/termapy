@@ -483,14 +483,14 @@ def update_port(app: SerialTerminal, port: str) -> None:
     opens the port's quick config.  In a quick session the port is the
     config's name, so another port is
     another config: the pick opens that port's own quick config, made on the
-    spot if it is new, through the same load the picker uses (which asks
-    about unsaved settings first).  In a project config the port is a
+    spot if it is new, with ``/cfg.load`` (which asks about unsaved settings
+    first).  In a project config the port is a
     session change, kept or dropped like any other, and ``$(env.NAME)``
     templates in the file stay intact (registry ``quick-config-port-is-name``).
     """
     import copy
 
-    from termapy.config import is_quick_config, load_config, quick_config
+    from termapy.config import is_quick_config, quick_config
 
     if not app.config_path:
         # With no config the pick is /port.connect's: it opens the port's
@@ -500,11 +500,10 @@ def update_port(app: SerialTerminal, port: str) -> None:
     if is_quick_config(app.config_path):
         try:
             path, _ = quick_config(port, "")
-            cfg = load_config(str(path))
         except (OSError, ValueError, RuntimeError) as e:
             app._status(f"Cannot open {port}: {e}", "red")
             return
-        app._ask_unsaved_then("Load", lambda: app._check_port_and_switch(cfg, str(path)))
+        app._dispatch_on_thread(app._repl_line(f"cfg.load {path}"))
         return
     # app.cfg is a read-only MappingProxyType view (ReplEngine owns the dict).
     # dict() un-proxies the top level so deepcopy can build a fully mutable

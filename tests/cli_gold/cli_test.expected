@@ -2064,6 +2064,14 @@ demo> /port.baud_rate 115200
   115200
 demo> /cfg custom_baud false
   off
+demo> /cfg baud_rate 9600
+  9600
+demo> /port.baud_rate
+  9600
+demo> /cfg serial.baud_rate 115200
+  115200
+demo> /port.baud_rate
+  115200
 demo> /port.parity cycle
   E
 demo> /port.parity cycle

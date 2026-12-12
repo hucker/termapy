@@ -435,6 +435,11 @@ MEM.INFO
 /port.baud_rate
 /port.baud_rate 115200
 /cfg custom_baud false
+# /cfg changes the open port in place, as /port.* does, by either spelling of the key
+/cfg baud_rate 9600
+/port.baud_rate
+/cfg serial.baud_rate 115200
+/port.baud_rate
 # cycle steps an enum setting to its next value, in declared order, wrapping
 /port.parity cycle
 /port.parity cycle

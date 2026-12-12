@@ -1116,6 +1116,7 @@ carries the current count).  Every test module and what it covers, from its docs
 | test_folders.py                     | Tests for termapy.folders -- folder/file constants                                                                                                 |
 | test_format_tables_sync.py          | Guard the format-spec type tables against hand edits and decoder drift                                                                             |
 | test_free_threading.py              | termapy runs free-threaded: nothing it imports may turn the GIL back on                                                                            |
+| test_frontends_agree.py             | What every frontend does alike, where until 2026-12-12 only the TUI did it                                                                         |
 | test_fs_sandbox.py                  | MCP filesystem/network sandbox: the fs chokepoint and its command gates                                                                            |
 | test_handler_returns.py             | A handler that returns anything but a CmdResult fails the dispatch                                                                                 |
 | test_handles.py                     | Tests for the namespaced PluginContext handles                                                                                                     |

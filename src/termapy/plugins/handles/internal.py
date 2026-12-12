@@ -203,10 +203,11 @@ class InternalHandle:
     stop_capture: Callable = lambda: None
     open_proto_debug: Callable = lambda path, script: None  # TUI: ProtoDebugScreen
 
-    # run_script(name, profile=, verbose=, echo=) -> CmdResult: find the
-    # script ``name`` as /run does and run it.  The answer says whether it
-    # started: the TUI gives it at once and runs the script on a worker, the
-    # CLI and MCP when the script has ended.
+    # run_script(name, profile=, verbose=, echo=, temporary=) -> CmdResult:
+    # find the script ``name`` as /run does and run it.  The answer says
+    # whether it started: the TUI gives it at once and runs the script on a
+    # worker, the CLI and MCP when the script has ended.  A ``temporary``
+    # script is deleted when its run ends; one refused is the caller's.
     run_script: Callable[..., CmdResult] = _no_script_runner
 
     # delay_progress(elapsed_s, total_s, done, label) -> None: how this

@@ -220,7 +220,8 @@ PROFILE_SUFFIX = ".profile.json"
 # 2026-09; prepare_cfg_folder migrates it at load).
 SYMBOLS_SUFFIX = ".symbols.json"
 SEQ_FILE = ".cap_seq"
-# /run.profile.cmd's temporary one-line script, deleted at the next load.
+# /run.profile.cmd's temporary one-line script, deleted when its run ends; a
+# config load sweeps one a killed process left.
 PROFILE_TMP_PREFIX = "_profile_tmp_"
 PROFILE_TMP_GLOB = f"{PROFILE_TMP_PREFIX}*{FOLDER_EXTS[RUN]}"
 
@@ -368,6 +369,14 @@ def ensure_folder(folder: Path) -> Path:
     """
     folder.mkdir(parents=True, exist_ok=True)
     return folder
+
+
+def discard_temporary(path: Path) -> None:
+    """Delete a temporary file termapy made for itself; one that will not go waits for the next sweep."""
+    try:
+        path.unlink(missing_ok=True)
+    except OSError:
+        pass
 
 
 def read_script_text(path: Path) -> str:

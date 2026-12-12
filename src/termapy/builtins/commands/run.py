@@ -50,6 +50,7 @@ from termapy.folders import (
     PROFILE_TMP_PREFIX,
     RUN,
     default_file_name,
+    discard_temporary,
     ensure_folder,
     file_suggestion,
 )
@@ -162,7 +163,9 @@ def _handler_profile_cmd(ctx: PluginContext, args: str) -> CmdResult:
     One command string, never split at a newline (the one-command-string
     rule): several commands are a ``.run`` file and ``/run.profile``.  A
     first token with a dot and no prefix is taken as a command
-    (``port.info``).
+    (``port.info``).  The runner deletes the script when the run ends, which
+    in the TUI is after this returns; a run that never started is deleted
+    here.  The answer is empty: the script it ran is gone.
     """
     line = args.strip()
     if not line:
@@ -170,8 +173,13 @@ def _handler_profile_cmd(ctx: PluginContext, args: str) -> CmdResult:
     if not line.startswith(ctx.prefix) and "." in line.split()[0]:
         line = ctx.prefix + line
     name = f"{PROFILE_TMP_PREFIX}{int(time.time() * 1000)}{FOLDER_EXTS[RUN]}"
-    (ensure_folder(ctx.fs.folder(RUN)) / name).write_text(line + "\n", encoding="utf-8")
-    return ctx.internal.run_script(name, profile=True)
+    script = ensure_folder(ctx.fs.folder(RUN)) / name
+    script.write_text(line + "\n", encoding="utf-8")
+    result = ctx.internal.run_script(name, profile=True, temporary=True)
+    if not result.success:
+        discard_temporary(script)
+        return result
+    return CmdResult.ok(value="")
 
 
 # A number fills the input with its replay rather than running it: a replay

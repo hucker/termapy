@@ -191,16 +191,25 @@ class TerminalHost:
         raise NotImplementedError
 
     def _run_script(
-        self, name: str, profile: bool = False, verbose: bool = False, echo: bool = False
+        self,
+        name: str,
+        profile: bool = False,
+        verbose: bool = False,
+        echo: bool = False,
+        temporary: bool = False,
     ) -> CmdResult:
         """Find the script ``name`` as ``/run`` does and run it: what ``ctx.internal.run_script`` is.
 
         Returns:
-            Whether it started, with its path: ``ReplEngine.start_script``'s answer.
+            Whether it started, with its path: ``ReplEngine.start_script``'s
+            answer.  A ``temporary`` script is deleted when its run ends; one
+            that did not start is still the caller's to delete.
         """
         path, result = self.repl.start_script(name)
         if path is not None:
-            self._run_started_script(path, profile=profile, verbose=verbose, echo=echo)
+            self._run_started_script(
+                path, profile=profile, verbose=verbose, echo=echo, temporary=temporary
+            )
         return result
 
     def _run_started_script(
@@ -209,6 +218,7 @@ class TerminalHost:
         profile: bool = False,
         verbose: bool = False,
         echo: bool = False,
+        temporary: bool = False,
     ) -> None:
         """Run the lines of a script ``start_script`` let in; the per-frontend half of ``_run_script``.
 
@@ -228,6 +238,7 @@ class TerminalHost:
                 profile=profile,
                 verbose=verbose,
                 echo=echo,
+                temporary=temporary,
             )
         except KeyboardInterrupt:
             self.status("Script interrupted", "red")

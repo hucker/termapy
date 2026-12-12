@@ -1190,6 +1190,7 @@ carries the current count).  Every test module and what it covers, from its docs
 | test_port_url_entry.py              | A network port can be typed and tested: /port.test, the port dialogs' Network Port... field, and local --serve rows                                |
 | test_post_dispatch_observer.py      | Tests for `ReplEngine.add_post_dispatch_observer`                                                                                                  |
 | test_print_lines.py                 | A file's text printed a person can stop (waiting.print_lines), and the stop rule it shares (waiting.claim_stop)                                    |
+| test_profile_cmd.py                 | /run.profile.cmd takes its temporary script away again, however the run ends                                                                       |
 | test_profile_memory_block.py        | The profile `memory` block: schema-known, lint-warned, never load-blocking                                                                         |
 | test_profile_plugin.py              | Tests for /profile.load and /profile.info                                                                                                          |
 | test_profile_schema.py              | Tests for termapy.profile and termapy.response_parsers                                                                                             |

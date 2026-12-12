@@ -615,9 +615,10 @@ class TestRunProfile:
 
         # Assert
         assert result.success, result.error
-        scripts = list(cli.repl.scripts_dir.glob("_profile_tmp_*.run"))
-        actual = [script.read_text(encoding="utf-8").splitlines() for script in scripts]
-        assert actual == [[r"/print one\n/print two"]], "the temporary script holds the one line"
+        [timings] = cli.repl.prof_dir.glob("*.csv")
+        rows = timings.read_text(encoding="utf-8").splitlines()[1:]
+        actual = [row.partition(",")[2] for row in rows]
+        assert actual == [r"/print one\n/print two"], "one line ran and was timed"
 
     def test_dump_named_file_not_found(self, cli):
         """A named profile that is missing fails rather than dumping another."""

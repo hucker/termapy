@@ -12,9 +12,9 @@ The one web request termapy makes on its own (registry
 - **When:** at most once in 7 days, a failed attempt included, and never in
   the first 7 days: a new install is current, and its user has had no
   chance yet to say no.
-- **What is taken from the reply:** one version number.  A redirect, a
-  reply over 1 MB, or anything that is not a version number is dropped.
-  Nothing is downloaded or installed.
+- **What is taken from the reply:** one version number and its release
+  date.  A redirect, a reply over 1 MB, or anything that is not a version
+  number is dropped.  Nothing is downloaded or installed.
 - **Off:** ``"update_check": false`` in the app-wide ``config.json``
   (``/app.config.edit``).  A ``config.json`` termapy cannot read is off too.
 
@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import json
 from datetime import UTC, datetime, timedelta
+from typing import Any, NamedTuple
 
 from packaging.version import InvalidVersion, Version
 
@@ -60,6 +61,13 @@ _MAX_REASON_CHARS = 200
 _STATE_KEY = "update_check"
 # The setting in the app-wide config.json.
 _SETTING = "update_check"
+
+
+class Release(NamedTuple):
+    """A termapy release as PyPI names it: its version, and its ISO date when the reply gives one."""
+
+    version: str
+    released: str | None
 
 
 def enabled() -> bool:
@@ -105,7 +113,7 @@ def _now() -> datetime:
     return datetime.now(UTC)
 
 
-def _parse_iso(value: str) -> datetime | None:
+def _parse_iso(value: Any) -> datetime | None:
     """Parse an ISO-8601 string (a trailing ``Z`` is UTC); return None on any failure."""
     try:
         dt = datetime.fromisoformat(value)
@@ -144,8 +152,22 @@ def _valid_version(value: object) -> str | None:
         return None
 
 
-def _fetch_pypi_latest(url: str = _PYPI_JSON_URL) -> str | None:
-    """The latest termapy version on PyPI, or None on any error, its reason one line in the diagnostic log.
+def _release_day(reply: dict) -> str | None:
+    """The ISO date PyPI's ``reply`` gives the release, None when it gives none: the version does without it."""
+    try:
+        uploaded = _parse_iso(reply["urls"][0]["upload_time_iso_8601"])
+    except (LookupError, TypeError):
+        return None
+    return uploaded.date().isoformat() if uploaded else None
+
+
+def latest_release(url: str = _PYPI_JSON_URL) -> Release | None:
+    """The latest termapy release on PyPI, or None on any error, its reason one line in the diagnostic log.
+
+    It asks each time it is called: ``/app.ver.latest`` and
+    ``/app.ver.info`` call it because someone typed them, so neither
+    ``update_check`` nor the 7-day limit applies, and nothing is recorded;
+    ``check`` is the one that asks unasked.
 
     One GET, answered by ``url`` itself.  The opener is made of only what
     that takes, the system's proxy and the certificate check included: it
@@ -176,10 +198,11 @@ def _fetch_pypi_latest(url: str = _PYPI_JSON_URL) -> str | None:
             body = reply.read(_MAX_REPLY_BYTES + 1)
         if len(body) > _MAX_REPLY_BYTES:
             raise ValueError(f"the reply is over {_MAX_REPLY_BYTES} bytes")
-        version = _valid_version(json.loads(body)["info"]["version"])
+        answer = json.loads(body)
+        version = _valid_version(answer["info"]["version"])
         if version is None:
             raise ValueError("the reply names no valid version")
-        return version
+        return Release(version, _release_day(answer))
     # URLError, HTTPError and a timeout are OSErrors; bad JSON and bad UTF-8 ValueErrors.
     except (
         OSError,
@@ -194,37 +217,12 @@ def _fetch_pypi_latest(url: str = _PYPI_JSON_URL) -> str | None:
         return None
 
 
-def _is_newer(latest: str, current: str) -> bool:
+def is_newer(latest: str, current: str) -> bool:
     """PEP 440 version compare.  Return False on any parse error."""
     try:
         return Version(latest) > Version(current)
     except InvalidVersion:
         return False
-
-
-def check_now(current_version: str) -> tuple[str | None, bool]:
-    """On-demand version compare against PyPI.  No throttle, no setting, no state writes.
-
-    Used by ``/app.ver.latest`` and ``/app.ver.info``, where the user
-    asked for a fresh comparison: ``update_check`` and the 7-day limit
-    are about what termapy does unasked.
-
-    Args:
-        current_version: Installed termapy version (typically from
-            ``importlib.metadata.version("termapy")``).
-
-    Returns:
-        Tuple of ``(latest, outdated)``.  ``latest`` is the version
-        string PyPI reports, or ``None`` on any fetch error
-        (caller decides how loud to be).  ``outdated`` is True iff
-        ``latest`` is strictly higher than ``current_version`` per
-        PEP 440 ordering; False otherwise (including when
-        ``latest`` is None).
-    """
-    latest = _fetch_pypi_latest()
-    if latest is None:
-        return None, False
-    return latest, _is_newer(latest, current_version)
 
 
 def cached_status(current_version: str) -> tuple[str | None, bool]:
@@ -238,7 +236,7 @@ def cached_status(current_version: str) -> tuple[str | None, bool]:
 
     The value is at most ``_CHECK_INTERVAL_DAYS`` stale, matching the
     background check's cadence; interactive callers wanting a fresh
-    answer use ``check_now`` instead.  With the check off there is
+    answer use ``latest_release`` instead.  With the check off there is
     nothing to say: an old answer would only grow more wrong.
 
     Args:
@@ -256,7 +254,7 @@ def cached_status(current_version: str) -> tuple[str | None, bool]:
         latest = _valid_version(_load_state().get("latest_seen")) if enabled() else None
         if latest is None:
             return None, False
-        return latest, _is_newer(latest, current_version)
+        return latest, is_newer(latest, current_version)
     except Exception:
         # Same silent contract as the rest of the module: silent on screen.
         diag_log.exception("update check's cached status raised")
@@ -273,13 +271,14 @@ def check(current_version: str) -> str | None:
     try:
         if not enabled() or not _claim_week(_now()):
             return None
-        latest = _fetch_pypi_latest()
+        release = latest_release()
+        latest = release.version if release else None
         # Kept for ``cached_status``, newer or not.  No answer replaces an old
         # "you have the latest version", which nothing now backs, and leaves
         # an old "update available", which is still true.
         if latest is not None or not cached_status(current_version)[1]:
             _save_state({**_load_state(), "latest_seen": latest})
-        return latest if latest and _is_newer(latest, current_version) else None
+        return latest if latest and is_newer(latest, current_version) else None
     except Exception:
         # Catch-all guard: nothing from this module should ever propagate.
         diag_log.exception("update check raised")

@@ -52,8 +52,8 @@ request termapy makes on its own:
 - one request for termapy's public page, with `User-Agent: termapy`:
   no version, no identifier, nothing about your devices.  PyPI sees your
   network address, as it does when you install;
-- only the version number is read from the answer.  Nothing is
-  downloaded or installed;
+- only the version number and its date are read from the answer.  Nothing
+  is downloaded or installed;
 - if PyPI cannot be reached, or answers with something else, nothing
   shows on screen.  The diagnostic log gets one line that says why, and
   the next try is a week later.
@@ -70,7 +70,7 @@ in the file it opens:
 It takes effect the next time termapy starts, in every project on this
 machine.  To set it on many machines, write that file before termapy
 first runs; `/app.config` prints its path.  A file termapy cannot read
-counts as off.  `/app.config.dump` prints the setting in force.
+counts as off.  `/app.ver.info` says whether the check is on.
 
 `/app.ver.latest` and `/app.ver.info` ask PyPI when you run them,
 whatever the setting says.

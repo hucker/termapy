@@ -408,7 +408,7 @@ class MCPHost(TerminalHost):
         self.engine.start_reader(
             on_lines=self._on_lines,
             on_clear=lambda: None,
-            on_capture_done=lambda: self._stop_capture(),
+            on_capture_done=self._capture_done,
             on_error=lambda detail: self._log_line("!", f"Serial error: {detail}"),
             on_disconnect=self._on_reader_disconnect,
             on_hex=self._on_hex,

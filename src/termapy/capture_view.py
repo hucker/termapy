@@ -10,9 +10,11 @@ timer, and engine state via ``app.X``.  Two of the six --
 ``_cap_start`` and ``_cap_stop`` -- are referenced from outside this
 module (the host wires them onto ``internal.start_capture`` /
 ``internal.stop_capture`` in ``_build_context``, the cap-stop button
-binding looks them up by attribute name, and the capture engine's
-``on_capture_done`` callback fires ``_cap_stop`` via
-``call_from_thread``).  SerialTerminal keeps thin method stubs for
+binding looks them up by attribute name, and the reader's
+``on_capture_done`` reaches ``_cap_stop`` through the RX queue and
+``TerminalHost._capture_done``).  No timer here ends a capture: the
+reader watches its time (registry ``capture-ends-on-time``).
+SerialTerminal keeps thin method stubs for
 those two so the string-lookup + bound-method paths keep working;
 all six free functions live here.
 """
@@ -77,15 +79,6 @@ def _cap_start(
         app._status(f"Cannot open capture file: {path}", "red")
         return False
 
-    if mode == "text":
-        app._cap_timer = app.set_timer(duration, app._cap_stop)
-    else:
-        app._engine.serial_claimed = True
-        if timeout > 0:
-            app._cap_timer = app.set_timer(timeout, app._cap_stop)
-        else:
-            app._cap_timer = None
-
     _cap_show_progress(app)
     # Three captures, three labels.  The old ternary tested ``not columns``
     # first, so a text capture (no columns) logged ``mode=raw`` and the
@@ -107,19 +100,6 @@ def _cap_stop(app: SerialTerminal, announce: bool = True) -> CaptureResult | Non
         return None
 
     result = app._capture.stop(announce=announce)
-
-    # The capture owns its claim, start to stop.  The ``in_script`` guard
-    # that used to sit here was written for a script-wide proto mode and
-    # survived the rename; with no script-level claim left, it leaked the
-    # claim until script end -- longer in the CLI and MCP -- and every line
-    # consumer after a scripted /cap.bin went blind
-    # (docs/review/2026-10-10-v0.76.0-fable-5.1.md, C3).
-    app._engine.serial_claimed = False
-
-    if app._cap_timer:
-        app._cap_timer.stop()
-        app._cap_timer = None
-
     _cap_hide_progress(app)
 
     if result:

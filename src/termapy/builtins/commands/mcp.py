@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from termapy.defaults import cfg_value
+from termapy.folders import CAP, FOLDER_PATTERNS, list_entries
 from termapy.mcp.catalog import build_catalog, catalog_json
 from termapy.plugins import CmdResult, Command
 
@@ -121,8 +122,7 @@ def _handler_info(ctx: PluginContext, args: str) -> CmdResult:
     port_name = ctx.cfg["serial"]["port"] or None
 
     # Capture artifacts.
-    cap_dir = Path(ctx.fs.cap_dir)
-    cap_count = sum(1 for _ in cap_dir.iterdir()) if cap_dir.exists() else 0
+    cap_count = len(list_entries(Path(ctx.fs.cap_dir), FOLDER_PATTERNS[CAP]))
 
     # Destructive-command audit: count entries flagged safety=destructive
     # in the active profile.  These require ``confirm=true`` on the

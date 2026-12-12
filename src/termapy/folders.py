@@ -415,6 +415,37 @@ def prune_empty_folders(root: Path, names: Iterable[str]) -> list[str]:
     return removed
 
 
+# -- Listing: the files a folder holds ----------------------------------------
+
+
+def _mtime(path: Path) -> float:
+    """Modification time, or 0.0 when the file vanished between glob and stat."""
+    try:
+        return path.stat().st_mtime
+    except OSError:
+        return 0.0
+
+
+def list_entries(path: Path, pattern: str) -> list[Path]:
+    """Files matching ``pattern`` in ``path``, newest first (name breaks ties).
+
+    The one answer to "which files does this folder hold" (registry
+    ``folder-listing-one-owner``): a count is its length, the newest file
+    its first entry, so a ``.list``, a ``/help`` count, a button's tooltip
+    and MCP's capture snapshot agree.  Folders and dotfiles
+    (``.cap_seq``, ``.cmd_history.txt``, ``.gitignore``) are never listed.
+    Newest-first is the order that answers "which one did I just make?",
+    the question every ``/x.list`` exists for.  A missing folder holds
+    nothing.
+    """
+    if not path.is_dir():
+        return []
+    files = [
+        file for file in path.glob(pattern) if file.is_file() and not file.name.startswith(".")
+    ]
+    return sorted(files, key=lambda file: (-_mtime(file), file.name))
+
+
 # -- Lookup: the file a typed name means --------------------------------------
 
 
@@ -448,14 +479,14 @@ def file_suggestion(folder: Path, typed: str, suffix: str = "") -> str:
     lead = typed[: len(typed) - len(name)]
     suffix = "" if suffix == "*" else suffix
     try:
-        files = [file.name for file in folder.iterdir() if file.is_file()]
+        files = [file.name for file in list_entries(folder, "*")]
     except OSError:
         return ""
     # Each form a file answers to, and the files that answer to it: two
     # files can share a stem (log1.txt, log1.bin).
     forms: dict[str, set[str]] = {}
     for file in files:
-        if file.startswith(".") or not file.casefold().endswith(suffix.casefold()):
+        if not file.casefold().endswith(suffix.casefold()):
             continue
         bare = file[: len(file) - len(suffix)] if suffix else Path(file).stem
         for form in (file, Path(file).stem, bare):

@@ -1025,6 +1025,110 @@ def test_typed_glob_guard_fires_on_a_probe():
     assert len(found) == 1, "the typed glob is flagged; the table read is not"
 
 
+def _lists_a_folder(node: ast.AST) -> bool:
+    """``x.glob(...)`` or ``x.iterdir()``: the entries directly in one folder (``rglob`` is a tree)."""
+    return (
+        isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and node.func.attr in ("glob", "iterdir")
+    )
+
+
+def _keeps_files(generator: ast.comprehension) -> bool:
+    """Whether a condition asks ``<entry>.is_file()`` of the entry the loop lists (not of a path built from it)."""
+    if not isinstance(generator.target, ast.Name):
+        return False
+    entry = generator.target.id
+    return any(
+        isinstance(inner, ast.Call)
+        and isinstance(inner.func, ast.Attribute)
+        and inner.func.attr == "is_file"
+        and isinstance(inner.func.value, ast.Name)
+        and inner.func.value.id == entry
+        for condition in generator.ifs
+        for inner in ast.walk(condition)
+    )
+
+
+def _counts_a_listing(node: ast.Call) -> bool:
+    """``len(list(x.glob(...)))`` or ``sum(1 for _ in x.iterdir())``: a folder counted unfiltered."""
+    if not (isinstance(node.func, ast.Name) and node.func.id in ("len", "sum") and node.args):
+        return False
+    argument = node.args[0]
+    if isinstance(argument, ast.Call) and isinstance(argument.func, ast.Name):
+        return (
+            argument.func.id == "list" and bool(argument.args) and _lists_a_folder(argument.args[0])
+        )
+    return isinstance(argument, ast.GeneratorExp) and any(
+        _lists_a_folder(generator.iter) and not generator.ifs for generator in argument.generators
+    )
+
+
+def _folder_listings(tree: ast.AST, rel: str) -> list[str]:
+    """Each place ``rel`` lists or counts a folder's files itself, not through ``list_entries``."""
+    found: list[str] = []
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.ListComp, ast.SetComp, ast.GeneratorExp, ast.DictComp)):
+            found += [
+                f"{rel}:{node.lineno}  keeps a folder's files"
+                for generator in node.generators
+                if _lists_a_folder(generator.iter) and _keeps_files(generator)
+            ]
+        elif isinstance(node, ast.Call) and _counts_a_listing(node):
+            found.append(f"{rel}:{node.lineno}  counts a folder's entries")
+    return found
+
+
+@pytest.mark.rule("folder-listing-one-owner")
+def test_a_folder_is_listed_only_by_list_entries():
+    """Which files a folder holds is answered only by folders.list_entries.
+
+    Its listing hides dotfiles and folders, so a count is its length and
+    the newest file its first entry.  On 2026-12-11 ``/help cap`` said 20
+    files where ``/cap.list`` showed 19: ``help_dynamic`` counted the
+    hidden ``.cap_seq`` itself, as did the Cap button's tooltip, ``/mcp``'s
+    capture count and MCP's artifact snapshot (which reported
+    ``.cap_seq`` as a new capture).  A tree (``rglob``) and a count of
+    subfolders are other questions and pass.
+    """
+    # Arrange / Act
+    violations: list[str] = []
+    for path in _package_python_files():
+        rel = path.relative_to(SRC.parent).as_posix()
+        if rel != "termapy/folders.py":
+            violations += _folder_listings(ast.parse(path.read_text(encoding="utf-8")), rel)
+
+    # Assert
+    assert violations == [], (
+        "a folder's files are listed or counted by hand:\n  "
+        + "\n  ".join(violations)
+        + "\n\nUse folders.list_entries(folder, pattern): len() of it counts, [0] is the newest."
+    )
+
+
+@pytest.mark.rule("folder-listing-one-owner")
+def test_folder_listing_guard_fires_on_a_probe():
+    """The guard flags a filtered listing and an unfiltered count; a tree, a subfolder count and a plain sort pass."""
+    # Arrange
+    probe = (
+        "[file for file in folder.glob(pattern) if file.is_file()]\n"
+        "len(list(folder.glob(pattern)))\n"
+        "sum(1 for _ in folder.iterdir())\n"
+        "{p.name: 1 for p in folder.iterdir() if p.is_file() and p.suffix}\n"
+        "[entry for entry in folder.rglob('*') if entry.is_file()]\n"
+        "sum(1 for sub in root.iterdir() if sub.is_dir() and (sub / 'x.cfg').is_file())\n"
+        "sorted(folder.glob('*.json'))\n"
+        "len(list_entries(folder, pattern))\n"
+    )
+
+    # Act
+    actual = [line.split()[0] for line in _folder_listings(ast.parse(probe), "probe")]
+
+    # Assert
+    expected = ["probe:1", "probe:2", "probe:3", "probe:4"]
+    assert sorted(actual) == expected, "the four hand listings, and nothing else"
+
+
 @pytest.mark.rule("folder-exts-from-table")
 def test_termapy_extensions_are_read_from_the_table():
     """termapy's own file types, .run and .pro, come from FOLDER_EXTS.

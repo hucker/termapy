@@ -49,7 +49,15 @@ from termapy.config import (
 )
 from termapy.defaults import cfg_value
 from termapy.folder_ops import file_record
-from termapy.folders import PROFILE_SUFFIX, inside, is_inside, sidecar_path
+from termapy.folders import (
+    CAP,
+    FOLDER_PATTERNS,
+    PROFILE_SUFFIX,
+    inside,
+    is_inside,
+    list_entries,
+    sidecar_path,
+)
 from termapy.markup import markup_to_plain
 from termapy.mcp.catalog import (
     catalog_json,
@@ -1058,10 +1066,13 @@ def _serialize_lock(host: MCPHost) -> asyncio.Lock:
 
 
 def _snapshot_cap_dir(cap_dir: Path) -> dict[str, float]:
-    """Return {filename: mtime} for files in cap_dir.  Empty when missing."""
-    if not cap_dir.exists():
-        return {}
-    return {path.name: path.stat().st_mtime for path in cap_dir.iterdir() if path.is_file()}
+    """``{filename: mtime}`` for the files ``/cap.list`` lists in cap_dir; empty when missing.
+
+    The listing is ``folders.list_entries``, so the capture counter
+    ``.cap_seq`` that a ``$(n000)`` name bumps is never reported as an
+    artifact, as the catalog's captures never list it.
+    """
+    return {path.name: path.stat().st_mtime for path in list_entries(cap_dir, FOLDER_PATTERNS[CAP])}
 
 
 def _new_artifacts(

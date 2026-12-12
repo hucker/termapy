@@ -45,7 +45,8 @@ from termapy.app_dirs import (
     load_app_config,
     load_app_state,
 )
-from termapy.folder_ops import FILE_COLUMNS, file_record, list_entries
+from termapy.folder_ops import FILE_COLUMNS, file_record
+from termapy.folders import list_entries
 from termapy.plugins import CapabilitySet, CmdResult, Column, Command
 from termapy.plugins.params import ParamSpec
 from termapy.plugins.views import counted

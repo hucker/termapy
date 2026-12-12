@@ -27,7 +27,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from termapy.folders import FOLDER_PATTERNS, spec_for
+from termapy.folders import FOLDER_PATTERNS, list_entries, spec_for
 from termapy.markup import escape_markup
 from termapy.plugins.capabilities import STATE_MESSAGES
 
@@ -130,19 +130,20 @@ def folder_dir(ctx: _Ctx, kind: str) -> Path | None:
 
 
 def file_count(ctx: _Ctx, kind: str, pattern: str | None = None) -> int:
-    """Count files matching ``pattern`` in the per-config folder ``kind``.
+    """Count the files ``list_entries`` lists in the per-config folder ``kind``.
 
     ``pattern`` defaults to the folder's canonical glob from ``folders.py``
-    (``*.run`` for run, ``*.pro`` for proto, etc.). Returns 0 when the
-    directory doesn't exist -- callers shouldn't have to distinguish
-    "empty" from "missing" for display.
+    (``*.run`` for run, ``*.pro`` for proto, etc.).  The count is the
+    listing's length, so it matches what ``/<kind>.list`` shows: no
+    dotfiles (``.cap_seq``), no folders.  Returns 0 when the directory
+    doesn't exist -- callers shouldn't have to distinguish "empty" from
+    "missing" for display.
     """
     d = folder_dir(ctx, kind)
-    if not d or not d.is_dir():
+    if not d:
         return 0
-    glob = pattern or FOLDER_PATTERNS.get(kind, "*")
     try:
-        return sum(1 for path in d.glob(glob) if path.is_file())
+        return len(list_entries(d, pattern or FOLDER_PATTERNS.get(kind, "*")))
     except OSError:
         return 0
 

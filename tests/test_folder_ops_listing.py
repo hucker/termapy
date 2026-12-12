@@ -19,9 +19,8 @@ from termapy.folder_ops import (
     file_record,
     format_file_header,
     format_file_lines,
-    list_entries,
 )
-from termapy.folders import FOLDERS
+from termapy.folders import FOLDERS, list_entries
 
 
 def _make(folder, name: str, payload: bytes, age_s: float = 0.0):

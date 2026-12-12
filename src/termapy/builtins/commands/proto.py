@@ -29,6 +29,7 @@ from termapy.folders import (
     PROTO_RESULTS,
     default_file_name,
     file_suggestion,
+    read_script_text,
 )
 from termapy.help_dynamic import compose, folder_line
 from termapy.matching import did_you_mean, matches
@@ -678,7 +679,7 @@ def _handler_run(ctx: PluginContext, args: str) -> CmdResult:
         return CmdResult.fail(msg=str(e))
 
     try:
-        text = path.read_text(encoding="utf-8-sig")
+        text = read_script_text(path)
         result = load_proto_script(text)
     except (ValueError, OSError) as e:
         return CmdResult.fail(msg=f"Script error: {e}")
@@ -783,7 +784,7 @@ def _handler_debug(ctx: PluginContext, args: str) -> CmdResult:
         return CmdResult.fail(msg=str(e))
 
     try:
-        text = path.read_text(encoding="utf-8-sig")
+        text = read_script_text(path)
         script = parse_toml_script(text)
     except (ValueError, OSError) as e:
         return CmdResult.fail(msg=f"Script error: {e}")

@@ -49,6 +49,7 @@ from termapy.folders import (
     file_suggestion,
     list_entries,
     prune_empty_folders,
+    read_script_text,
 )
 from termapy.help_dynamic import is_state_line
 from termapy.idioms import idiom_for
@@ -319,6 +320,10 @@ def _first_paragraph(text: str) -> str:
     return paragraph
 
 
+class ScriptSetupError(Exception):
+    """A script could not start its lines; the message is the reason a person reads."""
+
+
 @dataclass
 class ScriptCtx:
     """Shared state for script execution."""
@@ -434,7 +439,7 @@ class ReplEngine:
         # nested /run executes inline on this same thread.
         self._script_owner: int | None = None
         # echo_repl is forced off for the duration of the outermost
-        # script (see _prepare_script / _script_session) and the user's
+        # script (see start_script / _script_session) and the user's
         # interactive value restored on exit; this holds that value.
         self._echo_repl_before_script: bool = False
         # Expect watcher - predicate set by wait_for_match(), checked by feed_lines()
@@ -2168,7 +2173,7 @@ class ReplEngine:
         # (self.echo / cfg echo), which fires on the bare-line path.
         # .get: a context built without _init_flags (some tests) lacks it.
         # Note: a script starts with echo_repl forced off (saved/restored
-        # around the outermost script -- see _prepare_script /
+        # around the outermost script -- see start_script /
         # _script_session), so a script's slash-commands are quiet by
         # default but a script can re-enable echo explicitly.
         echo_repl_on = self.ctx.ns("flags").get("echo_repl", False)
@@ -2942,6 +2947,12 @@ class ReplEngine:
             return None, CmdResult.fail(
                 msg=f"A script is already running ({running}). Use {self.prefix}stop first."
             )
+        # Read once here, so a file that is no script is refused before it
+        # counts as running; ``run_script`` reads the lines it runs.
+        try:
+            read_script_text(path)
+        except (OSError, ValueError) as e:
+            return None, CmdResult.fail(msg=f"Script error: {e}")
         outermost = self._script_depth == 0
         if outermost:
             self._script_stop.clear()
@@ -3083,71 +3094,28 @@ class ReplEngine:
         return result
 
     @contextmanager
-    def _script_session(
-        self,
-        path: Path,
-        w: Callable,
-        dispatch: Callable | None,
-        profile: bool,
-        verbose: bool,
-        echo: bool,
-        progress: Callable[[int, int], None] | None,
-        on_nest: Callable[[], None] | None,
-    ) -> Generator[ScriptCtx, None, None]:
-        """Context manager for script lifecycle - setup, yield, teardown."""
-        # --echo overrides the force-off that start_script applied for the
-        # outermost run, so the body echoes each command; the restore
-        # below still puts the user's interactive value back.  Outermost
-        # only (depth 1 after start_script's increment); a nested /run
-        # inherits whatever is in effect.
-        if echo and self._script_depth == 1:
-            self.ctx.ns("flags")["echo_repl"] = True
-        sctx = ScriptCtx(
-            w=w,
-            dispatch_fn=dispatch,
-            prefix=self.prefix,
-            profile=profile,
-            verbose=verbose,
-            progress=progress,
-            on_nest=on_nest,
-        )
-        try:
-            # utf-8-sig: an editor that saves a byte-order mark must not break line 1.
-            all_lines = path.read_text(encoding="utf-8-sig").splitlines()
-        except OSError as e:
-            w(f"Script error: {e}", ERROR_COLOR)
-            self._script_depth -= 1
-            if self._script_stack:
-                self._script_stack.pop()
-            if self._script_depth == 0:
-                self._script_owner = None
-                self.fire_lifecycle("on_script_stop")
-                # Outermost script done -- restore the user's interactive
-                # echo_repl (forced off for the script in _prepare_script).
-                self.ctx.ns("flags")["echo_repl"] = self._echo_repl_before_script
-            yield sctx  # yield empty context so 'with' block runs (lines is empty)
-            return
-        sctx.lines = [ln for ln in all_lines if ln.strip() and not ln.strip().startswith("#")]
-        sctx.total = len(sctx.lines)
-        if profile:
-            prof_dir = ensure_folder(data_folder(self.config_path, PROF))
-            sctx.prof_path = stamped_path(prof_dir, Path(self.config_path).stem, FOLDER_EXTS[PROF])
-            sctx.prof_name = sctx.prof_path.name
-            sctx.prof_fh = open(sctx.prof_path, "w", encoding="utf-8")
-            sctx.prof_fh.write("Duration (sec),Command\n")
-            w(f"── profile: {path.name} -> {sctx.prof_name} ──")
+    def _script_session(self, path: Path, sctx: ScriptCtx) -> Generator[None, None, None]:
+        """What a script holds while it runs, given back however the ``with`` block ends.
+
+        Nothing raised in the block leaves it: the TUI runs a script on a
+        Textual worker, where an escaped exception ends the app.  So
+        everything that can fail, reading the file included, belongs inside
+        (registry ``script-ends-clean``).
+        """
         sctx.script_t0 = time.perf_counter()
         diag_log.info("script start: %s (depth %d)", path, self._script_depth)
+        try:
+            yield
+        except ScriptSetupError as e:
+            sctx.w(f"Script error: {e}", ERROR_COLOR)
         # Scripts execute arbitrary user commands; any command handler
         # or plugin invoked from the script can raise anything.
         # BoundaryException signals the reviewed broad catch so one
         # bad line reports an error and the script session ends
         # cleanly instead of crashing the REPL.
-        try:
-            yield sctx
         except BoundaryException as e:
             diag_log.exception("script raised: %s", path)
-            w(f"Script error: {type(e).__name__}: {e}{diag_log.traceback_note()}", ERROR_COLOR)
+            sctx.w(f"Script error: {type(e).__name__}: {e}{diag_log.traceback_note()}", ERROR_COLOR)
         finally:
             diag_log.info(
                 "script end: %s (%.1f s)", path.name, time.perf_counter() - sctx.script_t0
@@ -3159,12 +3127,37 @@ class ReplEngine:
                 self._script_owner = None
                 self.fire_lifecycle("on_script_stop")
                 # Outermost script done -- restore the user's interactive
-                # echo_repl (forced off for the script in _prepare_script).
+                # echo_repl (forced off for the script in start_script).
                 self.ctx.ns("flags")["echo_repl"] = self._echo_repl_before_script
-            if on_nest:
-                on_nest()
+            if sctx.on_nest:
+                sctx.on_nest()
             if sctx.prof_fh:
-                sctx.prof_fh.close()
+                try:
+                    sctx.prof_fh.close()
+                except OSError as e:  # the last of it did not fit on the disk
+                    sctx.w(f"Profile error: {e}", ERROR_COLOR)
+
+    def _open_script(self, path: Path, sctx: ScriptCtx) -> None:
+        """Read the lines to run into ``sctx``, and open the timing file of a profiled run.
+
+        Raises:
+            ScriptSetupError: The script cannot be read or the timing file
+                cannot be written, so nothing of it runs.
+        """
+        try:
+            all_lines = read_script_text(path).splitlines()
+            sctx.lines = [ln for ln in all_lines if ln.strip() and not ln.strip().startswith("#")]
+            sctx.total = len(sctx.lines)
+            if sctx.profile:
+                prof_dir = ensure_folder(data_folder(self.config_path, PROF))
+                stem = Path(self.config_path).stem
+                sctx.prof_path = stamped_path(prof_dir, stem, FOLDER_EXTS[PROF])
+                sctx.prof_name = sctx.prof_path.name
+                sctx.prof_fh = open(sctx.prof_path, "w", encoding="utf-8")
+                sctx.prof_fh.write("Duration (sec),Command\n")
+                sctx.w(f"── profile: {path.name} -> {sctx.prof_name} ──")
+        except (OSError, ValueError) as e:
+            raise ScriptSetupError(str(e)) from e
 
     def run_script(
         self,
@@ -3199,9 +3192,24 @@ class ReplEngine:
         # thread that actually executes, so a nested /run is recognized as
         # nesting and any other thread's launch is refused.
         self._script_owner = threading.get_ident()
-        with self._script_session(
-            path, w, dispatch, profile, verbose, echo, progress, on_nest
-        ) as sctx:
+        # --echo overrides the force-off that start_script applied for the
+        # outermost run, so the body echoes each command; the session's end
+        # still puts the user's interactive value back.  Outermost only
+        # (depth 1 after start_script's increment); a nested /run inherits
+        # whatever is in effect.
+        if echo and self._script_depth == 1:
+            self.ctx.ns("flags")["echo_repl"] = True
+        sctx = ScriptCtx(
+            w=w,
+            dispatch_fn=dispatch,
+            prefix=self.prefix,
+            profile=profile,
+            verbose=verbose,
+            progress=progress,
+            on_nest=on_nest,
+        )
+        with self._script_session(path, sctx):
+            self._open_script(path, sctx)
             for step, raw_line in enumerate(sctx.lines, 1):
                 if self._script_stop.is_set():
                     w("Script stopped.")

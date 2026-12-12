@@ -370,6 +370,27 @@ def ensure_folder(folder: Path) -> Path:
     return folder
 
 
+def read_script_text(path: Path) -> str:
+    """The text of a ``.run`` or ``.pro`` file, a byte-order mark skipped: the one way one is read to run or edit.
+
+    A person writes these in any editor, so a file can be saved in another
+    encoding: an older Windows code page, or the UTF-16 that Windows
+    PowerShell's ``>`` writes.
+
+    Raises:
+        OSError: The file cannot be read.
+        ValueError: It is not UTF-8; the message says where, and what to do.
+    """
+    try:
+        return path.read_text(encoding="utf-8-sig")
+    except UnicodeDecodeError as e:
+        line = e.object.count(b"\n", 0, e.start) + 1
+        raise ValueError(
+            f"{path.name} is not UTF-8 text (line {line}, byte 0x{e.object[e.start]:02X}); "
+            "save it as UTF-8"
+        ) from None
+
+
 # The waits between tries of a replace Windows refuses because a reader has
 # the file open a moment (a breadcrumb is read at 10 Hz); about 75 ms in all.
 _REPLACE_WAITS_S = (0.005, 0.01, 0.02, 0.04)

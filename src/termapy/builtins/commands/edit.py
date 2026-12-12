@@ -26,7 +26,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from termapy.folder_ops import TERMAPY_EDITS, edit_cfg_command, edit_command
+from termapy.folder_ops import TERMAPY_EDITS, edit_cfg_command, edit_command, open_in_editor
 from termapy.folders import EXT_TO_FOLDER, PLUGIN, PROTO, RUN, file_suggestion
 from termapy.plugins import CapabilitySet, CmdResult, Command, UsageError, refusal_text
 
@@ -87,16 +87,14 @@ def _handler_root(ctx: PluginContext, args: str) -> CmdResult:
             msg=f"{path.name} opens only in the system editor: "
             + refusal_text("edit", ["gui_apps"], ctx.prefix)
         )
-    ctx.internal.edit_file(path)
-    return CmdResult.ok(value=path)
+    return open_in_editor(ctx, path)
 
 
 def _handler_log(ctx: PluginContext, args: str) -> CmdResult:
     """Open the session log in the editor."""
     path = ctx.internal.session_log_path()
     assert path is not None, "edit.log declares session_log"
-    ctx.internal.edit_file(path)
-    return CmdResult.ok(value=path)
+    return open_in_editor(ctx, path)
 
 
 def _handler_info(ctx: PluginContext, args: str) -> CmdResult:
@@ -104,8 +102,7 @@ def _handler_info(ctx: PluginContext, args: str) -> CmdResult:
     stem = Path(ctx.config_path).stem
     path = Path(ctx.config_path).parent / f"{stem}.md"
     if path.exists():
-        ctx.internal.edit_file(path)
-        return CmdResult.ok(value=path)
+        return open_in_editor(ctx, path)
     else:
         return CmdResult.fail(msg=f"No info report yet. Run {ctx.prefix}cfg.info first.")
 

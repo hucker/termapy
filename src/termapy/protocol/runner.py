@@ -19,7 +19,7 @@ from typing import Any
 from termapy import diag_log
 from termapy.config import cap_folder_of, open_serial
 from termapy.defaults import cfg_value
-from termapy.folders import PROTO_RESULTS, ensure_folder, inside, write_atomic
+from termapy.folders import PROTO_RESULTS, ensure_folder, inside, read_script_text, write_atomic
 from termapy.protocol.core import (
     ProtoScript,
     TestCase,
@@ -354,12 +354,12 @@ def run_proto_tests(
         JSON-serializable results dict.
 
     Raises:
-        ValueError: If the .pro file is not TOML format with [[test]] sections,
+        ValueError: If the .pro file is not UTF-8 text, or not TOML format with [[test]] sections,
             or its results template is not a plain file name.
         serial.SerialException: If the serial port cannot be opened.
     """
     # Parse script
-    text = pro_path.read_text(encoding="utf-8-sig")  # skip a byte-order mark an editor saved
+    text = read_script_text(pro_path)
     result = load_proto_script(text)
     if result[0] != "toml":
         raise ValueError(

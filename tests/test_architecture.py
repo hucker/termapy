@@ -7775,3 +7775,56 @@ def test_port_list_allowlist_has_no_stale_entries():
     # Assert
     stale = sorted(set(PORT_LIST_ALLOWED) - used)
     assert stale == [], f"take these off PORT_LIST_ALLOWED: {stale}"
+
+
+def _bom_text_reads(tree: ast.Module) -> list[int]:
+    """The lines that read a file's text as ``utf-8-sig`` with no ``errors=``: a script read by hand."""
+    found = []
+    for node in ast.walk(tree):
+        if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)):
+            continue
+        keywords = {keyword.arg: keyword.value for keyword in node.keywords}
+        encoding = keywords.get("encoding")
+        if (
+            node.func.attr == "read_text"
+            and isinstance(encoding, ast.Constant)
+            and encoding.value == "utf-8-sig"
+            and "errors" not in keywords
+        ):
+            found.append(node.lineno)
+    return found
+
+
+@pytest.mark.rule("script-text-one-reader")
+def test_script_text_is_read_by_one_function():
+    """Only folders.read_script_text reads a .run or .pro file to run or edit it.
+
+    A bare ``read_text(encoding="utf-8-sig")`` raises UnicodeDecodeError on
+    a file saved another way, which ended the TUI.
+    """
+    # Arrange / Act
+    sites = [
+        path.relative_to(SRC).as_posix()
+        for path in sorted(SRC.rglob("*.py"))
+        if "vendor" not in path.parts
+        for _ in _bom_text_reads(ast.parse(path.read_text(encoding="utf-8")))
+    ]
+
+    # Assert
+    assert sites == ["folders.py"], (
+        "read a script with folders.read_script_text, which says what is wrong with the file"
+    )
+
+
+@pytest.mark.rule("script-text-one-reader")
+def test_script_text_guard_fires_on_a_probe():
+    """The finder flags a strict utf-8-sig read and passes one that replaces bad bytes, and plain UTF-8."""
+    # Arrange
+    source = """
+path.read_text(encoding="utf-8-sig")
+path.read_text(encoding="utf-8-sig", errors="replace")
+path.read_text(encoding="utf-8")
+"""
+
+    # Act / Assert
+    assert _bom_text_reads(ast.parse(source)) == [2]

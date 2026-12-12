@@ -782,20 +782,20 @@ class TestFileEditors:
         _run(scenario)
 
     @pytest.mark.parametrize(("editor_cls", "prefix", "ext", "title", "template"), _EDITORS)
-    def test_an_unreadable_path_is_reported_in_the_text(
+    @pytest.mark.rule("script-text-one-reader")
+    def test_a_path_it_cannot_read_makes_no_editor(
         self, tmp_path, editor_cls, prefix, ext, title, template
     ):
-        """A path that cannot be read opens with an error comment as the text instead of failing to open."""
+        """A missing file and one in another encoding raise, where the error became the text a Save wrote."""
+        # Arrange
+        other = tmp_path / f"other{ext}"
+        other.write_bytes(b"25\xb0C\n")
 
-        async def scenario():
-            missing = tmp_path / f"gone{ext}"
-            app = _Host()
-            async with app.run_test(size=_SIZE) as pilot:
-                await _push(app, pilot, editor_cls(tmp_path, str(missing)))
-                text = app.screen.query_one(f"#{prefix}-editor", TextArea).text
-                assert text == f"# Error: could not read {missing}\n"
-
-        _run(scenario)
+        # Act / Assert
+        with pytest.raises(FileNotFoundError):
+            editor_cls(tmp_path, str(tmp_path / f"gone{ext}"))
+        with pytest.raises(ValueError, match="is not UTF-8 text"):
+            editor_cls(tmp_path, str(other))
 
     @pytest.mark.parametrize(("editor_cls", "prefix", "ext", "title", "template"), _EDITORS)
     def test_save_as_asks_twice_before_overwriting(

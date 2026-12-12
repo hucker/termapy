@@ -32,7 +32,7 @@ from textual.widgets import (
 from termapy import diag_log
 from termapy.defaults import cfg_value
 from termapy.dialogs._common import box_css
-from termapy.folders import PROTO, PROTO_RESULTS, data_folder, ensure_folder
+from termapy.folders import PROTO, PROTO_RESULTS, data_folder, ensure_folder, read_script_text
 from termapy.plugins import REQUIREMENT_HINTS, BoundaryException
 from termapy.protocol import (
     DIFF_STYLES,
@@ -1271,18 +1271,19 @@ class ProtoDebugScreen(ModalScreen[None]):
                 test_results.append(build_test_result(test, response, tc_elapsed, passed))
 
         config_name = Path(self._ctx.config_path).stem if self._ctx.config_path else ""
-        results = build_results(
-            self._script,
-            self._path,
-            self._path.read_text(encoding="utf-8-sig"),
-            cfg,
-            config_name,
-            test_results,
-            pass_count,
-            fail_count,
-            elapsed_ms,
-        )
         try:
+            # The file can be moved or saved another way while the screen is open.
+            results = build_results(
+                self._script,
+                self._path,
+                read_script_text(self._path),
+                cfg,
+                config_name,
+                test_results,
+                pass_count,
+                fail_count,
+                elapsed_ms,
+            )
             out_path = result_path(output_dir, template, self._path.stem, config_name)
             write_results(results, out_path)
         except (OSError, ValueError) as e:

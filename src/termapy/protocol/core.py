@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
 
+from termapy.folders import read_script_text
 from termapy.markup import escape_markup
 from termapy.protocol.crc import get_crc_registry
 from termapy.protocol.type_codes import BIT_CODES, BYTE_CODES
@@ -1041,8 +1042,8 @@ def script_name(path: Path) -> str:
     name rather than an error, since a listing must still show it.
     """
     try:
-        _, parsed = load_proto_script(path.read_text(encoding="utf-8-sig"))
-    except (OSError, UnicodeDecodeError, ValueError):
+        _, parsed = load_proto_script(read_script_text(path))
+    except (OSError, ValueError):
         return ""
     name = parsed.name if isinstance(parsed, ProtoScript) else parsed[0].get("name", "")
     return str(name)

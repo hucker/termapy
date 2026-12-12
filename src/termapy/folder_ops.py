@@ -996,6 +996,19 @@ def _file_kind(ext: str) -> str:
     return "file" if ext == "*" else f"{ext} file"
 
 
+def open_in_editor(ctx: PluginContext, path: Path) -> CmdResult:
+    """Open ``path`` in this frontend's editor; the value is the path.
+
+    Fails with the reason when the TUI's own editor cannot read the file as
+    text: it opens no editor then.
+    """
+    try:
+        ctx.internal.edit_file(path)
+    except (OSError, ValueError) as e:
+        return CmdResult.fail(msg=f"Cannot edit: {e}")
+    return CmdResult.ok(value=path)
+
+
 def _make_edit_handler(folder: str, ext: str) -> Callable[[PluginContext, str], CmdResult]:
     """Handler: open a file by name, or list the folder when no name is given.
 
@@ -1015,8 +1028,7 @@ def _make_edit_handler(folder: str, ext: str) -> Callable[[PluginContext, str], 
         if not path.is_file():
             hint = file_suggestion(folder_dir, name, ext)
             return CmdResult.fail(msg=f"File not found: {name}{hint}")
-        ctx.internal.edit_file(path)
-        return CmdResult.ok(value=path)
+        return open_in_editor(ctx, path)
 
     # The /help.dev text of each command built here (registry handler-docstring).
     handler.__doc__ = f"Open a {_file_kind(ext)} from the config's {folder}/ folder in the editor, or list the folder when no name is given."
@@ -1048,8 +1060,7 @@ def _make_forward_list_handler(folder: str) -> Callable[[PluginContext, str], Cm
 
 def _handler_edit_cfg(ctx: PluginContext, args: str) -> CmdResult:
     """``/edit.cfg`` and ``/cfg.edit``: open the loaded config."""
-    ctx.internal.edit_file(Path(ctx.config_path))
-    return CmdResult.ok(value=Path(ctx.config_path))
+    return open_in_editor(ctx, Path(ctx.config_path))
 
 
 def edit_command(folder: str) -> Command:

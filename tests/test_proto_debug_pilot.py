@@ -248,6 +248,32 @@ class TestJsonField:
 
         _run(scenario)
 
+    def test_a_script_gone_since_the_screen_opened_loses_only_the_results_file(self, tmp_path):
+        """Renamed away while its screen is open, a script still runs and the pane says the results were not written."""
+
+        async def scenario():
+            app, script = _make_app(tmp_path, _ONE_AT_TEST)
+            async with app.run_test() as pilot:
+                # Arrange
+                screen = await _open_debug_screen(pilot, script)
+                stop = screen.query_one("#btn-dbg-stop", Button)
+                screen.query_one("#sel-opts", StrongSelectionList).select("json")
+                await pilot.pause()
+                script.rename(script.with_name("moved.pro"))
+
+                # Act
+                await pilot.click("#btn-dbg-send")
+                text = await _status_after(pilot, screen, "PASS", 5.0)
+                stop_dark = await _disabled_after(pilot, stop, 5.0)
+
+                # Assert
+                assert ("1/1 PASS" in text, stop_dark) == (True, True), text
+                detail = screen.query_one("#proto-debug-detail", RichLog)
+                shown = [strip.text.strip() for strip in detail.lines]
+                assert any("Failed to write JSON results" in line for line in shown), f"{shown}"
+
+        _run(scenario)
+
 
 class TestRunButton:
     def test_run_starts_a_run_and_reports_the_summary(self, tmp_path):

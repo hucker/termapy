@@ -260,9 +260,9 @@ def on_script_picked(app: SerialTerminal, result: tuple | None) -> None:
     """Apply the script-picker result.
 
     One of: run (``/run`` with the file's path, since a bare name is
-    looked for in the working folder first), new (opens ScriptEditor), or
-    edit (opens ScriptEditor on the selected file).  Rename and Delete do
-    not dismiss the picker: they go through ``file_action``.
+    looked for in the working folder first), edit (``/run.edit``), or new
+    (opens ScriptEditor).  Rename and Delete do not dismiss the picker:
+    they go through ``file_action``.
 
     Args:
         app: The SerialTerminal instance.
@@ -274,16 +274,11 @@ def on_script_picked(app: SerialTerminal, result: tuple | None) -> None:
     action = result[0]
     if action == "run":
         app._dispatch_quiet(f"{cmd_prefix(app.cfg)}run {result[1]}")
-    elif action in ("new", "edit") and not app.may_edit():
-        return
-    elif action == "new":
+    elif action == "edit":
+        app._dispatch_quiet(f"{cmd_prefix(app.cfg)}run.edit {Path(result[1]).name}")
+    elif action == "new" and app.may_edit():
         app.push_screen(
             ScriptEditor(app.repl.scripts_dir, prefix=cmd_prefix(app.cfg)),
-            callback=app._on_script_saved,
-        )
-    elif action == "edit":
-        app.push_screen(
-            ScriptEditor(app.repl.scripts_dir, result[1], prefix=cmd_prefix(app.cfg)),
             callback=app._on_script_saved,
         )
 
@@ -308,16 +303,11 @@ def on_proto_picked(app: SerialTerminal, result: tuple | None) -> None:
         filename = Path(result[1]).name
         prefix = cmd_prefix(app.cfg)
         app._dispatch_on_thread(f"{prefix}proto.debug {filename}")
-    elif action in ("new", "edit") and not app.may_edit():
-        return
-    elif action == "new":
+    elif action == "edit":
+        app._dispatch_quiet(f"{cmd_prefix(app.cfg)}proto.edit {Path(result[1]).name}")
+    elif action == "new" and app.may_edit():
         app.push_screen(
             ProtoEditor(app.repl.proto_dir),
-            callback=app._on_proto_saved,
-        )
-    elif action == "edit":
-        app.push_screen(
-            ProtoEditor(app.repl.proto_dir, result[1]),
             callback=app._on_proto_saved,
         )
 

@@ -40,6 +40,10 @@ the lines after it describe the script, and the whole block is what
 `/run.help <script>` prints. A `.pro` file opens the same way, and declares
 its title again as `name = "..."` for `/proto.run`.
 
+Scripts are UTF-8 text. termapy neither runs nor edits a `.run` or `.pro`
+file saved another way, and names the line to look at:
+`bad.run is not UTF-8 text (line 2, byte 0xB0); save it as UTF-8`.
+
 ## Watching a run: `/run --echo`
 
 A script runs quiet: its command lines are not echoed, only their output,

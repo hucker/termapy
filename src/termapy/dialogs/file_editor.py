@@ -18,7 +18,13 @@ from textual.screen import ModalScreen
 from textual.widgets import Button, Input, Static, TextArea
 
 from termapy.dialogs._common import _DISMISS_BINDINGS, _MODAL_BTN_CSS, EditorTextArea, box_css
-from termapy.folders import ensure_folder, inside, new_file_name, validate_portable_name
+from termapy.folders import (
+    ensure_folder,
+    inside,
+    new_file_name,
+    read_script_text,
+    validate_portable_name,
+)
 
 
 def editor_css(screen: str, ids: str) -> str:
@@ -71,10 +77,18 @@ class FileEditor(ModalScreen[str | None]):
     BODY_TIP: ClassVar[str] = ""  # the text area's tooltip
 
     def __init__(self, folder: Path, path: str | None = None) -> None:
-        """Edit ``path`` in ``folder``, or a new file from the template when ``path`` is None."""
+        """Edit ``path`` in ``folder``, or a new file from the template when ``path`` is None.
+
+        Raises:
+            OSError: ``path`` cannot be read.
+            ValueError: It is not UTF-8 text.  Either way there is no editor:
+                one over a text it could not read would save that in its place
+                (registry ``script-text-one-reader``).
+        """
         super().__init__()
         self.folder = folder
         self.edit_path = path
+        self._opened_text = read_script_text(Path(path)) if path else None
         self._save_as_mode = False
         self._overwrite_ok = False
 
@@ -111,10 +125,7 @@ class FileEditor(ModalScreen[str | None]):
     def compose(self) -> ComposeResult:
         if self.edit_path:
             name = Path(self.edit_path).stem
-            try:
-                content = Path(self.edit_path).read_text(encoding="utf-8-sig")
-            except OSError:
-                content = f"# Error: could not read {self.edit_path}\n"
+            content = self._opened_text or ""
             title = f"Edit: {Path(self.edit_path).name}"
         else:
             name = ""

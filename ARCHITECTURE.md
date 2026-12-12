@@ -1227,6 +1227,7 @@ carries the current count).  Every test module and what it covers, from its docs
 | test_run_docstring.py               | Tests for the .run-file docstring parser (termapy.run_docstring)                                                                                   |
 | test_run_last.py                    | Tests for /run.last -- list the lines typed at the prompt, and replay the newest of them                                                           |
 | test_run_record.py                  | Tests for /run.record -- session capture to a .run file                                                                                            |
+| test_script_text.py                 | A script that cannot be read is refused in words in every frontend, and the session goes on                                                        |
 | test_scripting.py                   | Tests for termapy.scripting - pure functions, no serial or Textual needed                                                                          |
 | test_search_markup.py               | Regression tests for /search and cli output rendering markup-safety                                                                                |
 | test_selectable_log.py              | SelectableRichLog: the output pane selects by mouse or keyboard, and Ctrl+C copies the text shown                                                  |

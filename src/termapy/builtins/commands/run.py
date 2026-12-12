@@ -1,29 +1,17 @@
 """Built-in plugin: ``/run`` -- execute .run scripts from any host.
 
-Until this commit ``/run`` was registered as a host hook in three
-places: ``app_hooks.register_tui_hooks``, ``CLITerminal._register_hooks``,
-and ``MCPHost._register_hooks``.  Each one reached into adapter
-internals (TUI's ``app._run_script`` Worker, CLI's ``self._hook_run``,
-MCP's inline lambda) because the script-runner machinery lives on
-the host.
-
-Now the host exposes the runner via the internal handle
-(``ctx.internal.start_script`` + ``ctx.internal.run_script``, wired in
-``TerminalHost._build_context``), and this single built-in handler
-covers all three frontends.  ``TerminalHost._run_script`` is the
-default synchronous implementation; ``SerialTerminal`` (TUI)
-overrides it with the ``@work(thread=True)`` Worker version that
-posts ``ScriptStarted`` / ``ScriptProgress`` / ``ScriptFinished``
-messages for the overlay -- same polymorphism the rest of the
-plugin layer uses.
+One handler covers every frontend.  It asks ``ctx.internal.run_script``
+(``TerminalHost._run_script``) to find the script and run it; the TUI runs
+the lines on a worker so its overlay can follow them, the CLI and MCP on
+the caller's thread.
 
 Bare ``/run`` opens the Run picker when a host installs one
 (``picker="run"``: the dispatcher opens it where
 ``ctx.internal._open_picker`` is set, the TUI); CLI and MCP run
-``/run.list`` instead, the picker's contents (``PICKERS``).  Folder subcommands (.list/.dump/.show/.explore)
-come from the shared ``build_folder_subcommands`` helper, and
-``/run.edit`` is ``/edit.run`` under its noun-first name
-(``edit.edit_command``).
+``/run.list`` instead, the picker's contents (``PICKERS``).  Folder
+subcommands (.list/.dump/.show/.explore) come from the shared
+``build_folder_subcommands`` helper, and ``/run.edit`` is ``/edit.run``
+under its noun-first name (``edit.edit_command``).
 
 ``/run.profile`` runs a script with per-line timing through the same
 ``ctx.internal.run_script``, and its results folder ``prof/`` has the
@@ -142,30 +130,17 @@ def _handler_root(ctx: PluginContext, args: str) -> CmdResult:
     A bare call never arrives: the dispatcher opens the Run picker in the
     TUI (``picker="run"``) and runs its list, ``/run.list``, elsewhere
     (``PICKERS``).
-
-    The host wires ``start_script`` and ``run_script`` onto
-    ``ctx.internal`` in ``TerminalHost._build_context``; this handler
-    is host-agnostic and works in every frontend.
     """
     arg = args.strip()
     if not arg:
         raise UsageError()
-
-    if ctx.internal.start_script is None or ctx.internal.run_script is None:
-        # Defensive: a host that doesn't wire the script runner can't
-        # execute scripts.  Should not happen in practice -- TerminalHost
-        # wires both -- but guard so a misconfigured embed doesn't crash.
-        return CmdResult.fail(msg="This host does not support script execution.")
 
     verbose = ctx.output_level == "verbose"
     # --echo shows each command line as it runs, as if typed at the prompt
     # (a script otherwise forces echo off).  The locals name what the user
     # watches: the progress/timing line (verbose) and the command echo.
     echo = ctx.flag("--echo")
-    path, result = ctx.internal.start_script(arg)
-    if path:
-        ctx.internal.run_script(path, verbose=verbose, echo=echo)
-    return result
+    return ctx.internal.run_script(arg, verbose=verbose, echo=echo)
 
 
 def _handler_profile(ctx: PluginContext, args: str) -> CmdResult:
@@ -178,12 +153,7 @@ def _handler_profile(ctx: PluginContext, args: str) -> CmdResult:
     arg = args.strip()
     if not arg:
         raise UsageError()
-    if ctx.internal.start_script is None or ctx.internal.run_script is None:
-        return CmdResult.fail(msg="This host does not support script execution.")
-    path, result = ctx.internal.start_script(arg)
-    if path:
-        ctx.internal.run_script(path, profile=True, verbose=ctx.output_level == "verbose")
-    return result
+    return ctx.internal.run_script(arg, profile=True, verbose=ctx.output_level == "verbose")
 
 
 def _handler_profile_cmd(ctx: PluginContext, args: str) -> CmdResult:
@@ -197,16 +167,11 @@ def _handler_profile_cmd(ctx: PluginContext, args: str) -> CmdResult:
     line = args.strip()
     if not line:
         raise UsageError()
-    if ctx.internal.start_script is None or ctx.internal.run_script is None:
-        return CmdResult.fail(msg="This host does not support script execution.")
     if not line.startswith(ctx.prefix) and "." in line.split()[0]:
         line = ctx.prefix + line
     name = f"{PROFILE_TMP_PREFIX}{int(time.time() * 1000)}{FOLDER_EXTS[RUN]}"
     (ensure_folder(ctx.fs.folder(RUN)) / name).write_text(line + "\n", encoding="utf-8")
-    path, result = ctx.internal.start_script(name)
-    if path:
-        ctx.internal.run_script(path, profile=True)
-    return result
+    return ctx.internal.run_script(name, profile=True)
 
 
 # A number fills the input with its replay rather than running it: a replay

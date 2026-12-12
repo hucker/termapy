@@ -501,12 +501,6 @@ class CLITerminal(TerminalHost):
         if key == "cli_completion":
             self._session = self._build_session()
 
-    # ``_hook_run`` and ``_hook_run_help`` are gone -- ``/run`` and
-    # ``/run.help`` are now owned by the ``run.py`` built-in.
-    # ``_run_script`` lives on ``TerminalHost`` so the built-in
-    # ``/run`` handler can use ``ctx.internal.run_script`` uniformly
-    # across CLI and MCP.  No CLI-specific override needed.
-
     # -- Progress bar (CLI-specific: blocking sleep with bar) -----------------
 
     _DELAY_BAR_WIDTH = 30

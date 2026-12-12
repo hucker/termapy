@@ -22,6 +22,7 @@ from termapy.cli import CLITerminal
 from termapy.config import validate_config
 from termapy.demo import FakeSerial
 from termapy.mcp.server import MCPHost
+from termapy.pickers import on_script_picked
 
 
 def _host(tmp_path: Path, frontend: str) -> CLITerminal | MCPHost:
@@ -330,6 +331,41 @@ def test_a_screenshot_key_is_refused_while_a_command_runs(tmp_path):
             # Assert
             actual = (worker.is_alive(), refusals(), ss.exists())
             assert actual == (False, 3, False), "each press was refused and none was saved late"
+
+    asyncio.run(scenario())
+
+
+@pytest.mark.rule("affordance-dispatches")
+def test_a_script_picked_while_one_runs_is_refused_aloud(tmp_path):
+    """The Run picker's Run is /run: a script runs from a path with a space, and one picked while it runs is answered, where the refusal was dropped."""
+
+    async def scenario():
+        # Arrange
+        app = _tui(tmp_path / "two words")
+        run = tmp_path / "two words" / "rig" / "run"
+        run.mkdir()
+        first, second = run / "first.run", run / "second.run"
+        first.write_text("/print first ran\n/delay 30s\n", encoding="utf-8")
+        second.write_text("/print second ran\n", encoding="utf-8")
+        async with app.run_test(size=(160, 40)) as pilot:
+            await pilot.pause()
+
+            # Act -- the delay holds the first script while the second is picked
+            on_script_picked(app, ("run", str(first)))
+            await until(pilot, lambda: "first ran" in app._get_screen_text())
+            on_script_picked(app, ("run", str(second)))
+
+            def answered() -> bool:
+                text = app._get_screen_text()
+                return app._BUSY_MSG in text or "A script is already running" in text
+
+            await until(pilot, answered)
+
+            # Assert
+            actual = (answered(), "second ran" in app._get_screen_text())
+            app.repl.script_stop_event.set()
+            await until(pilot, lambda: not app.repl.in_script)
+            assert actual == (True, False), "the second pick was refused, and said so"
 
     asyncio.run(scenario())
 

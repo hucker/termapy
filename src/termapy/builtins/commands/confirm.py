@@ -30,7 +30,7 @@ def _handler(ctx: PluginContext, args: str) -> CmdResult:
     accepted = ctx.ui.confirm(message)
     if not accepted:
         ctx.io.result("Canceled.", "yellow")
-        ctx.internal.script_stop()
+        ctx.internal.script_stop_event.set()
     # The user's choice, a bool (registry value-typed), so a script can
     # capture it via ``$(OK) <- /confirm Continue?`` (as on/off) even if it
     # does not stop on cancel.

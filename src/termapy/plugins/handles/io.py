@@ -1,8 +1,8 @@
 """IOHandle -- all output-to-user operations.
 
-Reachable as ``ctx.io.*``.  Domain: writing to terminal, log file,
-notifications, status bar, screen-clear.  These are the universally
-available output sinks.
+Reachable as ``ctx.io.*``.  Domain: writing to the terminal and the log
+file, and clearing the screen.  These are the universally available output
+sinks.
 
 **Handler-facing API:** plugin handlers should call ``result(text)``,
 ``output(text)``, or ``status(text)`` -- the three semantic channels
@@ -18,10 +18,9 @@ the underscored primitives directly.
 Self-contained dataclass: every operation is a callable field that
 the host wires at construction time.  The level-routed methods
 (``result``, ``output``, ``status``) read the current output level
-via ``output_level_fn`` -- a callable supplied at construction (or
-set by ``PluginContext.__post_init__``) that returns the current
-level.  This is how IOHandle stays self-contained while still
-respecting the verbose/quiet/silent dial.
+via ``_output_level``, a callable ``PluginContext.__post_init__``
+sets, so IOHandle stays self-contained and still respects the
+verbose/quiet/silent dial.
 
 This handle is **not** capability-gated.  ``terminal_output`` is
 baseline-True and every shipped environment provides it; the
@@ -48,11 +47,10 @@ if TYPE_CHECKING:
 
 @dataclass
 class IOHandle:
-    """Output operations: write/markup/log/result/output/status/notify/status_bar/clear_screen.
+    """Output operations: result/output/status, their markup and pieces twins, log and clear_screen.
 
-    ``notify``, ``status_bar`` and ``clear_screen`` work everywhere:
-    they degrade gracefully in non-TUI environments (CLI prints
-    ``[notice] text``, MCP no-ops).
+    ``clear_screen`` works everywhere: where there is no screen (MCP) it
+    does nothing.
     """
 
     # ── Plain-text output (engine-internal primitives) ───────────────
@@ -74,9 +72,6 @@ class IOHandle:
     width: Callable[[], int | None] = lambda: None
     log: Callable = lambda prefix, text: None
 
-    # ── Always-works fallbacks for TUI features ──────────────────────
-    notify: Callable = lambda text, **kw: None
-    status_bar: Callable = lambda text, timeout=5.0: None
     clear_screen: Callable = lambda: None
 
     # ── Output-level routing ─────────────────────────────────────────
@@ -84,12 +79,10 @@ class IOHandle:
     # __post_init__ to a closure over its own ``output_level``
     # property so per-call overrides via ``cmd.quiet`` / ``cmd
     # --silent`` flow through.
-    output_level_fn: Callable = lambda: DEFAULT_OUTPUT_LEVEL
+    _output_level: Callable[[], str] = lambda: DEFAULT_OUTPUT_LEVEL
 
     def _shows(self, min_rank: int) -> bool:
-        rank = OUTPUT_LEVEL_RANK.get(
-            self.output_level_fn(), OUTPUT_LEVEL_RANK[DEFAULT_OUTPUT_LEVEL]
-        )
+        rank = OUTPUT_LEVEL_RANK.get(self._output_level(), OUTPUT_LEVEL_RANK[DEFAULT_OUTPUT_LEVEL])
         return rank >= min_rank
 
     # Plain-text channels.  Use these for unstructured text + a single
@@ -101,7 +94,7 @@ class IOHandle:
 
         The answer is what the command was asked for: a one-line value, and
         the table or status page dispatch prints from ``CmdResult.view``
-        (``result_segments``, ``result_markup``), so ``--quiet`` keeps it.
+        (``_result_segments``, ``result_markup_segments``), so ``--quiet`` keeps it.
         """
         if self._shows(RESULT_MIN_RANK):
             self._write(text, color)
@@ -116,9 +109,10 @@ class IOHandle:
         if self._shows(STATUS_MIN_RANK):
             self._write(text, "dim")
 
-    def result_segments(self, segments: Sequence[Piece], color: str = "dim") -> None:
+    def _result_segments(self, segments: Sequence[Piece], color: str = "dim") -> None:
         """Write one ``result`` line built from pieces, some clickable: a table row.  Shown at quiet+.
 
+        Dispatch's own: it prints the rows of ``CmdResult.table``.
         A frontend that can click supplies ``_write_segments`` and renders
         each linked piece as a link.  Everywhere else the pieces are joined
         into one plain line in ``color`` (registry ``links-are-data``).

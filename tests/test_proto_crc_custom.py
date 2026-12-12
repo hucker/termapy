@@ -99,7 +99,7 @@ class TestPythonSlice8Fallback:
 
         ctx = PluginContext(
             io=IOHandle(_write=write, _write_markup=write_markup),
-            active_flags=set(),
+            _active_flags=set(),
         )
         return ctx, captured, captured_markup
 
@@ -109,7 +109,7 @@ class TestPythonSlice8Fallback:
         from termapy.builtins.commands.proto import _crc_codegen
 
         ctx, captured, captured_markup = self._build_stub_ctx()
-        ctx.active_flags = {"--slice8": True}
+        ctx._active_flags = {"--slice8": True}
 
         # Act
         result = _crc_codegen(ctx, "crc32", "python")
@@ -139,7 +139,7 @@ class TestPythonSlice8Fallback:
         from termapy.builtins.commands.proto import _crc_codegen
 
         ctx, _captured, _markup = self._build_stub_ctx()
-        ctx.active_flags = {"--slice8": True, "--table": True}
+        ctx._active_flags = {"--slice8": True, "--table": True}
 
         # Act
         result = _crc_codegen(ctx, "crc32", "python")
@@ -179,7 +179,7 @@ class TestCustomParamsDispatch:
 
         ctx = PluginContext(
             io=IOHandle(_write=write, _write_markup=write_markup),
-            active_flags=set(),
+            _active_flags=set(),
         )
         return ctx, captured, captured_markup
 

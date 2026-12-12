@@ -142,4 +142,3 @@ def show_commands(app: SerialTerminal) -> None:
     popup.add_class("visible")
     popup.focus()
     popup.highlighted = 1 if popup.option_count > 1 else 0
-    app._popup_mode = "commands"

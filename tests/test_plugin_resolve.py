@@ -120,7 +120,7 @@ def _build(
     internal = InternalHandle(
         plugins=engine.commands,
         in_script=lambda: engine.in_script,
-        script_stop=lambda: engine._script_stop.set(),
+        script_stop_event=engine._script_stop,
         apply_cfg=engine._apply_cfg,
         dispatch=engine.dispatch,
     )

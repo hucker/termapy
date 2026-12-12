@@ -377,7 +377,7 @@ class TestSendDryRun:
         """--dry-run writes nothing to the port and prints a TX (dry-run) line."""
         # Arrange
         ctx, output, tx_bytes = send_env
-        ctx.active_flags = {"--dry-run"}
+        ctx._active_flags = {"--dry-run"}
 
         # Act
         _handler_send(ctx, "01 02 03")
@@ -393,7 +393,7 @@ class TestSendDryRun:
         # (``|......|`` for non-printable), NOT the dual
         # hex + "\0\0\0\n" smart-text rendering the old default used.
         ctx, output, _ = send_env
-        ctx.active_flags = {"--dry-run"}
+        ctx._active_flags = {"--dry-run"}
 
         # Act -- a frame entirely of non-printable bytes.
         _handler_send(ctx, "crc16-modbus 01 03 00 00 00 0A")
@@ -410,7 +410,7 @@ class TestSendDryRun:
         """--ascii switches the dry-run line to quoted text with escapes for CR and LF."""
         # ``--ascii`` switches to the quoted escape-text rendering.
         ctx, output, _ = send_env
-        ctx.active_flags = {"--dry-run", "--ascii"}
+        ctx._active_flags = {"--dry-run", "--ascii"}
 
         # Act -- mixed printable ("AT") + control bytes (\r\n).
         _handler_send(ctx, '"AT" 0D 0A')
@@ -425,7 +425,7 @@ class TestSendDryRun:
         """Dry-run returns the assembled frame, CRC included, as uppercase hex in result.value."""
         # Arrange -- crc16-modbus is refout=True so natural wire order is LE.
         ctx, output, tx_bytes = send_env
-        ctx.active_flags = {"--dry-run"}
+        ctx._active_flags = {"--dry-run"}
         registry = get_crc_registry()
         data = b"\x01\x03\x00\x00\x00\x0a"
         crc_int = registry["crc16-modbus"].compute(data)
@@ -457,7 +457,7 @@ class TestSendDryRun:
             ),
         )
         ctx.ns("flags")["output_level"] = "normal"
-        ctx.active_flags = {"--dry-run"}
+        ctx._active_flags = {"--dry-run"}
 
         # Act
         result = _handler_send(ctx, "01 02 03")

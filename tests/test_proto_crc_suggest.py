@@ -40,7 +40,7 @@ def _build_stub_ctx():
 
     ctx = PluginContext(
         io=IOHandle(_write=write, _write_markup=write_markup),
-        active_flags=set(),
+        _active_flags=set(),
     )
     return ctx, captured, captured_markup
 

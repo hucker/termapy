@@ -220,7 +220,8 @@ def _handler(ctx: PluginContext, args: str) -> CmdResult:
         ctx.serial.write(b"AT\r")
         resp = ctx.serial.read_raw()
 
-    folder = ensure_folder(ctx.fs.cap_dir)  # termapy.folders: data folders appear on first write
+    # termapy.folders: a data folder appears on the first write
+    folder = ensure_folder(ctx.fs.folder(CAP))
     ctx.fs.open_file(folder / "out.csv")  # open in system viewer
 
     ctx.ui.confirm("Sure?")  # TUI-only dialog (gated)
@@ -270,7 +271,7 @@ Gated methods today:
 - `ctx.internal.edit_file` -- requires `file_editor` (and the system
   editor it falls back to, `gui_apps`)
 - `ctx.ui.confirm` -- requires `confirm_dialog` (implies `block_until`)
-- `ctx.ui.screenshot`, `ctx.ui.export_screenshot` -- require `screen_capture` (no fallback)
+- `ctx.ui.export_screenshot` -- requires `screen_capture` (no fallback)
 - `ctx.wait_for_match` -- requires `block_until`
 
 ## Returning scriptable values
@@ -311,7 +312,7 @@ a `key=value` summary of the data.
 declare the columns; the records become `data`, their count the `value`,
 and termapy prints the table (title with count, header, dash row, rows)
 unless the caller wants data (`--json`, `/term.request`, MCP).  The
-handler renders nothing, and never branches on `ctx.wants_data`:
+handler renders nothing, and never asks which of the two is reading:
 
 ```python
 from termapy.plugins import CmdResult, Column
@@ -911,14 +912,12 @@ plain methods for unstructured text (with optional color) and the
 | --- | --- | --- |
 | `ctx.io.result(text, color)` | quiet+ | The command's answer. A table or status page returned as `CmdResult.table` or `CmdResult.record` is printed here by dispatch, so quiet shows it. |
 | `ctx.io.output(text, color)` | normal+ | Detail beside the answer: context lines, file contents. |
-| `ctx.io.result_segments(pieces)` | quiet+ | Like `result()`, built from pieces that may be links. |
+| `ctx.io.result_markup_segments(pieces)` | quiet+ | Like `result_markup()`, built from pieces that may be links, each in its own style. |
 | `ctx.io.output_markup_segments(pieces)` | normal+ | Like `output_markup()`, built from pieces that may be links, each in its own style. |
 | `ctx.io.status(text)` | verbose only | Progress chatter, debug-y notes. |
 | `ctx.io.result_markup(text)` | quiet+ | Like `result()` but text is Rich markup. |
 | `ctx.io.output_markup(text)` | normal+ | Like `output()` but text is Rich markup. |
 | `ctx.io.status_markup(text)` | verbose only | Like `status()` but text is Rich markup. |
-| `ctx.io.notify(text)` | always | Notification (toast in TUI, plain print in CLI). |
-| `ctx.io.status_bar(text)` | always | Status-bar update (auto-no-op in CLI/MCP). |
 | `ctx.io.clear_screen()` | always | Screen clear (auto-no-op outside TUI). |
 | `ctx.io.log(prefix, text)` | always | Session log (`">"` TX, `"<"` RX, `"#"` status). |
 
@@ -962,8 +961,10 @@ either directly.
 | Member | Description |
 | --- | --- |
 | `ctx.serial.is_connected()` | Returns `True` if the serial port is open |
+| `ctx.serial.connect(port)` / `ctx.serial.disconnect()` | Open the config's port, or the one named (an `OSError` says why it did not open); close it |
 | `ctx.serial.io()` | Context manager for exclusive serial access |
 | `ctx.serial.drain()` | Discard stale bytes in the receive buffer |
+| `ctx.serial.send(text)` | Send one text line: the config's line ending, encoding and transmit delays applied |
 | `ctx.serial.write(data)` | Send raw bytes (no line ending added); a failed write raises `OSError` (`SerialException` is one), with `Not connected.` when no port is open |
 | `ctx.serial.read_raw(timeout_ms)` | Read response bytes with timeout framing |
 | `ctx.serial.wait_idle(timeout_ms, max_wait_s)` | Wait until the device has been quiet for `timeout_ms` after the call, `max_wait_s` at most: how a command waits out a reply it cannot frame |
@@ -978,13 +979,18 @@ either directly.
 | --- | --- |
 | `ctx.fs.folder(name)` | The active config's data folder `name` (Path), for any `folders.FOLDERS` key such as `folders.SYM`; asking creates nothing, so a write calls `ensure_folder` first |
 | `ctx.fs.resolve(file, folder)` | A typed file name inside the data folder `folder` (Path), refusing one that escapes it where the session is confined |
-| `ctx.fs.ss_dir` | Screenshots folder, `folder(SS)` (Path) |
-| `ctx.fs.scripts_dir` | Scripts folder, `folder(RUN)` (Path) |
-| `ctx.fs.proto_dir` | Protocol test scripts folder, `folder(PROTO)` (Path) |
-| `ctx.fs.cap_dir` | Captures folder, `folder(CAP)` (Path) |
-| `ctx.fs.prof_dir` | Profile output folder, `folder(PROF)` (Path) |
 | `ctx.fs.open_file(path)` | Open in system viewer/editor (gated on `gui_apps`) |
 | `ctx.fs.reveal_file(path)` | Show in the file manager, selected (gated on `gui_apps`) |
+| `ctx.fs.guard_file_write(path)` | Call before writing a file the user named: refuses a name some OS cannot hold, the running capture's file, and what an MCP client may not write (a code folder, a config, a file outside the config's folder) |
+| `ctx.fs.guard_external_path(arg)` | Call on an argument that is a whole path: refuses one outside the config's folder where the session is confined |
+
+A guard raises `MissingCapability`, which dispatch reports as the command's
+failure, so a handler calls it and goes on:
+
+```python
+path = ctx.fs.resolve(ctx.arg("file"), CAP)
+ctx.fs.guard_file_write(path)
+```
 
 ### TUI-only (`ctx.ui`)
 
@@ -994,9 +1000,8 @@ the matching capability on `Command.needs`.
 | Member | Capability gate |
 | --- | --- |
 | `ctx.ui.confirm(message)` | `confirm_dialog` (implies `block_until`) |
-| `ctx.ui.screenshot(path)` | `screen_capture` |
 | `ctx.ui.export_screenshot()` (the SVG text) | `screen_capture` |
-| `ctx.ui.get_screen_text()` | `screen_capture` |
+| `ctx.ui.get_screen_text()` | none: `""` where there is no screen |
 | `ctx.ui.exit_app()` | none: ends the TUI or CLI session, does nothing over MCP |
 
 ### Top-level
@@ -1007,9 +1012,34 @@ the matching capability on `Command.needs`.
 | `ctx.dispatch(cmd, report=True)` | Run a REPL or serial command through the full pipeline; `report=False` when you return its result |
 | `ctx.wait_for_match(predicate, timeout)` | Block until serial matches (gated on `block_until`) |
 | `ctx.ns(name)` | Get/create a session-scoped state dict |
-| `ctx.plugin_cfg(name)` | Get a per-plugin persistent config dict (per config: it follows a config switch) |
 | `ctx.is_oneshot()` | True when running under `--exec` (one-shot CLI mode) |
-| `ctx.internal` | The engine and host services; the built-ins use it freely, and so may yours |
+| `ctx.prefix` | The REPL prefix in force (`/`), for a command named in a message |
+| `ctx.capabilities` | What this session can do, a `CapabilitySet`: read a field for an option that needs more than the command does (`if ctx.capabilities.gui_apps:`) |
+| `ctx.environment` | Which frontend this is: `TUI`, `WEB`, `CLI` or `MCP` |
+| `ctx.output_level` | The output level in force; the `ctx.io` channels apply it for you |
+
+`ctx.ns()` lasts for the session and a config load empties it.  A setting
+that outlives the session is a JSON file of your own in the config's
+folder: read it from `Path(ctx.config_path).parent / "my_plugin.json"` and
+write it with `folders.write_atomic`.
+
+### Engine and host services (`ctx.internal`)
+
+The built-ins use these freely, and so may yours.  The common ones:
+
+| Member | Description |
+| --- | --- |
+| `ctx.internal.dispatch(line)` | Run another command and return its result |
+| `ctx.internal.apply_cfg(key, value)` | Set a config key for the session; a port setting goes to the open port too |
+| `ctx.internal.plugins` | The command table, `{name: PluginInfo}` |
+| `ctx.internal.in_script()` | True while a script runs |
+| `ctx.internal.script_stop_event` | The script stop: `.set()` ends the running script. A command that waits takes it from `plugins.waiting.claim_stop(ctx)`, so Escape ends the wait |
+| `ctx.internal.edit_file(path)` | Open a project file in the editor (gated on `file_editor`) |
+| `ctx.internal.add_post_dispatch_observer(cb)` | Call `cb(line, result)` after every command until the call it returns |
+| `ctx.internal.port()` | The raw pyserial object, or `None` |
+
+The rest serve one command each; `plugins/handles/internal.py` explains
+every one where it is declared.
 
 A line without the prefix means a different thing at each door:
 

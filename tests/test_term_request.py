@@ -62,7 +62,7 @@ def repl_env(tmp_path, monkeypatch):
     internal_handle = InternalHandle(
         plugins=engine.commands,
         in_script=lambda: engine.in_script,
-        script_stop=lambda: engine._script_stop.set(),
+        script_stop_event=engine._script_stop,
         apply_cfg=engine._apply_cfg,
         dispatch=engine.dispatch,
     )
@@ -186,8 +186,8 @@ def _rendered_envelope(output):
 
 def _wire_fake_serial(ctx, fake):
     """Replace ctx serial callbacks with the fake's methods."""
-    ctx.serial.claim = fake.claim
-    ctx.serial.release = fake.release
+    ctx.serial._claim = fake.claim
+    ctx.serial._release = fake.release
     ctx.serial.drain = fake.drain
     ctx.serial.write = fake.write
     ctx.serial.read_raw = fake.read_raw

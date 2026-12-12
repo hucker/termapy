@@ -422,7 +422,6 @@ class TestNoCodeWritten:
         """TERMAPY_MCP_FS_UNCONFINED widens paths, never this, so ../plugin stays refused."""
         # Arrange
         host.ctx.capabilities = replace(host.ctx.capabilities, filesystem_unconfined=True)
-        host.ctx.sync_capabilities()
         assert _call(host, "/port.connect")["success"] is True, "a capture needs a port"
 
         # Act
@@ -506,7 +505,6 @@ class TestReplacing:
         """Even with host-wide paths on, the one way to aim outside, a file there is never replaced or added to."""
         # Arrange
         host.ctx.capabilities = replace(host.ctx.capabilities, filesystem_unconfined=True)
-        host.ctx.sync_capabilities()
         demo = Path(termapy.__file__).parent / "builtins" / "demo" / "demo_legacy.profile.json"
         shutil.copy(demo, _folder(host) / "x.profile.json")
         assert _call(host, "/profile.load x.profile.json")["success"] is True, "a profile to save"
@@ -526,7 +524,6 @@ class TestReplacing:
         """A sibling config is not this config's to change, whatever folder it shares."""
         # Arrange
         host.ctx.capabilities = replace(host.ctx.capabilities, filesystem_unconfined=True)
-        host.ctx.sync_capabilities()
         assert _call(host, "/port.connect")["success"] is True, "a capture needs a port"
         sibling = _folder(host).parent / "other" / "other.cfg"
         before = sibling.read_text(encoding="utf-8")
@@ -684,7 +681,6 @@ class TestNoAutoRun:
         """With host-wide paths on, no capture writes a config file, the active one or a new one."""
         # Arrange
         host.ctx.capabilities = replace(host.ctx.capabilities, filesystem_unconfined=True)
-        host.ctx.sync_capabilities()
         assert _call(host, "/port.connect")["success"] is True, "a capture needs a port"
         config = Path(host.ctx.config_path)
         before = config.read_text(encoding="utf-8")
@@ -875,7 +871,6 @@ class TestProtoRunResults:
         """With host-wide paths on, results go beside the script, and a file there stays."""
         # Arrange
         connected.ctx.capabilities = replace(connected.ctx.capabilities, filesystem_unconfined=True)
-        connected.ctx.sync_capabilities()
         script = _script(tmp_path / "outside", "beside.json")
         earlier = tmp_path / "outside" / "test" / "beside.json"
         earlier.parent.mkdir()
@@ -910,7 +905,6 @@ class TestProtoRunResults:
         """With host-wide paths on, results go beside the script again, and plugin/ stays refused."""
         # Arrange
         connected.ctx.capabilities = replace(connected.ctx.capabilities, filesystem_unconfined=True)
-        connected.ctx.sync_capabilities()
         script = _script(_folder(connected) / "plugin", "beside.json")
 
         # Act
@@ -975,7 +969,7 @@ class TestTheGuards:
     def test_a_person_passes_both(self, tmp_path):
         """A person's host (the CLI's row) is the caller on their own machine, so neither guard refuses."""
         # Arrange
-        handle = FilesystemHandle(capabilities=environment_capabilities("CLI"))
+        handle = PluginContext(capabilities=environment_capabilities("CLI")).fs
         existing = tmp_path / "plugin" / "x.py"
         existing.parent.mkdir()
         existing.write_text("x", encoding="utf-8")
@@ -1023,7 +1017,7 @@ class TestTheGuards:
     def test_a_code_folder_is_refused_in_any_case(self, tmp_path, name):
         """Windows and macOS read Plugin/ as plugin/, so the case must not matter."""
         # Arrange
-        handle = FilesystemHandle(capabilities=CapabilitySet())
+        handle = PluginContext(capabilities=CapabilitySet()).fs
 
         # Act / Assert
         with pytest.raises(MissingCapability, match="holds code"):
@@ -1059,7 +1053,7 @@ class TestTheGuards:
     def test_with_no_config_nothing_is_inside(self, tmp_path):
         """With no config the data folders are the working folder, which must not count as the config's own."""
         # Arrange
-        handle = FilesystemHandle(capabilities=CapabilitySet())
+        handle = PluginContext(capabilities=CapabilitySet()).fs
         path = tmp_path / "x.txt"
         path.write_text("x", encoding="utf-8")
 
@@ -1071,7 +1065,7 @@ class TestTheGuards:
     def test_a_spelling_windows_folds_is_refused(self, tmp_path, name):
         """Windows makes plugin/ from each of these, and resolve() keeps them as typed while the folder is absent."""
         # Arrange
-        handle = FilesystemHandle(capabilities=CapabilitySet())
+        handle = PluginContext(capabilities=CapabilitySet()).fs
 
         # Act / Assert
         with pytest.raises(MissingCapability, match="holds code"):
@@ -1080,7 +1074,7 @@ class TestTheGuards:
     @pytest.mark.rule("mcp-no-code-writes")
     @pytest.mark.parametrize("below", ["c/plugin/sub", "c/viz/a/b", "plugin/sub", "c/plugin./sub"])
     def test_a_folder_below_a_code_folder_is_refused(self, tmp_path, below):
-        """plugin/sub/ is still in plugin/, in a config's layer and in the global one at the config root."""
+        """plugin/sub/ is still in plugin/, in a config's layer and in the global one, asked of the folder or of a file in it."""
         # Arrange
         root = tmp_path / "termapy_cfg"
         handle = _session_fs(root / "c", CapabilitySet())
@@ -1088,6 +1082,8 @@ class TestTheGuards:
         # Act / Assert
         with pytest.raises(MissingCapability, match="holds code"):
             handle.guard_code_folder(root / below)
+        with pytest.raises(MissingCapability, match="holds code"):
+            handle.guard_file_write(root / below / "new.py")
 
     def test_a_project_inside_a_folder_named_plugin_is_ordinary(self, tmp_path):
         """A folder named plugin above the config root is where a project lives, so its captures still work."""
@@ -1102,7 +1098,7 @@ class TestTheGuards:
     def test_another_folder_passes(self, tmp_path):
         """Only the code folders are refused, so a capture or firmware folder is ordinary."""
         # Arrange
-        handle = FilesystemHandle(capabilities=CapabilitySet())
+        handle = PluginContext(capabilities=CapabilitySet()).fs
 
         # Act / Assert
         handle.guard_code_folder(tmp_path / "firmware")

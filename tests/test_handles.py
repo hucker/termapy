@@ -1,19 +1,15 @@
 """Tests for the namespaced PluginContext handles.
 
-After Phase 3, ``PluginContext`` has no flat fields -- every
-host-provided callable lives on its capability-domain handle
-(``ctx.io``, ``ctx.serial``, ``ctx.fs``, ``ctx.ui``, ``ctx.internal``).
-These tests verify that:
+Every host-provided callable lives on its handle (``ctx.io``,
+``ctx.serial``, ``ctx.fs``, ``ctx.ui``, ``ctx.internal``).  These tests
+verify that:
 
   - Every PluginContext gets the 5 handles by default (no None).
   - Hosts can wire callables into a handle and they reach the right
     namespace.
-  - Capability-gated methods on UIHandle and FilesystemHandle raise
-    :class:`MissingCapability` when the host's CapabilitySet doesn't
-    advertise the required flag.
-  - PluginContext.__post_init__ correctly threads the capabilities
-    snapshot into ``ctx.fs`` and ``ctx.ui`` so the gates fire on
-    the right CapabilitySet.
+  - Capability-gated methods on the fs, ui and internal handles raise
+    :class:`MissingCapability` when the context's CapabilitySet doesn't
+    advertise the required flag, whenever the host assigned it.
   - IOHandle.result/output/status route through the live
     ``ctx.output_level`` so per-call ``--silent`` / ``cmd.quiet``
     overrides take effect.
@@ -25,7 +21,7 @@ from pathlib import Path
 
 import pytest
 
-from termapy.folders import CAP, FOLDERS, PROF, PROTO, RUN, SS
+from termapy.folders import FOLDERS, PLUGIN
 from termapy.plugins import (
     CapabilitySet,
     FilesystemHandle,
@@ -187,8 +183,8 @@ class TestSerialHandle:
         events = []
         ctx = PluginContext(
             serial=SerialHandle(
-                claim=lambda: events.append("claim"),
-                release=lambda: events.append("release"),
+                _claim=lambda: events.append("claim"),
+                _release=lambda: events.append("release"),
             ),
         )
         with ctx.serial.io():
@@ -202,8 +198,8 @@ class TestSerialHandle:
         events = []
         ctx = PluginContext(
             serial=SerialHandle(
-                claim=lambda: events.append("claim"),
-                release=lambda: events.append("release"),
+                _claim=lambda: events.append("claim"),
+                _release=lambda: events.append("release"),
             ),
         )
         with pytest.raises(RuntimeError):
@@ -255,24 +251,6 @@ class TestFilesystemHandle:
         expected_file = (config_folder / spec.name / "x.txt").resolve()
         assert actual_file == expected_file, "resolve takes every row"
         assert list(config_folder.iterdir()) == [], "a lookup returns a location, creating nothing"
-
-    def test_the_named_folders_are_their_rows(self, tmp_path):
-        """The five named shorthands are folder() of the SS, RUN, PROTO, CAP and PROF rows."""
-        # Arrange
-        ctx = PluginContext(config_path=str(tmp_path / "rig" / "rig.cfg"))
-
-        # Act
-        actual = (
-            ctx.fs.ss_dir,
-            ctx.fs.scripts_dir,
-            ctx.fs.proto_dir,
-            ctx.fs.cap_dir,
-            ctx.fs.prof_dir,
-        )
-
-        # Assert
-        expected = tuple(tmp_path / "rig" / name for name in (SS, RUN, PROTO, CAP, PROF))
-        assert actual == expected
 
     def test_the_folders_follow_the_config_path(self, tmp_path):
         """Setting ctx.config_path, the one value a config switch sets, moves every folder."""
@@ -373,13 +351,6 @@ class TestInternalHandleGating:
         ctx.internal.edit_file(Path("/tmp/foo.run"))
         assert edited == [Path("/tmp/foo.run")], "gated method called the underlying impl"
 
-    def test_sync_reaches_the_internal_handle(self):
-        """A host that assigns ctx.capabilities later and syncs moves the edit_file gate with it."""
-        ctx = PluginContext(internal=InternalHandle(_edit_file_impl=lambda path: None))
-        ctx.capabilities = CapabilitySet(file_editor=True)
-        ctx.sync_capabilities()
-        assert ctx.internal.capabilities.file_editor is True, "the snapshot followed the assignment"
-
 
 class TestUIHandleGating:
     """Every gated UIHandle method raises MissingCapability without the right flag."""
@@ -390,13 +361,6 @@ class TestUIHandleGating:
         with pytest.raises(MissingCapability) as excinfo:
             ctx.ui.confirm("Are you sure?")
         assert "confirm_dialog" in str(excinfo.value), "names the capability"
-
-    def test_screenshot_raises_without_capability(self):
-        """screenshot() without screen_capture raises and names that capability."""
-        ctx = PluginContext()
-        with pytest.raises(MissingCapability) as excinfo:
-            ctx.ui.screenshot("/tmp/x.png")
-        assert "screen_capture" in str(excinfo.value), "names the capability"
 
     def test_export_screenshot_raises_without_capability(self):
         """export_screenshot() without screen_capture raises and names that capability."""
@@ -431,29 +395,48 @@ class TestUIHandleGating:
 
 
 class TestPostInitWiring:
-    """PluginContext.__post_init__ threads ctx state into handles."""
+    """PluginContext.__post_init__ wires what the handles read from the context."""
 
-    def test_io_output_level_fn_reads_ctx_level(self):
-        """ctx.io sees later changes to the ctx output level, not a construction snapshot."""
-        # Build a ctx where io's output_level_fn should reflect ctx.output_level
+    def test_io_reads_the_contexts_level_of_the_moment(self):
+        """ctx.io sees later changes to the ctx output level, not a construction copy."""
         ctx = PluginContext()
         ctx.ns("flags")["output_level"] = "verbose"
-        actual = ctx.io.output_level_fn()
-        expected = "verbose"
-        assert actual == expected, "io reads the live ctx output_level"
+        actual = ctx.io._output_level()
+        assert actual == "verbose", "io reads the live ctx output_level"
 
-    def test_fs_capabilities_match_ctx_capabilities(self):
-        """ctx.fs gates on the context's CapabilitySet, threaded in by __post_init__."""
-        caps = CapabilitySet(gui_apps=True)
-        ctx = PluginContext(capabilities=caps)
-        actual = ctx.fs.capabilities
-        expected = caps
-        assert actual == expected, "fs capabilities snapshot matches ctx"
+    @pytest.mark.rule("context-surface-used")
+    def test_every_gate_follows_a_later_capability_assignment(self, tmp_path):
+        """A host that assigns ctx.capabilities after building the context has moved every handle's gate, both ways."""
+        # Arrange -- each gated door, and the call that goes through it
+        ctx = PluginContext(
+            config_path=str(tmp_path / "rig" / "rig.cfg"),
+            ui=UIHandle(_confirm_impl=lambda message: True),
+        )
+        doors = {
+            "fs": lambda: ctx.fs.resolve("../../x.txt", PLUGIN),
+            "ui": lambda: ctx.ui.confirm("Sure?"),
+            "internal": lambda: ctx.internal.edit_file(tmp_path / "x.run"),
+        }
 
-    def test_ui_capabilities_match_ctx_capabilities(self):
-        """ctx.ui gates on the context's CapabilitySet, threaded in by __post_init__."""
-        caps = CapabilitySet(confirm_dialog=True)
-        ctx = PluginContext(capabilities=caps)
-        actual = ctx.ui.capabilities
-        expected = caps
-        assert actual == expected, "ui capabilities snapshot matches ctx"
+        def refused() -> set[str]:
+            names = set()
+            for name, door in doors.items():
+                try:
+                    door()
+                except MissingCapability:
+                    names.add(name)
+            return names
+
+        # Act
+        before = refused()
+        ctx.capabilities = CapabilitySet(
+            filesystem_unconfined=True, confirm_dialog=True, file_editor=True
+        )
+        granted = refused()
+        ctx.capabilities = CapabilitySet()
+        withdrawn = refused()
+
+        # Assert
+        assert before == set(doors), "the default set grants none of them"
+        assert granted == set(), "one assignment opened every door"
+        assert withdrawn == set(doors), "and one closed them"

@@ -91,17 +91,12 @@ def _display_path(ctx: PluginContext, path: Path | None) -> str:
 
 
 def _plugin_converters(ctx: PluginContext) -> tuple:
-    """Converters the active config's plugin folders loaded (possibly none).
+    """Symbol converters the active config's plugin folders loaded (possibly none).
 
-    ``getattr`` rather than a bare attribute: a hand-built test context
-    may carry no internal handle at all, and a missing converter list
-    means "built-ins only", not an error.
+    Filtered to ``KIND = "symbols"``: the engine holds every kind in one
+    list, and a device converter must never be offered as a map format.
     """
-    internal = getattr(ctx, "internal", None)
-    specs = getattr(internal, "converters", ()) or ()
-    # The engine holds every KIND in one list; a device converter must
-    # never be offered as a map format.
-    return tuple(spec for spec in specs if spec.kind == SYMBOLS)
+    return tuple(spec for spec in ctx.internal.converters if spec.kind == SYMBOLS)
 
 
 def _known_formats(ctx: PluginContext) -> list[str]:

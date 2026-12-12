@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import time
 from typing import TYPE_CHECKING
 
 from termapy.plugins import CmdResult, Command
@@ -11,22 +10,6 @@ from termapy.plugins.waiting import claim_stop
 
 if TYPE_CHECKING:
     from termapy.plugins import PluginContext
-
-
-def _is_stopped(ctx: PluginContext) -> bool:
-    """Check if /stop has been requested."""
-    ev = ctx.internal.script_stop_event
-    return ev is not None and ev.is_set()
-
-
-def _interruptible_sleep(ctx: PluginContext, seconds: float) -> bool:
-    """Sleep in 100ms chunks, returning True if stopped early."""
-    ev = ctx.internal.script_stop_event
-    if ev is not None:
-        # wait() returns True if the event is set (stopped)
-        return ev.wait(timeout=seconds)
-    time.sleep(seconds)
-    return False
 
 
 # ── Handlers ─────────────────────────────────────────────────────────────────
@@ -55,22 +38,21 @@ def _handler(ctx: PluginContext, args: str) -> CmdResult:
 
     # Typed at the prompt, a stale stop from an earlier Escape is cleared;
     # inside a script or a paste the stop is that run's and stays.
-    claim_stop(ctx)
+    stop = claim_stop(ctx)
 
     stopped = False
     ran = 0
     try:
         for i in range(count):
-            if _is_stopped(ctx):
+            if stop.is_set():
                 stopped = True
                 break
             set_user_var(ctx, var_name, str(i + 1))
             ctx.dispatch(cmd)
             ran += 1
-            if i < count - 1 and delay_s > 0:
-                if _interruptible_sleep(ctx, delay_s):
-                    stopped = True
-                    break
+            if i < count - 1 and delay_s > 0 and stop.wait(delay_s):
+                stopped = True
+                break
     finally:
         unset_user_var(ctx, var_name)
 

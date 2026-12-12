@@ -44,7 +44,7 @@ def _build_stub_ctx():
 
     ctx = PluginContext(
         io=IOHandle(_write=write, _write_markup=write_markup),
-        active_flags=set(),
+        _active_flags=set(),
     )
     return ctx, captured, captured_markup
 
@@ -82,7 +82,7 @@ class TestDispatchSmoke:
         """Each crcglot language and native variant emits crc32 code on the markup channel."""
         # Arrange
         ctx, _captured, captured_markup = _build_stub_ctx()
-        ctx.active_flags = flags
+        ctx._active_flags = flags
 
         # Act -- use crc32 as the canonical "any algorithm" smoke target.
         # Coverage of OTHER algorithms is crcglot's job, not termapy's.
@@ -139,7 +139,7 @@ class TestUnsupportedVariantFlagRejected:
         # Guard against over-rejection: a language that DOES support the
         # flag must still accept it (c has native --slice8).
         ctx, _captured, captured_markup = _build_stub_ctx()
-        ctx.active_flags = {"--slice8": True}
+        ctx._active_flags = {"--slice8": True}
         result = _crc_codegen(ctx, "crc32", "c")
         assert result.success, f"c --slice8 should still work, got {result.error!r}"
         assert "".join(captured_markup), "c --slice8 should produce output"

@@ -33,6 +33,7 @@ from termapy.config import (
     create_config,
     delete_config,
     delete_config_question,
+    describe_saved,
     global_plugins_dir,
     is_config_file,
     is_quick_config,
@@ -201,7 +202,6 @@ def _typed_value(ctx: PluginContext, container: Mapping, key: str, value_str: st
         # a config, never a code folder (registry cfg-values-held-to-their-use).
         target = session_log_file({key: value_str}, ctx.config_path or None)
         if target is not None:
-            ctx.fs.guard_code_folder(target.parent)
             ctx.fs.guard_file_write(target)
     if key == "port" and value_str:
         check_port_allowed(value_str)
@@ -264,7 +264,7 @@ def _handler_save(ctx: PluginContext, args: str) -> CmdResult:
     if not saved:
         ctx.io.result("Nothing to save.")
     else:
-        ctx.io.result(ctx.internal.describe_saved(saved), "green")
+        ctx.io.result(describe_saved(ctx.config_path, saved), "green")
     if name:
         renamed = _rename(ctx, current, name)
         if not renamed.success:

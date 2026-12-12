@@ -306,7 +306,6 @@ class CLITerminal(TerminalHost):
         self.ctx = self._build_plugin_context(internal_handle)
         # CLI-specific callbacks
         self.ctx.io.width = self._output_width
-        self.ctx.io.notify = lambda text, **kw: self.write(f"[notice] {text}")
         self.ctx.io.clear_screen = lambda: self._raw("\x1b[2J\x1b[H", end="")
         self.ctx.ui._exit_app_impl = self._exit_from_command
         self.ctx.ui._switch_ui_impl = self._switch_ui
@@ -319,7 +318,6 @@ class CLITerminal(TerminalHost):
 
         self.ctx.environment = "CLI"  # ENVIRONMENTS column; /help marks it (current)
         self.ctx.capabilities = environment_capabilities("CLI")
-        self.ctx.sync_capabilities()  # push caps into the handles' snapshots
 
         self.repl.set_context(self.ctx)
         # CLI: REPL echo off by default -- the OS terminal already shows the

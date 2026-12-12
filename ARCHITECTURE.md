@@ -106,10 +106,10 @@ src/termapy/
 │   ├── prompts.py          #   MCP prompts: user-invocable conversation recipes
 │   └── server.py           #   MCP stdio server: MCPHost + run_command tool + resources
 ├── plugins/                # (6116 lines) Plugin system for termapy - discovery, loading, and context API
-│   ├── handles/            #   The handles a PluginContext carries: io, serial, fs, ui, and the internal escape hatch
+│   ├── handles/            #   The handles a PluginContext carries: io, serial, fs, ui and internal
 │   ├── capabilities.py     #   Capability model: what a command needs and what a frontend provides, checked before dispatch
 │   ├── command.py          #   Command, transform, directive, and lifecycle dataclasses
-│   ├── context.py          #   PluginContext, InternalHandle, and PluginConfig
+│   ├── context.py          #   PluginContext: the one object every plugin handler receives
 │   ├── loader.py           #   Plugin discovery and loading
 │   ├── output_levels.py    #   Output-level vocabulary shared between `PluginContext` and `IOHandle`
 │   ├── params.py           #   Declarative command parameters -- parse/coerce/validate before the handler
@@ -149,7 +149,7 @@ src/termapy/
 │   ├── prompt_input.py     #   The REPL prompt: an Input that hands a paste of several lines to the app
 │   ├── selectable_log.py   #   SelectableRichLog -- a RichLog whose rendered lines select and copy
 │   ├── selection_list.py   #   StrongSelectionList -- a SelectionList with a clearer on/off glyph
-│   ├── status_bar.py       #   The transient status line beside the REPL input
+│   ├── status_bar.py       #   The status line beside the REPL input: progress text and the byte counts
 │   └── suggester.py        #   CommandSuggester -- input type-ahead from REPL commands + history
 ├── app.py                  # (4638 lines) Textual TUI frontend: the app, its panes and buttons, and the wiring around the engines
 ├── app_dirs.py             #              User-level application directories and files for termapy
@@ -280,13 +280,15 @@ Hooks and plugins share one registry and one dispatch path; a hook is just a lat
 
 Every handler receives a `PluginContext`, the stable API boundary between plugins and the app. The context is a thin shell over five **handles** — four capability domains, plus `internal`, the engine and host services, which deliberately isn't a domain:
 
-- **`ctx.io`** — text in/out: the level-gated `result` / `output` / `status` channels (and their Rich-markup variants, where any text interpolated into the markup goes through `escape_markup`) plus `notify` / `status_bar` / `log`, which work in every frontend.
+- **`ctx.io`** — text in/out: the level-gated `result` / `output` / `status` channels (and their Rich-markup variants, where any text interpolated into the markup goes through `escape_markup`) plus `log` and `clear_screen`, which work in every frontend.
 - **`ctx.serial`** — the serial connection: state (`is_connected`), lifecycle (`connect`, `disconnect`, `apply_port_effects`), I/O primitives (`write`, `read_raw`, `drain`, `wait_idle`, `rx_queue`), and passive byte observers (`rx_observer`, `tx_observer`).
-- **`ctx.fs`** — the filesystem layer: the config's data folders (`folder(name)` for any `FOLDERS` key, with `ss_dir`, `scripts_dir`, `proto_dir`, `cap_dir` and `prof_dir` as shorthands), `resolve()` for a typed file name in one, `open_file()` and `reveal_file()`, and the guards a write passes (`guard_file_write`, `guard_code_folder`, `guard_external_path`). Every folder is read from `ctx.config_path` when asked, so a config switch sets that one value and the folders follow.
-- **`ctx.ui`** — actions that need a frontend's own surface (`confirm`, `screenshot`, `exit_app`, `switch_ui`); a gated one raises `MissingCapability` where the frontend lacks its capability: the TUI has them all, the CLI's `confirm` is a y/n prompt, and MCP has none.
+- **`ctx.fs`** — the filesystem layer: the config's data folders (`folder(name)` for any `FOLDERS` key), `resolve()` for a typed file name in one, `open_file()` and `reveal_file()`, and the guards a write passes (`guard_file_write`, `guard_code_folder`, `guard_external_path`). Every folder is read from `ctx.config_path` when asked, so a config switch sets that one value and the folders follow.
+- **`ctx.ui`** — actions that need a frontend's own surface (`confirm`, `export_screenshot`, `exit_app`, `switch_ui`); a gated one raises `MissingCapability` where the frontend lacks its capability: the TUI has them all, the CLI's `confirm` is a y/n prompt, and MCP has none.
 - **`ctx.internal`** — the engine and host services (`InternalHandle`): the command table, config apply, the script engine, capture, the editor, and the frontend's own screens, which a plugin cannot import (the engine imports the plugin package; the screens are Textual) and so are injected here.
 
-The remaining members (`ctx.cfg`, `ctx.config_path`, `ctx.prefix`, `ctx.dispatch`, `ctx.ns`, `ctx.plugin_cfg`, `ctx.arg`, `ctx.flag`, `ctx.wait_for_match`) sit directly on the context. The member-by-member reference is the [PluginContext API reference](src/termapy/help/writing-plugins.md#plugincontext-api-reference) in the plugin-writing guide, which ships in the app and is the one home for it; this document stops at the shape.
+The remaining members (`ctx.cfg`, `ctx.config_path`, `ctx.capabilities`, `ctx.prefix`, `ctx.dispatch`, `ctx.ns`, `ctx.arg`, `ctx.flag`, `ctx.wait_for_match`, ...) sit directly on the context. The member-by-member reference is the [PluginContext API reference](src/termapy/help/writing-plugins.md#plugincontext-api-reference) in the plugin-writing guide, which ships in the app and is the one home for it; this document stops at the shape.
+
+A public member earns its place: some plugin calls it, or the guide explains it. What only the engine and the frontends use starts with an underscore (`ctx._wants_data`, `ctx.io._write`, `ctx.internal._open_picker`), and no plugin reads one (registry `context-surface-used`). What a handle needs from the context — the output level, the config, the capabilities its gates ask — is a callable `PluginContext.__post_init__` wires, never a copy, so a host that assigns `ctx.capabilities` or `ctx.config_path` later has told every handle.
 
 **Capability gating.** Some handle methods are gated on `CapabilitySet` flags: `ctx.ui.confirm()` requires `confirm_dialog`; `ctx.fs.open_file()` and `ctx.fs.reveal_file()` require `gui_apps`; `ctx.internal.edit_file()` requires `file_editor`; `ctx.wait_for_match()` requires `block_until`. Calling one in an environment that did not grant the capability raises `MissingCapability`, which the dispatcher turns into `CmdResult.fail`. These are the only doors to the desktop, the shell and the host's facts: the raw primitives behind them (`open_with_system`, `webbrowser`, `subprocess`, `input()`) live in the homes `tests/test_architecture.py` lists, and a handler that calls a door declares the capability (registries `raw-primitive-one-home`, `gated-call-declares-need`).
 
@@ -308,7 +310,7 @@ Every plugin has first-class access to the whole context, `ctx.internal` include
 
 **What a plugin may import.** Core's published names are a plugin's library — `scripting`, `folders`, `folder_ops`, `defaults`, `matching`, `protocol`, `symbols`, `help_dynamic`, `idioms`, `config`, `usb` and the rest — and a plugin imports them the way the built-ins do. A leading-underscore name is never imported, and a plugin never imports another plugin: two commands talk through `ctx.internal.dispatch` (`/run.help` runs `help run`), so the load-order override reaches every command, and a helper two plugins share is core (`edit_command` in `folder_ops`, `find_matches` in `scripting`). Registry `plugins-import-published-only`, the mirror of `core-imports-published-only`; both are `ast` walks in `tests/test_architecture.py`.
 
-What sits on `ctx.internal` is what has no other home. Pure work stays in pure modules (the JSON config write behind `save_session` is `config.py`'s), pure data elsewhere (`ctx.prefix`, config-value coercion in `scripting`), and the serial lifecycle (`connect`, `disconnect`, `apply_port_effects`, `rx_queue`) is `ctx.serial`'s. The escape-hatch slots are TUI screens with one narrow user each: `open_proto_debug` (`/proto.debug`), `update_find_bar` (`/find`) and `open_picker`, which the dispatcher calls for a bare command that declares a `picker`; outside the TUI they do nothing, or are None and the command's `bare_sub` runs. On `ctx.ui` they would clutter a general API with one-off methods, so they live on `internal`, the one handle that is not a domain. The engine forwarders cannot move without an import cycle between `plugins` and `repl`; the most they could become is one typed engine reference.
+What sits on `ctx.internal` is what has no other home. Pure work stays in pure modules (the JSON config write behind `save_session` is `config.py`'s), pure data elsewhere (`ctx.prefix`, config-value coercion in `scripting`), and the serial lifecycle (`connect`, `disconnect`, `apply_port_effects`, `rx_queue`) is `ctx.serial`'s. The escape-hatch slots are TUI screens with one narrow user each: `open_proto_debug` (`/proto.debug`), `update_find_bar` (`/find`) and the dispatcher's own `_open_picker`, for a bare command that declares a `picker`; outside the TUI they do nothing, or are None and the command's `bare_sub` runs. On `ctx.ui` they would clutter a general API with one-off methods, so they live on `internal`, the one handle that is not a domain. The engine forwarders cannot move without an import cycle between `plugins` and `repl`; the most they could become is one typed engine reference.
 
 #### Namespaces (`ctx.ns()`)
 
@@ -606,7 +608,7 @@ The rules the layers rely on are listed in [docs/rules.md](docs/rules.md), the r
 │  plugins/ - Plugin System (package)              │
 │  • command.py: Command, CmdResult, Transform,    │
 │      Directive, DirectiveResult, LifecycleHook   │
-│  • context.py: PluginContext + ns/plugin_cfg/    │
+│  • context.py: PluginContext + ns/arg/flag/      │
 │      dispatch/wait_for_match                     │
 │  • capabilities.py: CapabilitySet,               │
 │      MissingCapability                           │
@@ -933,7 +935,7 @@ the wait expires it still fails with "Busy" rather than queueing. The guard is
 an `RLock`, so nested `ctx.dispatch` on the same thread is allowed.
 
 Two different hand-off mechanisms, and the difference is load-bearing. Output
-helpers called from a worker (`_status`, `_set_status_bar`,
+helpers called from a worker (`_status`,
 `_write_output_markup`, `_on_main`, and the connection hooks `_on_connected`,
 `_on_connect_failed`, `_on_disconnected` that `/port.connect` reaches) compare
 `self._main_thread_id` and marshal via `call_from_thread`, which **blocks** the
@@ -1180,7 +1182,7 @@ carries the current count).  Every test module and what it covers, from its docs
 | test_port_server.py                 | termapy --serve's core: its entries, a bridge over RFC 2217, one client at a time, a lost port reopened, every thread joined                       |
 | test_port_state.py                  | A port's state color: green held by this termapy session, yellow by another termapy session                                                        |
 | test_port_url_entry.py              | A network port can be typed and tested: /port.test, the port dialogs' Network Port... field, and local --serve rows                                |
-| test_post_dispatch_observer.py      | Tests for `ReplEngine.add_post_dispatch_observer` and friends                                                                                      |
+| test_post_dispatch_observer.py      | Tests for `ReplEngine.add_post_dispatch_observer`                                                                                                  |
 | test_print_lines.py                 | A file's text printed a person can stop (waiting.print_lines), and the stop rule it shares (waiting.claim_stop)                                    |
 | test_profile_memory_block.py        | The profile `memory` block: schema-known, lint-warned, never load-blocking                                                                         |
 | test_profile_plugin.py              | Tests for /profile.load and /profile.info                                                                                                          |

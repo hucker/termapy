@@ -40,9 +40,8 @@ Design notes:
   filters them out.
 - Module-level state.  A handler module is the natural home for
   "is anything recording right now?" since a single REPL has at
-  most one active recorder.  The TUI Record button asks via
-  ``ctx.internal.is_recording()`` which forwards to ``is_active()``
-  below.
+  most one active recorder.  The TUI Record button asks
+  ``is_active()`` below.
 """
 
 from __future__ import annotations
@@ -66,20 +65,14 @@ class _Active:
     path: Path
     file: TextIO
     line_count: int
-    observer: Callable[[str, CmdResult], None]
+    remove_observer: Callable[[], None]
 
 
 _active: _Active | None = None
 
 
 def is_active() -> bool:
-    """Return True iff a recording is currently in flight.
-
-    Called from ``TerminalHost._is_recording`` (wired into the
-    internal handle as ``ctx.internal.is_recording``) so the TUI
-    Record button can read state without importing this module
-    statically.
-    """
+    """Return True iff a recording is currently in flight: what the TUI's Record button shows."""
     return _active is not None
 
 
@@ -90,17 +83,6 @@ def _start(ctx: PluginContext, raw_name: str) -> CmdResult:
     if _active is not None:
         return CmdResult.fail(
             msg=f"Already recording to {_active.path.name}; stop with {ctx.prefix}run.record first.",
-        )
-
-    if (
-        ctx.internal.add_post_dispatch_observer is None
-        or ctx.internal.remove_post_dispatch_observer is None
-    ):
-        # Defensive: hosts that don't wire the observer pair can't
-        # record.  TerminalHost wires both, so the only way to hit
-        # this is a misconfigured embed.
-        return CmdResult.fail(
-            msg=f"This host does not support {ctx.prefix}run.record (post-dispatch observer not wired).",
         )
 
     # Filename hygiene.  Auto-append .run if missing; refuse
@@ -120,8 +102,7 @@ def _start(ctx: PluginContext, raw_name: str) -> CmdResult:
     if reason is not None:
         return CmdResult.fail(msg=reason)
 
-    scripts_dir = ensure_folder(ctx.fs.scripts_dir)
-    path = scripts_dir / target
+    path = ensure_folder(ctx.fs.folder(RUN)) / target
 
     # ``mode="x"`` is exclusive-create: opens for writing only if
     # the file does not yet exist.  Matches /cap.text's no-clobber
@@ -155,8 +136,8 @@ def _start(ctx: PluginContext, raw_name: str) -> CmdResult:
         _active.file.flush()
         _active.line_count += 1
 
-    token = ctx.internal.add_post_dispatch_observer(_observe)
-    _active = _Active(path=path, file=fh, line_count=0, observer=token)
+    remove = ctx.internal.add_post_dispatch_observer(_observe)
+    _active = _Active(path=path, file=fh, line_count=0, remove_observer=remove)
     ctx.io.result(f"Recording to {path}")
     return CmdResult.ok(value=path)
 
@@ -171,8 +152,7 @@ def _stop(ctx: PluginContext) -> CmdResult:
     path = _active.path
     count = _active.line_count
     try:
-        if ctx.internal.remove_post_dispatch_observer is not None:
-            ctx.internal.remove_post_dispatch_observer(_active.observer)
+        _active.remove_observer()
         _active.file.close()
     finally:
         _active = None

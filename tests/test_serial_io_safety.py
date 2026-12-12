@@ -63,7 +63,7 @@ def ctx_with_tracker(tmp_path):
     api = InternalHandle(
         plugins=engine.commands,
         in_script=lambda: engine.in_script,
-        script_stop=lambda: engine._script_stop.set(),
+        script_stop_event=engine._script_stop,
         apply_cfg=engine._apply_cfg,
         dispatch=engine.dispatch,
     )
@@ -84,7 +84,7 @@ def ctx_with_tracker(tmp_path):
             _write=lambda t, c=None: None,
             _write_markup=lambda t: None,
         ),
-        serial=SerialHandle(claim=_claim, release=_release),
+        serial=SerialHandle(_claim=_claim, _release=_release),
     )
     return ctx, tracker
 

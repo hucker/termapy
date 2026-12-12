@@ -462,7 +462,7 @@ class TestWhatALoadForgets:
         kept["old"] = 1
 
         # Act
-        ctx.reset_namespaces()
+        ctx._reset_namespaces()
         kept["new"] = 2
 
         # Assert

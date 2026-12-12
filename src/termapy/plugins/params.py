@@ -4,7 +4,7 @@ The rules are the ``param-*`` rows of ``docs/rules.md``; the plan it was built
 from is ``docs/history/param-spec-implementation.md``.  ``ParamSpec`` sits on
 ``Command.params`` the way flags sit on ``Command.flags``; the dispatcher parses
 params *after* flags (reusing ``scripting.parse_keywords`` for the established
-``key=value`` grammar) and binds the coerced results to ``ctx.bound_params``,
+``key=value`` grammar) and binds the coerced results to ``ctx._bound_params``,
 which handlers read via ``ctx.arg()``.
 
 This module is intentionally free of any ``Command``/``PluginContext`` import so

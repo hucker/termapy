@@ -13,6 +13,7 @@ a guard you meet too late.
 from __future__ import annotations
 
 import ast
+import dataclasses
 import functools
 import inspect
 import json
@@ -37,6 +38,14 @@ from traceability import (
 
 import termapy
 from termapy.defaults import cfg_key_path, cfg_key_paths, cfg_value, default_cfg
+from termapy.plugins import (
+    FilesystemHandle,
+    InternalHandle,
+    IOHandle,
+    PluginContext,
+    SerialHandle,
+    UIHandle,
+)
 from termapy.plugins.capabilities import STATE_MESSAGES
 
 SRC = Path(termapy.__file__).parent
@@ -280,131 +289,210 @@ def test_plugins_import_guard_fires_on_a_probe(tmp_path):
     )
 
 
-# ── Engine-internal IO primitives ────────────────────────────────────────────
+# ── The context's surface: used or explained, and its privates left alone ────
+#
+# ``ctx`` is what a plugin author learns, so a member earns its place: a
+# plugin calls it (or a core helper a plugin hands its context to), or
+# writing-plugins.md explains it.  What only the engine and the frontends use
+# starts with an underscore, and no plugin reads one.  Before 2026-12-12 the
+# context had 123 public members; 27 were dead, core's own, or a second
+# spelling of another.
+#
+# Two privates have a rule of their own.  ``ctx.io._write`` and its twins
+# print past the level gate.  ``ctx._wants_data`` says a caller wants records
+# (``--json``, ``/term.request``, MCP): a handler that branched on it printed
+# its own prose and kept its own data shape, and seven of them never became
+# views; the last was found when ``/port.list`` printed nothing at ``--quiet``.
 
-# ``ctx.io._write`` / ``._write_markup`` / ``._write_segments`` are the raw
-# primitives the frontends implement.  Handlers use the semantic channels
-# (result / output / status / the ``*_segments`` pair) instead, so the frontend
-# decides how each kind of message is rendered.
-IO_PRIMITIVES: frozenset[str] = frozenset({"_write", "_write_markup", "_write_segments"})
+PLUGIN_GUIDE = SRC / "help" / "writing-plugins.md"
+
+# The context and its handles, by the name a plugin reaches each through.
+CONTEXT_HANDLES: dict[str, Any] = {
+    "": PluginContext,
+    "io": IOHandle,
+    "serial": SerialHandle,
+    "fs": FilesystemHandle,
+    "ui": UIHandle,
+    "internal": InternalHandle,
+}
 
 
-def _plugin_python_files() -> list[Path]:
-    """Every .py file under builtins/ -- the plugins themselves."""
-    return sorted(BUILTINS_DIR.rglob("*.py"))
+def _context_members(owner: Any) -> set[str]:
+    """Every field, method and property of the context or a handle, except the names Python adds."""
+    names = {spec.name for spec in dataclasses.fields(owner)} | set(vars(owner))
+    return {name for name in names if not name.startswith("__")}
 
 
-@pytest.mark.rule("io-semantic-channels")
-def test_plugins_do_not_use_engine_io_primitives():
-    """Handlers must reach the terminal through the semantic channels.
+def _context_reads(tree: ast.AST) -> set[tuple[str, str]]:
+    """Each ``(handle, member)`` read off a ``ctx``: ``ctx.fs.folder`` is ``("fs", "folder")``, ``ctx.ns`` is ``("", "ns")``."""
+    reads: set[tuple[str, str]] = set()
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Attribute):
+            continue
+        owner = node.value
+        if isinstance(owner, ast.Name) and owner.id == "ctx":
+            reads.add(("", node.attr))
+        elif (
+            isinstance(owner, ast.Attribute)
+            and isinstance(owner.value, ast.Name)
+            and owner.value.id == "ctx"
+        ):
+            reads.add((owner.attr, node.attr))
+    return reads
 
-    Matches on the ATTRIBUTE, not on the text ``ctx.io._write``, which is what
-    the equivalent CI grep keys on.  That matters twice over: a comment or
-    docstring quoting the primitive no longer trips the check (documentation
-    should be free to name the thing it is warning about), and aliasing it
-    first -- ``io = ctx.io`` then ``io._write(...)`` -- no longer slips past.
-    """
+
+def _guide_members(text: str) -> set[tuple[str, str]]:
+    """Each ``(handle, member)`` the guide names, as ``_context_reads`` spells them."""
+    handles = "|".join(name for name in CONTEXT_HANDLES if name)
+    return {
+        (match["handle"] or "", match["member"])
+        for match in re.finditer(rf"\bctx\.(?:(?P<handle>{handles})\.)?(?P<member>\w+)", text)
+    }
+
+
+def _plugin_library_files() -> list[Path]:
+    """The core modules the plugins import: where a helper that takes a plugin's context lives."""
+    by_name = {
+        ".".join(path.relative_to(SRC.parent).with_suffix("").parts).removesuffix(".__init__"): path
+        for path in _core_python_files()
+    }
+    imported: set[str] = set()
+    for path in _plugin_python_files():
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.ImportFrom) and node.module:
+                imported.add(node.module)
+                imported.update(f"{node.module}.{alias.name}" for alias in node.names)
+    return [by_name[name] for name in sorted(imported & by_name.keys())]
+
+
+def _unused_members(
+    members: dict[str, set[str]], used: set[tuple[str, str]], explained: set[tuple[str, str]]
+) -> list[str]:
+    """Each public member, as ``ctx.<handle>.<member>``, that is neither used nor explained."""
+    return [
+        ".".join(part for part in ("ctx", handle, name) if part)
+        for handle, names in members.items()
+        for name in sorted(names)
+        if not name.startswith("_") and (handle, name) not in used | explained
+    ]
+
+
+@pytest.mark.rule("context-surface-used")
+def test_every_context_member_is_used_or_explained():
+    """Every public member of the context and its handles has a plugin caller or a place in writing-plugins.md."""
     # Arrange
-    violations: list[str] = []
+    members = {handle: _context_members(owner) for handle, owner in CONTEXT_HANDLES.items()}
+    used: set[tuple[str, str]] = set()
+    for path in (*_plugin_python_files(), *_plugin_library_files()):
+        used |= _context_reads(ast.parse(path.read_text(encoding="utf-8")))
+    explained = _guide_members(PLUGIN_GUIDE.read_text(encoding="utf-8"))
 
     # Act
-    for path in _plugin_python_files():
-        tree = ast.parse(path.read_text(encoding="utf-8"))
-        rel = path.relative_to(SRC.parent)
-        for node in ast.walk(tree):
-            # Direct attribute use, however the object was obtained.
-            if isinstance(node, ast.Attribute) and node.attr in IO_PRIMITIVES:
-                violations.append(f"{rel}:{node.lineno}  {ast.unparse(node)}")
-            # The getattr() back door.
-            elif (
-                isinstance(node, ast.Call)
-                and isinstance(node.func, ast.Name)
-                and node.func.id == "getattr"
-                and len(node.args) >= 2
-                and isinstance(node.args[1], ast.Constant)
-                and node.args[1].value in IO_PRIMITIVES
-            ):
-                violations.append(f"{rel}:{node.lineno}  {ast.unparse(node)}")
+    unused = _unused_members(members, used, explained)
 
     # Assert
-    assert violations == [], (
-        "handler code in builtins/ must not touch the raw write primitives:\n  "
-        + "\n  ".join(violations)
-        + "\n\nUse the semantic channels instead -- result / output / status"
-        "\n(or their _markup variants).  The underscore-prefixed primitives are"
-        "\nreserved for engine-internal use, so that the frontend stays in"
-        "\ncharge of how each kind of message is rendered."
+    assert unused == [], (
+        "no plugin uses these and writing-plugins.md does not explain them:\n  "
+        + "\n  ".join(unused)
+        + "\n\nDelete one nothing uses.  Name one only the engine or a frontend uses"
+        "\nwith a leading underscore.  Document one that is there for an external plugin."
     )
 
 
-# ── A plugin never asks who is reading ───────────────────────────────────────
-#
-# ``ctx.wants_data`` says a caller wants records, not prose (``--json``,
-# ``/term.request``, MCP).  Only dispatch reads it: a handler returns a view
-# (``CmdResult.table`` / ``.record``) and dispatch prints it for a person or
-# hands the data on.  A handler that branched on it printed its own prose
-# and kept its own data shape, and seven of them never became views; the
-# last was found when ``/port.list`` printed nothing at ``--quiet``.
+@pytest.mark.rule("context-surface-used")
+def test_the_plugin_guide_names_real_members():
+    """Every ``ctx.`` name in writing-plugins.md is a member the context has."""
+    # Act
+    missing = sorted(
+        (handle, name)
+        for handle, name in _guide_members(PLUGIN_GUIDE.read_text(encoding="utf-8"))
+        if name not in _context_members(CONTEXT_HANDLES[handle])
+    )
+
+    # Assert
+    assert missing == [], "the guide names a member that is not there"
 
 
-def _wants_data_reads(tree: ast.AST) -> list[int]:
-    """The line of every read of a ``wants_data`` attribute in ``tree``, the ``getattr`` back door included."""
-    lines: list[int] = []
+def _private_member_reads(tree: ast.AST) -> list[tuple[int, str]]:
+    """``(line, what)`` for every read of one of the context's private members, the ``getattr`` back door included.
+
+    By the member's name, however the object was obtained, so ``io = ctx.io``
+    and then ``io._write(...)`` is found; a plugin's own ``self._x`` is its own.
+    """
+    private = {
+        name
+        for owner in CONTEXT_HANDLES.values()
+        for name in _context_members(owner)
+        if name.startswith("_")
+    }
+    found: list[tuple[int, str]] = []
     for node in ast.walk(tree):
-        if isinstance(node, ast.Attribute) and node.attr == "wants_data":
-            lines.append(node.lineno)
+        if isinstance(node, ast.Attribute) and node.attr in private:
+            if not (isinstance(node.value, ast.Name) and node.value.id == "self"):
+                found.append((node.lineno, ast.unparse(node)))
         elif (
             isinstance(node, ast.Call)
             and isinstance(node.func, ast.Name)
             and node.func.id == "getattr"
             and len(node.args) >= 2
             and isinstance(node.args[1], ast.Constant)
-            and node.args[1].value == "wants_data"
+            and node.args[1].value in private
         ):
-            lines.append(node.lineno)
-    return lines
+            found.append((node.lineno, ast.unparse(node)))
+    return sorted(found)
 
 
+@pytest.mark.rule("context-surface-used")
+@pytest.mark.rule("io-semantic-channels")
 @pytest.mark.rule("plugins-never-read-wants-data")
-def test_plugins_never_read_wants_data():
-    """No module under builtins/ reads ctx.wants_data; a handler returns a view and dispatch chooses."""
+def test_plugins_read_no_private_member_of_the_context():
+    """No module under builtins/ reads an underscored member of the context or a handle."""
     # Arrange / Act
     violations = [
-        f"{path.relative_to(SRC.parent)}:{line}"
+        f"{path.relative_to(SRC.parent)}:{line}  {what}"
         for path in _plugin_python_files()
-        for line in _wants_data_reads(ast.parse(path.read_text(encoding="utf-8")))
+        for line, what in _private_member_reads(ast.parse(path.read_text(encoding="utf-8")))
     ]
 
     # Assert
     assert violations == [], (
-        "a plugin never asks who is reading:\n  "
+        "a plugin reads a private member of its context:\n  "
         + "\n  ".join(violations)
-        + "\n\nReturn a view (CmdResult.table for a list, CmdResult.record for a"
-        "\npage) and let dispatch print it for a person or hand the data on."
+        + "\n\nPrint through a semantic channel (result / output / status, or their"
+        "\n_markup variants), never ctx.io._write: the frontend decides how each kind"
+        "\nof message looks.  Return a view (CmdResult.table, CmdResult.record) and let"
+        "\ndispatch choose between prose and data, never ctx._wants_data.  If a plugin"
+        "\nreally needs the member, publish it: drop the underscore and document it."
     )
 
 
-def test_wants_data_guard_fires_on_a_probe():
-    """The guard flags a direct read, a read through an alias and the getattr back door, and passes a comment and other attributes."""
+@pytest.mark.rule("context-surface-used")
+@pytest.mark.rule("io-semantic-channels")
+@pytest.mark.rule("plugins-never-read-wants-data")
+def test_context_surface_guards_fire_on_a_probe():
+    """The guards name an unused member and every private read, and pass a used one, an explained one, a comment and a plugin's own private."""
     # Arrange
-    probe = (
-        "# ctx.wants_data in a comment is fine\n"
+    probe = ast.parse(
+        "# ctx.io._write in a comment is fine\n"
         "def _handler(ctx, args):\n"
-        "    if ctx.wants_data:\n"
-        "        return 1\n"
-        "    c = ctx\n"
-        "    flag = c.wants_data\n"
-        '    other = getattr(ctx, "wants_data")\n'
-        "    ctx.io.output(args)\n"
+        "    ctx.io._write(args)\n"
+        "    io = ctx.io\n"
+        "    io._write_markup(args)\n"
+        "    flag = ctx._wants_data\n"
+        '    other = getattr(ctx, "_wants_data")\n'
+        "    self._write(args)\n"
+        "    ctx.io.output(ctx.ns(args))\n"
     )
+    members = {"": {"ns", "forgotten"}, "io": {"output", "toast", "_write"}}
+    explained = _guide_members("| `ctx.io.toast(text)` | A toast. |")
 
     # Act
-    found = _wants_data_reads(ast.parse(probe))
+    unused = _unused_members(members, _context_reads(probe), explained)
+    private = [line for line, _ in _private_member_reads(probe)]
 
     # Assert
-    assert found == [3, 6, 7], (
-        "the three reads, by line; the comment and ctx.io.output are not reads"
-    )
+    assert unused == ["ctx.forgotten"], "used, explained and private members are not findings"
+    assert private == [3, 5, 6, 7], "the comment, self's own and the public channel are not reads"
 
 
 # ── A value is typed, never spelled at the source ────────────────────────────
@@ -1167,7 +1255,7 @@ def test_a_data_folder_path_is_built_only_by_data_folder():
     """A config's data folder is folders.data_folder(config_path, name), never ``<cfg>.parent / "cap"``.
 
     Two owners and a dozen hand copies disagreed (surface pass
-    2026-12-12): with no config ``ctx.fs.cap_dir`` was ``.`` where
+    2026-12-12): with no config ``ctx.fs.cap_dir`` (now ``folder(CAP)``) was ``.`` where
     ``$(CFG.CAP_DIR)`` was ``cap`` and ``/help`` found no folder, and
     ``proto_dir_for`` typed ``"proto"``.  Only ``folders.py``, the owner,
     joins a config's folder to a data folder's name.
@@ -5970,7 +6058,7 @@ GATED_CALLS: dict[tuple[str, str], tuple[str, ...]] = {
     ("fs", "open_file"): ("gui_apps",),
     ("fs", "reveal_file"): ("gui_apps",),
     ("ui", "confirm"): ("confirm_dialog",),
-    ("ui", "screenshot"): ("screen_capture",),
+    ("ui", "export_screenshot"): ("screen_capture",),
     # gui_apps implies file_editor in every frontend: a file only the system
     # editor opens (.log, .py) declares the desktop instead.
     ("internal", "edit_file"): ("file_editor", "gui_apps"),
@@ -6039,7 +6127,14 @@ def _undeclared_gated_calls(handler: Any, needs: Any) -> list[str]:
 @pytest.mark.rule("gated-call-declares-need")
 def test_a_handler_calling_a_gated_method_declares_the_capability(frontend_plugins):
     """Every registered handler that calls a gated handle method declares the capability in needs= or checks it first."""
-    # Arrange / Act
+    # Arrange
+    gone = [
+        f"ctx.{handle}.{method}"
+        for handle, method in GATED_CALLS
+        if method not in _context_members(CONTEXT_HANDLES[handle])
+    ]
+
+    # Act
     violations: list[str] = []
     seen: set[tuple[object, Any]] = set()
     for frontend, plugins in frontend_plugins.items():
@@ -6054,6 +6149,7 @@ def test_a_handler_calling_a_gated_method_declares_the_capability(frontend_plugi
             )
 
     # Assert
+    assert gone == [], "a GATED_CALLS row names a member the context has, or it guards nothing"
     assert violations == [], (
         "a handler reaches a gated door its command does not declare:\n  "
         + "\n  ".join(violations)
@@ -6064,13 +6160,13 @@ def test_a_handler_calling_a_gated_method_declares_the_capability(frontend_plugi
 
 @pytest.mark.rule("gated-call-declares-need")
 def test_gated_call_guard_fires_on_a_probe():
-    """The guard flags a gated call the command does not declare, and passes one declared, one checked first, one caught and the ungated io twin."""
+    """The guard flags a gated call the command does not declare, and passes one declared, one checked first, one caught and an ungated one."""
     from termapy.plugins import CapabilitySet, MissingCapability
 
     # Arrange
     def undeclared(ctx, args):
         ctx.ui.confirm(args)
-        ctx.io.notify(args)  # the always-works twin is not gated
+        ctx.io.clear_screen()  # an ungated neighbor
 
     def declared(ctx, args):
         return ctx.ui.confirm(args)

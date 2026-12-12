@@ -295,7 +295,6 @@ def cli(tmp_path) -> CLITerminal:
     # The desktop capability a developer machine has, so /log.diag.show
     # reaches its name check on a headless CI runner too.
     terminal.ctx.capabilities = replace(terminal.ctx.capabilities, gui_apps=True)
-    terminal.ctx.sync_capabilities()
     return terminal
 
 

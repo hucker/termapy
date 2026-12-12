@@ -58,7 +58,6 @@ def engine(tmp_path):
 
     caps = CapabilitySet(filesystem_unconfined=True)
     eng.ctx.capabilities = caps
-    eng.ctx.fs.capabilities = caps
     return eng, output
 
 
@@ -345,7 +344,7 @@ def test_only_nested_runs_are_intercepted_by_the_script_runner():
     /delay, /expect and /confirm were intercepted until 2026-10-16, second
     copies that behaved differently from the dispatched commands (review
     2026-10-15, D1 and D2); stopping the run is open to any command through
-    ``ctx.internal.script_stop()``.
+    ``ctx.internal.script_stop_event``.
     """
     assert set(ReplEngine._BLOCKING_COMMANDS) == {"run", "run.profile"}
 
@@ -444,7 +443,6 @@ class TestRunScript:
         # (unconfined) caps so the absolute script path is accepted.
         caps = CapabilitySet(filesystem_unconfined=True)
         eng.ctx.capabilities = caps
-        eng.ctx.fs.capabilities = caps
         assert flags["echo_repl"] is True, "precondition: interactive echo_repl on"
 
         # Act -- outermost entry forces echo_repl off for the run...
@@ -464,7 +462,6 @@ class TestRunScript:
         eng._script_depth = 0
         caps = CapabilitySet(filesystem_unconfined=True)
         eng.ctx.capabilities = caps
-        eng.ctx.fs.capabilities = caps
 
     def _echo_during_body(self, eng, script):
         """The value of the echo_repl flag while the script body runs.
@@ -1397,7 +1394,7 @@ class TestDispatchFlags:
         calls: list[tuple[str, set[str]]] = []
 
         def handler(ctx, args):
-            calls.append((args, set(ctx.active_flags)))
+            calls.append((args, set(ctx._active_flags)))
 
         eng.register_plugin(
             PluginInfo(
@@ -1482,7 +1479,7 @@ class TestDispatchFlags:
         assert len(calls) == 0, "handler not called"
 
     def test_active_flags_reset_between_dispatches(self, flag_env):
-        """ctx.active_flags is cleared after each command so state doesn't leak."""
+        """ctx._active_flags is cleared after each command so state doesn't leak."""
         # Arrange
         eng, ctx, calls, _ = flag_env
 
@@ -1494,7 +1491,7 @@ class TestDispatchFlags:
                 name="no_flags",
                 args="",
                 help="h",
-                handler=lambda c, a: calls.append((a, set(c.active_flags))),
+                handler=lambda c, a: calls.append((a, set(c._active_flags))),
             )
         )
         eng.dispatch("no_flags")
@@ -1823,7 +1820,6 @@ class TestOneScriptAtATime:
         eng._script_depth = 0
         caps = CapabilitySet(filesystem_unconfined=True)
         eng.ctx.capabilities = caps
-        eng.ctx.fs.capabilities = caps
         return eng, output, script
 
     @pytest.mark.rule("script-single-owner")
@@ -1923,7 +1919,7 @@ def _wire_script_slots(eng) -> None:
 
     ``TestRunScript._make_engine`` builds a PluginContext with the io and
     serial handles only, so ``ctx.internal`` keeps its inert defaults --
-    ``in_script`` always False and ``script_stop`` a no-op.  ``/stop`` and
+    ``in_script`` always False and a stop event of its own.  ``/stop`` and
     ``/repeat`` both read those, so without this they cannot interact at
     all.  These slots are exactly what
     ``TerminalHost._build_internal_handle`` sets in production.
@@ -1931,7 +1927,6 @@ def _wire_script_slots(eng) -> None:
     internal = eng.ctx.internal
     internal.in_script = lambda: eng.in_script
     internal.in_sequence = lambda: eng.in_sequence
-    internal.script_stop = lambda: eng._script_stop.set()
     internal.script_stop_event = eng._script_stop
     # /repeat re-dispatches its cmd= through ctx.dispatch, which is an inert
     # lambda on a bare engine; route it back into the engine the way
@@ -2167,7 +2162,7 @@ class TestJsonFlag:
         eng.dispatch("var --json")
 
         # Assert
-        assert eng.ctx.wants_data is False, "per-call flag restored; the session default is prose"
+        assert eng.ctx._wants_data is False, "per-call flag restored; the session default is prose"
 
     def test_silent_suppresses_the_envelope(self, engine):
         """--silent wins over --json: nothing renders, but the result keeps its data."""
@@ -2367,7 +2362,7 @@ class TestSeqCountersAcrossThreads:
 
         def load() -> None:
             for _ in range(3000):
-                eng.ctx.reset_namespaces()
+                eng.ctx._reset_namespaces()
                 eng.ctx.ns("seq")["_start_time"] = "20261203_000000"
 
         # Act

@@ -548,7 +548,7 @@ def test_help_log_ends_with_the_session_log_opening_on_a_click(tmp_path):
 
     # Act
     lines = _lines_of(eng, "help log")
-    eng.ctx.wants_data = True
+    eng.ctx._wants_data = True
     listed = eng.dispatch("log.list")
 
     # Assert

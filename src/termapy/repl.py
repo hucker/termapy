@@ -279,7 +279,7 @@ def _strip_json_flag(args: str) -> tuple[str, bool]:
 
     Like the level flags, ``--json`` is accepted by every command and
     parsed by the dispatcher before per-command flag parsing.  It flips
-    ``ctx.wants_data`` for the one call and renders the result as a JSON
+    ``ctx._wants_data`` for the one call and renders the result as a JSON
     envelope instead of prose -- the terminal-side door to the same
     structured channel the MCP host reads.
 
@@ -725,7 +725,7 @@ class ReplEngine:
         by the handler (registries ``list-one-format``,
         ``record-one-format``, ``view-is-the-answer``).  A caller
         that wants data (an MCP session, or a dispatch nested inside a
-        ``--json`` call, which sets ``ctx.wants_data``) gets the records
+        ``--json`` call, which sets ``ctx._wants_data``) gets the records
         alone.  Because the view is stripped, a forwarded command's table
         is printed by the inner dispatch and not again by the outer one.
 
@@ -740,7 +740,7 @@ class ReplEngine:
         view = result.view
         if view is None:
             return result
-        if not self.ctx.wants_data:
+        if not self.ctx._wants_data:
             saved_level = self.ctx._call_level
             if call_level is not None:
                 self.ctx._call_level = call_level
@@ -761,7 +761,7 @@ class ReplEngine:
                     for segments, color in view.segment_lines(
                         self.ctx.io.width(), clickable=self.ctx.io.can_click()
                     ):
-                        self.ctx.io.result_segments(segments, color)
+                        self.ctx.io._result_segments(segments, color)
             finally:
                 self.ctx._call_level = saved_level
         return replace(result, view=None)
@@ -842,16 +842,16 @@ class ReplEngine:
             printed.append(markup_to_plain(str(text)))
 
         ctx = self.ctx
-        saved = (self._open_envelopes, self.screen_json, ctx.wants_data, ctx._call_level)
+        saved = (self._open_envelopes, self.screen_json, ctx._wants_data, ctx._call_level)
         self._open_envelopes = 0
         self.screen_json = False
-        ctx.wants_data = False
+        ctx._wants_data = False
         ctx._call_level = level
         try:
             with self._io_redirected(_plain, _marked):
                 result = self.dispatch(line.removeprefix(self.prefix), report=False)
         finally:
-            self._open_envelopes, self.screen_json, ctx.wants_data, ctx._call_level = saved
+            self._open_envelopes, self.screen_json, ctx._wants_data, ctx._call_level = saved
         if printed:
             for row in textwrap.dedent("\n".join(printed)).split("\n"):
                 write(row)
@@ -965,7 +965,7 @@ class ReplEngine:
         TUI and the CLI, and a command printing a reply
         (``ctx.internal.json_layout``), so no handler asks who is reading.
         """
-        if not self.screen_json or self.ctx.wants_data:
+        if not self.screen_json or self.ctx._wants_data:
             return 0, False
         color_on = self.ctx.ns("flags").get("color", True)
         highlight = bool(color_on and cfg_value(self.cfg, "json_fmt.highlight"))
@@ -1858,7 +1858,7 @@ class ReplEngine:
         """The declared bare behavior that replaces the handler, or None.
 
         A bare call to a command declaring ``picker=`` opens that dialog
-        where the host has pickers (the TUI wires ``open_picker``);
+        where the host has pickers (the TUI wires ``_open_picker``);
         otherwise ``PluginInfo.bare_command`` runs: a declared
         ``bare_sub`` child (``/mem`` -> ``/mem.info`` everywhere), else
         the picker's list (``/cfg.load`` -> ``/cfg.list`` in the CLI and
@@ -1871,7 +1871,7 @@ class ReplEngine:
         """
         if args.strip():
             return None
-        open_picker = self.ctx.internal.open_picker
+        open_picker = self.ctx.internal._open_picker
         if plugin.picker and open_picker is not None:
             picker = plugin.picker
 
@@ -2346,7 +2346,7 @@ class ReplEngine:
     def add_post_dispatch_observer(
         self,
         cb: Callable[[str, CmdResult], None],
-    ) -> Callable[[str, CmdResult], None]:
+    ) -> Callable[[], None]:
         """Register ``cb(line, result)`` to fire after every outermost dispatch().
 
         Used by ``/run.record`` (and any future feature that wants the
@@ -2360,18 +2360,16 @@ class ReplEngine:
                 subscriber decides what to do with the failure.
 
         Returns:
-            The same callable, useful as a deregistration token.
+            The call that takes the observer out again; a second call does
+            nothing.
         """
         self._post_dispatch_observers.append(cb)
-        return cb
 
-    def remove_post_dispatch_observer(
-        self,
-        token: Callable[[str, CmdResult], None],
-    ) -> None:
-        """Deregister a previously-added observer.  Idempotent."""
-        if token in self._post_dispatch_observers:
-            self._post_dispatch_observers.remove(token)
+        def remove() -> None:
+            if cb in self._post_dispatch_observers:
+                self._post_dispatch_observers.remove(cb)
+
+        return remove
 
     def read_state(self, name: str) -> CmdResult:
         """Run a state command bare for its answer: nothing printed, its view kept (``Command.state``).
@@ -2379,7 +2377,7 @@ class ReplEngine:
         The ordinary dispatch path, so the capability gate still answers
         (``Not connected.`` is the state) and a handler that raises comes
         back as a failure, at the silent level so a handler's own prose
-        goes nowhere.  ``wants_data`` is forced off so the page reads the
+        goes nowhere.  ``_wants_data`` is forced off so the page reads the
         same in every frontend; the outer command's flags survive, since
         dispatch clears them on its way out.  A read inside a read is
         refused, so a tagged command whose bare form runs ``/help`` cannot
@@ -2394,9 +2392,9 @@ class ReplEngine:
         if self._reading_state:
             return CmdResult.fail(msg="Already reading a command's state.")
         ctx = self.ctx
-        saved = (ctx._call_level, ctx.wants_data, ctx.active_flags)
+        saved = (ctx._call_level, ctx._wants_data, ctx._active_flags)
         ctx._call_level = "silent"
-        ctx.wants_data = False
+        ctx._wants_data = False
         self._reading_state = True
         self._handler_depth += 1
         try:
@@ -2404,7 +2402,7 @@ class ReplEngine:
         finally:
             self._handler_depth -= 1
             self._reading_state = False
-            ctx._call_level, ctx.wants_data, ctx.active_flags = saved
+            ctx._call_level, ctx._wants_data, ctx._active_flags = saved
 
     def setting_command(self, line: str) -> str | None:
         """The setting a button running ``line`` shows: ``port.dtr`` for ``port.dtr toggle``.
@@ -2563,7 +2561,7 @@ class ReplEngine:
             wants_json = False
         # Prose captured during a JSON-mode dispatch; ships in the
         # envelope's ``output_lines``.  Stays empty for converted
-        # commands (they skip prose via wants_data) and on error paths
+        # commands (they skip prose via ``_wants_data``) and on error paths
         # that never ran the handler.
         json_output_lines: list[str] = []
 
@@ -2675,25 +2673,25 @@ class ReplEngine:
                             )
                         )
                     )
-            self.ctx.active_flags = active_flags
+            self.ctx._active_flags = active_flags
             # Save+restore the level (rather than reset to None) so a
             # nested dispatch inside the handler -- e.g. /run cascading
             # into the script's commands -- inherits this call's level.
-            # bound_params follows the same save/restore discipline (NOT the
-            # active_flags set-then-clear) so a nested ctx.dispatch() can't
+            # _bound_params follows the same save/restore discipline (NOT the
+            # _active_flags set-then-clear) so a nested ctx.dispatch() can't
             # strand the outer command's parsed params.
-            saved_bound_params = self.ctx.bound_params
-            self.ctx.bound_params = bound_params
+            saved_bound_params = self.ctx._bound_params
+            self.ctx._bound_params = bound_params
             saved_call_level = self.ctx._call_level
             if call_level is not None:
                 self.ctx._call_level = call_level
-            # wants_data follows the same save/restore discipline: nested
+            # _wants_data follows the same save/restore discipline: nested
             # dispatch inside the handler inherits this call's preference,
             # and the outer value (True for the whole session under MCP)
             # is restored on the way out.
-            saved_wants_data = self.ctx.wants_data
+            saved_wants_data = self.ctx._wants_data
             if wants_json:
-                self.ctx.wants_data = True
+                self.ctx._wants_data = True
             handler = self._bare_handler(plugin, args) or plugin.handler
             self._handler_depth += 1
             self._open_envelopes += wants_json
@@ -2758,10 +2756,10 @@ class ReplEngine:
             finally:
                 self._handler_depth -= 1
                 self._open_envelopes -= wants_json
-                self.ctx.active_flags = set()
-                self.ctx.bound_params = saved_bound_params
+                self.ctx._active_flags = set()
+                self.ctx._bound_params = saved_bound_params
                 self.ctx._call_level = saved_call_level
-                self.ctx.wants_data = saved_wants_data
+                self.ctx._wants_data = saved_wants_data
         else:
             # A renamed command names its new name, else the nearest ones.
             from termapy.migration import renamed
@@ -2784,7 +2782,7 @@ class ReplEngine:
         """
         from termapy.variables import clear_start_time_vars
 
-        self.ctx.reset_namespaces()
+        self.ctx._reset_namespaces()
         self._prototypes_noted.clear()
         if not self.in_script:
             clear_start_time_vars()
@@ -2906,7 +2904,7 @@ class ReplEngine:
                 else f"Usage: {self.prefix}run <filename>"
             )
             return None, CmdResult.fail(msg=msg)
-        if not self.ctx.fs.capabilities.filesystem_unconfined:
+        if not self.ctx.capabilities.filesystem_unconfined:
             # Provenance sandbox (same policy as ctx.fs.resolve): a confined
             # caller (MCP) resolves scripts ONLY inside the per-config run/
             # dir -- no cwd probe, no absolute paths, no ``..`` escape.  The
@@ -3024,7 +3022,7 @@ class ReplEngine:
     #                       yields two scripts running at one device.
     #
     # Stopping the run is not a reason: any command may set the stop through
-    # ``ctx.internal.script_stop()`` (/expect on a timeout, /confirm on
+    # ``ctx.internal.script_stop_event`` (/expect on a timeout, /confirm on
     # Cancel).  Until 2026-10-16 /delay, /expect and /confirm were here too,
     # second copies that behaved differently from the dispatched ones
     # (review 2026-10-15, D1 and D2).  So the test for adding an entry is
@@ -3403,8 +3401,7 @@ class ReplEngine:
         table = symbols_session.get_table(self.ctx)
         if table is not None and len(table):
             dynamic_fields["symbols_loaded"] = True
-        capture_active = getattr(getattr(self.ctx, "internal", None), "capture_active", None)
-        if capture_active is None or not capture_active():
+        if self.ctx.fs._capture_file() is None:
             dynamic_fields["capture_idle"] = True
         # replace, not union: a fresh CapabilitySet has every baseline True,
         # so a union re-granted any baseline a sandbox had turned off the

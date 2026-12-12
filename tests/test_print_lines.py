@@ -25,7 +25,6 @@ def _ctx(stop: threading.Event, printed: list[str], *, in_script: bool = False, 
     internal = InternalHandle(
         in_script=lambda: in_script,
         in_sequence=lambda: in_script,
-        script_stop=stop.set,
         script_stop_event=stop,
     )
     return PluginContext(internal=internal, io=IOHandle(_write=write))

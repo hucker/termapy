@@ -116,7 +116,7 @@ class TestDump:
     def test_offset_form_labels_rows_relative_to_the_symbol(self, cli):
         """A symbol+offset dump labels its data rows main+0x10, main+0x20 as it walks on."""
         # Act -- data path, so the records carry the labels
-        cli.ctx.wants_data = True  # what the dispatcher sets for --json / MCP
+        cli.ctx._wants_data = True  # what the dispatcher sets for --json / MCP
         result = cli.repl.dispatch("mem.dump main+0x10 32")
 
         # Assert
@@ -132,7 +132,7 @@ class TestDump:
     def test_data_record_shape(self, cli):
         """The --json/MCP record carries address, length, hex, and every per-row key."""
         # Arrange
-        cli.ctx.wants_data = True  # what the dispatcher sets for --json / MCP
+        cli.ctx._wants_data = True  # what the dispatcher sets for --json / MCP
 
         # Act
         result = cli.repl.dispatch("mem.dump gTemp 2")
@@ -219,7 +219,7 @@ class TestWrite:
 
     def test_data_record(self, cli):
         """The data record holds before and after hex; spaced hex pairs are accepted as input."""
-        cli.ctx.wants_data = True  # what the dispatcher sets for --json / MCP
+        cli.ctx._wants_data = True  # what the dispatcher sets for --json / MCP
         result = cli.repl.dispatch("mem.write 0x1000 2C 01")
         assert result.data == {
             "addr": 0x1000,
@@ -362,7 +362,7 @@ class TestValueWrites:
     def test_record_and_audit(self, cli):
         """The record adds the typed value before and after; the audit line stays the bytes."""
         # Arrange
-        cli.ctx.wants_data = True
+        cli.ctx._wants_data = True
 
         # Act
         result = cli.repl.dispatch("mem.write gTemp 300")
@@ -829,7 +829,7 @@ class TestDumpModes:
 
     def test_i16_decimal(self, cli):
         """An i16 mode puts signed decimal values in each data row's values list."""
-        cli.ctx.wants_data = True  # what the dispatcher sets for --json / MCP
+        cli.ctx._wants_data = True  # what the dispatcher sets for --json / MCP
         result = cli.repl.dispatch("mem.dump gTemp 4 i16")
         assert result.data["rows"][0]["values"] == [27, 20480], (
             "signed decimal values in the records"
@@ -1690,7 +1690,7 @@ class TestWritePathReadGates:
     def test_the_skipped_pre_read_is_explained_in_the_record(self, sfr_cli):
         """The data record has before_hex None and says why the pre-read was skipped."""
         # Arrange
-        sfr_cli.ctx.wants_data = True
+        sfr_cli.ctx._wants_data = True
 
         # Act
         result = sfr_cli.repl.dispatch("mem.write UTXREG 0x41")
@@ -1883,7 +1883,7 @@ class TestArraysAndStructs:
     def test_a_struct_reads_as_its_members(self, cli, capsys):
         """Every member decoded at its offset; the record has each as a JSON value."""
         # Arrange
-        cli.ctx.wants_data = True
+        cli.ctx._wants_data = True
 
         # Act
         result = cli.repl.dispatch("mem.read sCfg")
@@ -1903,7 +1903,7 @@ class TestArraysAndStructs:
         # Act
         refused = cli.repl.dispatch("mem.write sCfg 5")
         written = cli.repl.dispatch("mem.write sCfg 0302")
-        cli.ctx.wants_data = True
+        cli.ctx._wants_data = True
         members = cli.repl.dispatch("mem.read sCfg").data["fields"]
 
         # Assert

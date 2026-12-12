@@ -162,7 +162,7 @@ def test_a_session_that_wants_data_prints_nothing():
     """An MCP-style session (wants_data) gets the records with no prose to pay for."""
     # Arrange
     eng, output = _engine()
-    eng.ctx.wants_data = True
+    eng.ctx._wants_data = True
 
     # Act
     result = eng.dispatch("boards")
@@ -295,7 +295,7 @@ def test_json_gets_the_record_and_no_rows():
 def test_a_record_session_that_wants_data_prints_nothing():
     """An MCP-style session gets the record with no rows to pay for."""
     eng, output = _record_engine()
-    eng.ctx.wants_data = True
+    eng.ctx._wants_data = True
     result = eng.dispatch("status")
     assert (output, result.data) == ([], _STATUS), "nothing printed, the record returned"
 
@@ -412,7 +412,7 @@ def _lists_without_records(eng: ReplEngine) -> list[str]:
 
     A mapping command must answer with a dict; every other one with a list of dicts.
     """
-    eng.ctx.wants_data = True
+    eng.ctx._wants_data = True
     offenders = []
     names = (name for name in eng.commands if name.endswith((".list", ".lib")))
     for name in sorted(name for name in names if name not in _NOT_IN_THE_CLI):
@@ -599,8 +599,8 @@ def test_result_segments_joins_where_nothing_can_click():
     )
 
     # Act
-    plain.result_segments(pieces, "")
-    linked.result_segments(pieces, "")
+    plain._result_segments(pieces, "")
+    linked._result_segments(pieces, "")
 
     # Assert
     assert written == [("bench  115200", "")], "the CLI and MCP get the joined text, nothing else"
@@ -611,7 +611,7 @@ def test_output_markup_segments_follows_the_output_level():
     """At quiet, a line of pieces on the output channel is suppressed like any output line."""
     # Arrange
     written: list[str] = []
-    io = IOHandle(_write_markup=written.append, output_level_fn=lambda: "quiet")
+    io = IOHandle(_write_markup=written.append, _output_level=lambda: "quiet")
 
     # Act
     io.output_markup_segments([Piece("bench")])
@@ -844,7 +844,7 @@ def test_a_clicking_frontend_is_told_which_kind_of_line_it_gets():
     io = IOHandle(_write_segments=lambda segments, color: rendered.append(color))
 
     # Act
-    io.result_segments([Piece("bench")], "dim")
+    io._result_segments([Piece("bench")], "dim")
     io.output_markup_segments([Piece("/cfg", None, "cyan")])
 
     # Assert

@@ -5,16 +5,15 @@ capability and raises :class:`MissingCapability` if the host can't
 actually deliver it.
 
 Self-contained dataclass: every operation is a callable field that
-the host wires at construction time.  Capability gating reads from
-the ``capabilities`` field (a snapshot of the host's CapabilitySet,
-populated by ``PluginContext.__post_init__``).
+the host wires at construction time.  Capability gating reads the
+context's own ``CapabilitySet`` (``_capabilities``, wired by
+``PluginContext.__post_init__``).
 
 Method-to-capability map:
 
   - ``confirm``           -> ``confirm_dialog`` (also implies ``block_until``)
-  - ``screenshot``        -> ``screen_capture``
   - ``export_screenshot`` -> ``screen_capture``
-  - ``get_screen_text``   -> ``screen_capture``
+  - ``get_screen_text``   -> (not gated; ``""`` where there is no screen)
   - ``exit_app``          -> (not gated; ends the session in the TUI
                               and the CLI and does nothing over MCP,
                               so always safe to call.  ``/exit`` keeps
@@ -25,14 +24,12 @@ Method-to-capability map:
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from termapy.plugins.capabilities import CapabilitySet, MissingCapability
 
 if TYPE_CHECKING:
-    from pathlib import Path
-
     from termapy.plugins.command import CmdResult
 
 
@@ -50,19 +47,17 @@ class UIHandle:
     # Backing callables.  Defaults are no-ops; hosts wire concrete
     # implementations.
     _confirm_impl: Callable = lambda message: False
-    _save_screenshot_impl: Callable = lambda path: None
     _export_screenshot_impl: Callable = lambda: ""
     _get_screen_text_impl: Callable = lambda: ""
     _exit_app_impl: Callable = lambda: None
     _switch_ui_impl: Callable = _no_switch_ui
 
-    # Capability snapshot for the gates.  PluginContext sets this in
-    # __post_init__ to its own CapabilitySet.
-    capabilities: CapabilitySet = field(default_factory=CapabilitySet)
+    # What the gates ask: the context's CapabilitySet of the moment.
+    _capabilities: Callable[[], CapabilitySet] = CapabilitySet
 
     def _require(self, flag: str, method: str) -> None:
         """Raise MissingCapability if the host doesn't provide ``flag``."""
-        if not getattr(self.capabilities, flag, False):
+        if not getattr(self._capabilities(), flag, False):
             raise MissingCapability(
                 f"ctx.ui.{method} requires {flag} capability; "
                 f"declare needs=CapabilitySet({flag}=True) on your Command"
@@ -85,18 +80,8 @@ class UIHandle:
 
     # ── Screen capture ───────────────────────────────────────────────
 
-    def screenshot(self, path: str | Path) -> None:
-        """Save the current TUI render surface to ``path``.
-
-        Raises:
-            MissingCapability: if the environment doesn't provide
-                ``screen_capture``.
-        """
-        self._require("screen_capture", "screenshot")
-        self._save_screenshot_impl(path)
-
     def export_screenshot(self) -> str:
-        """Return the current TUI render surface as SVG text, the file ``screenshot`` saves.
+        """Return the current TUI render surface as SVG text, what ``/ss.svg`` writes.
 
         Raises:
             MissingCapability: if the environment doesn't provide

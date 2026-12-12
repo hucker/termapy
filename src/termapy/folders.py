@@ -364,7 +364,7 @@ def ensure_folder(folder: Path) -> Path:
     """Create ``folder`` (and any missing parents) and return it.
 
     The ONE way a data folder comes into being.  Call it at the write,
-    never at a read: ``ensure_folder(ctx.fs.cap_dir) / name``.
+    never at a read: ``ensure_folder(ctx.fs.folder(CAP)) / name``.
     """
     folder.mkdir(parents=True, exist_ok=True)
     return folder

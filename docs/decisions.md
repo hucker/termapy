@@ -3498,3 +3498,31 @@ the newest capture prints (`/cap.dump`), and screenshots, which nothing prints, 
 first (`/ss.list`). **Where:** `plugins/command.py`, `plugins/loader.py`, `repl.py`,
 `builtins/commands/` (`cap.py`, `ss.py`, `log.py`, `help.py`), `folder_ops.py`, `app.py`;
 rule `links-print-without-desktop`.
+
+## 2026-12-12 — The plugin context holds what a plugin uses
+
+`PluginContext` and its five handles had grown to 123 public members, and the surface pass
+counted who calls each. 27 went, leaving 96. Three had no caller at all: `io.notify`,
+`io.status_bar` (and the status bar's timed messages behind it; `/term.traffic` had replaced
+the example plugin that used it) and `ui.screenshot` (`/ss.svg` called the app's own save,
+and now writes what `export_screenshot` returns). `ctx.plugin_cfg` and `PluginConfig` had
+none either, and Chuck chose to delete them: a plugin keeps a JSON file of its own in the
+config's folder, and session state in `ctx.ns()`. Eleven were core's alone and took an
+underscore or went (`_wants_data`, `_active_flags`, `_bound_params`, `_reset_namespaces`,
+`serial._claim` and `_release`, `io._output_level` and `_result_segments`,
+`internal._open_picker`; the Record button asks the recorder, and the gate asks
+`fs._capture_file`, so `is_recording` and `capture_active` are gone). The rest said a thing
+twice: `script_stop()` beside `script_stop_event`; an observer's `remove` beside its `add`,
+which now returns the call that removes it; five folder names beside `fs.folder(name)`;
+`describe_saved`, a pure function of the config (`config.describe_saved`); and the
+capabilities, copied into three handles by a `sync_capabilities()` every host had to
+remember, where a handle now asks the context. `guard_file_write` asks `guard_code_folder`
+about its file's folder, since every caller but one called both. The members that stay are
+each called by a plugin or explained in writing-plugins.md, and a guard keeps it so. Two
+that look alike both stay: `internal.effective_capabilities()` is what can run right now (a
+port is open, a script runs), `ctx.capabilities` what the session was given.
+`guard_code_folder` stays public for a command that has only a folder
+(`folder_ops.write_destination`). `converters`, `library_layers` and `reload_devices` looked
+unused only because `/dev` and `/sym` reached them through `getattr`; they read them plainly
+now. **Where:** `plugins/context.py`, `plugins/handles/`, `repl.py`, `terminal_host.py`,
+`app.py`, `cli.py`, `mcp/server.py`, `builtins/commands/`; rule `context-surface-used`.

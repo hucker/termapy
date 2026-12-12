@@ -22,7 +22,6 @@ from termapy.config import (
     CURRENT_CONFIG_VERSION,
     SessionChange,
     cap_folder_of,
-    cfg_value_text,
     is_quick_config,
     load_config,
     mcp_log_path,
@@ -109,20 +108,6 @@ def _format_resolved_line(spec: str, actual: str) -> str:
     if winning_reason is not None:
         return f"Resolved {spec} -> {actual} ({reason_label} match)"
     return f"Resolved {spec} -> {actual}"
-
-
-def _is_recording() -> bool:
-    """Forward to the /run.record builtin's module-level state.
-
-    Imported here -- not at module import time -- so the terminal
-    host has no static dependency on a specific built-in plugin.
-    The function is called via ``ctx.internal.is_recording()`` from
-    the TUI Record button to decide which form of /run.record to
-    dispatch.
-    """
-    from termapy.builtins.commands import _run_record
-
-    return _run_record.is_active()
 
 
 class TerminalHost:
@@ -569,7 +554,7 @@ class TerminalHost:
         ctx = self.repl.ctx
         if OUTPUT_LEVEL_RANK[ctx.output_level] < OUTPUT_MIN_RANK:
             self._log("#", text)
-        elif ctx.wants_data:
+        elif ctx._wants_data:
             ctx.io.output(text, color)
         else:
             self.write(text, color)
@@ -645,7 +630,6 @@ class TerminalHost:
             # /help's REQUIRED CAPABILITIES rows can render live status
             # without duplicating the single-point-of-truth logic.
             effective_capabilities=lambda: self.repl._effective_capabilities(),
-            script_stop=lambda: self.repl.script_stop_event.set(),
             apply_cfg=self._apply_cfg,
             # Every caller answers with the result (a forwarder, a
             # redirect), so the failure is printed once, at its exit.
@@ -662,7 +646,6 @@ class TerminalHost:
             start_capture=lambda **kw: self._start_capture(**kw),
             # /cap.stop is the one caller, and it answers with the line.
             stop_capture=lambda: self._stop_capture(announce=False),
-            capture_active=lambda: self.capture.active,
             load_config=lambda name: self._load_config(name),
             open_quick_config=self.open_quick_config,
             unload_config=self.unload_config,
@@ -670,7 +653,6 @@ class TerminalHost:
             script_stop_event=self.repl.script_stop_event,
             set_terminal_title=self.set_terminal_title,
             save_session=self.save_session_changes,
-            describe_saved=self.describe_saved,
             terminal_title=lambda: self.terminal_title,
             # /run's built-in handler reaches script-running via these
             # two callbacks.  ``start_script`` is host-agnostic;
@@ -692,16 +674,7 @@ class TerminalHost:
             _edit_file_impl=lambda path: self._edit_file(path),
             # What a deleted file changes for every frontend, then this one's refresh.
             folder_changed=self._data_folder_changed,
-            # Post-dispatch observer pair, shared by all hosts.  /run.record
-            # registers via add_post_dispatch_observer; future audit-log /
-            # repeat-last / event-stream features will use the same hook.
             add_post_dispatch_observer=self.repl.add_post_dispatch_observer,
-            remove_post_dispatch_observer=(self.repl.remove_post_dispatch_observer),
-            # ``is_recording`` reaches into the recorder builtin's
-            # module state.  Imported lazily inside the callable so the
-            # host has no static dependency on a specific plugin (and
-            # so the import is harmless if the builtin isn't loaded).
-            is_recording=_is_recording,
             typed_lines=self._read_typed_lines,
             # ``update_find_bar`` is None on the base host; the TUI
             # subclass sets it to its own _update_find_bar method
@@ -743,12 +716,11 @@ class TerminalHost:
             ),
             byte_counts=self.engine.byte_counts,
             rx_queue=self.engine.rx_queue,
-            claim=lambda: setattr(self.engine, "serial_claimed", True),
-            release=lambda: setattr(self.engine, "serial_claimed", False),
-            # Underscore-prefixed: ``ctx.serial.rx_observer(cb)`` and
-            # ``ctx.serial.tx_observer(cb)`` context managers are the
-            # public path; bare register/unregister stays private so
-            # plugin code can't leak observers on exception.
+            # Underscore-prefixed: the context managers (``io()``,
+            # ``rx_observer(cb)``, ``tx_observer(cb)``) are the public path,
+            # so plugin code can't leak a claim or an observer on exception.
+            _claim=lambda: setattr(self.engine, "serial_claimed", True),
+            _release=lambda: setattr(self.engine, "serial_claimed", False),
             _add_rx_observer=self.engine.add_rx_observer,
             _remove_rx_observer=self.engine.remove_rx_observer,
             _add_tx_observer=self.engine.add_tx_observer,
@@ -789,8 +761,6 @@ class TerminalHost:
             # property that consults run_script / exec_cmd.
             is_oneshot=lambda: getattr(self, "is_oneshot", False),
         )
-        # PluginContext.__post_init__ wires output_level_fn and
-        # capabilities into the handles automatically.
         return ctx
 
     def _init_flags(
@@ -937,20 +907,6 @@ class TerminalHost:
                 self.repl.store_cfg(change.path, change.session)
         self._note_loaded()
         return changes
-
-    def describe_saved(self, saved: list[SessionChange]) -> str:
-        """The line a save answers with, in every frontend: where, then each key and the value written.
-
-        The path is absolute, as every reply naming a written file is
-        (registry ``writes-in-cfg-folder``), and a value is spelled as
-        ``/cfg <key>`` answers it (``config.cfg_value_text``).  A bare key
-        list read as prose: ``Saved title to ...`` named no setting and no
-        value.
-        """
-        settings = ", ".join(
-            f"{change.path} = {cfg_value_text(change.session)}" for change in saved
-        )
-        return f"Saved to {Path(self.config_path).absolute()}: {settings}"
 
     @contextmanager
     def _config_owns_its_changes(self) -> Generator[None, None, None]:

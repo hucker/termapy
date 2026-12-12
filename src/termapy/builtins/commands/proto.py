@@ -138,7 +138,7 @@ def _resolve_proto_file(ctx: PluginContext, filename: str) -> Path:
     folder; either may leave off ``.pro``.
 
     Args:
-        ctx: Plugin context with proto_dir.
+        ctx: Plugin context, for the config's proto/ folder.
         filename: Filename or path to resolve.
 
     Returns:
@@ -149,14 +149,15 @@ def _resolve_proto_file(ctx: PluginContext, filename: str) -> Path:
             file, and the proto folder that was also searched when it
             is not the working directory.
     """
-    for path in (Path(filename), ctx.fs.proto_dir / Path(filename).name):
+    folder = ctx.fs.folder(PROTO)
+    for path in (Path(filename), folder / Path(filename).name):
         found = default_file_name(path, FOLDER_EXTS[PROTO])
         if found.is_file():
             return found
     message = f"File not found: {filename}"
-    if ctx.fs.proto_dir != Path("."):
-        message += f" (also checked {ctx.fs.proto_dir})"
-    message += file_suggestion(ctx.fs.proto_dir, filename, FOLDER_EXTS[PROTO])
+    if folder != Path("."):
+        message += f" (also checked {folder})"
+    message += file_suggestion(folder, filename, FOLDER_EXTS[PROTO])
     raise FileNotFoundError(message)
 
 
@@ -750,10 +751,9 @@ def _results_path(ctx: PluginContext, script_path: Path, template: str) -> Path:
         MissingCapability: An MCP client may not write there.
     """
     confined = not ctx.capabilities.filesystem_unconfined
-    folder = Path(ctx.fs.proto_dir) if confined else script_path.parent
+    folder = ctx.fs.folder(PROTO) if confined else script_path.parent
     config_name = Path(ctx.config_path).stem if ctx.config_path else ""
     out_path = result_path(folder / PROTO_RESULTS, template, script_path.stem, config_name)
-    ctx.fs.guard_code_folder(out_path.parent)
     ctx.fs.guard_file_write(out_path)
     return out_path
 
@@ -836,7 +836,7 @@ def _handler_list(ctx: PluginContext, args: str) -> CmdResult:
     for both.  A script without a name, or one that does not parse, still
     appears with an empty title.
     """
-    files = listed_files(ctx, ctx.fs.proto_dir, FOLDER_PATTERNS[PROTO])
+    files = listed_files(ctx, ctx.fs.folder(PROTO), FOLDER_PATTERNS[PROTO])
     title = Column("TITLE", lambda record: record["title"])
     return file_table(
         "proto/",

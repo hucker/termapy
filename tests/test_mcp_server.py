@@ -19,6 +19,7 @@ from pathlib import Path
 
 import pytest
 
+from termapy.folders import CAP
 from termapy.plugins.capabilities import STATE_MESSAGES
 
 # Skip the entire module when the optional mcp extra isn't installed.
@@ -466,7 +467,7 @@ class TestRunCommandErrors:
         result = asyncio.run(host.run_command_async("/delay 5s", "normal", 0.2))
         elapsed = time.monotonic() - started
         # The abandoned /delay sleeps on in the worker; stop it as Escape would.
-        host.ctx.internal.script_stop()
+        host.ctx.internal.script_stop_event.set()
 
         # Assert
         assert result["success"] is False, "timeout fails"
@@ -509,7 +510,7 @@ class TestRunCommandErrors:
         # Act
         result, started, beats, ended = asyncio.run(scenario())
         # The abandoned /delay sleeps on in the worker; stop it as Escape would.
-        host.ctx.internal.script_stop()
+        host.ctx.internal.script_stop_event.set()
 
         # Assert
         marks = [started, *[beat for beat in beats if beat <= ended], ended]
@@ -566,7 +567,7 @@ class TestUnifiedEnvelope:
     def test_mcp_context_wants_data(self, host):
         """The MCP host sets wants_data so handlers build records instead of prose."""
         # Assert -- the MCP consumer is an agent; the host must declare it.
-        assert host.ctx.wants_data is True, (
+        assert host.ctx._wants_data is True, (
             "MCP host sets wants_data so handlers build data, not prose"
         )
 
@@ -689,7 +690,7 @@ class TestCaptureArtifacts:
         # Arrange — manually write a file into cap_dir to simulate a
         # capture without needing a serial port (capture commands
         # require a connected device).
-        cap_dir = Path(host.ctx.fs.cap_dir)
+        cap_dir = host.ctx.fs.folder(CAP)
         cap_dir.mkdir(parents=True, exist_ok=True)
 
         # Act — run a help-like command, then create a file post-snapshot.
@@ -1169,11 +1170,10 @@ class TestDeviceStateResource:
     def test_captures_list_reflects_cap_dir(self, host, tmp_path):
         """Files in cap_dir appear in device_state captures with termapy:// URIs."""
         # Arrange — write a file to cap_dir
-        from pathlib import Path
 
         from termapy.mcp.catalog import build_device_state
 
-        cap_dir = Path(host.ctx.fs.cap_dir)
+        cap_dir = host.ctx.fs.folder(CAP)
         cap_dir.mkdir(parents=True, exist_ok=True)
         (cap_dir / "smoke.txt").write_text("hi", encoding="utf-8")
         # Act
@@ -1209,7 +1209,7 @@ class TestCaptureResourceSecurity:
         # resource is wired to read_capture, one call.
         from termapy.mcp.server import _build_server
 
-        cap_dir = Path(host.ctx.fs.cap_dir)
+        cap_dir = host.ctx.fs.folder(CAP)
         cap_dir.mkdir(parents=True, exist_ok=True)
         (cap_dir / "smoke.txt").write_text("hello", encoding="utf-8")
         server = _build_server(host)
@@ -1228,7 +1228,7 @@ class TestBareSlotCaptureExposure:
     """A zero-config slot (no cfg loaded) must expose NO capture surface.
 
     Regression guard for the CWD-exposure bug: without a cfg,
-    ``ctx.fs.cap_dir`` falls back to the process working directory, so
+    ``ctx.fs.folder(CAP)`` falls back to the process working directory, so
     the device_state resource once listed -- and the capture resource
     once served -- every file in the server's launch directory
     (``.pypirc``, ``.secrets``, keys).  ``MCPHost._active_cap_dir``
@@ -1255,12 +1255,12 @@ class TestBareSlotCaptureExposure:
         assert bare_host._active_cap_dir() is None, "bare slot has no captures directory"
 
     def test_active_cap_dir_is_set_with_cfg(self, host):
-        """A loaded cfg yields a captures directory equal to ctx.fs.cap_dir."""
+        """A loaded cfg yields a captures directory equal to ctx.fs.folder(CAP)."""
         # Arrange / Act -- the standard fixture has a tmp cfg loaded.
         actual = host._active_cap_dir()
         # Assert
         assert actual is not None, "loaded cfg yields a real captures dir"
-        assert actual == Path(host.ctx.fs.cap_dir), "matches ctx.fs.cap_dir"
+        assert actual == host.ctx.fs.folder(CAP), "matches ctx.fs.folder(CAP)"
 
     def test_device_state_lists_no_captures_on_bare_slot(self, bare_host):
         """On a bare slot device_state lists no captures, so CWD secrets never leak."""
@@ -1276,7 +1276,7 @@ class TestBareSlotCaptureExposure:
 
     def test_explicit_none_lists_nothing_even_with_cwd_files(self, bare_host):
         """captures_dir=None makes the builder itself skip CWD, independent of the host."""
-        # Arrange -- prove the None path ignores ctx.fs.cap_dir (=CWD),
+        # Arrange -- prove the None path ignores ctx.fs.folder(CAP) (=CWD),
         # independent of the host method, so the builder itself is safe.
         from termapy.mcp.catalog import build_device_state
 
@@ -1299,7 +1299,7 @@ class TestBareSlotCaptureExposure:
         # Arrange -- regression: the fix must not break the normal path.
         from termapy.mcp.catalog import build_device_state
 
-        cap_dir = Path(host.ctx.fs.cap_dir)
+        cap_dir = host.ctx.fs.folder(CAP)
         cap_dir.mkdir(parents=True, exist_ok=True)
         (cap_dir / "adc_000.csv").write_text("1,2,3", encoding="utf-8")
         # Act -- same call shape as the resource, with a loaded cfg.

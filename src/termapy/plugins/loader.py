@@ -506,7 +506,7 @@ def _make_interior_handler(full_name: str, children: list[str], intro: str = "")
                     f" (subcommands: {short_names})"
                 )
             )
-        if intro and not ctx.wants_data:
+        if intro and not ctx._wants_data:
             ctx.io.output(intro_text(intro, prefix), "")
             ctx.io.output("", "")
         plugins = ctx.internal.plugins

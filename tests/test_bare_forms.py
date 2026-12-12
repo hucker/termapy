@@ -3,7 +3,7 @@
 ``Command(picker=...)`` opens a picker on a bare call in a host that has
 pickers; everywhere else the picker's list runs (``PICKERS``), or the
 handler's own bare path for a picker with nothing to list.  A plain
-``ReplEngine`` stands in for the host: ``ctx.internal.open_picker`` is the
+``ReplEngine`` stands in for the host: ``ctx.internal._open_picker`` is the
 seam a TUI host wires (``app_hooks.register_tui_hooks``), so a recording
 function there is the host, not a mock of the engine.
 """
@@ -36,7 +36,7 @@ def engine_with_pickers():
     """A bare engine whose host offers pickers."""
     eng = ReplEngine({}, "", lambda text, color=None: None)
     host = _PickerHost()
-    eng.ctx.internal.open_picker = host.open_picker
+    eng.ctx.internal._open_picker = host.open_picker
     return eng, host
 
 

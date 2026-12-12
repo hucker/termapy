@@ -32,7 +32,7 @@ def _failed(ctx: PluginContext, msg: str) -> CmdResult:
     having worked (a copy before a reconnect), so the script stops here.
     """
     if ctx.internal.in_script():
-        ctx.internal.script_stop()
+        ctx.internal.script_stop_event.set()
     return CmdResult.fail(msg=msg)
 
 

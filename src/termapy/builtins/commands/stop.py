@@ -27,7 +27,7 @@ def _handler(ctx: PluginContext, args: str) -> CmdResult:
         args: Ignored (no arguments accepted).
     """
     if ctx.internal.in_script():
-        ctx.internal.script_stop()
+        ctx.internal.script_stop_event.set()
         ctx.io.output("Stopping script...")
         return CmdResult.ok(value="stopping")
     ctx.io.output("No script running.")

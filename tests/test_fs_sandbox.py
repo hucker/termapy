@@ -21,6 +21,7 @@ from pathlib import Path
 import pytest
 
 from termapy.defaults import default_cfg
+from termapy.folders import CAP
 from termapy.plugins import PluginContext
 from termapy.plugins.capabilities import CapabilitySet, MissingCapability
 from termapy.plugins.handles.fs import FilesystemHandle
@@ -47,7 +48,7 @@ class TestResolveContainment:
         # Act
         actual = fs.resolve("adc.csv", "cap")
         # Assert -- contained even under the sandbox.
-        assert actual == (fs.cap_dir / "adc.csv").resolve(), "a plain name resolves inside cap/"
+        assert actual == (fs.folder(CAP) / "adc.csv").resolve(), "a plain name resolves inside cap/"
 
     def test_absolute_refused_under_sandbox(self, tmp_path):
         """A confined resolve refuses an absolute path as escaping the folder."""
@@ -148,7 +149,7 @@ class TestMcpHostSandboxed:
             "MCP filesystem is sandboxed by default"
         )
         # And the fs handle snapshot agrees (sync_capabilities ran).
-        assert host.ctx.fs.capabilities.filesystem_unconfined is False, (
+        assert host.ctx.capabilities.filesystem_unconfined is False, (
             "fs handle snapshot reflects the sandbox"
         )
 
@@ -307,7 +308,7 @@ class TestMcpHostOptedIn:
         assert unconfined_host.ctx.capabilities.filesystem_unconfined is True, (
             "TERMAPY_MCP_FS_UNCONFINED grants the capability"
         )
-        assert unconfined_host.ctx.fs.capabilities.filesystem_unconfined is True, (
+        assert unconfined_host.ctx.capabilities.filesystem_unconfined is True, (
             "fs handle snapshot reflects the opt-in"
         )
 

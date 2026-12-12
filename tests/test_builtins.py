@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 from person_capabilities import person_capabilities
 
+from termapy.folders import RUN
 from termapy.migration import CURRENT_CONFIG_VERSION, VERSION_KEY
 from termapy.plugins import InternalHandle, PluginContext
 from termapy.plugins.capabilities import STATE_MESSAGES
@@ -55,7 +56,7 @@ def repl_env(tmp_path, monkeypatch):
     internal_handle = InternalHandle(
         plugins=engine.commands,
         in_script=lambda: engine.in_script,
-        script_stop=lambda: engine._script_stop.set(),
+        script_stop_event=engine._script_stop,
         apply_cfg=engine._apply_cfg,
         dispatch=engine.dispatch,
     )
@@ -296,12 +297,12 @@ class TestRunDocstring:
 
     @staticmethod
     def _run_folder(engine, tmp_path) -> Path:
-        """Make the config's ``run/`` folder, ``ctx.fs.scripts_dir``, and return it.
+        """Make the config's ``run/`` folder, ``ctx.fs.folder(RUN)``, and return it.
 
         The ``repl_env`` fixture's context names its config in ``tmp_path``,
         and ``ctx.fs`` reads every folder from that path.
         """
-        scripts_dir = engine.ctx.fs.scripts_dir
+        scripts_dir = engine.ctx.fs.folder(RUN)
         assert scripts_dir == tmp_path / "run", "the fixture's config is in tmp_path"
         scripts_dir.mkdir(exist_ok=True)
         return scripts_dir
@@ -477,7 +478,7 @@ class TestRunDocstring:
         engine, _, _, output = repl_env
         scripts_dir = self._run_folder(engine, tmp_path)
         (scripts_dir / "documented.run").write_bytes(b"# Short summary.\n/echo hello\n")
-        engine.ctx.wants_data = True
+        engine.ctx._wants_data = True
 
         # Act
         result = engine.dispatch("run.list")
@@ -2216,7 +2217,6 @@ def _grant_shell(cli) -> None:
     """Give the CLI the os_shell capability TERMAPY_OS_CMD_ENABLED grants, whatever this machine sets."""
     ctx = cli.repl.ctx
     ctx.capabilities = replace(ctx.capabilities, os_shell=True)
-    ctx.sync_capabilities()
 
 
 class TestOs:
@@ -3014,7 +3014,7 @@ class TestConfirm:
         # Act
         engine.dispatch("confirm Are you sure?")
 
-        # Assert - no "Canceled" message, script_stop not called
+        # Assert - no "Canceled" message, the stop not set
         assert not any("Canceled" in t for t, _ in output)
 
     def test_confirm_cancel_stops_script(self, repl_env):

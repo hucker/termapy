@@ -254,18 +254,20 @@ def register_cfg_vars(
     from pathlib import Path
 
     from termapy.config import connection_string
-    from termapy.folders import FOLDER_NAMES
+    from termapy.folders import FOLDER_NAMES, data_folder
 
     def _resolve_cfg() -> Path:
         return Path(get_config_path()).resolve() if get_config_path() else Path(".")
+
+    def _folder(name: str) -> str:
+        """``$(CFG.<NAME>_DIR)``: ``folders.data_folder``, absolute; ``.`` with no config, as ``ctx.fs.folder``."""
+        return str(data_folder(_resolve_cfg() if get_config_path() else "", name))
 
     set_context_var("CFG.DIR", lambda: str(_resolve_cfg().parent))
     set_context_var("CFG.FILE", lambda: str(_resolve_cfg()))
     # One per data folder, read from the folder table, so a new folder has one too.
     for folder in FOLDER_NAMES:
-        set_context_var(
-            folder_var_name(folder), lambda folder=folder: str(_resolve_cfg().parent / folder)
-        )
+        set_context_var(folder_var_name(folder), lambda folder=folder: _folder(folder))
     set_context_var(
         "CFG.LOG_FILE", lambda: str(Path(get_log_path()).resolve()) if get_log_path() else ""
     )

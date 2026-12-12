@@ -295,7 +295,7 @@ def _handler_load(ctx: PluginContext, args: str) -> CmdResult:
         # taken as given (config-relative).  The .symbols.json is optional
         # either way (registry ``file-name-default-ext``).
         if Path(raw).name == raw and not path.is_file():
-            in_sym = default_file_name(Path(ctx.config_path).parent / SYM / raw, SYMBOLS_SUFFIX)
+            in_sym = default_file_name(ctx.fs.folder(SYM) / raw, SYMBOLS_SUFFIX)
             if in_sym.is_file():
                 path = in_sym
     else:
@@ -304,7 +304,7 @@ def _handler_load(ctx: PluginContext, args: str) -> CmdResult:
         path = default
     if not path.is_file():
         # A bare name means the one in sym/ (above); a path, its own folder.
-        searched = Path(ctx.config_path).parent / SYM if Path(raw).name == raw else path.parent
+        searched = ctx.fs.folder(SYM) if Path(raw).name == raw else path.parent
         hint = file_suggestion(searched, raw, SYMBOLS_SUFFIX) if raw else ""
         return CmdResult.fail(msg=f"Symbols not found: {raw or path}{hint}")
     try:

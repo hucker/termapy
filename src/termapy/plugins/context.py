@@ -24,7 +24,7 @@ from types import MappingProxyType
 from typing import Any
 
 from termapy.defaults import cmd_prefix
-from termapy.folders import PLUGIN, ensure_folder, write_atomic
+from termapy.folders import PLUGIN, data_folder, ensure_folder, write_atomic
 from termapy.plugins.capabilities import CapabilitySet
 from termapy.plugins.handles.fs import FilesystemHandle
 from termapy.plugins.handles.internal import InternalHandle
@@ -402,7 +402,7 @@ class PluginContext:
         """
         if not self.config_path:
             raise RuntimeError(f"Cannot access plugin config for {name!r}: no config loaded")
-        path = Path(self.config_path).parent / PLUGIN / f"{name}.cfg"
+        path = data_folder(self.config_path, PLUGIN) / f"{name}.cfg"
         # Keyed by the FILE, not the plugin name.  One context serves every
         # config in a TUI session -- app._switch_config reassigns
         # ``config_path`` rather than rebuilding the context -- so a

@@ -43,6 +43,7 @@ from termapy.folders import (
     PROTO,
     RUN,
     SS,
+    data_folder,
     default_file_name,
     ensure_folder,
     file_suggestion,
@@ -1947,7 +1948,7 @@ class ReplEngine:
         if plugin is None or not plugin.files:
             return None
         partial = match.group(2).casefold()
-        folder = self._data_subdir(plugin.files)
+        folder = data_folder(self.config_path, plugin.files)
         names = [
             file.name
             for file in list_entries(folder, FOLDER_PATTERNS[plugin.files])
@@ -3131,7 +3132,7 @@ class ReplEngine:
         sctx.lines = [ln for ln in all_lines if ln.strip() and not ln.strip().startswith("#")]
         sctx.total = len(sctx.lines)
         if profile:
-            prof_dir = ensure_folder(Path(self.config_path).parent / PROF)
+            prof_dir = ensure_folder(data_folder(self.config_path, PROF))
             sctx.prof_path = stamped_path(prof_dir, Path(self.config_path).stem, FOLDER_EXTS[PROF])
             sctx.prof_name = sctx.prof_path.name
             sctx.prof_fh = open(sctx.prof_path, "w", encoding="utf-8")
@@ -3228,36 +3229,30 @@ class ReplEngine:
 
     # -- Properties -----------------------------------------------------------
 
-    def _data_subdir(self, folder: str) -> Path:
-        """Return a per-config data subdirectory, or cwd if no config."""
-        if self.config_path:
-            return Path(self.config_path).parent / folder
-        return Path(".")
-
     @property
     def ss_dir(self) -> Path:
         """Screenshot directory, derived from config_path."""
-        return self._data_subdir(SS)
+        return data_folder(self.config_path, SS)
 
     @property
     def scripts_dir(self) -> Path:
         """Run scripts directory, derived from config_path."""
-        return self._data_subdir(RUN)
+        return data_folder(self.config_path, RUN)
 
     @property
     def proto_dir(self) -> Path:
         """Protocol test scripts directory, derived from config_path."""
-        return self._data_subdir(PROTO)
+        return data_folder(self.config_path, PROTO)
 
     @property
     def cap_dir(self) -> Path:
         """Captures directory, derived from config_path."""
-        return self._data_subdir(CAP)
+        return data_folder(self.config_path, CAP)
 
     @property
     def prof_dir(self) -> Path:
         """Profile directory, derived from config_path."""
-        return self._data_subdir(PROF)
+        return data_folder(self.config_path, PROF)
 
     @property
     def echo(self) -> bool:

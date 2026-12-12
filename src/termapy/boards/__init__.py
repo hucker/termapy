@@ -54,7 +54,7 @@ from termapy.config import (
 )
 from termapy.defaults import cfg_value
 from termapy.firmware import copy_files
-from termapy.folders import FIRMWARE, PROFILE_SUFFIX, ensure_folder
+from termapy.folders import FIRMWARE, PROFILE_SUFFIX, data_folder, ensure_folder
 
 # The port list and the package's files are read where a command asks for
 # them: ``/board`` loads at every start, and a one-shot that never lists
@@ -425,7 +425,7 @@ def create_board_config(
     path = create_config(cfg_root / name / f"{name}.cfg", board_config(board, name, serial))
     (path.parent / profile_name(name)).write_bytes(profile_source(board).read_bytes())
     # Everything for the board lives in its config's folder, its code too.
-    firmware = copy_firmware(board, ensure_folder(path.parent / FIRMWARE))
+    firmware = copy_firmware(board, ensure_folder(data_folder(path, FIRMWARE)))
     return Created(path, serial, device, len(found.running) - 1, tuple(firmware))
 
 

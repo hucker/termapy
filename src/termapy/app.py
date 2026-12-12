@@ -46,7 +46,6 @@ from termapy.config import (
     CONFIG_LOAD_ERRORS,
     CURRENT_CONFIG_VERSION,
     SessionChange,
-    cfg_data_dir,
     cfg_dir,
     cfg_history_path,
     is_quick_config,
@@ -61,7 +60,6 @@ from termapy.config import (
 # entry.py / cli_flags.py can import from config_resolve directly.
 from termapy.config_resolve import (
     find_config as _find_config,
-    proto_dir_for,
     proto_script_name,
     resolve_config as _resolve_config,
     resolve_proto_path,
@@ -88,7 +86,10 @@ from termapy.folders import (
     FOLDER_EXTS,
     FOLDER_PATTERNS,
     LOG_TAIL_LINES,
+    PROTO,
     SS,
+    VIZ,
+    data_folder,
     list_entries,
 )
 from termapy.help_tooltip import build_help_tooltip
@@ -1420,7 +1421,7 @@ class SerialTerminal(TerminalHost, App):
         # Discover visualizers: built-in -> per-config (later overrides)
         visualizers = load_visualizers_from_dir(builtins_viz_dir(), "built-in")
         if self.config_path:
-            viz_dir = cfg_data_dir(self.config_path) / "viz"
+            viz_dir = data_folder(self.config_path, VIZ)
             visualizers += load_visualizers_from_dir(viz_dir, Path(self.config_path).stem)
 
         # Deduplicate by name (later wins), sort by sort_order
@@ -4410,7 +4411,7 @@ def _run_proto_headless(opts: ProtoArgs) -> None:
     # Resolve .pro file from config's proto/ dir
     pro_path = resolve_proto_path(opts.proto, config_path)
     if pro_path is None:
-        proto_dir = proto_dir_for(config_path)
+        proto_dir = data_folder(config_path, PROTO)
         print(
             f"termapy: proto file not found: {Path(proto_script_name(opts.proto)).resolve()}",
             file=sys.stderr,

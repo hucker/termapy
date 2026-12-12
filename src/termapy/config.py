@@ -51,6 +51,7 @@ from termapy.folders import (
     SIDECARS,
     SYM,
     SYMBOLS_SUFFIX,
+    data_folder,
     default_file_name,
     ensure_folder,
     file_suggestion,
@@ -1165,7 +1166,7 @@ def cfg_history_path(config_path: str | None) -> str:
 
 def cleanup_profile_temps(config_path: str) -> None:
     """Delete stale _profile_tmp_*.run files from the run directory."""
-    run_dir = cfg_data_dir(config_path) / "run"
+    run_dir = data_folder(config_path, RUN)
     if not run_dir.is_dir():
         return
     for path in run_dir.glob(PROFILE_TMP_GLOB):
@@ -1176,8 +1177,14 @@ def cleanup_profile_temps(config_path: str) -> None:
 
 
 def cfg_plugins_dir(config_path: str) -> Path:
-    """Return the plugin directory for a config (a path; it may not exist yet)."""
-    return cfg_data_dir(config_path) / PLUGIN
+    """Return the plugin directory for a config (a path; it may not exist yet).
+
+    Raises:
+        RuntimeError: ``config_path`` is the bundled read-only template,
+            which ``ReplEngine.resolve_plugins`` reports.
+    """
+    cfg_data_dir(config_path)  # refuses the bundled template
+    return data_folder(config_path, PLUGIN)
 
 
 def global_plugins_dir(root: Path | None = None) -> Path:
@@ -1749,7 +1756,7 @@ def _write_migration_run_files(cfg: dict, path: str) -> list[str]:
     pending: dict[str, tuple[str, str]] = cfg.pop("_migration_run_files", {})
     if not pending:
         return []
-    run_folder = ensure_folder(cfg_data_dir(path) / RUN)
+    run_folder = ensure_folder(data_folder(path, RUN))
     warnings: list[str] = []
     for key, (name, text) in pending.items():
         stem, number = name, 1
@@ -2109,8 +2116,8 @@ def request_rx_buffer(port: Any) -> bool:
 
 
 def cap_folder_of(config_path: str) -> Path | None:
-    """The ``cap/`` folder of the config at ``config_path``; None with no config."""
-    return Path(config_path).parent / CAP if config_path else None
+    """The ``cap/`` folder of the config at ``config_path``; None with no config, where a ``spy://`` log has no home."""
+    return data_folder(config_path, CAP) if config_path else None
 
 
 def _spy_log_path(name: str, cap_folder: Path | None) -> Path:

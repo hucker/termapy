@@ -27,7 +27,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from termapy.folders import FOLDER_PATTERNS, list_entries, spec_for
+from termapy.folders import FOLDER_PATTERNS, data_folder, list_entries, spec_for
 from termapy.markup import escape_markup
 from termapy.plugins.capabilities import STATE_MESSAGES
 
@@ -91,42 +91,14 @@ def compose(*parts: str | None) -> str:
 # ─────────────────────────────────────────────────────────────────────────────
 
 
-def folder_dir(ctx: _Ctx, kind: str) -> Path | None:
-    """Return the Path for a per-config folder by ``folders.py`` name.
+def folder_dir(ctx: _Ctx, kind: str) -> Path:
+    """The active config's folder ``kind``, any ``folders.FOLDERS`` key: ``folders.data_folder``.
 
-    Uses ``ctx`` accessors so the resolved dir matches whatever the
-    engine is actually using. Returns ``None`` when the folder isn't
-    exposed on ``ctx`` (older contexts, tests, etc.).
-
-    ``kind`` is the name in ``folders.FOLDER_NAMES``:
-        ``run`` → ``ctx.fs.scripts_dir``
-        ``proto`` → ``ctx.fs.proto_dir``
-        ``ss`` → ``ctx.fs.ss_dir``
-        ``cap`` → ``ctx.fs.cap_dir``
-        ``prof`` → ``ctx.fs.prof_dir``
-        ``viz`` / ``plugin`` → derived from the active cfg data dir
+    The same folder ``ctx.fs.folder`` names, so a ``/help`` count agrees
+    with what the folder's commands list and write; ``.`` with no config,
+    as there.
     """
-    direct = {
-        "run": "scripts_dir",
-        "proto": "proto_dir",
-        "ss": "ss_dir",
-        "cap": "cap_dir",
-        "prof": "prof_dir",
-    }
-    attr = direct.get(kind)
-    if attr:
-        # Read via ctx.fs handle.  Fall back to direct ctx attribute for
-        # legacy test fakes that don't construct an FilesystemHandle.
-        fs = getattr(ctx, "fs", None)
-        d = getattr(fs, attr, None) if fs is not None else None
-        if d is None:
-            d = getattr(ctx, attr, None)
-        return Path(d) if d else None
-    # viz/ and plugin/ aren't exposed directly; derive from config_path.
-    cfg_path = getattr(ctx, "config_path", "") or ""
-    if not cfg_path:
-        return None
-    return Path(cfg_path).parent / kind
+    return data_folder(getattr(ctx, "config_path", "") or "", kind)
 
 
 def file_count(ctx: _Ctx, kind: str, pattern: str | None = None) -> int:
@@ -139,11 +111,8 @@ def file_count(ctx: _Ctx, kind: str, pattern: str | None = None) -> int:
     doesn't exist -- callers shouldn't have to distinguish "empty" from
     "missing" for display.
     """
-    d = folder_dir(ctx, kind)
-    if not d:
-        return 0
     try:
-        return len(list_entries(d, pattern or FOLDER_PATTERNS.get(kind, "*")))
+        return len(list_entries(folder_dir(ctx, kind), pattern or FOLDER_PATTERNS.get(kind, "*")))
     except OSError:
         return 0
 

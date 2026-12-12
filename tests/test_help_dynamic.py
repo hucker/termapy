@@ -110,38 +110,29 @@ class TestMarkup:
 class TestFolderHelpers:
     """``folder_dir`` / ``file_count`` / ``folder_line``."""
 
-    def test_folder_dir_uses_direct_ctx_attr(self, tmp_path):
-        """A folder with its own ctx attribute (run/ -> scripts_dir) resolves through it."""
+    @pytest.mark.rule("data-folder-one-path")
+    def test_folder_dir_sits_beside_the_config(self, tmp_path):
+        """Every folder, run/ and viz/ alike, resolves beside the active config file (folders.data_folder)."""
         # Arrange
         ctx, cfg_dir_ = _fake_ctx(tmp_path)
 
         # Act
-        actual = folder_dir(ctx, "run")
+        actual = (folder_dir(ctx, "run"), folder_dir(ctx, "viz"))
 
         # Assert
-        assert actual == cfg_dir_ / "run", "run/ maps to ctx.scripts_dir"
+        assert actual == (cfg_dir_ / "run", cfg_dir_ / "viz"), "beside the cfg"
 
-    def test_folder_dir_falls_back_to_config_path_for_viz(self, tmp_path):
-        """A folder with no ctx attribute (viz/) resolves beside the active config file."""
-        # Arrange - viz has no direct ctx attribute; derive from config_path
-        ctx, cfg_dir_ = _fake_ctx(tmp_path)
-
-        # Act
-        actual = folder_dir(ctx, "viz")
-
-        # Assert
-        assert actual == cfg_dir_ / "viz", "viz/ derived from config_path"
-
-    def test_folder_dir_returns_none_when_ctx_has_nothing(self):
-        """No config path and no folder attribute means no folder: None, not a guessed path."""
-        # Arrange - empty ctx, no config_path, no scripts_dir
+    @pytest.mark.rule("data-folder-one-path")
+    def test_folder_dir_with_no_config_is_the_working_folder(self):
+        """No config means ``.``, the folder ctx.fs.folder names, so a count agrees with the listing."""
+        # Arrange
         ctx = SimpleNamespace(config_path="")
 
         # Act
         actual = folder_dir(ctx, "viz")
 
         # Assert
-        assert actual is None, "no state, no dir"
+        assert actual == Path("."), "the working folder, as ctx.fs.folder answers"
 
     @pytest.mark.rule("folder-globs-from-table")
     def test_file_count_uses_folder_pattern(self, tmp_path):

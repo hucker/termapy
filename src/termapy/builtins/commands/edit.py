@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from termapy.folder_ops import TERMAPY_EDITS, edit_cfg_command, edit_command
-from termapy.folders import EXT_TO_FOLDER, file_suggestion
+from termapy.folders import EXT_TO_FOLDER, PLUGIN, file_suggestion
 from termapy.plugins import CapabilitySet, CmdResult, Command, UsageError, refusal_text
 
 if TYPE_CHECKING:
@@ -50,7 +50,7 @@ def _search_place(ctx: PluginContext, name: str) -> tuple[Path, str] | None:
     by_ext = {
         "run": ctx.fs.scripts_dir,
         "proto": ctx.fs.proto_dir,
-        "plugin": ctx.fs.scripts_dir.parent / "plugin",
+        "plugin": ctx.fs.folder(PLUGIN),
     }
     base = by_ext.get(EXT_TO_FOLDER.get(Path(name).suffix.lower(), ""))
     return (base, name) if base else None

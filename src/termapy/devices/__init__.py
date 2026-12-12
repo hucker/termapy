@@ -716,25 +716,8 @@ def _label(device: Device) -> str:
 
 
 def device_dir(config_path: str) -> Path:
-    """The config's own ``dev/`` folder (a path; it may not exist yet).
-
-    ``cfg_data_dir``, not the cfg's parent: a bundled (read-only) config
-    resolves its data folders elsewhere, and devices must follow.  Lazy
-    import of ``config``: it pulls migration and the cfg root, and this
-    module sits on the symbol load path.
-    """
-    from termapy.config import cfg_data_dir
-
-    try:
-        return cfg_data_dir(config_path) / folders.DEV
-    except (OSError, ValueError, RuntimeError):
-        # RuntimeError is cfg_data_dir refusing a bundled (read-only) cfg
-        # as a runtime location -- the case ReplEngine.resolve_plugins
-        # reports for the plugin folder.  This runs inside fire_lifecycle
-        # with no channel of its own, and the bundled folder's dev/ (if
-        # any) is the right read-only answer, so it falls back like the
-        # other two instead of letting the load raise.
-        return Path(config_path).parent / folders.DEV
+    """The config's own ``dev/`` folder (a path; it may not exist yet): ``folders.data_folder``."""
+    return folders.data_folder(config_path, folders.DEV)
 
 
 def _layers(config_path: str, global_root: Path | None) -> list[tuple[Path, str]]:
@@ -742,6 +725,8 @@ def _layers(config_path: str, global_root: Path | None) -> list[tuple[Path, str]
     from termapy.config import global_devices_dir
 
     global_folder = global_devices_dir(global_root)
+    if not config_path:
+        return [(global_folder, "global")]  # no config: the global layer alone
     per_config = device_dir(config_path)
     layers: list[tuple[Path, str]] = []
     if global_folder != per_config:
@@ -1059,18 +1044,8 @@ def library_slug(text: str) -> str:
 
 
 def config_library_dir(config_path: str) -> Path:
-    """The config's own ``lib/`` (a path; it may not exist yet).
-
-    Mirrors :func:`device_dir`: resolved through ``cfg_data_dir`` so a
-    bundled read-only config keeps its data elsewhere.
-    """
-    from termapy.config import cfg_data_dir
-
-    try:
-        return cfg_data_dir(config_path) / folders.LIB
-    except (OSError, ValueError, RuntimeError):
-        # RuntimeError: a bundled cfg, as in device_dir.
-        return Path(config_path).parent / folders.LIB
+    """The config's own ``lib/`` (a path; it may not exist yet): ``folders.data_folder``."""
+    return folders.data_folder(config_path, folders.LIB)
 
 
 def library_layers(

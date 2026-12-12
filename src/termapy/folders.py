@@ -257,8 +257,28 @@ def sidecar_path(config_path: str | Path, suffix: str) -> Path:
         raise ValueError(f"Unknown sidecar: {suffix}")
     config = Path(config_path)
     folder = homes[suffix]
-    home = config.parent / folder if folder else config.parent
+    home = data_folder(config, folder) if folder else config.parent
     return home / f"{config.stem}{suffix}"
+
+
+def data_folder(config_path: str | Path, name: str) -> Path:
+    """A config's data folder ``name`` (any ``FOLDERS`` key) beside its ``.cfg``; ``.`` with no config.
+
+    The one place a data folder's path is built (registry
+    ``data-folder-one-path``), so a command (``ctx.fs.folder``), a variable
+    (``$(CFG.CAP_DIR)``), a tooltip and a ``/help`` count name the same
+    folder.  A location, whether or not the folder exists: asking creates
+    nothing (registry ``reads-never-write``); a write makes it with
+    ``ensure_folder``.  With no config (``""``) every data folder is the
+    working folder, ``.``.
+
+    Raises:
+        ValueError: ``name`` is not a ``FOLDERS`` key.
+    """
+    spec = spec_for(name)
+    if spec is None:
+        raise ValueError(f"Unknown folder: {name!r}")
+    return Path(config_path).parent / spec.name if config_path else Path(".")
 
 
 # The command that prints any file in a config's folder to the log window,

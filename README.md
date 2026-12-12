@@ -164,6 +164,10 @@ Termapy is in beta: everything not listed here is stable and ready for public te
 
 **Preview** works but may change in any release; **prototype** is new and incomplete, and may change or be removed. `/help` states the level on the command's page and, in a listing, puts the name in italics with the level in its tooltip; the MCP catalog carries it, and a prototype says so once a session when it first runs.
 
+## Found a bug?
+
+Please [open a bug report](https://github.com/hucker/termapy/issues/new?template=bug_report.yml), even a short one. A failed install or first connection counts. The most useful facts are the steps, what `termapy --version` prints, and whether it also happens with `termapy --demo`. If termapy showed an error, `/log.diag.dump` prints its diagnostic log: the command line and any traceback, and no device traffic.
+
 ## Security
 
 Termapy runs with your privileges and does whatever you — or a connected MCP client — tell it, so point it at devices, profiles, and MCP clients you trust. The MCP server is a preview, and its limits on host access are not complete yet: by default it refuses the access below on the main routes, but known gaps remain (listed in the [MCP server](https://github.com/hucker/termapy/blob/main/src/termapy/help/mcp-server.md) help), so the MCP client's own permissions are the real boundary.

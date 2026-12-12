@@ -28,6 +28,7 @@ from textual.widgets.option_list import Option
 
 from termapy.defaults import cfg_value, cmd_prefix
 from termapy.dialogs import PortPicker
+from termapy.folders import CAP, data_folder
 from termapy.plugins import interpolate_help
 
 if TYPE_CHECKING:
@@ -47,7 +48,7 @@ def show_config_info(app: SerialTerminal, path: str) -> None:
     if xfer_root:
         app._status(f"Xfer root:   {Path(xfer_root).resolve()}", "green")
     else:
-        app._status(f"Xfer root:   {resolved.parent / 'cap'}", "green")
+        app._status(f"Xfer root:   {data_folder(resolved, CAP)}", "green")
     log_path = app.session_log_path()
     if log_path is not None:
         app._status(f"Log file:    {log_path}", "green")

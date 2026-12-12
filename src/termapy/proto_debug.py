@@ -30,10 +30,9 @@ from textual.widgets import (
 )
 
 from termapy import diag_log
-from termapy.config import cfg_data_dir
 from termapy.defaults import cfg_value
 from termapy.dialogs._common import box_css
-from termapy.folders import PROTO, PROTO_RESULTS, ensure_folder
+from termapy.folders import PROTO, PROTO_RESULTS, data_folder, ensure_folder
 from termapy.plugins import REQUIREMENT_HINTS, BoundaryException
 from termapy.protocol import (
     DIFF_STYLES,
@@ -993,7 +992,7 @@ class ProtoDebugScreen(ModalScreen[None]):
     @property
     def _log_path(self) -> Path:
         """Path to the proto debug log file."""
-        return cfg_data_dir(self._ctx.config_path) / "proto" / "debug.log"
+        return data_folder(self._ctx.config_path, PROTO) / "debug.log"
 
     def _log(self, line: str) -> None:
         """Append a line to the debug log file.
@@ -1263,7 +1262,7 @@ class ProtoDebugScreen(ModalScreen[None]):
             not, so a refused name is never silent on screen.
         """
         cfg = self._ctx.cfg
-        output_dir = cfg_data_dir(self._ctx.config_path) / PROTO / PROTO_RESULTS
+        output_dir = data_folder(self._ctx.config_path, PROTO) / PROTO_RESULTS
 
         test_results = []
         for test in tests:

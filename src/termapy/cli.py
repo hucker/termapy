@@ -696,11 +696,11 @@ class CLITerminal(TerminalHost):
 
     def _run_script_mode(self, run_script: str) -> None:
         """Execute a .run script and exit."""
-        from termapy.folders import RUN
+        from termapy.folders import RUN, data_folder
 
         script_path = Path(run_script)
         if not script_path.exists():
-            scripts_dir = Path(self.config_path).parent / RUN
+            scripts_dir = data_folder(self.config_path, RUN)
             alt = scripts_dir / script_path.name
             if alt.exists():
                 script_path = alt

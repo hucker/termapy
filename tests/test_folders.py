@@ -2,10 +2,13 @@
 
 import contextlib
 import sys
+from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from termapy.folders import (
+    CAP,
     DUMPABLE,
     EXT_TO_FOLDER,
     FOLDER_EXTS,
@@ -17,10 +20,12 @@ from termapy.folders import (
     HISTORY_FILE,
     PROFILE_SUFFIX,
     PROFILE_TMP_GLOB,
+    PROTO,
     SEQ_FILE,
     SHOWABLE,
     SYMBOLS_SUFFIX,
     FolderSpec,
+    data_folder,
     default_file_name,
     inside,
     is_inside,
@@ -28,6 +33,9 @@ from termapy.folders import (
     sidecar_path,
     write_atomic,
 )
+from termapy.help_dynamic import folder_dir
+from termapy.plugins import FilesystemHandle
+from termapy.variables import context_vars, folder_var_name, register_cfg_vars
 
 
 class TestFolderSpec:
@@ -168,6 +176,49 @@ class TestSidecarPath:
         """A sidecar missing from SIDECARS is one a rename would leave behind, so its path is never built."""
         with pytest.raises(ValueError, match="Unknown sidecar"):
             sidecar_path(tmp_path / "bench.cfg", ".notes")
+
+
+@pytest.mark.rule("data-folder-one-path")
+class TestDataFolder:
+    """A config's data folder is folders.data_folder: beside its .cfg, ``.`` with no config."""
+
+    def test_a_data_folder_sits_beside_the_config_and_is_not_made(self, tmp_path):
+        """proto/ is the cfg's sibling, a path whether or not it exists; asking creates nothing."""
+        # Act
+        actual = data_folder(tmp_path / "proj" / "proj.cfg", PROTO)
+
+        # Assert
+        assert actual == tmp_path / "proj" / "proto", "proto/ is a sibling of the cfg"
+        assert not actual.exists(), "a read never writes"
+
+    def test_no_config_is_the_working_folder(self):
+        """With no config every data folder is ``.``, as ctx.fs.folder has always answered."""
+        assert data_folder("", CAP) == Path(".")
+
+    def test_a_name_the_table_lacks_is_refused(self, tmp_path):
+        """A folder FOLDERS does not hold has no path."""
+        with pytest.raises(ValueError, match="Unknown folder"):
+            data_folder(tmp_path / "p.cfg", "caps")
+
+
+@pytest.mark.rule("data-folder-one-path")
+@pytest.mark.parametrize("has_config", [True, False], ids=["config", "no-config"])
+def test_every_reader_names_the_same_folder(tmp_path, has_config):
+    """ctx.fs.folder, /help's folder count and $(CFG.CAP_DIR) name the folder data_folder names, with a config and without."""
+    # Arrange
+    config_path = str(tmp_path / "bench" / "bench.cfg") if has_config else ""
+    register_cfg_vars(lambda: config_path, dict, lambda: "")
+    expected = data_folder(config_path, CAP).resolve()
+
+    # Act
+    actual = {
+        "ctx.fs.folder": FilesystemHandle(_config_path=lambda: config_path).folder(CAP).resolve(),
+        "/help": folder_dir(SimpleNamespace(config_path=config_path), CAP).resolve(),
+        "$(CFG.CAP_DIR)": Path(context_vars()[folder_var_name(CAP)]()).resolve(),
+    }
+
+    # Assert
+    assert actual == dict.fromkeys(actual, expected), "every reader names the same folder"
 
 
 @pytest.mark.rule("json-files-written-whole")

@@ -30,9 +30,9 @@ from termapy.folders import (
     RUN,
     SS,
     VIZ,
+    data_folder,
     inside,
     is_inside,
-    spec_for,
     validate_portable_name,
 )
 from termapy.plugins.capabilities import (
@@ -88,19 +88,16 @@ class FilesystemHandle:
     def folder(self, name: str) -> Path:
         """The active config's data folder ``name``, any ``folders.FOLDERS`` key; ``.`` with no config.
 
-        A location, whether or not the folder exists: asking creates nothing
-        (registry ``reads-never-write``).  A write makes it at the write,
+        ``folders.data_folder`` for the active config.  A location, whether
+        or not the folder exists: asking creates nothing (registry
+        ``reads-never-write``).  A write makes it at the write,
         ``ensure_folder(ctx.fs.folder(CAP)) / name`` (registry
         ``folders-ensure-only``).
 
         Raises:
             ValueError: ``name`` is not a ``FOLDERS`` key.
         """
-        spec = spec_for(name)
-        if spec is None:
-            raise ValueError(f"Unknown folder: {name!r}")
-        config_path = self._config_path()
-        return Path(config_path).parent / spec.name if config_path else Path(".")
+        return data_folder(self._config_path(), name)
 
     @property
     def ss_dir(self) -> Path:

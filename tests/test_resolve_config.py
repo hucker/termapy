@@ -10,7 +10,6 @@ import pytest
 from termapy.config import config_files, is_config_file
 from termapy.config_resolve import (
     find_config,
-    proto_dir_for,
     proto_script_name,
     resolve_config as _resolve_config,
     resolve_proto_path,
@@ -417,33 +416,11 @@ class TestResolveConfigPriority:
         )
 
 
-# ── resolve_proto_path / proto_dir_for ──────────────────────────────────────
+# ── resolve_proto_path ──────────────────────────────────────────────────────
 #
 # These back `termapy --proto <name>`, whose runner lives in app.py and is
 # therefore omitted from coverage.  Extracting the lookup into config_resolve
 # is what makes it reachable at all -- the point is the tests, not the move.
-
-
-class TestProtoDirFor:
-    def test_sits_beside_the_config(self, tmp_path):
-        """A config's proto/ folder is a sibling of its cfg file."""
-        # Arrange
-        config_path = tmp_path / "proj" / "proj.cfg"
-
-        # Act
-        actual = proto_dir_for(str(config_path))
-
-        # Assert
-        assert actual == tmp_path / "proj" / "proto", "proto/ is a sibling of the cfg"
-
-    def test_does_not_require_the_folder_to_exist(self, tmp_path):
-        """proto_dir_for is pure path math: it neither needs nor creates the folder."""
-        # Act -- a config with no proto/ folder yet is normal, not an error
-        actual = proto_dir_for(str(tmp_path / "p.cfg"))
-
-        # Assert
-        assert actual.name == "proto", "returns the path regardless of existence"
-        assert not actual.exists(), "and does not create it"
 
 
 class TestResolveProtoPath:

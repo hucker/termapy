@@ -25,7 +25,14 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from termapy.folders import FOLDER_EXTS, PROTO, default_file_name, is_reserved_name, new_file_name
+from termapy.folders import (
+    FOLDER_EXTS,
+    PROTO,
+    data_folder,
+    default_file_name,
+    is_reserved_name,
+    new_file_name,
+)
 from termapy.matching import matches
 
 # Where an MCP server looks for a project's config folder, in order.
@@ -215,18 +222,6 @@ def infer_config_from_run_file(run_path: str) -> str | None:
     return None
 
 
-def proto_dir_for(config_path: str) -> Path:
-    """The ``proto/`` folder that sits beside a config file.
-
-    Args:
-        config_path: Path to a ``.cfg`` file.
-
-    Returns:
-        The sibling ``proto/`` directory (which may not exist).
-    """
-    return Path(config_path).parent / "proto"
-
-
 def proto_script_name(name: str) -> str:
     """Normalize a ``.pro`` script name, appending the extension if absent.
 
@@ -261,7 +256,7 @@ def resolve_proto_path(name: str, config_path: str) -> Path | None:
     Returns:
         The resolved path, or None when neither location has the file.
     """
-    for path in (Path(name), proto_dir_for(config_path) / name):
+    for path in (Path(name), data_folder(config_path, PROTO) / name):
         found = default_file_name(path, FOLDER_EXTS[PROTO])
         if found.is_file():
             return found

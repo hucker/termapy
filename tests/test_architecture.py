@@ -1129,6 +1129,91 @@ def test_folder_listing_guard_fires_on_a_probe():
     assert sorted(actual) == expected, "the four hand listings, and nothing else"
 
 
+def _names_a_data_folder(node: ast.AST, names: frozenset[str]) -> bool:
+    """``"cap"``, ``CAP`` or ``folders.CAP``: a ``FOLDERS`` name, typed or as its constant."""
+    if isinstance(node, ast.Constant):
+        return node.value in names
+    constants = {name.upper() for name in names}
+    if isinstance(node, ast.Name):
+        return node.id in constants
+    return isinstance(node, ast.Attribute) and node.attr in constants
+
+
+def _a_config_folder(node: ast.AST) -> bool:
+    """``<path>.parent`` or ``cfg_data_dir(...)``: where a config's data folders sit."""
+    if isinstance(node, ast.Attribute):
+        return node.attr == "parent"
+    if isinstance(node, ast.Call):
+        func = node.func
+        name = func.id if isinstance(func, ast.Name) else getattr(func, "attr", "")
+        return name == "cfg_data_dir"
+    return False
+
+
+def _hand_built_data_folders(tree: ast.AST, rel: str, names: frozenset[str]) -> list[str]:
+    """Each ``<config folder> / <data folder name>`` in ``rel``: a path ``folders.data_folder`` owns."""
+    return [
+        f"{rel}:{node.lineno}  builds a data folder's path"
+        for node in ast.walk(tree)
+        if isinstance(node, ast.BinOp)
+        and isinstance(node.op, ast.Div)
+        and _a_config_folder(node.left)
+        and _names_a_data_folder(node.right, names)
+    ]
+
+
+@pytest.mark.rule("data-folder-one-path")
+def test_a_data_folder_path_is_built_only_by_data_folder():
+    """A config's data folder is folders.data_folder(config_path, name), never ``<cfg>.parent / "cap"``.
+
+    Two owners and a dozen hand copies disagreed (surface pass
+    2026-12-12): with no config ``ctx.fs.cap_dir`` was ``.`` where
+    ``$(CFG.CAP_DIR)`` was ``cap`` and ``/help`` found no folder, and
+    ``proto_dir_for`` typed ``"proto"``.  Only ``folders.py``, the owner,
+    joins a config's folder to a data folder's name.
+    """
+    # Arrange
+    from termapy.folders import FOLDER_NAMES
+
+    names = frozenset(FOLDER_NAMES)
+
+    # Act
+    violations: list[str] = []
+    for path in _package_python_files():
+        rel = path.relative_to(SRC.parent).as_posix()
+        if rel != "termapy/folders.py":
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            violations += _hand_built_data_folders(tree, rel, names)
+
+    # Assert
+    assert violations == [], (
+        "a config's data folder path is built by hand:\n  "
+        + "\n  ".join(violations)
+        + "\n\nUse folders.data_folder(config_path, CAP), or ctx.fs.folder(CAP) in a plugin."
+    )
+
+
+@pytest.mark.rule("data-folder-one-path")
+def test_data_folder_guard_fires_on_a_probe():
+    """The guard flags a typed name, a constant and a module constant after .parent or cfg_data_dir; the owner and other joins pass."""
+    # Arrange
+    probe = (
+        "Path(config_path).parent / 'cap'\n"
+        "config.parent / CAP\n"
+        "cfg_data_dir(config_path) / folders.DEV\n"
+        "data_folder(config_path, CAP)\n"
+        "global_root / 'dev'\n"
+        "path.parent / profile_name(name)\n"
+    )
+
+    # Act
+    found = _hand_built_data_folders(ast.parse(probe), "probe", frozenset({"cap", "dev"}))
+    actual = [line.split()[0] for line in found]
+
+    # Assert
+    assert actual == ["probe:1", "probe:2", "probe:3"], "the three hand joins, and nothing else"
+
+
 @pytest.mark.rule("folder-exts-from-table")
 def test_termapy_extensions_are_read_from_the_table():
     """termapy's own file types, .run and .pro, come from FOLDER_EXTS.

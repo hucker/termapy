@@ -140,11 +140,12 @@ The rules in one line each; each id is a `docs/rules.md` row.
   file calls `ctx.fs.guard_file_write`.
   These limit termapy's own commands; they are not containment.
 - **Capabilities.** A frontend is a row of `BASE_ENVIRONMENTS`
-  (`web-is-an-environment`, `web-network-confined`). Raw primitives
-  (`subprocess`, `webbrowser`, `input()`, `platform`) live only in their
-  homes (`raw-primitive-one-home`); a handler that calls a gated door
-  declares the need or checks `ctx.capabilities` (`gated-call-declares-need`);
-  a TUI affordance dispatches the command, never the primitive. termapy
+  (`web-is-an-environment`, `web-network-confined`, `web-address-works`).
+  Raw primitives (`subprocess`, `webbrowser`, `input()`, `platform`) live
+  only in their homes (`raw-primitive-one-home`); a handler that calls a
+  gated door declares the need or checks `ctx.capabilities`
+  (`gated-call-declares-need`); a TUI affordance dispatches the command,
+  never the primitive. termapy
   makes one web request on its own, the opt-out weekly update check
   (`web-request-one-home`, `update-check-limits`); a page or picture it
   hands a browser makes none (`browser-fetches-nothing`), and a screenshot

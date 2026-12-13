@@ -87,6 +87,8 @@ def _web_address(text: str) -> tuple[str, int]:
     (``[fe80::1]:9000``).  Never a wildcard: textual-serve builds the
     page's links from the address it listens on, so ``0.0.0.0`` or ``::``
     would listen everywhere and hand the browser an address it cannot reach.
+    Never one with a network card after a ``%``, as ``ipconfig`` shows a
+    link-local address: no browser opens it.
     """
     host, port_text = WEB_HOST_DEFAULT, ""
     if text.isdigit():
@@ -106,6 +108,11 @@ def _web_address(text: str) -> tuple[str, int]:
         raise argparse.ArgumentTypeError(
             f"{text} listens everywhere but gives the browser no address to come "
             "back to; give this machine's own address, e.g. 192.168.1.50"
+        )
+    if "%" in host:
+        raise argparse.ArgumentTypeError(
+            f"{text} names a network card of this computer (the part after %), "
+            "which a browser cannot open; give another of this computer's addresses"
         )
     if not port_text:
         return host, WEB_PORT_DEFAULT

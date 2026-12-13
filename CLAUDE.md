@@ -368,6 +368,10 @@ runs free-threaded and nothing turns the GIL on (`gil-stays-off`).
 - **Avoid mocking and monkeypatching; confirm with Chuck first.** Port
   enumeration takes `source=` (a callable fleet) instead of a stub;
   `TERMAPY_DEMO_FLEET` is for tests that drive `main()`.
+- **A fix's new tests are seen to fail without the fix**
+  (`fix-test-fails-first`): run them on the old code before writing the fix.
+  At least one fails because the behavior is wrong, not because a name is
+  missing. The hand-off says how many failed, and why the rest did not.
 - Anything stateful is tested twice and long: the operation twice, two items
   in one batch, a sustained run with no consumer (decision 2026-10-14).
 - `app.py` is tested by driving it (`app.run_test()`, Pilot) and waiting for

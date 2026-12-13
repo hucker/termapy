@@ -89,6 +89,7 @@ from termapy.folders import (
 )
 from termapy.help_tooltip import build_help_tooltip
 from termapy.history_nav import HistoryNavigator, read_history, record_history
+from termapy.local_fonts import carry_font
 from termapy.markup import escape_markup, markup_to_plain, received_json_markup
 from termapy.palette_provider import PaletteProvider
 from termapy.plugins import (
@@ -3846,6 +3847,10 @@ class SerialTerminal(TerminalHost, App):
         """
         return
 
+    def export_screenshot(self, *, title: str | None = None, simplify: bool = False) -> str:
+        """Textual's SVG of the screen, with its font inside: every screenshot goes through here."""
+        return carry_font(super().export_screenshot(title=title, simplify=simplify))
+
     def action_screenshot(self, filename: str | None = None, path: str | None = None) -> None:
         """Ctrl+S, Alt+S and the palette: dispatch ``/ss.svg``, so its gate and its answer are the command's.
 
@@ -4399,7 +4404,7 @@ def _run_web_mode(opts: WebArgs) -> None:
         # CLAUDE.md), so textual_serve resolves and a suppression would be
         # flagged as unused.  The ImportError path below is what handles a
         # real install without the [web] extra.
-        from textual_serve.server import Server
+        from termapy.web_server import WebServer
     except ImportError:
         print("Error: --web requires textual-serve.")
         print("  pip install termapy[web]")
@@ -4472,7 +4477,7 @@ def _run_web_mode(opts: WebArgs) -> None:
         _thread.interrupt_main()
 
     breadcrumbs.on_stop_request(_stop_server)
-    server = Server(
+    server = WebServer(
         " ".join(cmd_parts),
         host=host,
         port=port,

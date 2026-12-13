@@ -45,6 +45,8 @@ if TYPE_CHECKING:
 
     from textual.pilot import Pilot
 
+    from termapy.app import SerialTerminal
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 IMG_DIR = REPO_ROOT / "src" / "termapy" / "help" / "img"
 SIZE = (116, 35)
@@ -120,6 +122,13 @@ MANUAL = {
 }
 
 
+def save_figure(app: SerialTerminal, name: str) -> None:
+    """Save the screen as the figure ``name``, without the font a screenshot carries."""
+    from termapy.local_fonts import drop_fonts
+
+    (IMG_DIR / name).write_text(drop_fonts(app.export_screenshot()), encoding="utf-8")
+
+
 async def _settle(pilot: Pilot, ticks: int = 25) -> None:
     """Let a worker finish and the pane repaint before the frame is taken."""
     for _ in range(ticks):
@@ -145,7 +154,7 @@ async def _shoot(config_path: str, wanted: list[str]) -> list[str]:
                 app._dispatch_on_thread(line[1:] if line.startswith("@") else app._repl_line(line))
                 await _settle(pilot)
             await _settle(pilot)
-            app.save_screenshot(filename=f"{name}.svg", path=str(IMG_DIR))
+            save_figure(app, f"{name}.svg")
             written.append(name)
             for line in AFTER.get(name, []):
                 app._dispatch_on_thread(line[1:] if line.startswith("@") else app._repl_line(line))

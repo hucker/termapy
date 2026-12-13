@@ -123,10 +123,12 @@ and licenses:
 ## Shipped font
 
 [**Fira Code**](https://github.com/tonsky/FiraCode) by **the Fira Code
-Project Authors** is the font Rich's SVG screenshots ask for. Its
-Regular and Bold faces ship under ``src/termapy/fonts/`` with their SIL
-Open Font License (``OFL.txt``), and ``/ss.png`` draws in them, so a PNG
-screenshot reads the same on every machine.
+Project Authors** is the font screenshots are drawn in. Its Regular and
+Bold faces ship under ``src/termapy/fonts/`` with their SIL Open Font
+License (``OFL.txt``), changed in two ways: they do not join characters
+into one symbol, and they are named Fira Code Plain. ``/ss.png`` draws in
+them and an ``/ss.svg`` file carries them, so a screenshot reads the same
+on every machine.
 
 ## Docs and demo
 

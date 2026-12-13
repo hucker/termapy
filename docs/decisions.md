@@ -3569,3 +3569,28 @@ two exemptions, the user's own variables. And `/port.chip.<field> *` with no por
 list, not a sentence. **Where:** `plugins/command.py` (`finite`), `mcp/server.py`,
 `symbols/format.py`, `load_report.py`, `memory.py`, `builtins/commands/`; rules
 `json-answer-is-json`, `null-for-nothing`.
+
+## 2026-12-12 — A browser showing termapy asks no other site for a font
+
+The README had to say that a browser may load a font from Google (the `--web` page) and from
+Cloudflare (an SVG screenshot opened on a computer without Fira Code). Both are gone, and so is
+the sentence. Chuck approved six examples before any code was written; they are the tests.
+
+**The web page** loads the Roboto Mono that textual-serve ships and never uses, so it looks
+pixel for pixel as it did. `WebServer.handle_index` corrects textual-serve's page as it is
+served, which needs no copy of its template and no temporary folder. Only the upright face is
+declared: with the italic one too, the terminal painted its first italic lines before that file
+had loaded and kept them in Courier. **An SVG screenshot** carries its font, 46 KB for both
+faces: every character termapy draws is in it, and Greek, Cyrillic, Chinese and emoji come from
+the viewer's fonts. Weighed and dropped: only removing the links, which leaves Courier New on a
+machine without Fira Code; carrying the font in the help's figures too, over 1 MB more in the
+package for a picture that loads no font in a page.
+
+**Found on the way:** Fira Code draws `->`, `!=` and `>=` as one symbol each, so a screenshot
+showed characters the device never sent, `/ss.png` since v0.85.0. resvg ignores the CSS that
+turns this off, and it picks an installed Fira Code over the file it is given, so the shipped
+font is now Fira Code without those symbols under its own name, Fira Code Plain, built by
+`scripts/build_fonts.py` from the official 6.2 release (the SIL license allows both). Without
+them the two faces are 247 KB where they were 609. **Where:** `local_fonts.py`, `web_server.py`,
+`app.py` (`export_screenshot`), `builtins/commands/ss.py`, `fonts/`, the two figure scripts;
+rules `browser-fetches-nothing`, `screenshot-as-shown`, `web-request-one-home`.

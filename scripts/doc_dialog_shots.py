@@ -30,7 +30,7 @@ import sys
 import time
 from pathlib import Path
 
-from doc_shots import IMG_DIR, SIZE, staged_cfg_root
+from doc_shots import IMG_DIR, SIZE, save_figure, staged_cfg_root
 
 from termapy.defaults import default_cfg
 
@@ -90,13 +90,13 @@ async def _shoot(config_path: str) -> None:
 
         app._btn_scripts()
         await pilot.pause()
-        app.save_screenshot(filename="doc_21_script_picker.svg", path=str(IMG_DIR))
+        save_figure(app, "doc_21_script_picker.svg")
         await pilot.press("escape")
         await pilot.pause()
 
         app._btn_cfg()
         await pilot.pause()
-        app.save_screenshot(filename="doc_37_config_picker.svg", path=str(IMG_DIR))
+        save_figure(app, "doc_37_config_picker.svg")
         await pilot.press("escape")
         await pilot.pause()
 

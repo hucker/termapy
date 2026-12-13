@@ -146,7 +146,9 @@ The rules in one line each; each id is a `docs/rules.md` row.
   declares the need or checks `ctx.capabilities` (`gated-call-declares-need`);
   a TUI affordance dispatches the command, never the primitive. termapy
   makes one web request on its own, the opt-out weekly update check
-  (`web-request-one-home`, `update-check-limits`).
+  (`web-request-one-home`, `update-check-limits`); a page or picture it
+  hands a browser makes none (`browser-fetches-nothing`), and a screenshot
+  shows the characters the terminal did (`screenshot-as-shown`).
   `TERMAPY_WITHHOLD` only takes cells away (`withhold-only-narrows`); a
   write of what a person authors needs `edit_files`
   (`authored-writes-need-edit-files`), a change to the device

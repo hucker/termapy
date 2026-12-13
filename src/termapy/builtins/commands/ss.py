@@ -15,13 +15,12 @@ shared with every other top-level folder plugin.
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import TYPE_CHECKING
 
-import termapy
 from termapy.folder_ops import build_folder_subcommands, stamped_path
 from termapy.folders import SS, ensure_folder
 from termapy.help_dynamic import compose, folder_line
+from termapy.local_fonts import FAMILY, PNG_FONTS
 from termapy.plugins import CapabilitySet, CmdResult, Command, UsageError
 from termapy.scripting import parse_count_arg, select_lines
 
@@ -29,12 +28,6 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from termapy.plugins import PluginContext
-
-# The font Rich's SVG asks for, shipped with termapy so a PNG reads the same
-# on every machine; OFL.txt beside the faces is their license.
-_FONT_DIR = Path(termapy.__file__).parent / "fonts"
-_FONT_FILES = ("FiraCode-Regular.ttf", "FiraCode-Bold.ttf")
-_FONT_FAMILY = "Fira Code"
 
 # resvg-py is the png extra, so an install without it answers /ss.png
 # with this, and the SVG and text screenshots are unaffected.
@@ -60,7 +53,9 @@ def _ss_long_help_with_prose(prose: str) -> Callable[[PluginContext], str]:
 
 _SS_SVG_PROSE = (
     "Saves the whole screen as drawn, title bar and buttons included, to a\n"
-    "new file in ss/ named for the name and the date and time."
+    "new file in ss/ named for the name and the date and time.  The file\n"
+    "carries its font, so it looks the same on every machine and a browser\n"
+    "showing it fetches nothing."
 )
 
 _SS_PNG_PROSE = (
@@ -81,8 +76,9 @@ def svg_to_png(svg: str) -> bytes:
 
     resvg does the drawing.  It draws a family it cannot find (the title's
     ``arial``, which it does not match even on Windows) in the generic
-    serif face, so that face is Fira Code too.  Every character Fira Code
-    has is drawn the same with or without the system's fonts.
+    serif face, so that face is the screenshot font too.  Every character
+    the font has is drawn the same with or without the system's fonts; one
+    it lacks is drawn in theirs.
 
     Args:
         svg: The SVG document, as ``ctx.ui.export_screenshot`` returns it.
@@ -97,8 +93,8 @@ def svg_to_png(svg: str) -> bytes:
 
     return resvg_py.svg_to_bytes(
         svg_string=svg,
-        font_files=[str(_FONT_DIR / name) for name in _FONT_FILES],
-        serif_family=_FONT_FAMILY,
+        font_files=[str(path) for path in PNG_FONTS],
+        serif_family=FAMILY,
     )
 
 

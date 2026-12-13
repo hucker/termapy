@@ -98,7 +98,7 @@ src/termapy/
 │   ├── set_var_dialog.py   #   SetVarDialog -- two-field name/value prompt for /var.set
 │   └── update_available.py #   UpdateAvailableDialog -- reports a newer termapy on PyPI (Info / OK)
 ├── firmware/               #              The device-side sources termapy ships, one command away: the `/firmware` registry
-├── fonts/                  #              Fira Code, the font /ss.png draws screenshots in, with its license (OFL.txt)
+├── fonts/                  #              Fira Code Plain, the font of /ss.png and /ss.svg, with its license (OFL.txt)
 ├── help/                   #              Markdown help pages, the source of the HTML help
 ├── html/                   #              Generated HTML help, what the wheel ships (rebuilt at release)
 ├── mcp/                    # (2325 lines) Termapy MCP (Model Context Protocol) server package
@@ -185,6 +185,7 @@ src/termapy/
 ├── info_views.py           #              Read-only info views for the TUI
 ├── install_info.py         #              Detect how termapy was installed, for upgrade-command hints
 ├── load_report.py          #              The load report: what the last config load put in the session, one row per file
+├── local_fonts.py          #              The fonts in what a browser shows, an SVG screenshot's and the `--web` page's, fetched from no other site
 ├── markup.py               #              Rich markup: the one home for turning text into markup and back
 ├── matching.py             #              The one reader for a typed name: every name filter and every did-you-mean shares its rules
 ├── memory.py               # (893 lines)  Device memory access -- bytes in, bytes out, over an injected exchange
@@ -215,6 +216,7 @@ src/termapy/
 ├── usb_tree.py             #              Enumerate the whole USB tree, not just the ports that carry a UART
 ├── variables.py            #              Variable engine: the `$(NAME)` namespace, storage, and expansion
 ├── vt100.py                #              --vt100 passthrough mode: a raw, Textual-free serial terminal on the engine
+├── web_server.py           #              The `--web` server: textual-serve's, whose page loads everything from the server itself
 └── zmodem_transport.py     #              The ZMODEM engine bound to termapy's byte transports, and the transfer cores
 ```
 
@@ -1150,6 +1152,7 @@ carries the current count).  Every test module and what it covers, from its docs
 | test_json_answers.py                | A JSON answer is JSON, and says null for what it does not know                                                                                     |
 | test_lazy_folders.py                | The data-folder rule, driven end to end from a config with NO data folders                                                                         |
 | test_load_report.py                 | Tests for termapy.load_report: the record shape, the table and the session report                                                                  |
+| test_local_fonts.py                 | What termapy hands a browser brings its own fonts, and a screenshot shows what the terminal showed                                                 |
 | test_log_fingerprint.py             | `/log.fingerprint`: the session provenance report and each of its sections                                                                         |
 | test_markup_escape.py               | Text reaches the terminal as typed, through every markup path                                                                                      |
 | test_matching.py                    | `termapy.matching`: the one name-pattern reader every name filter shares                                                                           |

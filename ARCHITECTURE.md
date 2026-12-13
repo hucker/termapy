@@ -1285,6 +1285,7 @@ carries the current count).  Every test module and what it covers, from its docs
 | test_vfs.py                         | Tests for FakeSerial virtual filesystem - AT+FS commands and VFS state                                                                             |
 | test_views.py                       | A list answer is records plus a view, and dispatch renders the view once                                                                           |
 | test_vt100.py                       | Tests for vt100.py - the passthrough session on the engine, settings, config resolution, streams                                                   |
+| test_web_address.py                 | `termapy --web` at any address it accepts serves a terminal that works, and one it cannot use is one line                                          |
 | test_withhold.py                    | TERMAPY_WITHHOLD: the operator takes capabilities from a frontend at launch (decision 2026-12-07)                                                  |
 | test_xmodem.py                      | Tests for XMODEM file transfer - QueueByteReader, FakeSerial responder, and protocol integration                                                   |
 | test_ymodem.py                      | Tests for YMODEM file transfer - FakeSerial responder, ymodem library integration, and the staged receive                                          |

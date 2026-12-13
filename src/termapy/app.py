@@ -4413,10 +4413,15 @@ def _run_web_mode(opts: WebArgs) -> None:
 
     import os
 
-    from termapy import env_flags
+    from termapy import breadcrumbs, env_flags, port_server
     from termapy.plugins import REQUIREMENT_HINTS, hints_lacking
 
     host, port = opts.web
+    address = breadcrumbs.listen_url("http", host, port)
+    # Asked before the banner: textual-serve says it is serving, then raises.
+    if problem := port_server.listen_problem(host, port):
+        print(f"termapy: Cannot serve on {address}: {problem}", file=sys.stderr)
+        sys.exit(1)
     # The TUI this serves reads the address to know whether its browser is
     # on this machine (registries web-is-an-environment, web-network-confined):
     # on a loopback address the desktop it runs on is the viewer's, so a file
@@ -4457,13 +4462,11 @@ def _run_web_mode(opts: WebArgs) -> None:
     # WEB row; the address above is the one thing it cannot see for itself.
     # The server holds no serial port (each browser session is a TUI
     # process with its own breadcrumb); this one lets --stop find it.
-    from termapy import breadcrumbs
-
-    # Where the server answers, for --alive: it listens there for its whole run.
+    # address is for --alive: the server listens there for its whole run.
     breadcrumbs.leave(
         "web",
         config=opts.config or "",
-        address=[breadcrumbs.listen_url("http", host, port)],
+        address=[address],
         detailed=True,
     )
 

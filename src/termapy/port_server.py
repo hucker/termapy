@@ -625,6 +625,26 @@ def _listen(host: str, tcp_port: int) -> list[socket.socket]:
     return listeners
 
 
+# Why an address takes no server, in plain words in place of the system's.
+_LISTEN_PROBLEMS = {
+    errno.EADDRINUSE: "another program is using that port",
+    errno.EADDRNOTAVAIL: "this computer has no such address",
+    errno.EACCES: "the system does not let termapy use that port",
+}
+
+
+def listen_problem(host: str, tcp_port: int) -> str:
+    """Why no server could listen on ``host`` and ``tcp_port`` now, or ``""`` when one can."""
+    try:
+        for listener in _listen(host, tcp_port):
+            listener.close()
+    except (socket.gaierror, UnicodeError):  # UnicodeError: no host name is spelled that way
+        return "no address was found for that name"
+    except OSError as e:
+        return _LISTEN_PROBLEMS.get(e.errno or 0) or e.strerror or str(e)
+    return ""
+
+
 class PortServer:
     """One served port: its serial port, its listening socket and the client on it."""
 

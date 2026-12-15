@@ -253,7 +253,7 @@ class TestThePage:
         assert _state_lines(_page(cli, capsys, "/help thing")) == ["  things - empty"]
 
     def test_the_gates_answer_is_the_state(self, cli, capsys):
-        """A closed port's signal line shows the gate's own words: not connected is the state."""
+        """A closed port's signal line shows the gate's own words: Disconnected. is the state."""
         actual = _state_lines(_page(cli, capsys, "/help port.dtr"))
         assert actual == [f"  {STATE_MESSAGES['serial_connected']}"]
 

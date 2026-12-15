@@ -138,7 +138,7 @@ class TestTermSendErrors:
 
     @pytest.mark.rule("state-messages-one-owner")
     def test_disconnected_returns_not_connected(self, env, tmp_path):
-        """With no port open, the send fails with the standard Not connected. message."""
+        """With no port open, the send fails with the standard Disconnected. message."""
         # Arrange — rebuild ctx with is_connected returning False
         cfg = {"port": "COM4", "eol": "\r", "encoding": "utf-8"}
         config_path = tmp_path / "cfg2" / "test.cfg"

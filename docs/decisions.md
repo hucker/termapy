@@ -3612,3 +3612,13 @@ protect them. Weighed and dropped: a run-wide hard or soft mode, since a line's
 meaning would depend on a setting made elsewhere, and `/assert.hard`, a second name for
 `/assert`. **Where:** `scripting.py` (`ASSERT_OPS`, `check`, `json_path`, `check_value`),
 `builtins/commands/assert_cmd.py`; rule `assert-one-comparison`.
+
+## 2026-12-15 — A closed port is `Disconnected.`, the title bar's word
+
+The gate's answer for a command that needs an open port was `Not connected.`; it is now
+`Disconnected.`, beside the title bar's Connected and `$(PORT.STATE)`'s `connected` /
+`disconnected`. **Why:** a state and its opposite get a word each, as true and false do, not a
+word and its negation (Chuck). The title bar, the toast when the port drops and the disconnect
+line already said `Disconnected`, so the word has one owner, `capabilities.DISCONNECTED`, which
+the state answer is built from and they all read. **Where:** `plugins/capabilities.py`; rule
+`state-messages-one-owner`. The earlier entries that quote `Not connected.` are history.

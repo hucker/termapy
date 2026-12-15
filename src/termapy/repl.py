@@ -1796,7 +1796,7 @@ class ReplEngine:
 
         A command declaring ``uses_port`` needs the port for some arguments
         only (``/proto.crc.find cmd=`` sends, ``bin=`` does not) and answers
-        ``Not connected.`` itself when it does (registry
+        ``Disconnected.`` itself when it does (registry
         ``uses-port-declared``).  A one-shot tries the port before it and, when
         the port will not open, runs it anyway (review 2026-11-26, E13).
         """
@@ -2382,7 +2382,7 @@ class ReplEngine:
         """Run a state command bare for its answer: nothing printed, its view kept (``Command.state``).
 
         The ordinary dispatch path, so the capability gate still answers
-        (``Not connected.`` is the state) and a handler that raises comes
+        (``Disconnected.`` is the state) and a handler that raises comes
         back as a failure, at the silent level so a handler's own prose
         goes nowhere.  ``_wants_data`` is forced off so the page reads the
         same in every frontend; the outer command's flags survive, since
@@ -2451,7 +2451,7 @@ class ReplEngine:
         Read through ``read_state`` and spelled by ``value_text``, so the
         button reads what ``$(X) <- cmd`` captures.  ``-`` when the line is
         no setting's toggle or cycle, the read fails (``/port.dtr`` with the
-        port closed is ``Not connected.``) or it answers no value.  The read
+        port closed is ``Disconnected.``) or it answers no value.  The read
         runs a handler on the shared context, so the caller holds whatever
         serializes the frontend's dispatches.
 
@@ -3401,7 +3401,7 @@ class ReplEngine:
         # A network port cannot do what a device port does: a raw socket://
         # carries bytes and no settings or lines, and no network keeps
         # time.  Both hold while no port is open, so the gate answers
-        # "Not connected." first (registry socket-port-settings-refused).
+        # "Disconnected." first (registry socket-port-settings-refused).
         scheme = self._open_port_scheme()
         if scheme != "socket":
             dynamic_fields["port_settings"] = True

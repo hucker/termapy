@@ -36,7 +36,7 @@ from termapy.config_resolve import resolve_config
 from termapy.defaults import SESSION_FLAG_KEYS, cfg_key_path, cfg_value, quiet_start
 from termapy.folders import DEV
 from termapy.plugins import CmdResult, InternalHandle, PluginContext
-from termapy.plugins.capabilities import STATE_MESSAGES, state_message
+from termapy.plugins.capabilities import DISCONNECTED, STATE_MESSAGES, state_message
 from termapy.plugins.output_levels import OUTPUT_LEVEL_RANK, OUTPUT_MIN_RANK
 from termapy.scripting import strip_ansi
 from termapy.serial_port import eol_label_markup, strip_eol_markers
@@ -557,7 +557,7 @@ class TerminalHost:
         self.repl.fire_lifecycle("on_disconnect")
         self.engine.disconnect()
         self._clear_device_state()
-        msg = f"Disconnected: {actual}" if actual else "Disconnected."
+        msg = f"{DISCONNECTED}: {actual}" if actual else f"{DISCONNECTED}."
         self._port_banner(msg, "red")
         self._refresh_terminal_title()
         self._on_disconnected()

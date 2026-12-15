@@ -97,7 +97,12 @@ from termapy.plugins import (
     CmdResult,
     cfg_users,
 )
-from termapy.plugins.capabilities import STATE_MESSAGES, requires_text, unavailable_text
+from termapy.plugins.capabilities import (
+    DISCONNECTED,
+    STATE_MESSAGES,
+    requires_text,
+    unavailable_text,
+)
 from termapy.plugins.views import Link, Piece, counted
 from termapy.proto_debug import ProtoDebugScreen
 from termapy.protocol import ProtoScript, builtins_viz_dir, load_visualizers_from_dir
@@ -831,7 +836,7 @@ class SerialTerminal(TerminalHost, App):
             left = Button(Text(port_info), id="title-left")
             left.tooltip = "Click to select serial port."
             yield left
-            right = Button("Disconnected", id="title-right")
+            right = Button(Text(DISCONNECTED), id="title-right")
             yield right
             if exit_on_right:
                 yield _make_exit_btn()
@@ -1328,7 +1333,7 @@ class SerialTerminal(TerminalHost, App):
 
     def _show_connect_failed(self) -> None:
         """Main thread: the body of ``_on_connect_failed``."""
-        self._set_conn_status("Disconnected")
+        self._set_conn_status(DISCONNECTED)
         if cfg_value(self.cfg, "auto_reconnect"):
             self._auto_reconnect()
 
@@ -1640,8 +1645,8 @@ class SerialTerminal(TerminalHost, App):
         # nothing is hidden, the failure is shown; bare catch is
         # appropriate at the top of an event handler.
         try:
-            self.notify("Disconnected", severity="warning", timeout=0.75)
-            self._set_conn_status("Disconnected")
+            self.notify(DISCONNECTED, severity="warning", timeout=0.75, markup=False)
+            self._set_conn_status(DISCONNECTED)
             self._update_title()
             try:
                 inp = self.query_one("#cmd", Input)
@@ -1923,7 +1928,7 @@ class SerialTerminal(TerminalHost, App):
         """
         if self._reconnecting:
             self._reconnect_stop.set()
-            self._set_conn_status("Disconnected")
+            self._set_conn_status(DISCONNECTED)
         else:
             verb = "disconnect" if self.is_connected else "connect"
             self._dispatch_on_thread(self._repl_line(f"port.{verb}"))

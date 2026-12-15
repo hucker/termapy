@@ -385,7 +385,7 @@ class TestInitFlags:
 class TestSerialIO:
     @pytest.mark.rule("tx-only-what-went-out")
     def test_serial_write_no_port(self, host):
-        """A write with no open port raises Not connected and notifies no TX observer."""
+        """A write with no open port raises Disconnected and notifies no TX observer."""
         # Arrange
         host.engine.serial_port = None
 

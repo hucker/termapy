@@ -28,6 +28,7 @@ from textual.css.query import NoMatches
 from textual.widgets import Button
 
 from termapy.defaults import cfg_value
+from termapy.plugins.capabilities import DISCONNECTED
 
 # Mirror of app.py's SHUTDOWN_RACE for the same reason capture_view
 # has one -- widget-touching code in here must swallow the Textual
@@ -463,7 +464,7 @@ def update_conn_tooltip(
         if widget is None:
             widget = app.query_one("#title-right", Button)
         connected = app.is_connected
-        title = "Connected" if connected else "Disconnected"
+        title = "Connected" if connected else DISCONNECTED
         action = "disconnect" if connected else "connect"
         device, facts = display if display is not None else displayed_port(app)
         pairs: list[tuple[str, object]] = [

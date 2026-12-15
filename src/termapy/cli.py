@@ -41,7 +41,7 @@ from termapy.config_resolve import find_config, infer_config_from_run_file, reso
 from termapy.defaults import cfg_value, cmd_prefix
 from termapy.markup import escape_markup, received_json_markup
 from termapy.plugins import CapabilitySet, CmdResult, Command
-from termapy.plugins.capabilities import STATE_MESSAGES
+from termapy.plugins.capabilities import DISCONNECTED, STATE_MESSAGES
 from termapy.repl import ReplEngine
 from termapy.scripting import (
     render_progress_bar,
@@ -732,7 +732,7 @@ class CLITerminal(TerminalHost):
                 self._run_exit_code = 1
         actual = self.engine.open_device or self.cfg["serial"]["port"]
         self.engine.disconnect()
-        msg = f"Disconnected: {actual}" if actual else "Disconnected."
+        msg = f"{DISCONNECTED}: {actual}" if actual else f"{DISCONNECTED}."
         self.write(msg, "red")
 
     def _run_exec_mode(self, command: str) -> None:
@@ -906,7 +906,7 @@ class CLITerminal(TerminalHost):
         finally:
             actual = self.engine.open_device or self.cfg["serial"]["port"]
             self.engine.disconnect()
-            msg = f"Disconnected: {actual}" if actual else "Disconnected."
+            msg = f"{DISCONNECTED}: {actual}" if actual else f"{DISCONNECTED}."
             self.write(msg, "red")
 
     # -- Entry point ----------------------------------------------------------

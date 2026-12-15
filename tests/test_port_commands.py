@@ -138,7 +138,7 @@ class TestSignals:
         assert result.value == "", "a refusal is not a scriptable level"
 
     def test_disconnected_reports_not_connected(self, cli, capsys):
-        """Without an open port a signal read fails with Not connected and returns no level."""
+        """Without an open port a signal read fails with Disconnected and returns no level."""
         cli._disconnect()
         capsys.readouterr()
         result = cli.repl.dispatch_full("/port.cd")
@@ -216,7 +216,7 @@ class TestHardwareLines:
         assert port.rts is True, "the line followed the toggle"
 
     def test_disconnected_reports_not_connected(self, cli, capsys):
-        """A line read or set without an open port fails with Not connected."""
+        """A line read or set without an open port fails with Disconnected."""
         cli._disconnect()
         capsys.readouterr()
         result = cli.repl.dispatch_full("/port.dtr 1")
@@ -354,7 +354,7 @@ class TestCycle:
         assert port.parity == "E", "the port moved from N to E"
 
     def test_cycle_without_a_port_is_refused(self, cli):
-        """With the port closed a cycle changes nothing and says Not connected, as a set does."""
+        """With the port closed a cycle changes nothing and says Disconnected, as a set does."""
         cli._disconnect()
         result = cli.repl.dispatch_full("/port.parity cycle")
         assert (result.success, result.error) == (False, STATE_MESSAGES["serial_connected"]), (
@@ -448,7 +448,7 @@ class TestMode:
         assert "Duplicate mode: E71" in capsys.readouterr().out
 
     def test_disconnected_set_reports_not_connected(self, cli, capsys):
-        """A mode set without an open port says Not connected and leaves the cfg alone."""
+        """A mode set without an open port says Disconnected and leaves the cfg alone."""
         cli._disconnect()
         capsys.readouterr()
         result = cli.repl.dispatch_full("/port.mode 9600")
@@ -525,7 +525,7 @@ class TestBreak:
         assert result.success is False, "no break was sent"
 
     def test_disconnected_reports_not_connected(self, cli, capsys):
-        """A break without an open port fails with Not connected."""
+        """A break without an open port fails with Disconnected."""
         cli._disconnect()
         capsys.readouterr()
         result = cli.repl.dispatch_full("/port.break")

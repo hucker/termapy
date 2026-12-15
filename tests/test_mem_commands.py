@@ -1012,7 +1012,7 @@ class TestSpaceForm:
 
     @pytest.mark.rule("failure-reported-once")
     def test_a_failed_redirect_answers_once_with_the_subcommands_error(self, cli, capsys):
-        """/mem dump on a closed port fails with Not connected., printed once.
+        """/mem dump on a closed port fails with Disconnected., printed once.
 
         The redirect handed up a failure the subcommand had already printed,
         so the line showed twice (review 2026-10-15, S4).

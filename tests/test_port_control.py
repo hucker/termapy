@@ -288,7 +288,7 @@ class TestGetSetHwLine:
         assert first_effects == {}, "a toggle, like a set, leaves the label to the command's end"
 
     def test_toggle_disconnected(self):
-        """toggle without an open port changes nothing and says Not connected."""
+        """toggle without an open port changes nothing and says Disconnected."""
         msgs, _ = get_set_hw_line(None, "rts", "toggle")
         assert any(STATE_MESSAGES["serial_connected"] in t for t, _ in msgs), (
             "a toggle needs the port like any set"

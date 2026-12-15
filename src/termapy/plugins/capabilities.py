@@ -64,6 +64,12 @@ class MissingCapability(Exception):
     """
 
 
+# The one word for a closed port: the dispatch gate's answer (``Disconnected.``),
+# the title bar's label beside Connected, the toast and the disconnect line all
+# read it here (registry state-messages-one-owner).
+DISCONNECTED = "Disconnected"
+
+
 def _restricted(hint: str, *, state: str | None = None, attainable: bool = False) -> bool:
     """A restrictive capability: off by default, with what /help says it requires.
 
@@ -222,11 +228,11 @@ class CapabilitySet:
     #        ``ctx.is_connected()``.  Any environment can publish this,
     #        but only when a port is actually open.  Commands that send
     #        bytes (/proto.send, /xfer.xmodem.send, ...) declare this need
-    #        so dispatch gives a clear "not connected" error instead of
+    #        so dispatch gives a clear "Disconnected." error instead of
     #        each handler re-implementing the check.
     serial_connected: bool = _restricted(
         "an open serial port",
-        state="Not connected.",
+        state=f"{DISCONNECTED}.",
         attainable=True,
     )
 
@@ -469,7 +475,7 @@ class CapabilitySet:
     SERIAL_CONNECTED: ClassVar[CapabilitySet]
     """Needs an OPEN serial port (``serial_connected=True``).
 
-    The command sends or reads bytes; dispatch answers ``Not connected.``
+    The command sends or reads bytes; dispatch answers ``Disconnected.``
     before the handler runs instead of every handler re-checking."""
 
     PORT_SETTINGS: ClassVar[CapabilitySet]
@@ -483,7 +489,7 @@ class CapabilitySet:
     """Drives or reads a control line: an open port that carries them.
 
     ``serial_connected=True, port_settings=True`` -- DTR, RTS, CTS, DSR, RI,
-    CD and break.  The gate answers "Not connected." first, then the
+    CD and break.  The gate answers "Disconnected." first, then the
     socket:// refusal."""
 
     CONFIG_LOADED: ClassVar[CapabilitySet]
@@ -561,7 +567,7 @@ class CapabilitySet:
     """Starts a capture: needs an open port and no capture already running.
 
     ``serial_connected=True, capture_idle=True`` -- /cap.text, .bin, .struct
-    and .hex.  The gate answers "Not connected." first, then "Capture already
+    and .hex.  The gate answers "Disconnected." first, then "Capture already
     active - use /cap.stop first."."""
 
     MANAGE_FILES: ClassVar[CapabilitySet]

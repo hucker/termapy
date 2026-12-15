@@ -15,6 +15,7 @@ import pytest
 from termapy.cli import CLITerminal
 from termapy.defaults import default_cfg
 from termapy.plugins import Command, resolve_long_help
+from termapy.plugins.capabilities import STATE_MESSAGES
 from termapy.plugins.command import INTRO_WIDTH, intro_text
 
 pytestmark = pytest.mark.rule("family-has-intro")
@@ -197,4 +198,6 @@ class TestThePage:
     def test_the_status_line_follows_the_intro(self, cli, capsys):
         """A family with a live status line keeps it, directly under the intro."""
         page = _page(cli, capsys, "/help port")
-        assert page.index("Connect to, disconnect") < page.index("Not connected."), page
+        assert page.index("Connect to, disconnect") < page.index(
+            STATE_MESSAGES["serial_connected"]
+        ), page

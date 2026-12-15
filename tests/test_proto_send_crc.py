@@ -467,7 +467,7 @@ class TestSendDryRun:
         assert result.success, "dry-run succeeds without a connection"
 
     def test_no_dry_run_when_disconnected_fails(self):
-        """A real send while disconnected fails with the standard Not connected. message."""
+        """A real send while disconnected fails with the standard Disconnected. message."""
         # Arrange -- no --dry-run, no connection: should refuse cleanly.
         from termapy.plugins import IOHandle, SerialHandle
 

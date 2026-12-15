@@ -5,7 +5,7 @@ termapy_cfg/<config>/plugin/ (per-config) to make /at available.
 
 Demonstrates using the serial port through the plugin context, and
 declaring the open port it needs so the dispatcher answers
-"Not connected." instead of the handler.
+"Disconnected." instead of the handler.
 """
 
 from termapy.plugins import CapabilitySet, CmdResult, Command, PluginContext

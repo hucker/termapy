@@ -423,14 +423,14 @@ class TestProfileLoadFromDevice:
         )
 
     def test_fetch_when_disconnected_fails(self, env):
-        """A cmd= fetch without a serial connection fails with a not-connected error."""
+        """A cmd= fetch without a serial connection fails with the gate's closed-port answer."""
         # Arrange -- explicitly NOT mocking is_connected; default False.
         eng, _ctx, _output = env
         # Act
         result = eng.dispatch("profile.load cmd=AT+HELP.JSON")
         # Assert
         assert result.success is False, "disconnected fetch fails"
-        assert "not connected" in result.error.lower(), "error clear"
+        assert result.error == STATE_MESSAGES["serial_connected"], "error clear"
 
     def test_fetch_missing_cmd_value_fails(self, env):
         """An empty cmd= is rejected with an error about the missing command."""

@@ -1000,7 +1000,7 @@ class TestDispatchFull:
         assert len(echoed) == 0, "no REPL echo when echo_repl disabled"
 
     def test_not_connected_blocks_send(self, dispatch_env):
-        """A bare line while disconnected sends nothing and shows Not connected."""
+        """A bare line while disconnected sends nothing and shows Disconnected."""
         # Arrange
         eng, output, logged, echoed, statuses, writes, do = dispatch_env
 
@@ -1663,7 +1663,7 @@ class TestDispatchCapabilities:
 
     @pytest.mark.rule("failure-is-failure")
     def test_a_closed_port_answers_not_connected(self, cap_env):
-        """A command that needs an open port answers Not connected., as handlers do.
+        """A command that needs an open port answers Disconnected., as handlers do.
 
         The gate used to name the capability (``requires: serial_connected
         (not available in this environment)``), which reads as a permanent
@@ -1738,7 +1738,7 @@ class TestDispatchCapabilities:
         """
         assert STATE_MESSAGES == {
             "config_loaded": "No config loaded.",
-            "serial_connected": "Not connected.",
+            "serial_connected": "Disconnected.",
             "port_settings": "Not available on a socket:// port: it carries bytes, not port settings or lines.",
             "local_timing": "Not available on a network port: the network changes the timing.",
             "profile_loaded": "No profile loaded.",

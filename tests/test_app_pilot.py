@@ -4919,7 +4919,7 @@ class TestHardwareButtons:
         _run(scenario)
 
     def test_a_click_with_the_port_closed_is_answered_by_the_gate(self, app_factory):
-        """A DTR click while disconnected runs the command, the gate's Not connected answers it, and the label shows no level."""
+        """A DTR click while disconnected runs the command, the gate's Disconnected answers it, and the label shows no level."""
         app, _, _ = app_factory(serial=_manual_flow_serial())
 
         async def scenario():

@@ -4837,7 +4837,7 @@ def handler(ctx, args):
     if g:
         ctx.io.output("Use /proto.crc.list to see available algorithms.")
         return CmdResult.fail(msg=f"Unknown algorithm: {name}")
-    return CmdResult.fail(msg="Not connected.")
+    return CmdResult.fail(msg="Disconnected.")
 """
     tree = ast.parse(source)
 
@@ -5269,7 +5269,7 @@ def _state_answers(tree: ast.Module) -> list[tuple[str, int]]:
 
 @pytest.mark.rule("state-answered-by-gate")
 def test_a_missing_config_or_port_is_answered_by_the_gate():
-    """No handler answers "No config loaded." or "Not connected."; its command declares the need."""
+    """No handler answers "No config loaded." or "Disconnected."; its command declares the need."""
     # Arrange / Act -- the examples too: they are what a plugin author copies
     violations, _ = _unallowed(_state_answers, STATE_CHECKED_IN_A_BRANCH)
     examples = SRC.parent.parent / "examples" / "plugins"
@@ -5294,7 +5294,7 @@ def handler(ctx, args):
     if not ctx.config_path:
         return CmdResult.fail(msg="No config loaded.")
     if not ctx.serial.is_connected():
-        return CmdResult.fail("Not connected.")
+        return CmdResult.fail("Disconnected.")
     if a:
         return CmdResult.fail(msg="No log file.")
     if b:
@@ -5353,7 +5353,7 @@ def _state_answer_copies(tree: ast.Module) -> list[tuple[str, int]]:
 
 @pytest.mark.rule("state-messages-one-owner")
 def test_the_state_answers_are_spelled_only_on_their_fields():
-    """ "No config loaded." and "Not connected." are spelled only on their capability fields."""
+    """ "No config loaded." and "Disconnected." are spelled only on their capability fields."""
     # Arrange / Act
     violations = [
         f"{rel}:{line} in {qualname}"
@@ -5374,11 +5374,11 @@ def test_state_answer_copy_guard_fires_on_a_probe():
     # Arrange
     source = '''
 def toggle(port):
-    """Raises OSError ("Not connected.") with no port."""
+    """Raises OSError ("Disconnected.") with no port."""
     if port is None:
-        raise OSError("Not connected")
+        raise OSError("Disconnected")
     status("No config loaded.", "yellow")
-    status("Not connected yet, retrying")
+    status("Disconnected, retrying")
     return STATE_MESSAGES["serial_connected"]
 '''
 
@@ -7123,7 +7123,7 @@ def _plugin_scopes() -> list[tuple[str, list]]:
 
 @pytest.mark.rule("uses-port-declared")
 def test_a_handlers_port_refusal_belongs_to_a_uses_port_command():
-    """A handler that answers Not connected itself belongs to a command declaring uses_port, and such a command checks the port."""
+    """A handler that answers Disconnected itself belongs to a command declaring uses_port, and such a command checks the port."""
     # Arrange / Act
     violations = _uses_port_violations(_plugin_scopes())
 

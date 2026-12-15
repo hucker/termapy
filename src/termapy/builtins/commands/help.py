@@ -973,7 +973,7 @@ def _render_current_state(ctx: PluginContext, name: str) -> None:
     """The CURRENT STATE section: run the state command and show its answer (``Command.state``).
 
     A short answer shows whole and a long one shows its start and a link
-    to the rest.  A failure is shown too, dim, because ``Not connected.``
+    to the rest.  A failure is shown too, dim, because ``Disconnected.``
     is the state.  Every value is escaped (registry ``markup-escape``).
     """
     read_state = ctx.internal.read_state

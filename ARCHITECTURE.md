@@ -304,7 +304,7 @@ Nine capabilities are dynamic, set per dispatch by the engine (`ReplEngine._effe
 - `profile_loaded` while a device profile is loaded, `symbols_loaded` while a symbol table has entries, `capture_idle` while no capture runs;
 - `block_until` inside a script, `script_idle` outside one.
 
-A command missing only session state gets the state as its answer (`No config loaded.`, `Not connected.`, `No profile loaded.`, ..., from `capabilities.STATE_MESSAGES`, the one place each is spelled) rather than an environment refusal, on every route to a handler, typed `/term.raw` included. Whatever asks whether a command can ever run somewhere (`/help`'s AVAILABLE row, the MCP catalog) treats the dynamic ones as attainable (`capabilities.attainable`).
+A command missing only session state gets the state as its answer (`No config loaded.`, `Disconnected.`, `No profile loaded.`, ..., from `capabilities.STATE_MESSAGES`, the one place each is spelled) rather than an environment refusal, on every route to a handler, typed `/term.raw` included. Whatever asks whether a command can ever run somewhere (`/help`'s AVAILABLE row, the MCP catalog) treats the dynamic ones as attainable (`capabilities.attainable`).
 
 Every plugin has first-class access to the whole context, `ctx.internal` included: the built-ins are the working examples a plugin author copies, and they use nothing an external plugin cannot. `ctx.internal` serves **two jobs**:
 

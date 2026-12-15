@@ -9,7 +9,7 @@ shapes those callables take:
 
     - one green state line ("Current = 8")
     - file counts in per-config folders ("42 files in ss/")
-    - port status ("COM3 @ 115200" or "Not connected.")
+    - port status ("COM3 @ 115200" or "Disconnected.")
     - active cfg name + count across termapy_cfg/
 
 Everything here is:
@@ -194,7 +194,7 @@ def port_status(ctx: _Ctx) -> str:
     """Green status line summarizing the current port.
 
     "Connected: COM3 @ 115200 8N1" when open, otherwise the dispatch gate's
-    answer for a closed port (``STATE_MESSAGES``, "Not connected.").
+    answer for a closed port (``STATE_MESSAGES``, "Disconnected.").
     Intended as the top-of-DESCRIPTION line for ``/port`` and any
     subcommand whose value only has meaning while connected.
     """

@@ -660,7 +660,7 @@ page, a list - declare it, and its help page shows the answer:
 `/help` runs the bare form silently and shows what it answers: a short value in
 full, a `CmdResult.record` or `CmdResult.table` as its rows, and past twenty
 rows the start and a link to the rest. A failure is shown too, since
-`Not connected.` is the state.
+`Disconnected.` is the state.
 
 The declaration is a promise: bare, the command changes nothing, sends no
 bytes, opens no port, writes no file, is fast, and answers with a `value` or a
@@ -724,7 +724,7 @@ output is green-on-default and uniform across every command.
 from termapy.help_dynamic import (
     state_line,  # "Current <label> = <value>" in green
     folder_line,  # "<N> files in <folder>/" in green
-    port_status,  # "Connected: COM3 @ 115200 8N1" or "Not connected."
+    port_status,  # "Connected: COM3 @ 115200 8N1" or "Disconnected."
     cfg_status,  # "Active cfg = demo (2 configs available)"
     ns_count,  # len(ctx.ns(name)), guards a missing ns
     compose,  # join non-empty parts with a blank line between
@@ -746,7 +746,7 @@ command cannot disagree.
 
 ## A command that uses the port only sometimes
 
-The gate answers `Not connected.` for a command whose `needs` say
+The gate answers `Disconnected.` for a command whose `needs` say
 `serial_connected`, so a handler never checks the port itself -- except
 when the need depends on its arguments: `/proto.crc.find cmd=AT+PKT`
 sends, `/proto.crc.find bin=...` does not.  Such a command declares
@@ -786,7 +786,7 @@ Key points:
 - `ctx.serial.read_raw()` waits for a complete response (timeout-based framing)
 
 The handler never checks for an open port.  The command declares that
-it needs one, and the dispatcher answers `Not connected.` before the
+it needs one, and the dispatcher answers `Disconnected.` before the
 handler runs when the port is down:
 
 ```python
@@ -965,7 +965,7 @@ either directly.
 | `ctx.serial.io()` | Context manager for exclusive serial access |
 | `ctx.serial.drain()` | Discard stale bytes in the receive buffer |
 | `ctx.serial.send(text)` | Send one text line: the config's line ending, encoding and transmit delays applied |
-| `ctx.serial.write(data)` | Send raw bytes (no line ending added); a failed write raises `OSError` (`SerialException` is one), with `Not connected.` when no port is open |
+| `ctx.serial.write(data)` | Send raw bytes (no line ending added); a failed write raises `OSError` (`SerialException` is one), with `Disconnected.` when no port is open |
 | `ctx.serial.read_raw(timeout_ms)` | Read response bytes with timeout framing |
 | `ctx.serial.wait_idle(timeout_ms, max_wait_s)` | Wait until the device has been quiet for `timeout_ms` after the call, `max_wait_s` at most: how a command waits out a reply it cannot frame |
 | `ctx.serial.wait_for_data(timeout_ms)` | Block until at least one byte arrives |

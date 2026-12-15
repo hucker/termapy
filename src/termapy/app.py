@@ -97,7 +97,12 @@ from termapy.plugins import (
     CmdResult,
     cfg_users,
 )
-from termapy.plugins.capabilities import STATE_MESSAGES, requires_text, unavailable_text
+from termapy.plugins.capabilities import (
+    DISCONNECTED,
+    STATE_MESSAGES,
+    requires_text,
+    unavailable_text,
+)
 from termapy.plugins.views import Link, Piece, counted
 from termapy.proto_debug import ProtoDebugScreen
 from termapy.protocol import ProtoScript, builtins_viz_dir, load_visualizers_from_dir
@@ -133,6 +138,10 @@ SHUTDOWN_RACE: tuple[type[BaseException], ...] = (NoMatches, RuntimeError)
 # ``_on_main``'s signature: the arguments ``fn`` takes, and what it returns.
 _P = ParamSpec("_P")
 _R = TypeVar("_R")
+
+# Seconds the connect and disconnect toasts stay up: long enough to read the
+# port and its settings, which 0.75 s was not (2026-12-15).
+_PORT_TOAST_S = 3.0
 
 
 # scripting import kept low (below the module-level defs above); placement, not a cycle.
@@ -831,7 +840,7 @@ class SerialTerminal(TerminalHost, App):
             left = Button(Text(port_info), id="title-left")
             left.tooltip = "Click to select serial port."
             yield left
-            right = Button("Disconnected", id="title-right")
+            right = Button(Text(DISCONNECTED), id="title-right")
             yield right
             if exit_on_right:
                 yield _make_exit_btn()
@@ -1305,7 +1314,7 @@ class SerialTerminal(TerminalHost, App):
 
     def _show_connected(self, message: str) -> None:
         """Main thread: the body of ``_on_connected``."""
-        self.notify(message, timeout=0.75, markup=False)
+        self.notify(message, timeout=_PORT_TOAST_S, markup=False)
         self._set_conn_status("Connected")
         self._update_title()
         inp = self.query_one("#cmd", Input)
@@ -1328,7 +1337,7 @@ class SerialTerminal(TerminalHost, App):
 
     def _show_connect_failed(self) -> None:
         """Main thread: the body of ``_on_connect_failed``."""
-        self._set_conn_status("Disconnected")
+        self._set_conn_status(DISCONNECTED)
         if cfg_value(self.cfg, "auto_reconnect"):
             self._auto_reconnect()
 
@@ -1640,8 +1649,8 @@ class SerialTerminal(TerminalHost, App):
         # nothing is hidden, the failure is shown; bare catch is
         # appropriate at the top of an event handler.
         try:
-            self.notify("Disconnected", severity="warning", timeout=0.75)
-            self._set_conn_status("Disconnected")
+            self.notify(DISCONNECTED, severity="warning", timeout=_PORT_TOAST_S, markup=False)
+            self._set_conn_status(DISCONNECTED)
             self._update_title()
             try:
                 inp = self.query_one("#cmd", Input)
@@ -1923,7 +1932,7 @@ class SerialTerminal(TerminalHost, App):
         """
         if self._reconnecting:
             self._reconnect_stop.set()
-            self._set_conn_status("Disconnected")
+            self._set_conn_status(DISCONNECTED)
         else:
             verb = "disconnect" if self.is_connected else "connect"
             self._dispatch_on_thread(self._repl_line(f"port.{verb}"))

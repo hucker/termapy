@@ -129,7 +129,7 @@ def test_a_socket_port_refuses_its_settings_and_lines(rig, sink, line):
 
 
 def test_with_no_port_open_a_setting_still_answers_its_value(rig):
-    """No port open: a setting's bare query answers the config's value, and a line answers Not connected."""
+    """No port open: a setting's bare query answers the config's value, and a line answers Disconnected."""
     # Arrange
     terminal = rig("loop://", connect=False)
     expected = terminal.cfg["serial"]["baud_rate"]
@@ -143,7 +143,7 @@ def test_with_no_port_open_a_setting_still_answers_its_value(rig):
         "the gate lets the query through while no port is open"
     )
     assert actual_line.error == STATE_MESSAGES["serial_connected"], (
-        "the gate says Not connected. first"
+        "the gate says Disconnected. first"
     )
 
 

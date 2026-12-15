@@ -266,9 +266,9 @@ class TestPortHelpers:
         assert actual == expected, "open port summary shape"
 
     def test_port_status_propagates_is_connected_errors(self, tmp_path):
-        """A raising is_connected surfaces instead of being masked as 'Not connected'."""
+        """A raising is_connected surfaces instead of being masked as 'Disconnected'."""
         # Arrange - a buggy is_connected that raises should surface,
-        # not be swallowed into a misleading "Not connected" string.
+        # not be swallowed into a misleading "Disconnected" string.
         # Hiding bugs is the anti-pattern we're trying to avoid.
         ctx, _ = _fake_ctx(tmp_path)
         ctx.is_connected = lambda: (_ for _ in ()).throw(RuntimeError("bad"))

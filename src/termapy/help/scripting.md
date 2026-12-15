@@ -124,6 +124,9 @@ empty.
 | `/delay <duration> {msg=<text>}` | Pause execution (e.g. `500ms`, `2s`, `1.5s`). `msg=` prints what the wait is for when it starts, the rest of the line with no quotes: `/delay 2s msg=Waiting for reboot...`. Escape or Ctrl+C cancels it and the script. |
 | `/expect {timeout=<dur>} {fail=<text>} match=<text>` | Wait for a serial line containing `<text>` (default 5s). A timeout fails the line and stops the script; so does a line containing the `fail=` text, as soon as it arrives. |
 | `/expect.regex {timeout=<dur>} {fail=<pattern>} match=<pattern>` | Same, but both patterns are regexes. |
+| `/assert <name> <op> <value> {msg=<text>}` | Check a variable or a field of its JSON. A miss fails the line and stops the script; see [Checking values](#checking-values-assert). |
+| `/assert.soft <name> <op> <value> {msg=<text>}` | The same check; a miss is recorded and the script goes on. |
+| `/assert.results` | Report the checks since the script started; fails when one failed. |
 | `/confirm {message}` | Ask Yes/Cancel: a dialog in the TUI, a y/n prompt at a CLI terminal, yes under `-y`, no under `--no`, else no. Canceling stops the script. |
 | `/run <script>` | Run a nested script (max 5 levels deep) |
 | `/run.profile <script>` | Run nested script with per-line timing |
@@ -146,6 +149,53 @@ split on spaces); in `/expect.regex` write `\s` for one, as in
 `fail=\+CME\sERROR`. Regex covers the other shapes: `^OK$` is the whole
 line, `OK$` its end, `ERROR|FAIL` either. Each line is compared as the
 device sent it, without its line ending.
+
+## Checking values: `/assert`
+
+`/assert` checks a captured value, or a field of a captured JSON answer,
+and prints `PASS` when it holds:
+
+```text
+$(B) <- /port.baud_rate
+/assert B == 115200
+$(R) <- /port.baud_rate --json
+/assert R.success == true
+/assert R.data.baud_rate >= 9600 msg=Baud rate set
+```
+
+- **Name:** a variable, written without `$( )`. A dotted path reads a
+  field of its JSON, and a number is a list position counted from 0:
+  `R.data.cells.1` is the second cell.
+- **Operator:** `==` `!=` `<` `<=` `>` `>=` `matches` `contains`. The
+  ordering operators take numbers, `matches` searches text for a regex,
+  and `contains` finds a substring, a list item or an object's key.
+- **Value:** runs to `msg=` and expands `$(NAME)`. A JSON value compares
+  in its own type (`true`, `null`, a number, a string). A plain variable
+  is read as a number or a boolean when the value is written as one, so
+  a captured `on` equals `true` and `0x2580` equals `9600`.
+- **`msg=`:** names the check, to the end of the line.
+
+A check is one comparison: quote a value that holds an operator such as
+`==`. Other words are text, so `/assert V == not ready` needs no quotes.
+A miss fails the line and stops the script. `/assert.soft`
+prints `FAIL` and goes on instead, and `/assert.results` reports every
+check, failing when one failed:
+
+```text
+# Device Check
+$(V) <- AT+INFO
+/assert.soft V contains Bassomatic msg=Device answers
+$(T) <- AT+TEMP
+/assert.soft T matches TEMP: \d+\.\dC msg=Temperature reads
+$(R) <- /port.baud_rate --json
+/assert.soft R.data.baud_rate == 115200 msg=Baud rate
+/assert.results
+```
+
+The record starts empty with each script (a nested `/run` adds to its
+caller's), each config load and `/assert.reset`. `termapy --run` exits 1
+when a check failed, hard or soft, so a pytest test can run a script and
+read the exit status.
 
 ## Profiling
 

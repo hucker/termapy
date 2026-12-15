@@ -63,6 +63,24 @@ demo> $(BE) <- /port.baud_rate --json
   $(BE) = {"cmd": "/port.baud_rate", "success": true, "error": "", "value": 115200, "data": {"baud_rate": 115200, "custom": false}, "output_lines": ["115200"], "elapsed_s": 0}
 demo> /var BAUD
   $(BAUD) = 115200
+demo> /assert BAUD == 115200
+  PASS  BAUD == 115200
+demo> /assert BE.data.baud_rate >= 9600 msg=Baud at least 9600
+  PASS  Baud at least 9600
+demo> /assert BE.output_lines.0 matches ^115
+  PASS  BE.output_lines.0 matches ^115
+demo> /assert.soft BE.data.custom == true msg=Custom baud
+  FAIL  Custom baud: got false
+demo> /assert.soft BE.data.rate < 5
+  FAIL  BE.data.rate < 5: no field rate
+demo> /assert.soft 1 == 1
+  Error: Invalid variable name: 1 (the left side names a variable: $(X) <- /cmd, then /assert.soft X == 1)
+demo> /assert.results
+  Error: FAIL  3/5  2 tests fail
+    FAIL  Custom baud: got false
+    FAIL  BE.data.rate < 5: no field rate
+demo> /assert.reset
+  Cleared 5 checks.
 demo> /var.clear
   Cleared 5 variable(s).
 demo> /var DEVICE
@@ -237,7 +255,7 @@ demo> /help.idioms
   level       How much one call prints, from nothing to all its detail.
   capability  What a command needs from where it runs; a frontend that lacks it refuses the command.
 demo> /help.more
-  groups beyond the terminal - 21 commands
+  groups beyond the terminal - 22 commands
   GROUP      COMMAND    LEVEL      DESCRIPTION
   -- -- -- --
   devices    /board     prototype  Starter projects for real dev boards: list, new, firmware, update.
@@ -252,6 +270,7 @@ demo> /help.more
   protocol   /ping      stable     Send a command and measure response time.
   protocol   /proto     stable     Binary protocol tools: send, run, debug, hex, crc, info.
   protocol   /xfer      stable     File transfer: settings and XMODEM / YMODEM / ZMODEM send and receive.
+  scripting  /assert    stable     Check a variable or a field of its JSON; a miss fails and stops the script.
   scripting  /confirm   stable     Show Yes/Cancel dialog; Cancel stops a running script.
   scripting  /env       stable     Print environment variables for $(env.NAME) expansion (alias: /env.list).
   scripting  /expect    stable     Wait for text in serial output (blocks until match or timeout).
@@ -1903,6 +1922,7 @@ demo> /print === section: help.plugin ===
 demo> /help.plugin
 -- Application Plugins --
   /app          App-wide state, config and running sessions.
+  /assert       Check a variable or a field of its JSON; a miss fails and stops the script.
   /board        Starter projects for real dev boards: list, new, firmware, update.
   /cap          Data capture tools.
   /cfg          Show or set config values.
@@ -1949,7 +1969,7 @@ demo> /help.plugin
 -- Script Commands (.run files only) --
   /confirm      Show Yes/Cancel dialog; Cancel stops a running script.
   /expect       Wait for text in serial output (blocks until match or timeout).
-  43 commands.
+  44 commands.
 demo> /print === section: help.group ===
   === section: help.group ===
 demo> /help.group
@@ -1959,7 +1979,7 @@ demo> /help.group
   devices           6  board, dev, firmware, mem, profile, sym
   files             3  edit, plugin, show
   protocol          3  ping, proto, xfer
-  scripting         5  confirm, env, expect, seq, var
+  scripting         6  assert, confirm, env, expect, seq, var
   system            4  app, credits, mcp, os
   terminal         22  cap, cfg, cls, crcsend, delay, demo, exit, ...
 demo> /help.group devices

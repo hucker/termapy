@@ -3594,3 +3594,21 @@ font is now Fira Code without those symbols under its own name, Fira Code Plain,
 them the two faces are 247 KB where they were 609. **Where:** `local_fonts.py`, `web_server.py`,
 `app.py` (`export_screenshot`), `builtins/commands/ss.py`, `fonts/`, the two figure scripts;
 rules `browser-fetches-nothing`, `screenshot-as-shown`, `web-request-one-home`.
+
+## 2026-12-15 — `/assert`: one-line checks, not a general language
+
+A .run script checks what came back with `/assert <name> <op> <value> {msg=<text>}`: a
+variable, a dotted path into its JSON (`R.data.cells.1`, positions from 0, as jq and
+JavaScript count), one operator of eight and a value. `/assert` fails the line and stops the
+script on a miss; `/assert.soft` records the miss and goes on; `/assert.results` reports every
+check since the outermost script started and fails when one failed, so `termapy --run` exits 1
+either way. **Why:** an agent checking every reply itself is slow and not deterministic, and
+pytest is too much for "did the voltage stay under 5". The line stays linear: one comparison,
+no `and`, `or`, `not`, arithmetic, branches or loops (Chuck: a programming language, but not a
+general purpose one). Organizing tests, fixtures and reports is pytest's, which runs a script
+through `termapy --run`. Only a second operator in a value is refused: `and`, `or` and `not` are
+text, since device replies hold them (`not ready`) and a shell strips the quotes that would
+protect them. Weighed and dropped: a run-wide hard or soft mode, since a line's
+meaning would depend on a setting made elsewhere, and `/assert.hard`, a second name for
+`/assert`. **Where:** `scripting.py` (`ASSERT_OPS`, `check`, `json_path`, `check_value`),
+`builtins/commands/assert_cmd.py`; rule `assert-one-comparison`.

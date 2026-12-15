@@ -45,6 +45,16 @@ $(BAUD) <- /port.baud_rate
 $(JF) <- /term.json_fmt
 $(BE) <- /port.baud_rate --json
 /var BAUD
+# One-line checks on a value and on JSON by path; a soft miss goes on and the summary counts it
+/assert BAUD == 115200
+/assert BE.data.baud_rate >= 9600 msg=Baud at least 9600
+/assert BE.output_lines.0 matches ^115
+/assert.soft BE.data.custom == true msg=Custom baud
+/assert.soft BE.data.rate < 5
+# A value where the name goes is no variable: the error says how to check it
+/assert.soft 1 == 1
+/assert.results
+/assert.reset
 /var.clear
 /var DEVICE
 # A name that names nothing warns with the one it meant, and the line runs as typed

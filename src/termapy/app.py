@@ -139,6 +139,10 @@ SHUTDOWN_RACE: tuple[type[BaseException], ...] = (NoMatches, RuntimeError)
 _P = ParamSpec("_P")
 _R = TypeVar("_R")
 
+# Seconds the connect and disconnect toasts stay up: long enough to read the
+# port and its settings, which 0.75 s was not (2026-12-15).
+_PORT_TOAST_S = 3.0
+
 
 # scripting import kept low (below the module-level defs above); placement, not a cycle.
 from termapy.scripting import (  # noqa: E402
@@ -1310,7 +1314,7 @@ class SerialTerminal(TerminalHost, App):
 
     def _show_connected(self, message: str) -> None:
         """Main thread: the body of ``_on_connected``."""
-        self.notify(message, timeout=0.75, markup=False)
+        self.notify(message, timeout=_PORT_TOAST_S, markup=False)
         self._set_conn_status("Connected")
         self._update_title()
         inp = self.query_one("#cmd", Input)
@@ -1645,7 +1649,7 @@ class SerialTerminal(TerminalHost, App):
         # nothing is hidden, the failure is shown; bare catch is
         # appropriate at the top of an event handler.
         try:
-            self.notify(DISCONNECTED, severity="warning", timeout=0.75, markup=False)
+            self.notify(DISCONNECTED, severity="warning", timeout=_PORT_TOAST_S, markup=False)
             self._set_conn_status(DISCONNECTED)
             self._update_title()
             try:

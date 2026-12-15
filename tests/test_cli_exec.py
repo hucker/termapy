@@ -355,6 +355,55 @@ class TestOneShotAnswers:
         # Assert
         assert (result.returncode, "ok" in result.stdout) == (0, True), result.stdout
 
+    def test_a_run_script_whose_checks_pass_exits_0(self, tmp_path):
+        """--run of a script whose /assert checks and summary pass exits 0, for pytest to read."""
+        # Arrange
+        script = tmp_path / "checks.run"
+        script.write_text(
+            "# Checks\n$(R) <- /port.baud_rate --json\n/assert R.success == true\n"
+            "/assert.soft R.value == 115200\n/assert.results\n",
+            encoding="utf-8",
+        )
+
+        # Act
+        result = _run("--run", str(script), cfg_dir=str(tmp_path))
+
+        # Assert
+        assert result.returncode == 0, result.stdout
+        assert "PASS  2/2  All tests pass" in result.stdout
+
+    def test_a_run_script_stops_at_a_missed_assert_and_exits_1(self, tmp_path):
+        """--run stops at a missed /assert and exits 1."""
+        # Arrange
+        script = tmp_path / "checks.run"
+        script.write_text(
+            "# Checks\n$(B) <- /port.baud_rate\n/assert B == 9600\n/print after\n", encoding="utf-8"
+        )
+
+        # Act
+        result = _run("--run", str(script), cfg_dir=str(tmp_path))
+
+        # Assert
+        assert result.returncode == 1, result.stdout
+        assert "after" not in result.stdout, "the line after the missed check never ran"
+
+    def test_a_run_script_with_soft_misses_runs_on_and_exits_1(self, tmp_path):
+        """--run of a script whose only misses are soft runs to its end and exits 1 by its summary."""
+        # Arrange
+        script = tmp_path / "checks.run"
+        script.write_text(
+            "# Checks\n$(B) <- /port.baud_rate\n/assert.soft B == 9600\n/assert.results\n"
+            "/print after\n",
+            encoding="utf-8",
+        )
+
+        # Act
+        result = _run("--run", str(script), cfg_dir=str(tmp_path))
+
+        # Assert
+        assert result.returncode == 1, result.stdout
+        assert "after" in result.stdout, "a soft miss never stops the script"
+
     @pytest.mark.rule("json-flag-reaches-the-command")
     def test_json_before_exec_keeps_the_line_as_typed(self, tmp_path):
         """--json before -e rides as the command's suffix, so the line's own spacing survives."""

@@ -620,7 +620,7 @@ own spacing matters, or when the shell would expand something in it:
 termapy cfg -e start_system a=23 b=24     # the rest of the line is the command
 termapy cfg -e "start_system a=23 b=24"   # the same command
 termapy cfg -e "/print two  spaces"       # quoted: the shell would collapse the run
-termapy cfg -e '/print $(X)'              # quoted: bash would expand $(X) itself
+termapy cfg -e '/print $(X)'              # quoted: bash and PowerShell would expand $(X) first
 ```
 
 **Suppressed chrome.** Connect-time autorun (`on_connect_cmd`,

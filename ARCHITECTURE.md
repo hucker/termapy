@@ -36,6 +36,7 @@ src/termapy/
 ├── builtins/               #              The plugins termapy ships: commands, CRC algorithms, the demo config, packet visualizers
 │   ├── commands/           #   The command plugins, one module per command family (private _* helpers omitted)
 │   │   ├── app.py          #     inspect app-wide state and config
+│   │   ├── assert_cmd.py   #     /assert, one check of a variable's value or a field of its JSON
 │   │   ├── board.py        #     /board -- starter projects for real dev boards
 │   │   ├── cap.py          #     unified data capture - text, binary, struct, hex
 │   │   ├── cfg.py          #     show or change config values, project info, file listings
@@ -1048,6 +1049,7 @@ carries the current count).  Every test module and what it covers, from its docs
 | test_app_plugin.py                  | Tests for the /app builtin plugin                                                                                                                  |
 | test_architecture.py                | Structural rules checked against the source tree itself                                                                                            |
 | test_architecture_sync.py           | Guard ARCHITECTURE.md's generated module tree, test table and marker table against hand edits and drift                                            |
+| test_assert.py                      | Tests for /assert, /assert.soft, /assert.results and /assert.reset                                                                                 |
 | test_bare_forms.py                  | A bare call's behavior is a declaration the dispatcher honors                                                                                      |
 | test_boards.py                      | Dev-board starter projects: the `/board` table, finding a board, its config, its firmware                                                          |
 | test_bom_files.py                   | A file a person writes, saved with a UTF-8 byte-order mark, reads as if it had none                                                                |

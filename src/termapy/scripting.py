@@ -764,6 +764,259 @@ def parse_keywords(
     return result
 
 
+# ── Checks (/assert) ──────────────────────────────────────────────────────────
+
+# The one operator table: a check is one comparison, with no and, or, not,
+# arithmetic or parentheses (registry assert-one-comparison).
+ASSERT_OPS: tuple[str, ...] = ("==", "!=", "<", "<=", ">", ">=", "matches", "contains")
+
+_ORDER_OPS: dict[str, Callable[[float, float], bool]] = {
+    "<": lambda a, b: a < b,
+    "<=": lambda a, b: a <= b,
+    ">": lambda a, b: a > b,
+    ">=": lambda a, b: a >= b,
+}
+
+_INTEGER_RE = re.compile(r"[+-]?\d+")
+_DECIMAL_RE = re.compile(r"[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?")
+
+# How long a value a check's reason shows before it is cut.
+_SHOW_CHARS = 60
+
+
+def read_number(text: str) -> int | float | None:
+    """``text`` as a number: decimal, with a fraction or exponent, or ``0x``/``Nh`` hex.
+
+    The number a check compares: an int when the text has no fraction,
+    so ``115200`` equals a JSON ``115200`` and a ``0x1C200`` alike.  Hex
+    reads through ``symbols.parse_number``, the address reader, so bare
+    hex is never guessed.
+
+    Args:
+        text: The text as written.
+
+    Returns:
+        The number, or ``None`` when the text is not one.
+    """
+    token = text.strip()
+    if _INTEGER_RE.fullmatch(token):
+        return int(token)
+    if _DECIMAL_RE.fullmatch(token):
+        return float(token)
+    # Function-local: the symbols package imports plugins, which imports this module.
+    from termapy.symbols.address import parse_number
+
+    return parse_number(token)
+
+
+def _show(value: object) -> str:
+    """``value`` as JSON spells it, cut to a line: what a check's reason says it found."""
+    text = json.dumps(value, ensure_ascii=False)
+    return text if len(text) <= _SHOW_CHARS else f"{text[: _SHOW_CHARS - 3]}..."
+
+
+def _unquoted(text: str) -> str:
+    """``text`` without one pair of surrounding double quotes."""
+    return text[1:-1] if len(text) >= 2 and text[0] == text[-1] == '"' else text
+
+
+def _kind(expected: str) -> str:
+    """What ``expected`` reads as, for the reason a JSON value of another type fails."""
+    if expected.startswith('"'):
+        return "text"
+    if read_number(expected) is not None:
+        return "a number"
+    if expected.lower() == "null":
+        return "null"
+    try:
+        parse_bool(expected)
+    except ValueError:
+        pass
+    else:
+        return "a boolean"
+    try:
+        decoded = json.loads(expected)
+    except ValueError:
+        return "text"
+    return {list: "a list", dict: "an object"}.get(type(decoded), "text")
+
+
+def json_path(value: object, name: str, keys: Sequence[str]) -> object:
+    """The JSON value at ``keys`` under ``value``: a field name or a zero-based list position each.
+
+    ``R.data.cells.1`` is ``json_path(R, "R", ["data", "cells", "1"])``:
+    the field ``data``, its field ``cells``, that list's second item.
+
+    Args:
+        value: A decoded JSON object or list.
+        name: The variable's name, for the messages.
+        keys: The path, one field or position each.
+
+    Returns:
+        The value at the path.
+
+    Raises:
+        LookupError: The path leads nowhere; the message says where it stopped.
+    """
+    path = name
+    for key in keys:
+        if isinstance(value, dict):
+            if key not in value:
+                raise LookupError(f"no field {key}")
+            value = value[key]
+        elif isinstance(value, list):
+            if not value:
+                raise LookupError(f"no item {key} ({path} is an empty list)")
+            positions = f"0 to {len(value) - 1}" if len(value) > 1 else "item 0"
+            if not key.isdigit():
+                raise LookupError(f"{path} is a list: use a position, {positions}")
+            if int(key) >= len(value):
+                raise LookupError(f"no item {key} (the list has {len(value)}, {positions})")
+            value = value[int(key)]
+        else:
+            raise LookupError(f"{path} is {_show(value)}, not an object or a list")
+        path = f"{path}.{key}"
+    return value
+
+
+def check_value(text: str, name: str, keys: Sequence[str]) -> tuple[object, bool]:
+    """What a check reads from a variable's text: the JSON at ``keys``, or the text itself.
+
+    Text that decodes to a JSON object or list is JSON, a captured
+    ``--json`` envelope among them; anything else is a value, which a path
+    cannot go into.
+
+    Args:
+        text: The variable's text.
+        name: The variable's name, for the messages.
+        keys: The path after the name; empty for the whole value.
+
+    Returns:
+        The value, and whether it came from JSON.
+
+    Raises:
+        LookupError: A path on a value, or a path that leads nowhere.
+    """
+    try:
+        decoded = json.loads(text)
+    except ValueError:
+        decoded = None
+    if isinstance(decoded, dict | list):
+        return json_path(decoded, name, keys), True
+    if keys:
+        raise LookupError(f"{name} is a value, not JSON")
+    return text, False
+
+
+def _json_equal(actual: object, expected: str) -> bool | None:
+    """Whether a JSON value equals ``expected``, read in the value's own type.
+
+    Returns:
+        ``True`` or ``False``; ``None`` when ``expected`` cannot be read
+        in that type (``true`` against a number), which no comparison passes.
+    """
+    if isinstance(actual, bool):
+        try:
+            return actual == parse_bool(expected)
+        except ValueError:
+            return None
+    if isinstance(actual, int | float):
+        number = read_number(expected)
+        return None if number is None else actual == number
+    if actual is None:
+        return True if expected.lower() == "null" else None
+    if isinstance(actual, str):
+        return actual == _unquoted(expected)
+    try:
+        return actual == json.loads(expected)
+    except ValueError:
+        return None
+
+
+def _text_equal(actual: str, expected: str) -> bool:
+    """Whether a variable's text equals ``expected``, read in the type ``expected`` is written in.
+
+    Two numbers compare as numbers (``9600`` equals ``0x2580``), two
+    boolean words as booleans (a captured ``on`` equals ``true``); quoted
+    text, and anything else, compares exactly.
+    """
+    if expected.startswith('"'):
+        return actual == _unquoted(expected)
+    number, expected_number = read_number(actual), read_number(expected)
+    if number is not None and expected_number is not None:
+        return number == expected_number
+    try:
+        return parse_bool(actual) == parse_bool(expected)
+    except ValueError:
+        return actual == expected
+
+
+def check(actual: object, op: str, expected: str, *, from_json: bool) -> str | None:
+    """One comparison of a check: ``None`` when it passes, else why not.
+
+    A JSON value compares in its own type, a variable's text in the type
+    ``expected`` is written in (``_text_equal``).  A JSON value whose type
+    ``expected`` cannot be read in fails ``==`` and ``!=`` alike: nothing
+    is coerced.  The ordering operators take numbers; ``matches`` searches
+    text for a regex; ``contains`` finds a substring of text, an equal
+    item of a list or a key of an object.
+
+    Args:
+        actual: The value: decoded JSON, or the variable's text.
+        op: One of ``ASSERT_OPS``.
+        expected: The right side as written, variables expanded.
+        from_json: ``actual`` came from JSON, so its type is its own.
+
+    Returns:
+        ``None`` on a pass; the reason on a miss, starting ``got``.
+
+    Raises:
+        ValueError: ``op`` is not one of ``ASSERT_OPS``, ``expected`` is
+            not a number for an ordering operator, or not a regex for
+            ``matches``.
+    """
+    found = f"got {_show(actual)}"
+    if op in _ORDER_OPS:
+        limit = read_number(expected)
+        if limit is None:
+            raise ValueError(f"Invalid number: {expected}")
+        number = _as_number(actual, from_json=from_json)
+        if number is None:
+            return f"{found}, not a number"
+        return None if _ORDER_OPS[op](number, limit) else found
+    if op == "matches":
+        try:
+            pattern = re.compile(_unquoted(expected))
+        except re.error as e:
+            raise ValueError(f"Invalid regex: {e}") from e
+        if not isinstance(actual, str):
+            return f"{found}, not text"
+        return None if pattern.search(actual) else found
+    if op == "contains":
+        if isinstance(actual, str | dict):
+            return None if _unquoted(expected) in actual else found
+        if isinstance(actual, list):
+            return None if any(_json_equal(item, expected) for item in actual) else found
+        return f"{found}, not text, a list or an object"
+    if op not in ("==", "!="):
+        raise ValueError(f"Unknown operator: {op}")
+    equal = _json_equal(actual, expected) if from_json else _text_equal(str(actual), expected)
+    if equal is None:
+        return f"{found}, not {_kind(expected)}"
+    return None if equal == (op == "==") else found
+
+
+def _as_number(actual: object, *, from_json: bool) -> int | float | None:
+    """``actual`` as the number an ordering compares: a JSON number, or text that reads as one."""
+    if isinstance(actual, bool):
+        return None
+    if isinstance(actual, int | float):
+        return actual
+    if isinstance(actual, str) and not from_json:
+        return read_number(actual)
+    return None
+
+
 # ── Sequence-numbered filenames ───────────────────────────────────────────────
 
 _SEQ_RE = re.compile(r"\$\(n(0+)\)")

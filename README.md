@@ -692,6 +692,8 @@ AT+TEMP
 
 Scripts support delays (`/delay 500ms`), screen clearing (`/cls`), confirmation prompts (`/confirm Reset device?`), screenshots, and sequence counters with auto-increment for batch testing. See the demo scripts (`at_demo.run`, `smoke_test.run`) for examples.
 
+A script can check its results too: `/assert R.data.voltage < 5 msg=Supply under 5 V` tests a captured value or a field of its JSON, `/assert.soft` records a miss and goes on, and `/assert.results` reports them all. `termapy --run` exits 1 when a check failed, so pytest can run a script as a test.
+
 </details>
 
 <details>

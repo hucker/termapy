@@ -78,8 +78,20 @@ _DT_DEFAULTS: dict[str, str] = {
 
 _ESCAPE_SENTINEL = "\x00"
 
+# What a user variable may be named: a letter or underscore, then letters,
+# digits and underscores.
+_NAME_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+
 
 # ── User variables ────────────────────────────────────────────────────────────
+
+
+def is_variable_name(name: str) -> bool:
+    """Whether ``name`` can name a variable: a letter or underscore, then letters, digits and underscores.
+
+    A built-in name with a dot (``PORT.STATE``) passes part by part.
+    """
+    return bool(_NAME_RE.fullmatch(name))
 
 
 def set_user_var(ctx: PluginContext, name: str, value: str) -> None:

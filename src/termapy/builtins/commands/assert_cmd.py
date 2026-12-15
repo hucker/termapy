@@ -4,10 +4,10 @@ Named assert_cmd.py because ``assert`` is a Python keyword.
 
 A check is one comparison: a variable name, with a dotted path into its
 JSON, an operator from ``scripting.ASSERT_OPS`` and a value
-(registry ``assert-one-comparison``).  ``/assert`` fails the line and stops
-the script on a miss; ``/assert.soft`` records the miss and goes on, and
-``/assert.results`` reports every check since the script started, failing
-when one failed, so ``termapy --run`` exits 1 either way.
+(registry ``assert-one-comparison``).  A miss fails the line, so
+``termapy --run`` exits 1: ``/assert`` also stops the script, while
+``/assert.soft`` lets it go on.  ``/assert.results`` reports every check
+since the script started, failing when one failed.
 """
 
 from __future__ import annotations
@@ -69,7 +69,7 @@ def _handler(ctx: PluginContext, args: str) -> CmdResult:
 
 
 def _handler_soft(ctx: PluginContext, args: str) -> CmdResult:
-    """Check a value; a miss is recorded and printed, and the script goes on."""
+    """Check a value; a miss fails the line, and the script goes on."""
     return _assert(ctx, args, soft=True)
 
 
@@ -112,7 +112,7 @@ def _handler_reset(ctx: PluginContext, args: str) -> CmdResult:
 
 
 def _assert(ctx: PluginContext, args: str, *, soft: bool) -> CmdResult:
-    """Run one check and record it: a PASS line, a FAIL line when soft, else a failure.
+    """Run one check and record it: a PASS line on a pass, a failure on a miss.
 
     A line that is not a check (a wrong count of words, a left side that
     cannot name a variable, an unknown operator or variable, a second
@@ -170,10 +170,7 @@ def _assert(ctx: PluginContext, args: str, *, soft: bool) -> CmdResult:
     if reason is None:
         ctx.io.result(f"PASS  {label}", "green")
         return CmdResult.ok(value=True)
-    if soft:
-        ctx.io.result(f"FAIL  {label}: {reason}", "yellow")
-        return CmdResult.ok(value=False)
-    return CmdResult.fail(msg=f"Assert failed: {label}: {reason}")
+    return CmdResult.fail(msg=f"Assert failed: {label}: {reason}", value=False)
 
 
 def _stop_script(ctx: PluginContext) -> None:
@@ -253,18 +250,20 @@ COMMAND = Command(
         "\n"
         "A pass prints PASS.  A miss fails the line; inside a .run script\n"
         "it stops the script, and termapy --run exits 1.  {prefix}assert.soft\n"
-        "records a miss and goes on; {prefix}assert.results reports them all."
+        "fails the line too but lets the script go on; {prefix}assert.results\n"
+        "reports them all."
     ),
     handler=_handler,
     raw_args=True,
     sub_commands={
         "soft": Command(
             args="<name> <op> <value> {msg=<text>}",
-            help="Check like assert, but a miss is recorded and the script goes on.",
+            help="Check like assert, but the script goes on after a miss.",
             long_help=(
-                "The same check as {prefix}assert.  A miss prints FAIL and the\n"
-                "line succeeds with the value false, so the script runs on;\n"
-                "{prefix}assert.results at the end reports it and fails.\n"
+                "The same check as {prefix}assert, and a miss fails the line the\n"
+                "same way, with the value false, so termapy --run exits 1; the\n"
+                "script runs on to its end.  {prefix}assert.results at the end\n"
+                "lists every miss.\n"
                 "\n"
                 "  {prefix}assert.soft R.data.cells.0 > 3.4 msg=Cell 0 full\n"
                 "  {prefix}assert.results"

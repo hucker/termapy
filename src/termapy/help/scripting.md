@@ -125,7 +125,7 @@ empty.
 | `/expect {timeout=<dur>} {fail=<text>} match=<text>` | Wait for a serial line containing `<text>` (default 5s). A timeout fails the line and stops the script; so does a line containing the `fail=` text, as soon as it arrives. |
 | `/expect.regex {timeout=<dur>} {fail=<pattern>} match=<pattern>` | Same, but both patterns are regexes. |
 | `/assert <name> <op> <value> {msg=<text>}` | Check a variable or a field of its JSON. A miss fails the line and stops the script; see [Checking values](#checking-values-assert). |
-| `/assert.soft <name> <op> <value> {msg=<text>}` | The same check; a miss is recorded and the script goes on. |
+| `/assert.soft <name> <op> <value> {msg=<text>}` | The same check; a miss fails the line too, but the script goes on. |
 | `/assert.results` | Report the checks since the script started; fails when one failed. |
 | `/confirm {message}` | Ask Yes/Cancel: a dialog in the TUI, a y/n prompt at a CLI terminal, yes under `-y`, no under `--no`, else no. Canceling stops the script. |
 | `/run <script>` | Run a nested script (max 5 levels deep) |
@@ -177,9 +177,9 @@ $(R) <- /port.baud_rate --json
 
 A check is one comparison: quote a value that holds an operator such as
 `==`. Other words are text, so `/assert V == not ready` needs no quotes.
-A miss fails the line and stops the script. `/assert.soft`
-prints `FAIL` and goes on instead, and `/assert.results` reports every
-check, failing when one failed:
+A miss fails the line and stops the script. A miss of `/assert.soft`
+fails the line too, but the script goes on, and `/assert.results`
+reports every check, failing when one failed:
 
 ```text
 # Device Check

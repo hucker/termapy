@@ -70,9 +70,9 @@ demo> /assert BE.data.baud_rate >= 9600 msg=Baud at least 9600
 demo> /assert BE.output_lines.0 matches ^115
   PASS  BE.output_lines.0 matches ^115
 demo> /assert.soft BE.data.custom == true msg=Custom baud
-  FAIL  Custom baud: got false
+  Error: Assert failed: Custom baud: got false
 demo> /assert.soft BE.data.rate < 5
-  FAIL  BE.data.rate < 5: no field rate
+  Error: Assert failed: BE.data.rate < 5: no field rate
 demo> /assert.soft 1 == 1
   Error: Invalid variable name: 1 (the left side names a variable: $(X) <- /cmd, then /assert.soft X == 1)
 demo> /assert.results

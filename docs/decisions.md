@@ -3613,6 +3613,20 @@ meaning would depend on a setting made elsewhere, and `/assert.hard`, a second n
 `/assert`. **Where:** `scripting.py` (`ASSERT_OPS`, `check`, `json_path`, `check_value`),
 `builtins/commands/assert_cmd.py`; rule `assert-one-comparison`.
 
+## 2026-12-15 — A soft miss fails its line
+
+`/assert.soft` answered a miss as a success with the value false, so a script whose soft
+checks missed exited 0 from `termapy --cli --run` unless it ended in `/assert.results`, and
+`-e "/assert.soft ..."` exited 0 too: a CI job or a production station reading the exit code
+passed a failing unit. A soft miss now fails its line as a hard one does (`Assert failed: ...`,
+value false), and the two differ only in that `/assert` stops the script. **Why:** if anything
+fails, it fails (Chuck): a file of checks presumes every line runs, and the checks judge the
+values, so the exit code says whether the run held. Weighed and dropped: a `-a` flag making the
+exit code follow the checks, which a CI job that forgot it would pass, and keeping the yellow
+`FAIL` line beside a failed line, which rule `failure-reported-once` refuses. Still open:
+`-e "/run file"` exits 0 whatever its lines did, since `/run` answers when the script starts.
+**Where:** `builtins/commands/assert_cmd.py`.
+
 ## 2026-12-15 — A closed port is `Disconnected.`, the title bar's word
 
 The gate's answer for a command that needs an open port was `Not connected.`; it is now

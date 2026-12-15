@@ -387,8 +387,32 @@ class TestOneShotAnswers:
         assert result.returncode == 1, result.stdout
         assert "after" not in result.stdout, "the line after the missed check never ran"
 
+    def test_a_soft_miss_fails_the_run_without_a_summary(self, tmp_path):
+        """--run of a script with a soft miss and no /assert.results runs to its end and exits 1."""
+        # Arrange
+        script = tmp_path / "checks.run"
+        script.write_text(
+            "# Checks\n$(B) <- /port.baud_rate\n/assert.soft B == 9600\n/print after\n",
+            encoding="utf-8",
+        )
+
+        # Act
+        result = _run("--run", str(script), cfg_dir=str(tmp_path))
+
+        # Assert
+        assert result.returncode == 1, result.stdout
+        assert "after" in result.stdout, "a soft miss never stops the script"
+
+    def test_a_one_shot_soft_miss_exits_1(self, tmp_path):
+        """-e of a soft check that misses exits 1, as a missed /assert does."""
+        # Act
+        result = _run("-e", "/assert.soft PORT.STATE == nope", cfg_dir=str(tmp_path))
+
+        # Assert
+        assert result.returncode == 1, result.stdout
+
     def test_a_run_script_with_soft_misses_runs_on_and_exits_1(self, tmp_path):
-        """--run of a script whose only misses are soft runs to its end and exits 1 by its summary."""
+        """--run of a script whose only misses are soft, ending in /assert.results, runs to its end and exits 1."""
         # Arrange
         script = tmp_path / "checks.run"
         script.write_text(

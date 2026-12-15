@@ -411,16 +411,16 @@ class TestAssert:
 
 
 class TestSoftAndResults:
-    """/assert.soft records a miss and goes on; /assert.results reports every check."""
+    """/assert.soft fails the line on a miss and goes on; /assert.results reports every check."""
 
-    def test_a_soft_miss_succeeds_with_false(self, cli, capsys):
-        """A soft miss prints FAIL and answers false, without failing the line."""
+    def test_a_soft_miss_fails_the_line_with_false(self, cli):
+        """A soft miss fails its line as a hard one does, answering false: anything that fails, fails."""
         set_user_var(cli.repl.ctx, "R", _ENVELOPE)
 
         result = cli.repl.dispatch_full("/assert.soft R.data.cells.0 > 3.4 msg=Cell 0 full")
 
-        assert (result.success, result.value) == (True, False)
-        assert "FAIL  Cell 0 full: got 3.31" in capsys.readouterr().out
+        actual = (result.success, result.value, result.error)
+        assert actual == (False, False, "Assert failed: Cell 0 full: got 3.31")
 
     def test_results_pass_when_every_check_passed(self, cli, capsys):
         """Two passes: PASS 2/2, value 0."""

@@ -79,6 +79,8 @@ demo> /assert.results
   Error: FAIL  3/5  2 tests fail
     FAIL  Custom baud: got false
     FAIL  BE.data.rate < 5: no field rate
+demo> /assert.results --json
+  {"cmd": "/assert.results", "success": false, "error": "FAIL  3/5  2 tests fail\n  FAIL  Custom baud: got false\n  FAIL  BE.data.rate < 5: no field rate", "value": 2, "data": {"passed": 3, "failed": 2, "total": 5, "checks": [{"passed": true, "msg": null, "check": "BAUD == 115200", "reason": null}, {"passed": true, "msg": "Baud at least 9600", "check": "BE.data.baud_rate >= 9600", "reason": null}, {"passed": true, "msg": null, "check": "BE.output_lines.0 matches ^115", "reason": null}, {"passed": false, "msg": "Custom baud", "check": "BE.data.custom == true", "reason": "got false"}, {"passed": false, "msg": null, "check": "BE.data.rate < 5", "reason": "no field rate"}]}, "output_lines": [], "elapsed_s": 0}
 demo> /assert.reset
   Cleared 5 checks.
 demo> /var.clear

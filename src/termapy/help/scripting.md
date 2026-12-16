@@ -216,6 +216,16 @@ and `termapy -e "/run <script>"` exit 1 when a check failed, hard or soft,
 any other line did, or the run ended early, so a pytest test or a CI step
 can run a script and read the exit status.
 
+For an agent, `/assert.results --json` lists every check in the order it
+ran, passed or not, beside the counts; a pass has a `null` reason and a
+check without `msg=` a `null` message:
+
+```text
+{"passed": 1, "failed": 1, "total": 2, "checks": [
+  {"passed": true, "msg": "Device answers", "check": "V contains Bassomatic", "reason": null},
+  {"passed": false, "msg": "Baud rate", "check": "R.data.baud_rate == 9600", "reason": "got 115200"}]}
+```
+
 ## Profiling
 
 Run a script with per-line timing to find slow spots:

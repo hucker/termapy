@@ -76,18 +76,16 @@ def _handler_soft(ctx: PluginContext, args: str) -> CmdResult:
 def _handler_results(ctx: PluginContext, args: str) -> CmdResult:
     """Report the checks since the script started; fail when any failed.
 
-    The value is the count that failed; ``data`` has the counts and each
-    failed check, for an agent or a pytest run reading ``--json``.
+    The value is the count that failed; ``data`` has the counts and every
+    check in the order it ran, passed or not, for an agent or a pytest run
+    reading ``--json``.  A pass has no reason and a check without ``msg=``
+    no message: each is ``null``, a fact the check does not have.
     """
-    checks: list[dict[str, Any]] = list(ctx.ns(_NS).get(_CHECKS, ()))
-    failures = [
-        {"msg": row["msg"], "check": row["check"], "reason": row["reason"]}
-        for row in checks
-        if not row["passed"]
-    ]
+    checks: list[dict[str, Any]] = [dict(row) for row in ctx.ns(_NS).get(_CHECKS, ())]
+    failures = [row for row in checks if not row["passed"]]
     total = len(checks)
     passed = total - len(failures)
-    data = {"passed": passed, "failed": len(failures), "total": total, "failures": failures}
+    data = {"passed": passed, "failed": len(failures), "total": total, "checks": checks}
     if not checks:
         ctx.io.result("No checks run.")
         return CmdResult.ok(value=0, data=data)
@@ -164,8 +162,9 @@ def _assert(ctx: PluginContext, args: str, *, soft: bool) -> CmdResult:
         reason = str(e)
     except ValueError as e:
         return CmdResult.fail(msg=str(e))
+    # The row /assert.results publishes: null for a fact the check lacks.
     ctx.ns(_NS).setdefault(_CHECKS, []).append(
-        {"passed": reason is None, "msg": msg, "check": comparison, "reason": reason or ""}
+        {"passed": reason is None, "msg": msg or None, "check": comparison, "reason": reason}
     )
     if reason is None:
         ctx.io.result(f"PASS  {label}", "green")

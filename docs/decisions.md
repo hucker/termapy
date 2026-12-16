@@ -3706,3 +3706,16 @@ lines already counted, where a plain `/run inner` line did not, so one bad line 
 or three times. Both now answer through `ScriptRun.answer`, which fails a nested run only
 when it ended early with no failed line of its own. **Where:** `repl.py` (`ScriptRun.answer`,
 `_script_run`), `terminal_host.py` (`_run_script`); rule `run-answers-for-its-lines`.
+
+## 2026-12-16 — `/assert.results --json` lists every check
+
+The data is the counts and `checks`, every check in the order it ran with `passed`, `msg`,
+`check` and `reason`, in place of `failures`, the misses alone; a pass's reason and a
+missing `msg=` are `null`. **Why:** an agent (MCP) or a station record wants what passed as
+well as what failed (Chuck asked for each check's status and message), and a list an agent
+filters beats two lists that repeat each other. `/assert` had not shipped in a release, so
+the rename broke no one. Weighed and dropped: a `/run` flag or `.verbose` to carry the
+checks, since a level flag changes how much text a command prints, never its `data`, and a
+flag an agent must remember fails open; and the checks in `/run`'s own data, since `/run` is
+a plugin that cannot read `/assert`'s record. A typed `actual` per check was offered and left
+for later. **Where:** `builtins/commands/assert_cmd.py`.

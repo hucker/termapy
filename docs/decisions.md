@@ -3623,9 +3623,26 @@ value false), and the two differ only in that `/assert` stops the script. **Why:
 fails, it fails (Chuck): a file of checks presumes every line runs, and the checks judge the
 values, so the exit code says whether the run held. Weighed and dropped: a `-a` flag making the
 exit code follow the checks, which a CI job that forgot it would pass, and keeping the yellow
-`FAIL` line beside a failed line, which rule `failure-reported-once` refuses. Still open:
-`-e "/run file"` exits 0 whatever its lines did, since `/run` answers when the script starts.
-**Where:** `builtins/commands/assert_cmd.py`.
+`FAIL` line beside a failed line, which rule `failure-reported-once` refuses. `-e "/run
+file"` still exited 0 whatever its lines did: the next entry. **Where:**
+`builtins/commands/assert_cmd.py`.
+
+## 2026-12-15 — `/run` answers for its lines
+
+`/run` answered as the script started, so `-e "/run file"` exited 0 and an agent's `/run`
+answered success whatever the lines did; only `--run` counted failed lines, in a wrapper of
+its own in `cli.py`. The runner now keeps the count, nested scripts' lines included, and
+`ReplEngine.run_script` answers it: `--run` exits 1 on it, and `/run` fails with it
+(`checks.run: 2 lines failed`) where it waits for the run, in the CLI, `-e` and MCP. The TUI's
+`/run` still answers when the script starts, on a worker; each failed line shows its own
+error there. **Why:** the same rule as a soft miss, anything that fails, fails, and an exit
+code that depends on how the script was started is one a CI step cannot trust. Every failure
+counts, so a line that another termapy's `--stop` or `/app.stop` cuts short now makes `--run`
+exit 1 where it exited 0 (Chuck's call): a run stopped before its checks ran did not pass.
+Still open: Ctrl+C during `-e "/run file"` exits 0 where `--run` exits 130, since the host
+catches it to end the script cleanly and `/run` then answers as it started. **Where:**
+`repl.py` (`run_script`), `terminal_host.py` (`_run_script`), `cli.py` (`_run_script_mode`),
+`app.py` (`_script_worker`); rule `run-answers-for-its-lines`.
 
 ## 2026-12-15 — A closed port is `Disconnected.`, the title bar's word
 

@@ -704,25 +704,16 @@ class CLITerminal(TerminalHost):
             # start_script clears the stop for a new script, so a request to
             # leave that came in while the session started would be lost.
             self.repl.script_stop_event.set()
+        # A script runs past a failing line (registry run-ends-only-at-a-stop);
+        # the runner counts it, so the exit code says one failed and a CI step
+        # can tell (registry run-answers-for-its-lines).
         failed = 0
-
-        def dispatch(line: str) -> CmdResult:
-            # A script runs past a failing line (registry run-ends-only-at-a-stop);
-            # the exit code still says one failed, so a CI step can tell.  A
-            # line a stop request cut short (a canceled delay) is the stop's
-            # doing, not the script's: the session leaves as asked, exit 0.
-            nonlocal failed
-            result = self.ctx.dispatch(line)
-            if not result.success and not self._exit_requested:
-                failed += 1
-            return result
-
         if path:
             try:
-                self.repl.run_script(
+                failed = self.repl.run_script(
                     path,
                     write=self.status,
-                    dispatch=dispatch,
+                    dispatch=self.ctx.dispatch,
                     verbose=True,
                 )
             except KeyboardInterrupt:

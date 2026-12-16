@@ -411,6 +411,44 @@ class TestOneShotAnswers:
         # Assert
         assert result.returncode == 1, result.stdout
 
+    @pytest.mark.rule("run-answers-for-its-lines")
+    @pytest.mark.parametrize(
+        "body",
+        [
+            "$(B) <- /port.baud_rate\n/assert B == 9600\n",
+            "$(B) <- /port.baud_rate\n/assert.soft B == 9600\n/print after\n",
+            "/nosuchcmd\n/print after\n",
+        ],
+        ids=["hard-miss", "soft-miss", "bad-line"],
+    )
+    def test_a_one_shot_run_exits_1_when_a_line_failed(self, tmp_path, body):
+        """-e "/run file" exits 1 when a line of the script failed, as --run does."""
+        # Arrange
+        script = tmp_path / "checks.run"
+        script.write_text(f"# Checks\n{body}", encoding="utf-8")
+
+        # Act
+        result = _run("-e", f"/run {script}", cfg_dir=str(tmp_path))
+
+        # Assert
+        assert result.returncode == 1, result.stdout
+        assert "checks.run: 1 line failed" in result.stdout, "the run names its count"
+
+    @pytest.mark.rule("run-answers-for-its-lines")
+    def test_a_one_shot_run_that_passes_exits_0(self, tmp_path):
+        """-e "/run file" of a script whose checks pass exits 0."""
+        # Arrange
+        script = tmp_path / "checks.run"
+        script.write_text(
+            "# Checks\n$(B) <- /port.baud_rate\n/assert B == 115200\n", encoding="utf-8"
+        )
+
+        # Act
+        result = _run("-e", f"/run {script}", cfg_dir=str(tmp_path))
+
+        # Assert
+        assert result.returncode == 0, result.stdout
+
     def test_a_run_script_with_soft_misses_runs_on_and_exits_1(self, tmp_path):
         """--run of a script whose only misses are soft, ending in /assert.results, runs to its end and exits 1."""
         # Arrange

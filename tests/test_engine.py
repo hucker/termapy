@@ -553,6 +553,20 @@ class TestRunScript:
         assert failure < last, "the line after the failure ran"
         assert not any("stopped" in t.lower() for t in texts), "a failure is not a stop"
 
+    @pytest.mark.rule("run-answers-for-its-lines")
+    def test_the_run_answers_how_many_lines_failed(self, tmp_path):
+        """run_script answers the count of failed lines, for every frontend to read."""
+        # Arrange
+        eng, output, writes, script = self._make_engine(
+            tmp_path, "/nope\n/print middle\n/nope.again\n"
+        )
+
+        # Act
+        failed = eng.run_script(script)
+
+        # Assert
+        assert failed == 2, "two of the three lines failed"
+
     def test_script_stop(self, tmp_path):
         """A stop set before the run sends no lines and reports the script stopped."""
         # Arrange

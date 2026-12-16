@@ -1116,6 +1116,20 @@ class TestRunCommandsAvailableInMCP:
             assert plugin is not None, f"{name} registered in MCP host"
             assert missing == [], f"{name} callable from MCP (missing={missing})"
 
+    @pytest.mark.rule("run-answers-for-its-lines")
+    def test_a_script_with_a_failed_line_answers_failure(self, host):
+        """/run of a script whose line failed answers success false with the count, so an agent need not read the output."""
+        # Arrange
+        run_folder = Path(host.ctx.config_path).parent / "run"
+        run_folder.mkdir(exist_ok=True)  # the start pruned it empty
+        (run_folder / "bad.run").write_text("# Bad\n/nosuchcmd\n/print after\n", encoding="utf-8")
+
+        # Act
+        envelope = asyncio.run(host.run_command_async("/run bad", "normal", 8.0))
+
+        # Assert
+        assert (envelope["success"], envelope["error"]) == (False, "bad.run: 1 line failed")
+
     def test_run_show_and_explore_gated_on_gui_apps(self, host):
         """run.show and run.explore stay gated on gui_apps in the headless MCP host."""
         # Arrange / Act

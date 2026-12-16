@@ -816,7 +816,7 @@ Closing the port ends a running capture (registry `capture-ends-with-the-port`).
 ### Script execution
 
 ```text
-/run script.run → _run_started_script [background thread]
+/run script.run → _script_worker [background thread]
   → post ScriptStarted → mount overlay
   → repl.run_script() processes lines:
     → /run nested.run → inline recursive call (up to 5 deep)
@@ -898,7 +898,7 @@ The payoff — and the reason this is a core concept, not plumbing — is that s
 │   on_thread         │  serialized by _acquire_dispatch_guard.
 │ @work(thread=True)  │
 ├─────────────────────┤
-│ _run_started_script │  Short-lived per script; every line is
+│ _script_worker      │  Short-lived per script; every line is
 │ @work(thread=True)  │  dispatched on this thread.  /run and
 │                     │  /run.profile are run here by the script
 │                     │  runner itself -- they need the ScriptCtx,

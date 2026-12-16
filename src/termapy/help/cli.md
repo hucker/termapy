@@ -600,7 +600,10 @@ requires a device profile that parses the response, or you can
 `--run` follows the same contract for the whole script: exit `0` when
 every line succeeded, `1` when a line failed or the script was not
 found, `130` on Ctrl+C.  A script runs past a failing line, so the exit
-code is how a CI step learns that one did.  A Ctrl+C before any command
+code is how a CI step learns that one did; a line of a nested script
+counts, and so does one a stop cut short.  `-e "/run <script>"` exits
+`1` too when a line failed, and `/run` ends with the count
+(`Error: checks.run: 2 lines failed`).  A Ctrl+C before any command
 runs, while plugins, the config or the port load, exits `130` too, with
 `termapy: interrupted` on stderr.
 

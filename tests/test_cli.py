@@ -1054,6 +1054,55 @@ class TestHistory:
         assert completer._repl is cli.repl, "repl wired"
 
 
+class TestRunAnswersForItsLines:
+    """/run fails when a line of its script failed, a nested script's included (registry run-answers-for-its-lines)."""
+
+    @staticmethod
+    def _script(cli, name: str, text: str) -> None:
+        """Write ``run/<name>.run`` in the rig's config folder."""
+        run = Path(cli.config_path).parent / "run"
+        run.mkdir(exist_ok=True)
+        (run / f"{name}.run").write_text(f"# Script\n{text}", encoding="utf-8")
+
+    @pytest.mark.rule("run-answers-for-its-lines")
+    def test_a_failed_line_fails_the_run_after_the_rest_ran(self, cli, capsys):
+        """/run s, whose first line fails, runs the next line and then fails with the count."""
+        # Arrange
+        self._script(cli, "s", "/nosuchcmd\n/print after\n")
+
+        # Act
+        result = cli.repl.dispatch_full("/run s")
+
+        # Assert
+        assert (result.success, result.error) == (False, "s.run: 1 line failed")
+        assert "after" in capsys.readouterr().out, "the line after the failure ran"
+
+    @pytest.mark.rule("run-answers-for-its-lines")
+    def test_a_nested_scripts_failures_count_toward_the_outer_run(self, cli):
+        """A failed line in a nested /run adds to the outer run's count; the nested /run line itself succeeds."""
+        # Arrange
+        self._script(cli, "inner", "/nosuchcmd\n")
+        self._script(cli, "outer", "/nosuchcmd\n/run inner\n/print end\n")
+
+        # Act
+        result = cli.repl.dispatch_full("/run outer")
+
+        # Assert
+        assert (result.success, result.error) == (False, "outer.run: 2 lines failed")
+
+    @pytest.mark.rule("run-answers-for-its-lines")
+    def test_a_clean_run_answers_as_it_started(self, cli):
+        """/run of a script whose lines all succeed answers success."""
+        # Arrange
+        self._script(cli, "s", "/print ok\n")
+
+        # Act
+        result = cli.repl.dispatch_full("/run s")
+
+        # Assert
+        assert result.success, result.error
+
+
 class TestJsonInAScript:
     """A .run line's --json answers as it does typed; inside a /run --json the one envelope is the run's."""
 

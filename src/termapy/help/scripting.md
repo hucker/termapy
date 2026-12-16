@@ -193,8 +193,9 @@ $(R) <- /port.baud_rate --json
 ```
 
 The record starts empty with each script (a nested `/run` adds to its
-caller's), each config load and `/assert.reset`. `termapy --run` exits 1
-when a check failed, hard or soft, so a pytest test can run a script and
+caller's), each config load and `/assert.reset`. `termapy --run <script>`
+and `termapy -e "/run <script>"` exit 1 when a check failed, hard or soft,
+or any other line did, so a pytest test or a CI step can run a script and
 read the exit status.
 
 ## Profiling

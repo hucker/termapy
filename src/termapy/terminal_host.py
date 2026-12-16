@@ -201,15 +201,21 @@ class TerminalHost:
         """Find the script ``name`` as ``/run`` does and run it: what ``ctx.internal.run_script`` is.
 
         Returns:
-            Whether it started, with its path: ``ReplEngine.start_script``'s
-            answer.  A ``temporary`` script is deleted when its run ends; one
+            A failure naming the count when a line failed, a nested script's
+            included (registry ``run-answers-for-its-lines``); otherwise
+            ``ReplEngine.start_script``'s answer, whether it started, with its
+            path.  A ``temporary`` script is deleted when its run ends; one
             that did not start is still the caller's to delete.
         """
         path, result = self.repl.start_script(name)
-        if path is not None:
-            self._run_started_script(
-                path, profile=profile, verbose=verbose, echo=echo, temporary=temporary
-            )
+        if path is None:
+            return result
+        failed = self._run_started_script(
+            path, profile=profile, verbose=verbose, echo=echo, temporary=temporary
+        )
+        if failed:
+            noun = "line" if failed == 1 else "lines"
+            return CmdResult.fail(msg=f"{path.name}: {failed} {noun} failed")
         return result
 
     def _run_started_script(
@@ -219,7 +225,7 @@ class TerminalHost:
         verbose: bool = False,
         echo: bool = False,
         temporary: bool = False,
-    ) -> None:
+    ) -> int | None:
         """Run the lines of a script ``start_script`` let in; the per-frontend half of ``_run_script``.
 
         The CLI and MCP run them here, on the caller's thread.  The TUI
@@ -229,9 +235,14 @@ class TerminalHost:
 
         ``KeyboardInterrupt`` is caught so Ctrl-C stops a long-running
         script cleanly without dumping a traceback.
+
+        Returns:
+            How many lines failed, as ``ReplEngine.run_script`` counts them;
+            ``None`` when the run did not end here: the TUI's worker runs it
+            on, or Ctrl-C cut it short.
         """
         try:
-            self.repl.run_script(
+            return self.repl.run_script(
                 path,
                 write=self.status,
                 dispatch=self.ctx.dispatch,
@@ -242,6 +253,7 @@ class TerminalHost:
             )
         except KeyboardInterrupt:
             self.status("Script interrupted", "red")
+            return None
 
     def _fire_app_start(self) -> None:
         """Start the session's lifecycle: pre-start, then start, in every frontend.

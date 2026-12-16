@@ -4271,8 +4271,23 @@ class SerialTerminal(TerminalHost, App):
         except SHUTDOWN_RACE:
             pass  # event posted after widget tree teardown
 
-    @work(thread=True)
     def _run_started_script(
+        self,
+        path: Path,
+        profile: bool = False,
+        verbose: bool = False,
+        echo: bool = False,
+        temporary: bool = False,
+    ) -> None:
+        """Run the script on a worker; ``/run`` answers now, so there is no count to give.
+
+        Each failed line shows its own error as the run goes (registry
+        ``run-answers-for-its-lines``).
+        """
+        self._script_worker(path, profile=profile, verbose=verbose, echo=echo, temporary=temporary)
+
+    @work(thread=True)
+    def _script_worker(
         self,
         path: Path,
         profile: bool = False,

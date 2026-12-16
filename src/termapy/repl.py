@@ -429,6 +429,10 @@ class ReplEngine:
         # 2026-11-26, F22).  dispatch_to zeroes it: its line answers as typed.
         self._open_envelopes: int = 0
         self._script_stack: list[str] = []  # stack of script names
+        # Lines that failed since the outermost script started, a nested
+        # script's included: what run_script answers (registry
+        # run-answers-for-its-lines).
+        self._failed_lines = 0
         # The last id a JSON-mode request carried (registry json-mode-ids).
         self._request_id = 0
         self._request_id_lock = threading.Lock()
@@ -2959,6 +2963,7 @@ class ReplEngine:
         if outermost:
             self._script_stop.clear()
             self._script_owner = threading.get_ident()
+            self._failed_lines = 0
         self._script_depth += 1
         self._script_stack.append(path.name)
         if outermost:
@@ -3175,8 +3180,11 @@ class ReplEngine:
         verbose: bool = False,
         echo: bool = False,
         temporary: bool = False,
-    ) -> None:
+    ) -> int:
         """Execute a script file line by line (call from a background thread).
+
+        A line that fails is counted and the next one runs; only the stop
+        ends a run (registry ``run-ends-only-at-a-stop``).
 
         Args:
             path: Path to the script file to execute.
@@ -3192,6 +3200,11 @@ class ReplEngine:
                 the user's interactive value is restored when it ends.
             temporary: Delete the file when the run ends, however it ends
                 (``/run.profile.cmd``'s one-line script).
+
+        Returns:
+            How many lines have failed since the outermost script started,
+            a nested script's included, a line a stop cut short among them
+            (registry ``run-answers-for-its-lines``).
         """
         w = write or self.write
         # The frontend may hand the run to a different thread than the one
@@ -3229,8 +3242,10 @@ class ReplEngine:
                 stripped = raw_line.strip()
 
                 result = self._run_line(stripped, sctx)
-                if not result.success and self._script_stop.is_set():
-                    break
+                if not result.success:
+                    self._failed_lines += 1
+                    if self._script_stop.is_set():
+                        break
                 label = stripped if len(stripped) <= 60 else stripped[:57] + "..."
                 sctx.record(label, result.elapsed_s)
             else:
@@ -3241,6 +3256,7 @@ class ReplEngine:
                         w("Script aborted.", ERROR_COLOR)
                     elif self.ctx.output_level == "verbose":
                         w("Script finished.")
+        return self._failed_lines
 
     # -- Properties -----------------------------------------------------------
 

@@ -3706,3 +3706,20 @@ lines already counted, where a plain `/run inner` line did not, so one bad line 
 or three times. Both now answer through `ScriptRun.answer`, which fails a nested run only
 when it ended early with no failed line of its own. **Where:** `repl.py` (`ScriptRun.answer`,
 `_script_run`), `terminal_host.py` (`_run_script`); rule `run-answers-for-its-lines`.
+
+## 2026-12-16 — `$(R.data.x)` reads a field of a JSON variable
+
+A `$(...)` name that is no variable but starts with one is a path into that variable's JSON:
+`$(R.data.baud_rate)` after `$(R) <- /port.baud_rate --json`, `$(L.data.0.name)` for a list's
+first item. The field is spelled the way a capture spells a value (`scripting.value_text`):
+digits, `on`/`off`, nothing for null, text bare; an object or a list is compact JSON, as the
+envelope writes it. A path that leads nowhere stays in the line as typed and warns where it
+stopped (`$(R.data.speed): no field speed`), as an unknown name stays and warns. **Why:**
+termapy already hands back typed JSON, and reading one field out of it meant a check
+(`/assert`) or an agent; a script can now pass the field on (Chuck: "a useful way to do
+things since we have a json mode of extracting data"). `on`/`off` over `true`/`false`, his
+pick, keeps one speller at the REPL's boundary, and a device that takes `on|off` takes it as
+it is. A near miss of a variable's name still warns as a typo first: with a variable `PORT`
+set, `$(PORT.STAT)` means `PORT.STATE`, not a field of `PORT`. **Where:**
+`variables.py` (`resolve_one`, `split_path`, `read_path`, the reader `/assert`, `$(...)` and
+`$(*...)` share), `builtins/commands/var.py` (the warning).

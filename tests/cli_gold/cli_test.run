@@ -55,6 +55,10 @@ $(BE) <- /port.baud_rate --json
 /assert.soft 1 == 1
 /assert.results
 /assert.reset
+# A dotted name reads a field of JSON: digits, on/off, an object as JSON; a path that leads nowhere warns
+/print baud=$(BE.data.baud_rate) custom=$(BE.data.custom) first=$(BE.output_lines.0)
+/print $(BE.data)
+/print $(BE.data.speed)
 /var.clear
 /var DEVICE
 # A name that names nothing warns with the one it meant, and the line runs as typed

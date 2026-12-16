@@ -22,6 +22,7 @@ from termapy.variables import (
     expand_vars,
     is_variable_name,
     resolve_one,
+    split_path,
     unknown_names,
     variable_names,
 )
@@ -154,7 +155,7 @@ def _assert(ctx: PluginContext, args: str, *, soft: bool) -> CmdResult:
     expected = expand_vars(ctx, expected)
     comparison = f"{target} {op} {expected}"
     label = msg or comparison
-    name, keys = _split_target(ctx, target)
+    name, keys = split_path(ctx, target)
     if name is None:
         return _unknown_variable(ctx, target.split(".")[0])
     try:
@@ -191,23 +192,6 @@ def _second_operator(expected: str) -> str:
     if len(tokens) < 2:
         return ""
     return next((token for token in tokens if token.lower() in ASSERT_OPS), "")
-
-
-def _split_target(ctx: PluginContext, target: str) -> tuple[str | None, list[str]]:
-    """``target`` as a variable name and the JSON path after it.
-
-    The longest dotted prefix that names a variable wins, so a built-in
-    name with a dot (``PORT.STATE``) reads whole.
-
-    Returns:
-        The name and the path; ``None`` for the name when no prefix names one.
-    """
-    keys = target.split(".")
-    for end in range(len(keys), 0, -1):
-        name = ".".join(keys[:end])
-        if resolve_one(ctx, name) is not None:
-            return name, keys[end:]
-    return None, []
 
 
 def _unknown_variable(ctx: PluginContext, name: str, *, spelled: str = "") -> CmdResult:

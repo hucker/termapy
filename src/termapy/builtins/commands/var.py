@@ -40,6 +40,7 @@ from termapy.variables import (
     launch_var,
     launch_vars,
     port_var_name,
+    read_path,
     resolve_datetime_var,
     set_user_var,
     snapshot as variables_snapshot,
@@ -413,12 +414,20 @@ def _expand_and_warn(ctx: PluginContext, text: str) -> str:
     dotted name always warns, since no variable a user sets has a dot; a
     plain one warns only as a near miss, since it may be set later in the
     line's own run (``/repeat var=I cmd=... $(I)`` sets it each pass).
+    A dotted name that is no near miss but starts with a variable is a
+    JSON path (``$(R.data.speed)``): the warning says where it stopped.
     """
     unknown = unknown_names(ctx, text)
     if unknown:
         names = variable_names(ctx)
         for name in unknown:
             suggestions = closest(name, names)
+            if "." in name and not suggestions:
+                try:
+                    read_path(ctx, name)
+                except LookupError as e:
+                    ctx.io.result(f"$({name}): {e}", "yellow")
+                    continue
             if "." in name or suggestions:
                 # The result channel, so quiet and an MCP agent see it.
                 ctx.io.result(f"Unknown variable: $({name}){did_you_mean(suggestions)}", "yellow")

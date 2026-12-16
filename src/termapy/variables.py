@@ -392,9 +392,10 @@ def resolve_one(ctx: PluginContext, name: str, fmt: str | None = None) -> str | 
     """Resolve a single variable name to its value, or return None if unknown.
 
     Resolution order (no :fmt): user vars -> launch strings -> datetime vars
-    (dynamic clock + frozen LAUNCH_/SESSION_ moments) -> context vars -> None.
-    A ``:fmt`` suffix (e.g. ``DATETIME:%Y%m%d_%H%M%S``) applies only to
-    datetime vars; on any other name it returns None.
+    (dynamic clock + frozen LAUNCH_/SESSION_ moments) -> context vars -> a
+    JSON path into a variable (``R.data.baud_rate``, :func:`read_path`) ->
+    None.  A ``:fmt`` suffix (e.g. ``DATETIME:%Y%m%d_%H%M%S``) applies only
+    to datetime vars; on any other name it returns None.
 
     Shared by both the blanket $(NAME) transform and per-token $(*NAME)
     dereference handlers that explicitly opt in.
@@ -407,6 +408,67 @@ def resolve_one(ctx: PluginContext, name: str, fmt: str | None = None) -> str | 
     Returns:
         Resolved value as a string, or None if unknown.
     """
+    val = _resolve_name(ctx, name, fmt)
+    if val is not None or fmt is not None or "." not in name:
+        return val
+    try:
+        return read_path(ctx, name)
+    except LookupError:
+        return None
+
+
+def split_path(ctx: PluginContext, ref: str) -> tuple[str | None, list[str]]:
+    """``ref`` as a variable's name and the JSON path after it.
+
+    The longest dotted prefix that names a variable wins, so a built-in
+    name with a dot (``PORT.STATE``) reads whole and ``R.data.baud_rate``
+    is ``R`` and ``["data", "baud_rate"]``.
+
+    Returns:
+        The name and the path; ``None`` for the name when no prefix names one.
+    """
+    keys = ref.split(".")
+    for end in range(len(keys), 0, -1):
+        name = ".".join(keys[:end])
+        if _resolve_name(ctx, name, None) is not None:
+            return name, keys[end:]
+    return None, []
+
+
+def read_path(ctx: PluginContext, ref: str) -> str | None:
+    """The text at ``ref``, a variable's name and a JSON path into it (``R.data.baud_rate``).
+
+    The one reader ``$(...)``, ``$(*...)`` and ``/assert`` share
+    (:func:`split_path`, then ``scripting.json_path``).  The value found is
+    spelled as a captured value is (``scripting.value_text``: digits,
+    ``on``/``off``, nothing for null, a string bare), and an object or a
+    list as compact JSON, the way the envelope spells it.
+
+    Args:
+        ctx: Plugin context holding the session's variables.
+        ref: The name and path, without ``$( )``.
+
+    Returns:
+        The text, or None when no dotted prefix of ``ref`` names a variable.
+
+    Raises:
+        LookupError: The path leads nowhere; the message says where it stopped.
+    """
+    import json
+
+    from termapy.scripting import check_value, value_text
+
+    name, keys = split_path(ctx, ref)
+    if name is None or not keys:
+        return None
+    value, _ = check_value(_resolve_name(ctx, name, None) or "", name, keys)
+    if isinstance(value, dict | list):
+        return json.dumps(value)
+    return value_text(value)
+
+
+def _resolve_name(ctx: PluginContext, name: str, fmt: str | None) -> str | None:
+    """``name`` as one variable, no path: user, launch, clock, then context variables."""
     if fmt is not None:
         # A :fmt suffix is only meaningful on datetime vars.
         return resolve_datetime_var(name, fmt)

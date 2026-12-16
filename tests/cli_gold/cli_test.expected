@@ -81,6 +81,13 @@ demo> /assert.results
     FAIL  BE.data.rate < 5: no field rate
 demo> /assert.reset
   Cleared 5 checks.
+demo> /print baud=$(BE.data.baud_rate) custom=$(BE.data.custom) first=$(BE.output_lines.0)
+  baud=115200 custom=off first=115200
+demo> /print $(BE.data)
+  {"baud_rate": 115200, "custom": false}
+demo> /print $(BE.data.speed)
+  $(BE.data.speed): no field speed
+  $(BE.data.speed)
 demo> /var.clear
   Cleared 5 variable(s).
 demo> /var DEVICE

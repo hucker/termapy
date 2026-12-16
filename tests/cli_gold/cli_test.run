@@ -54,6 +54,8 @@ $(BE) <- /port.baud_rate --json
 # A value where the name goes is no variable: the error says how to check it
 /assert.soft 1 == 1
 /assert.results
+# The same report as JSON lists every check, passed or not, for an agent
+/assert.results --json
 /assert.reset
 # A dotted name reads a field of JSON: digits, on/off, an object as JSON; a path that leads nowhere warns
 /print baud=$(BE.data.baud_rate) custom=$(BE.data.custom) first=$(BE.output_lines.0)

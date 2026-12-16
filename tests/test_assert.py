@@ -457,8 +457,8 @@ class TestSoftAndResults:
         # Assert
         assert (result.success, result.value, result.error) == (False, 2, expected)
 
-    def test_results_json_carries_each_failure(self, cli, capsys):
-        """--json: value the failed count, data the counts and each failed check."""
+    def test_results_json_carries_every_check(self, cli, capsys):
+        """--json: value the failed count, data the counts and every check in order, null where a fact is absent."""
         # Arrange
         set_user_var(cli.repl.ctx, "R", _ENVELOPE)
         cli.repl.dispatch_full("/assert R.success == true")
@@ -468,8 +468,14 @@ class TestSoftAndResults:
             "passed": 1,
             "failed": 1,
             "total": 2,
-            "failures": [
-                {"msg": "Cell 0 full", "check": "R.data.cells.0 > 3.4", "reason": "got 3.31"}
+            "checks": [
+                {"passed": True, "msg": None, "check": "R.success == true", "reason": None},
+                {
+                    "passed": False,
+                    "msg": "Cell 0 full",
+                    "check": "R.data.cells.0 > 3.4",
+                    "reason": "got 3.31",
+                },
             ],
         }
 
@@ -479,6 +485,36 @@ class TestSoftAndResults:
 
         # Assert
         assert (envelope["success"], envelope["value"], envelope["data"]) == (False, 1, expected)
+
+    def test_results_json_lists_the_passes_when_all_pass(self, cli, capsys):
+        """--json with every check passing: success, value 0, and both checks listed as passed."""
+        # Arrange
+        set_user_var(cli.repl.ctx, "B", "115200")
+        cli.repl.dispatch_full("/assert B == 115200 msg=Baud")
+        cli.repl.dispatch_full("/assert.soft B > 9600")
+        capsys.readouterr()
+        expected = [
+            {"passed": True, "msg": "Baud", "check": "B == 115200", "reason": None},
+            {"passed": True, "msg": None, "check": "B > 9600", "reason": None},
+        ]
+
+        # Act
+        cli.repl.dispatch_full("/assert.results --json")
+        envelope = json.loads(capsys.readouterr().out.strip())
+
+        # Assert
+        assert (envelope["success"], envelope["value"]) == (True, 0)
+        assert envelope["data"]["checks"] == expected
+
+    def test_results_json_with_no_checks_lists_none(self, cli, capsys):
+        """--json with no checks run: zero counts and an empty list."""
+        # Act
+        cli.repl.dispatch_full("/assert.results --json")
+        envelope = json.loads(capsys.readouterr().out.strip())
+
+        # Assert
+        expected = {"passed": 0, "failed": 0, "total": 0, "checks": []}
+        assert (envelope["success"], envelope["data"]) == (True, expected)
 
     def test_results_with_no_checks_says_so(self, cli, capsys):
         """No checks: one line, success, value 0."""

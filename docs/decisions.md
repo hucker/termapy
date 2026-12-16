@@ -3691,3 +3691,18 @@ code); 130 is left for a Ctrl+C while termapy starts. **Why:** the same rule as 
 a run whose checks did not all run did not pass. **Where:** `repl.py` (`ScriptRun`,
 `run_script`, `_script_run`, `_script_session`), `terminal_host.py`, `cli.py`; rule
 `run-answers-for-its-lines`.
+
+## 2026-12-16 — `/run` answers its count as data
+
+`/run --json` carried the outcome only in its `error` text, with `data` null, and a failed
+run lost its path (`value` was empty). Now `/run` answers the script's full path as value,
+and `{"path", "failed", "finished"}` as data, passed or failed, in every frontend: an agent,
+a pytest wrapper or a script reads a typed count instead of parsing a sentence. The counts
+of `/assert` stay with `/assert.results --json`: they are that command's, and `/run` is the
+runner, which knows no kind of check (Chuck agreed, 2026-12-16). A soft miss fails its line,
+so `failed` counts every missed check anyway. The same change fixed a double count: a nested
+run reached through dispatch (`$(R) <- /run inner`) failed its line on top of the inner
+lines already counted, where a plain `/run inner` line did not, so one bad line counted two
+or three times. Both now answer through `ScriptRun.answer`, which fails a nested run only
+when it ended early with no failed line of its own. **Where:** `repl.py` (`ScriptRun.answer`,
+`_script_run`), `terminal_host.py` (`_run_script`); rule `run-answers-for-its-lines`.

@@ -1130,6 +1130,22 @@ class TestRunCommandsAvailableInMCP:
         # Assert
         assert (envelope["success"], envelope["error"]) == (False, "bad.run: 1 line failed")
 
+    @pytest.mark.rule("run-answers-for-its-lines")
+    def test_a_script_run_envelope_carries_the_count(self, host):
+        """An agent's /run envelope holds the count and whether the run finished as data, not only in the error text."""
+        # Arrange
+        run_folder = Path(host.ctx.config_path).parent / "run"
+        run_folder.mkdir(exist_ok=True)  # the start pruned it empty
+        script = run_folder / "bad.run"
+        script.write_text("# Bad\n/nosuchcmd\n/print after\n", encoding="utf-8")
+
+        # Act
+        envelope = asyncio.run(host.run_command_async("/run bad", "normal", 8.0))
+
+        # Assert
+        expected = {"path": str(script.resolve()), "failed": 1, "finished": True}
+        assert envelope["data"] == expected, envelope
+
     def test_run_show_and_explore_gated_on_gui_apps(self, host):
         """run.show and run.explore stay gated on gui_apps in the headless MCP host."""
         # Arrange / Act

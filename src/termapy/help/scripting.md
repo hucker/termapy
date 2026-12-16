@@ -70,7 +70,11 @@ misbehaves and you need to see which line did what.
 `/run` ends when its script does, and fails with the count when a line
 failed (`Error: checks.run: 2 lines failed`), in the TUI as at the CLI.
 A run that a stop, a script error or a Ctrl+C ended early fails too:
-`Error: checks.run did not finish`.
+`Error: checks.run did not finish`. With `--json` the count is data,
+`{"path": ..., "failed": 2, "finished": true}`, so a script can capture a
+nested run and judge it: `$(R) <- /run inner --json`, then
+`/assert R.data.failed == 0`. A nested run's failed lines count once, in
+the run that holds it.
 In the TUI a command you start meanwhile, from a clicked link, waits for
 the script and then runs, so it never lands between the script's lines:
 `/port.info runs when checks.run finishes.` One waits at a time. Escape
@@ -296,8 +300,9 @@ with no rows of text beside it:
   `/port.mode` and `/port.baud_rate` (`{"baud_rate": 115200, "custom": false, ...}`),
   `/ping` (every round trip, `null` for a timeout, and the stats over the
   replies), `/cap.wire` (both directions as counts, hex and text),
-  `/expect.regex` (the line and its `groups` and `named` captures), and
-  `/proto.crc.detect` (crcglot's own result).
+  `/expect.regex` (the line and its `groups` and `named` captures),
+  `/proto.crc.detect` (crcglot's own result), and `/run` (the script's
+  full `path`, its `failed` lines and whether it `finished`).
 - `/cfg <key>` answers the key's value with its JSON type, a container as
   the structure itself.
 - `/var`, `/port.usb` and profile-mapped device commands have their own shapes.

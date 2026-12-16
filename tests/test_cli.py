@@ -1176,6 +1176,56 @@ class TestRunAnswersForItsLines:
         assert (result.success, result.error) == (False, "outer.run: 1 line failed")
 
     @pytest.mark.rule("run-answers-for-its-lines")
+    @pytest.mark.parametrize(
+        ("body", "expected"),
+        [
+            ("/print ok\n", (True, 0, True)),
+            ("/nosuchcmd\n/nosuchcmd.two\n", (False, 2, True)),
+            ("/stop\n/print after\n", (False, 0, False)),
+        ],
+        ids=["passed", "lines-failed", "ended-early"],
+    )
+    def test_the_run_answers_its_count_as_data(self, cli, body, expected):
+        """/run answers its path as value, and the path, its failed lines and whether it finished as data."""
+        # Arrange
+        self._script(cli, "s", body)
+        path = str((Path(cli.config_path).parent / "run" / "s.run").resolve())
+
+        # Act
+        result = cli.repl.dispatch_full("/run s")
+
+        # Assert
+        success, failed, finished = expected
+        actual = (result.success, str(result.value), result.data)
+        assert actual == (success, path, {"path": path, "failed": failed, "finished": finished})
+
+    @pytest.mark.rule("run-answers-for-its-lines")
+    def test_a_captured_nested_run_counts_its_failure_once(self, cli):
+        """$(R) <- /run inner --json answers as a plain /run inner line does: its failed line counts once, R holds the count."""
+        # Arrange
+        self._script(cli, "inner", "/nosuchcmd\n")
+        self._script(
+            cli,
+            "outer",
+            "$(R) <- /run inner --json\n/assert R.data.failed == 1 msg=Inner count\n/print end\n",
+        )
+
+        # Act
+        result = cli.repl.dispatch_full("/run outer")
+
+        # Assert
+        assert (result.success, result.error) == (False, "outer.run: 1 line failed")
+
+    @pytest.mark.rule("run-answers-for-its-lines")
+    def test_a_run_that_never_started_has_no_data(self, cli):
+        """/run of a script that is not there answers why, with nothing to count."""
+        # Act
+        result = cli.repl.dispatch_full("/run nosuch")
+
+        # Assert
+        assert (result.success, result.value, result.data) == (False, "", None)
+
+    @pytest.mark.rule("run-answers-for-its-lines")
     def test_a_clean_run_answers_as_it_started(self, cli):
         """/run of a script whose lines all succeed answers success."""
         # Arrange

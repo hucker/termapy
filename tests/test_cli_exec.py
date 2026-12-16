@@ -482,6 +482,27 @@ class TestOneShotAnswers:
         assert "after" not in result.stdout, "the line after the stop never ran"
 
     @pytest.mark.rule("run-answers-for-its-lines")
+    def test_a_one_shot_run_envelope_carries_the_count(self, tmp_path):
+        """-e "/run file --json" prints one envelope whose data holds the path, the count and that it finished."""
+        # Arrange
+        script = tmp_path / "checks.run"
+        script.write_text("# Checks\n/nosuchcmd\n/print after\n", encoding="utf-8")
+
+        # Act
+        result = _run("-e", f"/run {script} --json", cfg_dir=str(tmp_path))
+        envelopes = [
+            json.loads(line) for line in result.stdout.splitlines() if line.startswith("{")
+        ]
+
+        # Assert
+        actual = [
+            (envelope["success"], envelope["value"], envelope["data"]) for envelope in envelopes
+        ]
+        full = str(script.resolve())
+        expected = [(False, full, {"path": full, "failed": 1, "finished": True})]
+        assert actual == expected, result.stdout
+
+    @pytest.mark.rule("run-answers-for-its-lines")
     def test_a_one_shot_run_that_passes_exits_0(self, tmp_path):
         """-e "/run file" of a script whose checks pass exits 0."""
         # Arrange

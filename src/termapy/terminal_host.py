@@ -201,21 +201,22 @@ class TerminalHost:
         """Find the script ``name`` as ``/run`` does and run it: what ``ctx.internal.run_script`` is.
 
         Returns:
-            A failure naming the count when a line failed, a nested script's
-            included, or saying it did not finish when it ended early with
-            none (registry ``run-answers-for-its-lines``); otherwise
-            ``ReplEngine.start_script``'s answer, with its path.  A
-            ``temporary`` script is deleted when its run ends; one that did
-            not start is still the caller's to delete.
+            ``ScriptRun.answer``: the path, with the count and whether the
+            run finished as data, failing when a line failed or the run
+            ended early (registry ``run-answers-for-its-lines``); a run
+            nested in a running script answers as a nested ``/run`` line
+            does.  ``ReplEngine.start_script``'s refusal when it did not
+            start: a ``temporary`` script is then still the caller's to
+            delete.
         """
         path, result = self.repl.start_script(name)
         if path is None:
             return result
+        nested = len(self.repl.script_stack) > 1
         run = self._run_started_script(
             path, profile=profile, verbose=verbose, echo=echo, temporary=temporary
         )
-        failure = run.failure(path.name) if run is not None else ""
-        return CmdResult.fail(msg=failure) if failure else result
+        return run.answer(path, nested=nested) if run is not None else result
 
     def _run_started_script(
         self,

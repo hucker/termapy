@@ -335,14 +335,26 @@ class ScriptRun(NamedTuple):
     # It ran to its last line: no stop, no script error, no Ctrl+C ended it.
     finished: bool
 
-    def failure(self, name: str) -> str:
-        """What ``/run`` of the script ``name`` fails with: the count, else that it ended early; empty when it passed."""
-        if self.failed:
+    def answer(self, path: Path, nested: bool = False) -> CmdResult:
+        """What ``/run`` of ``path`` answers: the path as value, and the path, the count and whether it finished as data.
+
+        It fails with the count when a line failed, else with ``did not
+        finish`` when it ended early.  A nested run's failed lines count
+        toward the outer run already, so it fails only when it ended early
+        with none: each failure counts once, however the nested ``/run``
+        was reached (a line, or ``$(R) <- /run``).  The path is the full
+        one in both, whatever the config's path was given as.
+        """
+        path = path.resolve()
+        data = {"path": str(path), "failed": self.failed, "finished": self.finished}
+        if self.failed and not nested:
             noun = "line" if self.failed == 1 else "lines"
-            return f"{name}: {self.failed} {noun} failed"
-        if not self.finished:
-            return f"{name} did not finish"
-        return ""
+            return CmdResult.fail(
+                msg=f"{path.name}: {self.failed} {noun} failed", value=path, data=data
+            )
+        if not self.failed and not self.finished:
+            return CmdResult.fail(msg=f"{path.name} did not finish", value=path, data=data)
+        return CmdResult.ok(value=path, data=data)
 
 
 @dataclass
@@ -3042,10 +3054,7 @@ class ReplEngine:
                 on_nest=sctx.on_nest,
                 verbose=sctx.verbose,
             )
-            # Its failed lines count already; a run that ended early with
-            # none fails this line, so each failure counts once.
-            if not run.failed and not run.finished:
-                return CmdResult.fail(msg=run.failure(nested_path.name))
+            return run.answer(nested_path, nested=True)
         return result
 
     # Commands the script runner handles ITSELF instead of dispatching.

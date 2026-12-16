@@ -567,6 +567,21 @@ class TestRunScript:
         # Assert
         assert (run.failed, run.finished) == (2, True), "two of the three lines failed, all ran"
 
+    @pytest.mark.rule("run-answers-for-its-lines")
+    def test_a_run_answers_its_full_path_however_the_config_was_given(self):
+        """A run whose config path was relative answers the full path, the same in value and data."""
+        # Arrange
+        from termapy.repl import ScriptRun
+
+        relative = Path("run") / "s.run"
+
+        # Act
+        result = ScriptRun(1, finished=True).answer(relative)
+
+        # Assert
+        full = relative.resolve()
+        assert (result.value, result.data["path"]) == (full, str(full))
+
     def test_script_stop(self, tmp_path):
         """A stop set before the run sends no lines and reports the script stopped."""
         # Arrange

@@ -116,6 +116,7 @@ def _normalize(text: str) -> list[str]:
     - ``/help capability``'s ``usb_tree`` frontends -> ``[<OS>]`` (they follow the OS)
     - File sizes in listings (``1.2 KB``) -> ``<SIZE>`` (CRLF/LF checkouts differ),
       and a listing's header padding and dash row, whose widths follow them
+    - A cut-short listing's rows -> ``<N rows>`` (which files it keeps is timing noise)
     - The run's config root replaced with <CFG_DIR>, before this runs
       (``_mask_cfg_root``), so a path reads <CFG_DIR>/demo/cap/x.txt
     - Trailing whitespace
@@ -176,6 +177,9 @@ def _collapse_listing_separator(line: str) -> str:
     return match.group(1) + " ".join("--" for _ in match.group(2).split())
 
 
+_MORE_RE = re.compile(r"^\s*\.\.\. \d+ more: ")
+
+
 def _sort_listing_runs(lines: list[str]) -> list[str]:
     """Sort each run of consecutive masked listing lines by name.
 
@@ -184,6 +188,10 @@ def _sort_listing_runs(lines: list[str]) -> list[str]:
     changed between two consecutive runs on NTFS).  On the information the
     listing actually shows -- every age is "just now" -- they tie, so the
     gold asserts the SET of lines in each listing, not their order.
+
+    A listing cut short (its rows followed by ``... N more: ...``) shows
+    the newest few, so which files it keeps is the same noise: its rows
+    become ``<N rows>``, and the gold asserts how many it shows.
     """
     out: list[str] = []
     run: list[str] = []
@@ -191,7 +199,11 @@ def _sort_listing_runs(lines: list[str]) -> list[str]:
         if "<SIZE>" in line:
             run.append(line)
             continue
-        out.extend(sorted(run))
+        if run and _MORE_RE.match(line):
+            indent = run[0][: len(run[0]) - len(run[0].lstrip())]
+            out.append(f"{indent}<{len(run)} rows>")
+        else:
+            out.extend(sorted(run))
         run = []
         out.append(line)
     out.extend(sorted(run))

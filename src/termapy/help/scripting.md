@@ -216,14 +216,18 @@ and `termapy -e "/run <script>"` exit 1 when a check failed, hard or soft,
 any other line did, or the run ended early, so a pytest test or a CI step
 can run a script and read the exit status.
 
-For an agent, `/assert.results --json` lists every check in the order it
-ran, passed or not, beside the counts; a pass has a `null` reason and a
-check without `msg=` a `null` message:
+For an agent or a station record, `/assert.results --json` lists every
+check in the order it ran, passed or not, beside the counts. `actual` is
+what the check read: a JSON field in its own type, a variable's text as
+text. A pass has a `null` reason, a check without `msg=` a `null` message,
+and a path that led nowhere a `null` actual:
 
 ```text
 {"passed": 1, "failed": 1, "total": 2, "checks": [
-  {"passed": true, "msg": "Device answers", "check": "V contains Bassomatic", "reason": null},
-  {"passed": false, "msg": "Baud rate", "check": "R.data.baud_rate == 9600", "reason": "got 115200"}]}
+  {"passed": true, "msg": "Device answers", "check": "V contains Bassomatic",
+   "actual": "Bassomatic v77", "reason": null},
+  {"passed": false, "msg": "Baud rate", "check": "R.data.baud_rate == 9600",
+   "actual": 115200, "reason": "got 115200"}]}
 ```
 
 ## Profiling

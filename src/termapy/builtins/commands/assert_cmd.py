@@ -79,8 +79,10 @@ def _handler_results(ctx: PluginContext, args: str) -> CmdResult:
 
     The value is the count that failed; ``data`` has the counts and every
     check in the order it ran, passed or not, for an agent or a pytest run
-    reading ``--json``.  A pass has no reason and a check without ``msg=``
-    no message: each is ``null``, a fact the check does not have.
+    reading ``--json``.  ``actual`` is what the check read: JSON in its own
+    type, a variable's text as text.  A pass has no reason, a check without
+    ``msg=`` no message and a path that led nowhere no actual: each is
+    ``null``, a fact the check does not have.
     """
     checks: list[dict[str, Any]] = [dict(row) for row in ctx.ns(_NS).get(_CHECKS, ())]
     failures = [row for row in checks if not row["passed"]]
@@ -156,6 +158,7 @@ def _assert(ctx: PluginContext, args: str, *, soft: bool) -> CmdResult:
     name, keys = split_path(ctx, target)
     if name is None:
         return _unknown_variable(ctx, target.split(".")[0])
+    actual: object = None
     try:
         actual, from_json = check_value(resolve_one(ctx, name) or "", name, keys)
         reason = check(actual, op, expected, from_json=from_json)
@@ -165,7 +168,13 @@ def _assert(ctx: PluginContext, args: str, *, soft: bool) -> CmdResult:
         return CmdResult.fail(msg=str(e))
     # The row /assert.results publishes: null for a fact the check lacks.
     ctx.ns(_NS).setdefault(_CHECKS, []).append(
-        {"passed": reason is None, "msg": msg or None, "check": comparison, "reason": reason}
+        {
+            "passed": reason is None,
+            "msg": msg or None,
+            "check": comparison,
+            "actual": actual,
+            "reason": reason,
+        }
     )
     if reason is None:
         ctx.io.result(f"PASS  {label}", "green")
@@ -259,8 +268,9 @@ COMMAND = Command(
             long_help=(
                 "Print PASS with the count when every check passed, or fail\n"
                 "with FAIL, the count and each failed check.  The value is how\n"
-                "many failed; --json adds each one.  The record starts empty\n"
-                "with each script, each config load and {prefix}assert.reset."
+                "many failed; --json lists every check and what it read.  The\n"
+                "record starts empty with each script, each config load and\n"
+                "{prefix}assert.reset."
             ),
             handler=_handler_results,
         ),

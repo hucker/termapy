@@ -469,11 +469,18 @@ class TestSoftAndResults:
             "failed": 1,
             "total": 2,
             "checks": [
-                {"passed": True, "msg": None, "check": "R.success == true", "reason": None},
+                {
+                    "passed": True,
+                    "msg": None,
+                    "check": "R.success == true",
+                    "actual": True,
+                    "reason": None,
+                },
                 {
                     "passed": False,
                     "msg": "Cell 0 full",
                     "check": "R.data.cells.0 > 3.4",
+                    "actual": 3.31,
                     "reason": "got 3.31",
                 },
             ],
@@ -494,8 +501,14 @@ class TestSoftAndResults:
         cli.repl.dispatch_full("/assert.soft B > 9600")
         capsys.readouterr()
         expected = [
-            {"passed": True, "msg": "Baud", "check": "B == 115200", "reason": None},
-            {"passed": True, "msg": None, "check": "B > 9600", "reason": None},
+            {
+                "passed": True,
+                "msg": "Baud",
+                "check": "B == 115200",
+                "actual": "115200",
+                "reason": None,
+            },
+            {"passed": True, "msg": None, "check": "B > 9600", "actual": "115200", "reason": None},
         ]
 
         # Act
@@ -515,6 +528,42 @@ class TestSoftAndResults:
         # Assert
         expected = {"passed": 0, "failed": 0, "total": 0, "checks": []}
         assert (envelope["success"], envelope["data"]) == (True, expected)
+
+    @pytest.mark.parametrize(
+        ("comparison", "actual", "reason"),
+        [
+            ("R.data.cells.0 > 3.4", 3.31, "got 3.31"),
+            ("R.success == true", True, None),
+            ("R.data.mode == run", "run", None),
+            ("R.data.cells contains 3.31", [3.31, 3.29], None),
+            ("B > 9600", "115200", None),
+            ("R.data.speed == 1", None, "no field speed"),
+        ],
+        ids=["json-number", "json-bool", "json-text", "json-list", "variable-text", "nowhere"],
+    )
+    def test_results_json_records_what_each_check_read(
+        self, cli, capsys, comparison, actual, reason
+    ):
+        """Each check's actual is what it read: JSON in its own type, a variable's text as text, null when the path led nowhere."""
+        # Arrange
+        set_user_var(cli.repl.ctx, "R", _ENVELOPE)
+        set_user_var(cli.repl.ctx, "B", "115200")
+        cli.repl.dispatch_full(f"/assert.soft {comparison}")
+        capsys.readouterr()
+        expected = {
+            "passed": reason is None,
+            "msg": None,
+            "check": comparison,
+            "actual": actual,
+            "reason": reason,
+        }
+
+        # Act
+        cli.repl.dispatch_full("/assert.results --json")
+        envelope = json.loads(capsys.readouterr().out.strip())
+
+        # Assert
+        assert envelope["data"]["checks"] == [expected]
 
     def test_results_with_no_checks_says_so(self, cli, capsys):
         """No checks: one line, success, value 0."""

@@ -1004,6 +1004,144 @@ class TestUnknownNames:
         assert "Unknown variable" not in capsys.readouterr().out
 
 
+_ENVELOPE = (
+    '{"cmd": "/port.baud_rate", "success": true, "error": "", "value": 115200,'
+    ' "data": {"baud_rate": 115200, "custom": false, "note": null},'
+    ' "output_lines": ["115200"]}'
+)
+_LISTING = '{"data": [{"name": "welcome.run"}, {"name": "at_demo.run"}]}'
+
+
+class TestAPathReadsIntoJson:
+    """$(R.data.x) reads into a variable that holds JSON, spelled as a captured value is."""
+
+    def test_a_number_expands_as_its_digits(self):
+        """$(R.data.baud_rate) in a captured --json envelope is 115200."""
+        # Arrange
+        _VARS["R"] = _ENVELOPE
+
+        # Act
+        actual = expand_vars(_CTX, "baud=$(R.data.baud_rate)")
+
+        # Assert
+        assert actual == "baud=115200"
+
+    def test_a_string_in_a_list_expands_without_its_quotes(self):
+        """$(L.data.1.name) is the second item's name, as bare text."""
+        # Arrange
+        _VARS["L"] = _LISTING
+
+        # Act
+        actual = expand_vars(_CTX, "$(L.data.1.name)")
+
+        # Assert
+        assert actual == "at_demo.run"
+
+    @pytest.mark.rule("value-typed")
+    @pytest.mark.parametrize(
+        ("ref", "expected"),
+        [("R.data.custom", "off"), ("R.success", "on"), ("R.data.note", "")],
+        ids=["false", "true", "null"],
+    )
+    def test_a_boolean_or_null_is_spelled_as_a_capture_is(self, ref, expected):
+        """A JSON boolean expands to on/off and null to nothing, the REPL's one spelling."""
+        # Arrange
+        _VARS["R"] = _ENVELOPE
+
+        # Act
+        actual = expand_vars(_CTX, f"[$({ref})]")
+
+        # Assert
+        assert actual == f"[{expected}]"
+
+    def test_an_object_expands_as_compact_json(self):
+        """$(R.data) is the object as JSON text, as the envelope itself spells it."""
+        # Arrange
+        _VARS["R"] = _ENVELOPE
+
+        # Act
+        actual = expand_vars(_CTX, "$(R.data)")
+
+        # Assert
+        assert json.loads(actual) == {"baud_rate": 115200, "custom": False, "note": None}
+        assert actual == '{"baud_rate": 115200, "custom": false, "note": null}'
+
+    def test_the_whole_variable_still_expands_whole(self):
+        """$(R) is the envelope as it was captured."""
+        # Arrange
+        _VARS["R"] = _ENVELOPE
+
+        # Act
+        actual = expand_vars(_CTX, "$(R)")
+
+        # Assert
+        assert actual == _ENVELOPE
+
+    def test_a_parameter_dereference_reads_the_path_too(self):
+        """$(*R.data.baud_rate) as a parameter token resolves through the same reader."""
+        # Arrange
+        _VARS["R"] = _ENVELOPE
+
+        # Act
+        actual = deref_ref(_CTX, "R.data.baud_rate")
+
+        # Assert
+        assert actual == "115200"
+
+    def test_a_path_that_reads_is_not_unknown(self):
+        """unknown_names passes a path that reads and keeps one that leads nowhere."""
+        # Arrange
+        _VARS["R"] = _ENVELOPE
+
+        # Act
+        actual = unknown_names(_CTX, "$(R.data.baud_rate) $(R.data.speed)")
+
+        # Assert
+        assert actual == ["R.data.speed"]
+
+    @pytest.mark.parametrize(
+        ("variable", "text", "ref", "reason"),
+        [
+            ("R", _ENVELOPE, "R.data.speed", "no field speed"),
+            ("L", _LISTING, "L.data.first", "L.data is a list: use a position, 0 to 1"),
+            ("T", "+TEMP: 22.4C", "T.x", "T is a value, not JSON"),
+        ],
+        ids=["no-field", "list-position", "not-json"],
+    )
+    def test_a_path_that_leads_nowhere_warns_and_runs_as_typed(
+        self, cli, capsys, variable, text, ref, reason
+    ):
+        """/print $(R.data.speed) warns where the path stopped, and prints the reference as typed."""
+        # Arrange
+        user_vars(cli.repl.ctx)[variable] = text
+        capsys.readouterr()
+
+        # Act
+        result = cli.repl.dispatch_full(f"/print $({ref})")
+        out = capsys.readouterr().out
+
+        # Assert
+        assert f"$({ref}): {reason}" in out, out
+        assert "Unknown variable" not in out, "the variable is known; its path is not"
+        assert out.splitlines()[-1].strip() == f"$({ref})", "the line runs as typed"
+        assert result.success is True, "a warning, not a refusal"
+
+    def test_a_near_miss_of_a_dotted_name_still_says_what_it_meant(self, cli, capsys):
+        """With a variable PORT set, $(PORT.STAT) is still a typo of PORT.STATE, and says so."""
+        # Arrange
+        cli._fire_app_start()
+        user_vars(cli.repl.ctx)["PORT"] = "COM7"
+        capsys.readouterr()
+
+        # Act
+        cli.repl.dispatch_full("/print $(PORT.STAT)")
+        out = capsys.readouterr().out
+
+        # Assert
+        assert "Unknown variable: $(PORT.STAT) -- did you mean PORT.STATE" in out, out
+        assert "not JSON" not in out, "a near miss is a typo, not a path"
+
+
 class TestVarListing:
     """Bare /var is a table of every variable (registry list-one-format); its JSON is the snapshot, one mapping per kind."""
 

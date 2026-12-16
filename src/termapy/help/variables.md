@@ -70,6 +70,33 @@ name warns only when it is a step from one that exists (`$(DAT)` for
 `$(DATE)`), because it may be set later in the same run: `/repeat var=I cmd=...
 $(I)` sets `$(I)` on each pass. Write `\$(NAME)` to send the text on purpose.
 
+### `$(R.data.baud_rate)` - a field of a JSON variable
+
+A variable that holds JSON, such as a captured `--json` envelope, reads by
+path: each name after a dot is a field, and a number is a list position
+counted from 0.
+
+```text
+$(R) <- /port.baud_rate --json
+/print baud=$(R.data.baud_rate) custom=$(R.data.custom)
+  baud=115200 custom=off
+$(L) <- /run.list --json
+/print newest=$(L.data.0.name)
+```
+
+A field is spelled the way a capture spells a value: a number as its digits,
+a boolean as `on` or `off`, null as nothing, text without its quotes. An
+object or a list expands as compact JSON: `$(R.data)` is
+`{"baud_rate": 115200, "custom": false}`. `$(*R.data.baud_rate)` reads the
+same way, and `/assert R.data.baud_rate >= 9600` checks the field in its own
+type. A path that leads nowhere stays in the line as typed, and the warning
+says where it stopped:
+
+```text
+/print $(R.data.speed)
+  $(R.data.speed): no field speed
+```
+
 ### `$(*NAME)` - one argument, whatever it holds
 
 `$(NAME)` is expanded **before** the line is split into arguments, so its value

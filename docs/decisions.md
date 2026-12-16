@@ -3642,7 +3642,8 @@ exit 1 where it exited 0 (Chuck's call): a run stopped before its checks ran did
 Still open: Ctrl+C during `-e "/run file"` exits 0 where `--run` exits 130, since the host
 catches it to end the script cleanly and `/run` then answers as it started. **Where:**
 `repl.py` (`run_script`), `terminal_host.py` (`_run_script`), `cli.py` (`_run_script_mode`),
-`app.py` (`_script_worker`); rule `run-answers-for-its-lines`.
+`app.py` (`_script_worker`); rule `run-answers-for-its-lines`. The TUI's part changed the next
+day: see 2026-12-16.
 
 ## 2026-12-15 — A closed port is `Disconnected.`, the title bar's word
 
@@ -3653,3 +3654,22 @@ word and its negation (Chuck). The title bar, the toast when the port drops and 
 line already said `Disconnected`, so the word has one owner, `capabilities.DISCONNECTED`, which
 the state answer is built from and they all read. **Where:** `plugins/capabilities.py`; rule
 `state-messages-one-owner`. The earlier entries that quote `Not connected.` are history.
+
+## 2026-12-16 — The TUI's `/run` waits for its script, and a line waits its turn
+
+The TUI ran a script on a second worker, so its `/run` answered as the script started:
+`/run checks --json` said success true before any line ran. The second worker was left over
+from March 2026, when commands ran on the main thread. Now the script runs on the worker that
+dispatched `/run`, which holds the dispatch guard to the end, and `/run` answers with the count
+as in the CLI, `-e` and MCP. Two things followed. A connect inside a script hands its on-connect
+commands to the script, which sends them after the same settling pause and before its next
+line: on their own worker they would wait for the guard, and they used to race the script's
+next lines to the device. During a script the Stop bar still replaces the bottom bar, prompt
+included: waiting for a command is normal (Chuck's call, 2026-12-16, over a second row that
+kept the prompt open). A clicked link, or a line typed right after a connect, waits for the
+script or the on-connect commands, says so once (`/port.info runs when checks.run finishes.`),
+and then runs; one line waits at a time, Enter on another answers Busy, and Escape drops the
+waiting line, which stays in the history. **Why:** a command that waits for its script reports
+how the script went, in every frontend. **Where:** `app.py`
+(`_run_started_script`, `_run_pending_on_connect`, `_wait_turn`); rules
+`run-answers-for-its-lines`, `paste-waits-for-on-connect`, `typed-line-waits-its-turn`.

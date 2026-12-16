@@ -65,6 +65,18 @@ progress line, and with the output level, so `/run.verbose --echo` shows
 the command, its full verbose output, and the timing. Useful when a script
 misbehaves and you need to see which line did what.
 
+## While a script runs
+
+`/run` ends when its script does, and fails with the count when a line
+failed (`Error: checks.run: 2 lines failed`), in the TUI as at the CLI.
+In the TUI a command you start meanwhile, from a clicked link, waits for
+the script and then runs, so it never lands between the script's lines:
+`/port.info runs when checks.run finishes.` One waits at a time. Escape
+stops the script and drops the waiting command, which stays in the
+history. A line entered just after a connect waits the same way for the
+config's on-connect commands, and a connect inside a script sends them
+before the script's next line.
+
 ## Recording a session
 
 The fastest way to make a `.run` script is to record what you typed.

@@ -1450,6 +1450,13 @@ def _paste(app, text: str) -> None:
     app.query_one("#cmd").post_message(events.Paste(text))
 
 
+def _write_run_script(path: str, name: str, text: str) -> None:
+    """A run script in the config's run/ folder."""
+    folder = Path(path).parent / "run"
+    folder.mkdir(exist_ok=True)
+    (folder / f"{name}.run").write_text(text, encoding="utf-8")
+
+
 class TestMultilinePaste:
     """A paste of several lines sends every line, as TeraTerm does (multiline_paste)."""
 
@@ -1625,13 +1632,6 @@ class TestMultilinePaste:
 
         _run(scenario)
 
-    @staticmethod
-    def _write_script(path: str, name: str, text: str) -> None:
-        """A run script in the config's run/ folder."""
-        folder = Path(path).parent / "run"
-        folder.mkdir(exist_ok=True)
-        (folder / f"{name}.run").write_text(text, encoding="utf-8")
-
     @pytest.mark.rule("table-fits-the-frontend")
     def test_the_output_panes_width_reaches_dispatch(self, app_factory):
         """After layout, IOHandle.width() is the output pane's row width, the scrollbar reserved."""
@@ -1665,7 +1665,7 @@ class TestMultilinePaste:
         async def scenario():
             # Arrange
             app, _, path = app_factory(tui_on_connect_cmd="/run setup")
-            self._write_script(path, "setup", "/print step1\n/delay 300ms\n/print step2\n")
+            _write_run_script(path, "setup", "/print step1\n/delay 300ms\n/print step2\n")
             async with app.run_test(size=(120, 40)) as pilot:
                 await pilot.pause()
 
@@ -1769,7 +1769,7 @@ class TestMultilinePaste:
         async def scenario():
             # Arrange
             app, _, path = app_factory(tui_on_connect_cmd="/run setup")
-            self._write_script(path, "setup", "/delay 30s\n")
+            _write_run_script(path, "setup", "/delay 30s\n")
             async with app.run_test(size=(120, 40)) as pilot:
                 await pilot.pause()
                 _paste(app, "/port.connect\n/print after\n")
@@ -1849,6 +1849,221 @@ class TestMultilinePaste:
 
                 # Assert
                 assert inp.value == "AT+INFO", "in the prompt, for editing"
+
+        _run(scenario)
+
+
+class TestALineWaitsItsTurn:
+    """A line entered while a script or on-connect commands run waits for them, then runs."""
+
+    @pytest.mark.rule("run-answers-for-its-lines")
+    def test_a_tui_run_answers_after_its_lines(self, app_factory):
+        """The TUI's /run returns once its script has run, failing with the count of failed lines."""
+
+        async def scenario():
+            # Arrange
+            app, _, path = app_factory()
+            _write_run_script(path, "bad", "/nope\n/print after\n")
+            async with app.run_test(size=(120, 40)) as pilot:
+                await pilot.pause()
+
+                # Act
+                result, _ = await dispatch_on_worker(pilot, app, "/run bad", seconds=10.0)
+                shown = await until(
+                    pilot, lambda: "bad.run: 1 line failed" in app._get_screen_text()
+                )
+
+                # Assert
+                actual = (result.success, result.error)
+                expected = (False, "bad.run: 1 line failed")
+                assert actual == expected, (
+                    "the answer waits for the lines and counts the failed one"
+                )
+                assert shown, f"the count closes the run:\n{app._get_screen_text()}"
+
+        _run(scenario)
+
+    @pytest.mark.rule("run-answers-for-its-lines")
+    def test_a_tui_run_json_envelope_reports_the_failed_lines(self, app_factory):
+        """``/run bad --json`` in the TUI writes success false and the count, after the script."""
+
+        async def scenario():
+            # Arrange
+            app, _, path = app_factory()
+            _write_run_script(path, "bad", "/nope\n")
+            async with app.run_test(size=(120, 40)) as pilot:
+                await pilot.pause()
+
+                # Act
+                await dispatch_on_worker(pilot, app, "/run bad --json", seconds=10.0)
+                shown = await until(pilot, lambda: '"success": false' in app._get_screen_text())
+                text = app._get_screen_text()
+
+                # Assert
+                assert shown, f"the envelope says the run failed:\n{text}"
+                assert '"error": "bad.run: 1 line failed"' in text, text
+
+        _run(scenario)
+
+    @pytest.mark.rule("typed-line-waits-its-turn")
+    def test_a_line_entered_during_a_script_runs_after_it(self, app_factory):
+        """The line says what it waits for, then runs after the script's last line, never between."""
+
+        async def scenario():
+            # Arrange
+            app, _, path = app_factory()
+            _write_run_script(path, "slow", "/print first\n/delay 500ms\n/print last\n")
+            async with app.run_test(size=(120, 40)) as pilot:
+                await pilot.pause()
+                start_on_worker(app, "/run slow")
+                await until(pilot, lambda: app.repl.in_script)
+
+                # Act
+                app._submit_line("/print typed")
+                await until(pilot, lambda: "> /print typed" in app._get_screen_text(), seconds=10.0)
+                await until(pilot, lambda: not app._busy)
+                text = app._get_screen_text()
+
+                # Assert
+                assert "/print typed runs when slow.run finishes." in text, text
+                assert text.index("last") < text.index("> /print typed"), f"interleaved:\n{text}"
+
+        _run(scenario)
+
+    @pytest.mark.rule("typed-line-waits-its-turn")
+    def test_a_stop_drops_the_waiting_line(self, app_factory):
+        """Escape stops the script and drops the line waiting for it; the line stays in the history."""
+
+        async def scenario():
+            # Arrange
+            app, _, path = app_factory()
+            _write_run_script(path, "slow", "/delay 30s\n")
+            async with app.run_test(size=(120, 40)) as pilot:
+                await pilot.pause()
+                start_on_worker(app, "/run slow")
+                await until(pilot, lambda: app.repl.in_script)
+                app._submit_line("/print typed")
+                await until(pilot, lambda: "runs when slow.run finishes" in app._get_screen_text())
+
+                # Act
+                app.action_stop_script()
+                await until(pilot, lambda: "Not run:" in app._get_screen_text(), seconds=10.0)
+                await until(pilot, lambda: not app._busy)
+                text = app._get_screen_text()
+
+                # Assert
+                assert "Not run: /print typed (the script was stopped)." in text, text
+                assert "> /print typed" not in text, "the waiting line never ran"
+                assert app.history[-1] == "/print typed", "the line is in the history to run again"
+
+        _run(scenario)
+
+    @pytest.mark.rule("typed-line-waits-its-turn")
+    def test_a_second_enter_while_a_line_waits_is_busy(self, app_factory):
+        """Only one line waits: Enter on another answers Busy and leaves it in the prompt."""
+
+        async def scenario():
+            # Arrange
+            from textual.widgets import Input
+
+            app, _, path = app_factory()
+            _write_run_script(path, "slow", "/delay 30s\n")
+            async with app.run_test(size=(120, 40)) as pilot:
+                await pilot.pause()
+                start_on_worker(app, "/run slow")
+                await until(pilot, lambda: app.repl.in_script)
+                app._submit_line("/print one")
+                await until(pilot, lambda: "runs when slow.run finishes" in app._get_screen_text())
+                inp = app.query_one("#cmd", Input)
+                inp.value = "/print two"
+
+                # Act
+                await inp.action_submit()
+                await pilot.pause()
+                busy = await until(pilot, lambda: app._BUSY_MSG in app._get_screen_text())
+                kept = inp.value
+                app.action_stop_script()
+                await until(pilot, lambda: not app._busy and not app.repl.in_script, seconds=10.0)
+
+                # Assert
+                assert (busy, kept) == (True, "/print two"), (
+                    "Busy, and the line stays in the prompt"
+                )
+
+        _run(scenario)
+
+    @pytest.mark.rule("paste-waits-for-on-connect")
+    def test_a_connect_inside_a_script_finishes_its_setup_first(self, app_factory):
+        """The on-connect commands run before the script's next line, and the count returns to none."""
+
+        async def scenario():
+            # Arrange
+            app, _, path = app_factory(tui_on_connect_cmd="/print hook")
+            _write_run_script(path, "setup", "/port.connect\n/print after\n")
+            async with app.run_test(size=(120, 40)) as pilot:
+                await pilot.pause()
+
+                # Act
+                await dispatch_on_worker(pilot, app, "/run setup", seconds=10.0)
+                await until(pilot, lambda: "hook" in app._get_screen_text(), seconds=5.0)
+                await until(pilot, lambda: app._on_connect_runs == 0)
+                text = app._get_screen_text()
+                runs = app._on_connect_runs
+                app._disconnect()
+
+                # Assert
+                assert text.index("hook") < text.index("after"), f"interleaved:\n{text}"
+                assert runs == 0, "the run is counted out"
+
+        _run(scenario)
+
+    @pytest.mark.rule("typed-line-waits-its-turn")
+    def test_a_line_entered_after_a_connect_waits_for_its_setup(self, app_factory):
+        """A line entered while the on-connect script runs goes after it, as a pasted line does."""
+
+        async def scenario():
+            # Arrange
+            app, _, path = app_factory(tui_on_connect_cmd="/run setup")
+            _write_run_script(path, "setup", "/delay 500ms\n/print hook\n")
+            async with app.run_test(size=(120, 40)) as pilot:
+                await pilot.pause()
+                app._submit_line("/port.connect")
+                await until(pilot, lambda: app.repl.in_script, seconds=5.0)
+
+                # Act
+                app._submit_line("/print after")
+                await until(pilot, lambda: "> /print after" in app._get_screen_text(), seconds=10.0)
+                await until(pilot, lambda: not app._busy)
+                text = app._get_screen_text()
+                app._disconnect()
+
+                # Assert
+                assert "/print after runs when setup.run finishes." in text, text
+                assert text.index("hook") < text.index("> /print after"), f"interleaved:\n{text}"
+
+        _run(scenario)
+
+    @pytest.mark.rule("typed-line-waits-its-turn")
+    def test_a_line_entered_during_the_settling_pause_waits_too(self, app_factory):
+        """On-connect commands that are not a script hold the line as well, and say so."""
+
+        async def scenario():
+            # Arrange
+            app, _, _ = app_factory(tui_on_connect_cmd="/delay 500ms")
+            async with app.run_test(size=(120, 40)) as pilot:
+                await pilot.pause()
+                app._submit_line("/port.connect")
+                await until(pilot, lambda: app._on_connect_runs > 0 and not app._busy)
+
+                # Act
+                app._submit_line("/print after")
+                await until(pilot, lambda: "> /print after" in app._get_screen_text(), seconds=10.0)
+                await until(pilot, lambda: not app._busy)
+                text = app._get_screen_text()
+                app._disconnect()
+
+                # Assert
+                assert "/print after runs when the on-connect commands finish." in text, text
 
         _run(scenario)
 

@@ -1899,7 +1899,7 @@ class TestOneScriptAtATime:
         )
 
     def test_the_running_thread_owns_the_run_not_the_launching_one(self, tmp_path):
-        """The TUI launches on a worker and runs on a @work thread.
+        """A run launched on one thread and run on another is owned by the running one.
 
         If ownership stayed with the launching thread, every nested ``/run``
         would be refused as a second script.

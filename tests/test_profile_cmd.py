@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 from cfg_on_disk import write_config
-from pilot_wait import dispatch_on_worker, until
+from pilot_wait import dispatch_on_worker, start_on_worker, until
 
 from termapy.cli import CLITerminal
 from termapy.folders import PROFILE_TMP_GLOB
@@ -134,7 +134,7 @@ def test_a_config_load_leaves_no_script_in_the_old_config(tmp_path):
 
 @pytest.mark.rule("script-ends-clean")
 def test_the_tui_takes_the_script_away_when_the_run_ends(tmp_path):
-    """In the TUI the run outlives the command: the script is gone once it finishes, and once it is stopped."""
+    """In the TUI the script is gone once its run finishes, and once it is stopped part way."""
     from termapy.app import SerialTerminal
 
     async def scenario():
@@ -151,12 +151,12 @@ def test_the_tui_takes_the_script_away_when_the_run_ends(tmp_path):
             ended = await until(pilot, lambda: not app.repl.in_script)
             after_finish = _temps(tmp_path)
 
-            await dispatch_on_worker(pilot, app, "/run.profile.cmd /delay 30s")
+            worker, _ = start_on_worker(app, "/run.profile.cmd /delay 30s")
             timed = tmp_path / "rig" / "prof"
             await until(pilot, lambda: len(list(timed.glob("*.csv"))) == 2)
             running = app.repl.in_script
             app.repl.script_stop_event.set()
-            stopped = await until(pilot, lambda: not app.repl.in_script)
+            stopped = await until(pilot, lambda: not worker.is_alive() and not app.repl.in_script)
             after_stop = _temps(tmp_path)
 
             # Assert

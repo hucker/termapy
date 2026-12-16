@@ -3207,11 +3207,11 @@ class ReplEngine:
             (registry ``run-answers-for-its-lines``).
         """
         w = write or self.write
-        # The frontend may hand the run to a different thread than the one
-        # that called start_script -- the TUI dispatches /run on a worker
-        # and then runs the script on a @work thread.  Ownership follows the
-        # thread that actually executes, so a nested /run is recognized as
-        # nesting and any other thread's launch is refused.
+        # A frontend may hand the run to a different thread than the one
+        # that called start_script (the TUI did until 2026-12-16).
+        # Ownership follows the thread that actually executes, so a nested
+        # /run is recognized as nesting and any other thread's launch is
+        # refused.
         self._script_owner = threading.get_ident()
         # --echo overrides the force-off that start_script applied for the
         # outermost run, so the body echoes each command; the session's end

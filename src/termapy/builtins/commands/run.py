@@ -163,9 +163,9 @@ def _handler_profile_cmd(ctx: PluginContext, args: str) -> CmdResult:
     One command string, never split at a newline (the one-command-string
     rule): several commands are a ``.run`` file and ``/run.profile``.  A
     first token with a dot and no prefix is taken as a command
-    (``port.info``).  The runner deletes the script when the run ends, which
-    in the TUI is after this returns; a run that never started is deleted
-    here.  The answer is empty: the script it ran is gone.
+    (``port.info``).  The runner deletes the script when the run ends, before
+    this returns; a run that never started is deleted here.  The answer is
+    empty: the script it ran is gone.
     """
     line = args.strip()
     if not line:

@@ -598,14 +598,16 @@ requires a device profile that parses the response, or you can
 ``grep -q`` the stdout yourself.
 
 `--run` follows the same contract for the whole script: exit `0` when
-every line succeeded, `1` when a line failed or the script was not
-found, `130` on Ctrl+C.  A script runs past a failing line, so the exit
-code is how a CI step learns that one did; a line of a nested script
-counts, and so does one a stop cut short.  `-e "/run <script>"` exits
-`1` too when a line failed, and `/run` ends with the count
-(`Error: checks.run: 2 lines failed`).  A Ctrl+C before any command
-runs, while plugins, the config or the port load, exits `130` too, with
-`termapy: interrupted` on stderr.
+every line succeeded and the script ran to its end, `1` when a line
+failed, the script was not found, or a stop, a script error or a Ctrl+C
+ended it early.  A script runs past a failing line, so the exit code is
+how a CI step learns that one did; a line of a nested script counts, and
+so does one a stop cut short.  `-e "/run <script>"` exits `1` in the same
+cases, and `/run` ends with the count (`Error: checks.run: 2 lines
+failed`), or `Error: checks.run did not finish` when it ended early with
+no failed line.  A Ctrl+C before any command runs, while plugins, the
+config or the port load, exits `130`, with `termapy: interrupted` on
+stderr.
 
 Three things a one-shot never does: start a TUI (`-e` with no command
 is a usage error, exit `2`, and `/app.tui` in a one-shot or a `--run`

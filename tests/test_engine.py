@@ -555,17 +555,17 @@ class TestRunScript:
 
     @pytest.mark.rule("run-answers-for-its-lines")
     def test_the_run_answers_how_many_lines_failed(self, tmp_path):
-        """run_script answers the count of failed lines, for every frontend to read."""
+        """run_script answers the count of failed lines and that it ran to its end, for every frontend to read."""
         # Arrange
         eng, output, writes, script = self._make_engine(
             tmp_path, "/nope\n/print middle\n/nope.again\n"
         )
 
         # Act
-        failed = eng.run_script(script)
+        run = eng.run_script(script)
 
         # Assert
-        assert failed == 2, "two of the three lines failed"
+        assert (run.failed, run.finished) == (2, True), "two of the three lines failed, all ran"
 
     def test_script_stop(self, tmp_path):
         """A stop set before the run sends no lines and reports the script stopped."""

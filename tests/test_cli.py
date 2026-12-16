@@ -6,6 +6,7 @@ import asyncio
 import json
 import os
 import re
+import shutil
 from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
@@ -19,7 +20,7 @@ from termapy.cli_prompt import PlainFileHistory
 from termapy.defaults import default_cfg
 from termapy.folders import RUN
 from termapy.migration import CURRENT_CONFIG_VERSION, VERSION_KEY
-from termapy.plugins import CapabilitySet, CmdResult
+from termapy.plugins import CapabilitySet, CmdResult, Command
 from termapy.plugins.capabilities import STATE_MESSAGES, environment_capabilities
 
 pytestmark = pytest.mark.slow  # subprocess-spawning + CLITerminal end-to-end
@@ -1064,6 +1065,13 @@ class TestRunAnswersForItsLines:
         run.mkdir(exist_ok=True)
         (run / f"{name}.run").write_text(f"# Script\n{text}", encoding="utf-8")
 
+    @staticmethod
+    def _block_prof(cli) -> None:
+        """Put a file where the rig's prof/ folder goes, so /run.profile cannot open its timing file."""
+        prof = Path(cli.config_path).parent / "prof"
+        shutil.rmtree(prof, ignore_errors=True)
+        prof.write_text("in the way", encoding="utf-8")
+
     @pytest.mark.rule("run-answers-for-its-lines")
     def test_a_failed_line_fails_the_run_after_the_rest_ran(self, cli, capsys):
         """/run s, whose first line fails, runs the next line and then fails with the count."""
@@ -1089,6 +1097,83 @@ class TestRunAnswersForItsLines:
 
         # Assert
         assert (result.success, result.error) == (False, "outer.run: 2 lines failed")
+
+    @pytest.mark.rule("run-answers-for-its-lines")
+    def test_a_stop_between_lines_fails_the_run(self, cli, capsys):
+        """A run that a stop ended between two lines did not finish, though none of its lines failed."""
+        # Arrange
+        self._script(cli, "s", "/print before\n/stop\n/print after\n")
+
+        # Act
+        result = cli.repl.dispatch_full("/run s")
+
+        # Assert
+        assert (result.success, result.error) == (False, "s.run did not finish")
+        assert "after" not in capsys.readouterr().out, "the line after the stop never ran"
+
+    @pytest.mark.rule("run-answers-for-its-lines")
+    def test_a_ctrl_c_in_a_line_fails_the_run(self, cli, capsys):
+        """A Ctrl+C in the middle of a line ends the run as a stop does, and the run did not finish."""
+
+        # Arrange
+        def _interrupt(ctx, args: str) -> CmdResult:
+            """Raise as a Ctrl+C in the middle of a command does."""
+            raise KeyboardInterrupt
+
+        cli.repl.register_hook(Command(name="ctrl_c", help="Raise a Ctrl+C.", handler=_interrupt))
+        self._script(cli, "s", "/print before\n/ctrl_c\n/print after\n")
+
+        # Act
+        result = cli.repl.dispatch_full("/run s")
+        out = capsys.readouterr().out
+
+        # Assert
+        assert (result.success, result.error) == (False, "s.run did not finish")
+        assert "Script interrupted" in out, out
+        assert "after" not in out, "the line after the Ctrl+C never ran"
+
+    @pytest.mark.rule("run-answers-for-its-lines")
+    def test_a_script_error_fails_the_run(self, cli):
+        """/run.profile whose timing file cannot be made runs nothing, and the run did not finish."""
+        # Arrange -- a file stands where the prof/ folder goes
+        self._block_prof(cli)
+        self._script(cli, "mark", "/print ran\n")
+
+        # Act
+        result = cli.repl.dispatch_full("/run.profile mark")
+
+        # Assert
+        assert (result.success, result.error) == (False, "mark.run did not finish")
+
+    @pytest.mark.rule("run-answers-for-its-lines")
+    def test_a_nested_script_that_did_not_finish_fails_its_line(self, cli, capsys):
+        """A nested run that ended early with no failed line of its own fails its /run line, which counts once."""
+        # Arrange
+        self._block_prof(cli)
+        self._script(cli, "mark", "/print ran\n")
+        self._script(cli, "outer", "/run.profile mark\n/print end\n")
+
+        # Act
+        result = cli.repl.dispatch_full("/run outer")
+        out = capsys.readouterr().out
+
+        # Assert
+        assert (result.success, result.error) == (False, "outer.run: 1 line failed")
+        assert "mark.run did not finish" in out, out
+        assert "end" in out, "the outer run went on past the failed line"
+
+    @pytest.mark.rule("run-answers-for-its-lines")
+    def test_a_nested_run_that_stopped_after_a_failed_line_counts_it_once(self, cli):
+        """The nested /run line succeeds when a line of its own already counted, so one failure is one."""
+        # Arrange
+        self._script(cli, "inner", "/nosuchcmd\n/stop\n")
+        self._script(cli, "outer", "/run inner\n/print end\n")
+
+        # Act
+        result = cli.repl.dispatch_full("/run outer")
+
+        # Assert
+        assert (result.success, result.error) == (False, "outer.run: 1 line failed")
 
     @pytest.mark.rule("run-answers-for-its-lines")
     def test_a_clean_run_answers_as_it_started(self, cli):

@@ -246,10 +246,10 @@ def build_parser() -> argparse.ArgumentParser:
         epilog=(
             "exit codes (one-shot --exec / --run):\n"
             "  0    success -- the command or script ran and reported success\n"
-            "  1    failure -- the command failed, a script line failed or the script did not\n"
-            "       start, could not connect, or config error\n"
+            "  1    failure -- the command failed, a script line failed, the script ended early\n"
+            "       or did not start, could not connect, or config error\n"
             "  2    usage error -- bad arguments (e.g. --run and --exec together)\n"
-            "  130  interrupted with Ctrl+C"
+            "  130  interrupted with Ctrl+C, outside a script (in one, Ctrl+C ends it: 1)"
         ),
     )
     # Five groups, by the job a flag does; the CLI help page's tables use the

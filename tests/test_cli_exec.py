@@ -435,6 +435,53 @@ class TestOneShotAnswers:
         assert "checks.run: 1 line failed" in result.stdout, "the run names its count"
 
     @pytest.mark.rule("run-answers-for-its-lines")
+    @pytest.mark.parametrize(
+        ("args", "said"),
+        [
+            (("-e", "/run {script}"), "ki.run did not finish"),
+            (("--run", "{script}"), "Script interrupted"),
+        ],
+        ids=["one-shot", "run"],
+    )
+    def test_a_ctrl_c_in_a_script_exits_1(self, tmp_path, args, said):
+        """A Ctrl+C in the middle of a script's line ends the run as a stop does: exit 1, under -e and --run."""
+        # Arrange -- a global plugin whose command raises, as a Ctrl+C there does
+        plugin_folder = tmp_path / "plugin"
+        plugin_folder.mkdir()
+        (plugin_folder / "ctrl_c.py").write_text(
+            "from termapy.plugins import CmdResult, Command\n\n\n"
+            "def _handler(ctx, args: str) -> CmdResult:\n"
+            '    """Raise as a Ctrl+C in the middle of a command does."""\n'
+            "    raise KeyboardInterrupt\n\n\n"
+            'COMMAND = Command(name="ctrl_c", help="Raise a Ctrl+C.", handler=_handler)\n',
+            encoding="utf-8",
+        )
+        script = tmp_path / "ki.run"
+        script.write_text("# Ctrl+C\n/print before\n/ctrl_c\n/print after\n", encoding="utf-8")
+
+        # Act
+        result = _run(*(arg.format(script=script) for arg in args), cfg_dir=str(tmp_path))
+
+        # Assert
+        assert result.returncode == 1, result.stdout + result.stderr
+        assert said in result.stdout, result.stdout
+        assert "after" not in result.stdout, "the line after the Ctrl+C never ran"
+
+    @pytest.mark.rule("run-answers-for-its-lines")
+    def test_a_run_a_stop_ended_exits_1(self, tmp_path):
+        """--run of a script that /stop ended between lines exits 1: its checks never ran."""
+        # Arrange
+        script = tmp_path / "stopped.run"
+        script.write_text("# Stopped\n/print before\n/stop\n/print after\n", encoding="utf-8")
+
+        # Act
+        result = _run("--run", str(script), cfg_dir=str(tmp_path))
+
+        # Assert
+        assert result.returncode == 1, result.stdout
+        assert "after" not in result.stdout, "the line after the stop never ran"
+
+    @pytest.mark.rule("run-answers-for-its-lines")
     def test_a_one_shot_run_that_passes_exits_0(self, tmp_path):
         """-e "/run file" of a script whose checks pass exits 0."""
         # Arrange

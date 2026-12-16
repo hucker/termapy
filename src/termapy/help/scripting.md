@@ -69,6 +69,8 @@ misbehaves and you need to see which line did what.
 
 `/run` ends when its script does, and fails with the count when a line
 failed (`Error: checks.run: 2 lines failed`), in the TUI as at the CLI.
+A run that a stop, a script error or a Ctrl+C ended early fails too:
+`Error: checks.run did not finish`.
 In the TUI a command you start meanwhile, from a clicked link, waits for
 the script and then runs, so it never lands between the script's lines:
 `/port.info runs when checks.run finishes.` One waits at a time. Escape
@@ -207,8 +209,8 @@ $(R) <- /port.baud_rate --json
 The record starts empty with each script (a nested `/run` adds to its
 caller's), each config load and `/assert.reset`. `termapy --run <script>`
 and `termapy -e "/run <script>"` exit 1 when a check failed, hard or soft,
-or any other line did, so a pytest test or a CI step can run a script and
-read the exit status.
+any other line did, or the run ended early, so a pytest test or a CI step
+can run a script and read the exit status.
 
 ## Profiling
 

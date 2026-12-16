@@ -106,7 +106,7 @@ from termapy.plugins.capabilities import (
 from termapy.plugins.views import Link, Piece, counted
 from termapy.proto_debug import ProtoDebugScreen
 from termapy.protocol import ProtoScript, builtins_viz_dir, load_visualizers_from_dir
-from termapy.repl import SETTING_CHANGED, SETTING_NO_VALUE, SETTING_VALUE, ReplEngine
+from termapy.repl import SETTING_CHANGED, SETTING_NO_VALUE, SETTING_VALUE, ReplEngine, ScriptRun
 from termapy.serial_engine import SerialEngine
 from termapy.serial_port import eol_label_markup
 from termapy.session_log import SessionLog
@@ -4382,8 +4382,8 @@ class SerialTerminal(TerminalHost, App):
         verbose: bool = False,
         echo: bool = False,
         temporary: bool = False,
-    ) -> int | None:
-        """Run the script on this thread, the worker ``/run`` was dispatched on, and answer its count.
+    ) -> ScriptRun | None:
+        """Run the script on this thread, the worker ``/run`` was dispatched on, and answer how it went.
 
         So ``/run`` answers for its lines in the TUI as everywhere
         (registry ``run-answers-for-its-lines``), and holds the dispatch

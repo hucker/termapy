@@ -3673,3 +3673,21 @@ waiting line, which stays in the history. **Why:** a command that waits for its 
 how the script went, in every frontend. **Where:** `app.py`
 (`_run_started_script`, `_run_pending_on_connect`, `_wait_turn`); rules
 `run-answers-for-its-lines`, `paste-waits-for-on-connect`, `typed-line-waits-its-turn`.
+
+## 2026-12-16 — A run that ended early fails
+
+A run counted only its failed lines, so four ways of ending early passed: a stop that landed
+between two lines (Escape while a device line waited for its reply, `/stop`, another termapy's
+`--stop`), a script error (`/run.profile` that cannot write its timing file), a Ctrl+C in the
+middle of a line, and a nested script that broke. `-e "/run file"` exited 0 for each, and
+`--run` for the first and the last. Now `ReplEngine.run_script` answers whether the run
+finished as well as its count (`ScriptRun`), and a run that ended early fails:
+`checks.run did not finish` when none of its lines failed, else the count as before. A nested
+run that ended early with no failed line of its own fails its `/run` line, so each failure
+counts once. A Ctrl+C in a script is a stop, as it already was in a wait, so `--run` exits 1
+for it wherever it lands, where it exited 130 outside a wait and 1 inside one (Chuck's call
+over 130 everywhere, which would have carried an "interrupted" mark from the wait to the exit
+code); 130 is left for a Ctrl+C while termapy starts. **Why:** the same rule as the soft miss:
+a run whose checks did not all run did not pass. **Where:** `repl.py` (`ScriptRun`,
+`run_script`, `_script_run`, `_script_session`), `terminal_host.py`, `cli.py`; rule
+`run-answers-for-its-lines`.

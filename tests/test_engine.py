@@ -553,6 +553,35 @@ class TestRunScript:
         assert failure < last, "the line after the failure ran"
         assert not any("stopped" in t.lower() for t in texts), "a failure is not a stop"
 
+    @pytest.mark.rule("run-answers-for-its-lines")
+    def test_the_run_answers_how_many_lines_failed(self, tmp_path):
+        """run_script answers the count of failed lines and that it ran to its end, for every frontend to read."""
+        # Arrange
+        eng, output, writes, script = self._make_engine(
+            tmp_path, "/nope\n/print middle\n/nope.again\n"
+        )
+
+        # Act
+        run = eng.run_script(script)
+
+        # Assert
+        assert (run.failed, run.finished) == (2, True), "two of the three lines failed, all ran"
+
+    @pytest.mark.rule("run-answers-for-its-lines")
+    def test_a_run_answers_its_full_path_however_the_config_was_given(self):
+        """A run whose config path was relative answers the full path, the same in value and data."""
+        # Arrange
+        from termapy.repl import ScriptRun
+
+        relative = Path("run") / "s.run"
+
+        # Act
+        result = ScriptRun(1, finished=True).answer(relative)
+
+        # Assert
+        full = relative.resolve()
+        assert (result.value, result.data["path"]) == (full, str(full))
+
     def test_script_stop(self, tmp_path):
         """A stop set before the run sends no lines and reports the script stopped."""
         # Arrange
@@ -1885,7 +1914,7 @@ class TestOneScriptAtATime:
         )
 
     def test_the_running_thread_owns_the_run_not_the_launching_one(self, tmp_path):
-        """The TUI launches on a worker and runs on a @work thread.
+        """A run launched on one thread and run on another is owned by the running one.
 
         If ownership stayed with the launching thread, every nested ``/run``
         would be refused as a second script.

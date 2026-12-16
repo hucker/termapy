@@ -106,7 +106,7 @@ from termapy.plugins.capabilities import (
 from termapy.plugins.views import Link, Piece, counted
 from termapy.proto_debug import ProtoDebugScreen
 from termapy.protocol import ProtoScript, builtins_viz_dir, load_visualizers_from_dir
-from termapy.repl import SETTING_CHANGED, SETTING_NO_VALUE, SETTING_VALUE, ReplEngine
+from termapy.repl import SETTING_CHANGED, SETTING_NO_VALUE, SETTING_VALUE, ReplEngine, ScriptRun
 from termapy.serial_engine import SerialEngine
 from termapy.serial_port import eol_label_markup
 from termapy.session_log import SessionLog
@@ -551,9 +551,13 @@ class SerialTerminal(TerminalHost, App):
         self.repl.screen_json = True
         self.history: list[str] = read_history(self._history_path())
         self._history_nav = HistoryNavigator()
-        # A typed command or paste is in flight (_begin_busy / _end_busy);
-        # its grey-bar look comes only after _BUSY_LOOK_DELAY_S.
-        self._busy = False
+        # Typed lines, clicked links and pastes in flight (_begin_busy /
+        # _end_busy): a line waiting its turn behind a typed /run is a second.
+        # The grey-bar look comes only after _BUSY_LOOK_DELAY_S.
+        self._busy_count = 0
+        # A typed line is waiting for a script or on-connect commands to end
+        # (_wait_turn); only one waits, so Enter on another answers Busy.
+        self._line_waiting = False
         self._busy_look_timer: Timer | None = None
         self._busy_look_shown = False
         # On-connect runs not finished yet (_run_on_connect).  A paste or a
@@ -561,6 +565,10 @@ class SerialTerminal(TerminalHost, App):
         # device ahead of the setup they do.
         self._on_connect_runs = 0
         self._on_connect_lock = threading.Lock()
+        # While a script runs, a connect hands its on-connect commands to the
+        # script, which runs them before its next line (_run_pending_on_connect).
+        self._script_takes_on_connect = False
+        self._pending_on_connect: list[list[str]] = []
         # Counts every begin and end, so a busy-look timer that fires late
         # (after _end_busy) knows its command is over and does nothing.
         self._busy_generation = 0
@@ -1329,6 +1337,9 @@ class SerialTerminal(TerminalHost, App):
         if connect_cmds:
             with self._on_connect_lock:
                 self._on_connect_runs += 1
+                if self._script_takes_on_connect:
+                    self._pending_on_connect.append(connect_cmds)
+                    return
             self._run_on_connect(connect_cmds)
 
     def _on_connect_failed(self) -> None:
@@ -1430,11 +1441,16 @@ class SerialTerminal(TerminalHost, App):
 
     @work(thread=True)
     def _run_on_connect(self, cmds: list[str]) -> None:
-        """Run the on-connect commands on a worker of their own, after the connect settles.
+        """Run the on-connect commands on a worker of their own, after the connect settles."""
+        self._send_on_connect(cmds)
 
-        Counted from before the worker starts until it ends, whatever
-        happens, so ``_wait_for_on_connect`` holds a paste's next line for
-        the whole of it: the settling pause too, when no script is running yet.
+    def _send_on_connect(self, cmds: list[str]) -> None:
+        """Send the on-connect commands after the connect settles, and count them out.
+
+        Counted from the connect until they end, whatever happens, so
+        ``_wait_for_on_connect`` and ``_wait_turn`` hold a pasted or typed
+        line for the whole of it: the settling pause too.  Off the main
+        thread: their own worker's, or the script's that connected.
         """
         try:
             time.sleep(self._ON_CONNECT_DELAY_S)
@@ -1446,6 +1462,26 @@ class SerialTerminal(TerminalHost, App):
         finally:
             with self._on_connect_lock:
                 self._on_connect_runs -= 1
+
+    def _run_pending_on_connect(self, last: bool = False) -> None:
+        """Send the on-connect commands a connect inside this script handed over (the script's thread).
+
+        A script's next line runs only after them, as a paste's does
+        (registry ``paste-waits-for-on-connect``): on their own worker
+        they started 200 ms after a scripted connect, and the script's
+        next lines reached the device first.  ``last`` is the script's
+        end: once nothing is pending, connects go back to their own
+        worker.  Checked under the lock, so a connect is never handed to
+        a script that has stopped looking.
+        """
+        while True:
+            with self._on_connect_lock:
+                if not self._pending_on_connect:
+                    if last:
+                        self._script_takes_on_connect = False
+                    return
+                cmds = self._pending_on_connect.pop(0)
+            self._send_on_connect(cmds)
 
     def _wait_for_on_connect(self) -> None:
         """Hold this worker while on-connect commands or a script it did not start are running.
@@ -3219,6 +3255,10 @@ class SerialTerminal(TerminalHost, App):
                 self._dispatch_on_thread("")
             return
 
+        if self._line_waiting:
+            # One line waits its turn at a time; this one stays in the prompt.
+            self._status(self._BUSY_MSG, "yellow")
+            return
         self.query_one("#cmd", Input).value = ""
         self._submit_line(cmd)
 
@@ -3226,10 +3266,13 @@ class SerialTerminal(TerminalHost, App):
         """Run a command line the way Enter does: history, busy prompt, worker dispatch.
 
         Enter and a clicked link both come here, so a click is recorded,
-        echoed and run exactly like the same command typed by hand.
+        echoed and run exactly like the same command typed by hand.  A
+        line entered while a script or on-connect commands run waits its
+        turn (``_wait_turn``).
         """
         self._record_history([cmd])
         self._begin_busy("Running... escape to cancel")
+        self._line_waiting = self.repl.in_script or self._on_connect_runs > 0
         self._dispatch_on_thread_interactive(cmd)
 
     def on_prompt_input_multiline_paste(self, event: PromptInput.MultilinePaste) -> None:
@@ -3365,6 +3408,11 @@ class SerialTerminal(TerminalHost, App):
     # made every button flash.
     _BUSY_LOOK_DELAY_S = 0.15
 
+    @property
+    def _busy(self) -> bool:
+        """Whether a typed command, a clicked link or a paste is in flight (``_begin_busy`` to ``_end_busy``)."""
+        return self._busy_count > 0
+
     def _begin_busy(self, placeholder: str) -> None:
         """A typed command or paste starts: busy now, and looks it if it is still running soon.
 
@@ -3372,7 +3420,9 @@ class SerialTerminal(TerminalHost, App):
         the grey bar and the ``placeholder`` come only after
         ``_BUSY_LOOK_DELAY_S``, so a quick command repaints nothing.
         """
-        self._busy = True
+        self._busy_count += 1
+        if self._busy_count > 1:
+            return  # the look is already on its way for the line in front
         self._busy_generation += 1
         if self._busy_look_timer is not None:
             self._busy_look_timer.stop()
@@ -3402,8 +3452,10 @@ class SerialTerminal(TerminalHost, App):
         self._busy_look_shown = True
 
     def _end_busy(self) -> None:
-        """The typed command or paste ended: not busy, and the busy look undone if it was shown."""
-        self._busy = False
+        """A typed command or paste ended: with none left, not busy, and the busy look undone if it was shown."""
+        self._busy_count = max(0, self._busy_count - 1)
+        if self._busy_count:
+            return
         self._busy_generation += 1
         if self._busy_look_timer is not None:
             self._busy_look_timer.stop()
@@ -3461,15 +3513,67 @@ class SerialTerminal(TerminalHost, App):
 
     @work(thread=True)
     def _dispatch_on_thread_interactive(self, cmd: str) -> None:
-        """Background dispatch for typed input: keeps the line for /run.last, then ends the busy state."""
+        """Background dispatch for typed input: waits its turn, keeps the line for /run.last, then ends the busy state."""
         try:
-            self._dispatch_typed(cmd)
+            if self._wait_turn(cmd):
+                try:
+                    self._dispatch_typed(cmd)
+                finally:
+                    self._dispatch_guard.release()
         except RuntimeError:
             pass
         try:
             self.call_from_thread(self._end_busy)
         except RuntimeError:
             pass
+
+    # How often a typed line waiting its turn looks again.
+    _TURN_POLL_S = 0.05
+
+    def _wait_turn(self, cmd: str) -> bool:
+        """Hold a typed line until no script and no on-connect commands run, then take the dispatch guard.
+
+        So the line never lands between a script's lines or ahead of the
+        setup a connect starts, and it says once what it waits for
+        (registry ``typed-line-waits-its-turn``).  A stop while it waits
+        for a script drops it, as Escape drops the rest of a paste.  Off
+        the main thread only.
+
+        Returns:
+            True holding the dispatch guard, which the caller releases;
+            False when the line was dropped or the guard stayed busy, each
+            said on screen.
+        """
+        stop = self.repl.script_stop_event
+        after_script = False
+        told = False
+        try:
+            while True:
+                stack = self.repl.script_stack
+                if stack:
+                    after_script = True
+                    why = f"{cmd} runs when {stack[0]} finishes."
+                elif self._on_connect_runs > 0:
+                    why = f"{cmd} runs when the on-connect commands finish."
+                else:
+                    why = ""
+                if after_script and stop.is_set():
+                    self._status(f"Not run: {cmd} (the script was stopped).", "yellow")
+                    return False
+                if why:
+                    if not told:
+                        self._status(why)
+                        told = True
+                    time.sleep(self._TURN_POLL_S)
+                    continue
+                if not self._acquire_dispatch_guard():
+                    self._status(self._BUSY_MSG, "yellow")
+                    return False
+                if not self.repl.in_script and self._on_connect_runs == 0:
+                    return True
+                self._dispatch_guard.release()  # a script or a connect started first
+        finally:
+            self._line_waiting = False
 
     @work(thread=True)
     def _dispatch_sequence_on_thread(self, cmds: list[str]) -> None:
@@ -4271,7 +4375,6 @@ class SerialTerminal(TerminalHost, App):
         except SHUTDOWN_RACE:
             pass  # event posted after widget tree teardown
 
-    @work(thread=True)
     def _run_started_script(
         self,
         path: Path,
@@ -4279,12 +4382,20 @@ class SerialTerminal(TerminalHost, App):
         verbose: bool = False,
         echo: bool = False,
         temporary: bool = False,
-    ) -> None:
-        """Threaded wrapper for repl.run_script (needs @work decorator).
+    ) -> ScriptRun | None:
+        """Run the script on this thread, the worker ``/run`` was dispatched on, and answer how it went.
 
-        _status and _dispatch_single are thread-safe, so no
-        call_from_thread wrapper needed for write/dispatch.
+        So ``/run`` answers for its lines in the TUI as everywhere
+        (registry ``run-answers-for-its-lines``), and holds the dispatch
+        guard for the whole run: a typed line waits its turn
+        (``_wait_turn``).  The outermost run takes the on-connect commands
+        of a connect it makes and runs them before its next line.
+        ``_status`` and ``_dispatch_single`` are thread-safe.
         """
+        outermost = len(self.repl.script_stack) <= 1
+        if outermost:
+            with self._on_connect_lock:
+                self._script_takes_on_connect = True
         self.post_message(self.ScriptStarted(self.repl.script_stack))
 
         def _progress(step: int, total: int) -> None:
@@ -4293,11 +4404,15 @@ class SerialTerminal(TerminalHost, App):
         def _on_nest() -> None:
             self.post_message(self.ScriptStarted(self.repl.script_stack))
 
+        def _line(command: str) -> CmdResult:
+            self._run_pending_on_connect()
+            return self._dispatch_single(command)
+
         try:
-            self.repl.run_script(
+            return self.repl.run_script(
                 path,
                 write=self._status,
-                dispatch=self._dispatch_single,
+                dispatch=_line,
                 profile=profile,
                 verbose=verbose,
                 echo=echo,
@@ -4306,8 +4421,13 @@ class SerialTerminal(TerminalHost, App):
                 on_nest=_on_nest,
             )
         except RuntimeError:
-            pass
+            return None  # the app is shutting down
         finally:
+            if outermost:
+                try:
+                    self._run_pending_on_connect(last=True)
+                except RuntimeError:
+                    pass  # the app is shutting down
             self.post_message(self.ScriptFinished(self.repl.script_stack))
 
 

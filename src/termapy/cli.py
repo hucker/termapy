@@ -42,7 +42,7 @@ from termapy.defaults import cfg_value, cmd_prefix
 from termapy.markup import escape_markup, received_json_markup
 from termapy.plugins import CapabilitySet, CmdResult, Command
 from termapy.plugins.capabilities import DISCONNECTED, STATE_MESSAGES
-from termapy.repl import ReplEngine
+from termapy.repl import ReplEngine, ScriptRun
 from termapy.scripting import (
     render_progress_bar,
     strip_ansi,
@@ -704,31 +704,22 @@ class CLITerminal(TerminalHost):
             # start_script clears the stop for a new script, so a request to
             # leave that came in while the session started would be lost.
             self.repl.script_stop_event.set()
-        failed = 0
-
-        def dispatch(line: str) -> CmdResult:
-            # A script runs past a failing line (registry run-ends-only-at-a-stop);
-            # the exit code still says one failed, so a CI step can tell.  A
-            # line a stop request cut short (a canceled delay) is the stop's
-            # doing, not the script's: the session leaves as asked, exit 0.
-            nonlocal failed
-            result = self.ctx.dispatch(line)
-            if not result.success and not self._exit_requested:
-                failed += 1
-            return result
-
+        # A script runs past a failing line (registry run-ends-only-at-a-stop);
+        # the runner counts it, and says whether a stop, a script error or a
+        # Ctrl+C ended the run early, so the exit code says the run failed
+        # and a CI step can tell (registry run-answers-for-its-lines).
         if path:
             try:
-                self.repl.run_script(
+                run = self.repl.run_script(
                     path,
                     write=self.status,
-                    dispatch=dispatch,
+                    dispatch=self.ctx.dispatch,
                     verbose=True,
                 )
-            except KeyboardInterrupt:
+            except KeyboardInterrupt:  # one that lands outside the script session
                 self._raw("\nScript interrupted")
-                self._run_exit_code = 130  # SIGINT convention
-            if failed and self._run_exit_code == 0:
+                run = ScriptRun(0, finished=False)
+            if (run.failed or not run.finished) and self._run_exit_code == 0:
                 self._run_exit_code = 1
         actual = self.engine.open_device or self.cfg["serial"]["port"]
         self.engine.disconnect()

@@ -692,7 +692,7 @@ AT+TEMP
 
 Scripts support delays (`/delay 500ms`), screen clearing (`/cls`), confirmation prompts (`/confirm Reset device?`), screenshots, and sequence counters with auto-increment for batch testing. See the demo scripts (`at_demo.run`, `smoke_test.run`) for examples.
 
-A script can check its results too: `/assert R.data.voltage < 5 msg=Supply under 5 V` tests a captured value or a field of its JSON, `/assert.soft` records a miss and goes on, and `/assert.results` reports them all. `termapy --run` exits 1 when a check failed, so pytest can run a script as a test.
+A script can check its results too: `/assert R.data.voltage < 5 msg=Supply under 5 V` tests a captured value or a field of its JSON, `/assert.soft` fails the line on a miss but goes on, and `/assert.results` reports them all. `termapy --run` exits 1 when a check failed, so pytest can run a script as a test.
 
 </details>
 
@@ -823,7 +823,7 @@ Modbus RTU supports function 0x03 (read holding registers) and 0x06 (write singl
 
 The demo comes with everything wired up so you can try each feature:
 
-- **Scripts:** `at_demo.run`, `smoke_test.run`, `status_check.run`, `gps_demo.run`, `var_demo.run`, `expect_test.run`, `crc_tour.run`, `zmodem_demo.run`, and more. Run via the Run button or `/run`.
+- **Scripts:** `at_demo.run`, `smoke_test.run`, `status_check.run`, `gps_demo.run`, `var_demo.run`, `expect_test.run`, `assert_demo.run`, `crc_tour.run`, `zmodem_demo.run`, and more. Run via the Run button or `/run`.
 - **Proto test files:** `at_test.pro`, `bitfield_inline.pro`, `modbus_inline.pro`. Run via the Proto button for pass/fail results.
 - **Plugins:** `/probe` sends a command sequence and reports results; `/crcsend` (in `cmd.py`) sends text with an XMODEM CRC-16 appended; `/temp_plot` draws a sparkline; `/traffic.*` taps RX/TX bytes.
 

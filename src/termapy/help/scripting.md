@@ -65,6 +65,24 @@ progress line, and with the output level, so `/run.verbose --echo` shows
 the command, its full verbose output, and the timing. Useful when a script
 misbehaves and you need to see which line did what.
 
+## While a script runs
+
+`/run` ends when its script does, and fails with the count when a line
+failed (`Error: checks.run: 2 lines failed`), in the TUI as at the CLI.
+A run that a stop, a script error or a Ctrl+C ended early fails too:
+`Error: checks.run did not finish`. With `--json` the count is data,
+`{"path": ..., "failed": 2, "finished": true}`, so a script can capture a
+nested run and judge it: `$(R) <- /run inner --json`, then
+`/assert R.data.failed == 0`. A nested run's failed lines count once, in
+the run that holds it.
+In the TUI a command you start meanwhile, from a clicked link, waits for
+the script and then runs, so it never lands between the script's lines:
+`/port.info runs when checks.run finishes.` One waits at a time. Escape
+stops the script and drops the waiting command, which stays in the
+history. A line entered just after a connect waits the same way for the
+config's on-connect commands, and a connect inside a script sends them
+before the script's next line.
+
 ## Recording a session
 
 The fastest way to make a `.run` script is to record what you typed.
@@ -125,7 +143,7 @@ empty.
 | `/expect {timeout=<dur>} {fail=<text>} match=<text>` | Wait for a serial line containing `<text>` (default 5s). A timeout fails the line and stops the script; so does a line containing the `fail=` text, as soon as it arrives. |
 | `/expect.regex {timeout=<dur>} {fail=<pattern>} match=<pattern>` | Same, but both patterns are regexes. |
 | `/assert <name> <op> <value> {msg=<text>}` | Check a variable or a field of its JSON. A miss fails the line and stops the script; see [Checking values](#checking-values-assert). |
-| `/assert.soft <name> <op> <value> {msg=<text>}` | The same check; a miss is recorded and the script goes on. |
+| `/assert.soft <name> <op> <value> {msg=<text>}` | The same check; a miss fails the line too, but the script goes on. |
 | `/assert.results` | Report the checks since the script started; fails when one failed. |
 | `/confirm {message}` | Ask Yes/Cancel: a dialog in the TUI, a y/n prompt at a CLI terminal, yes under `-y`, no under `--no`, else no. Canceling stops the script. |
 | `/run <script>` | Run a nested script (max 5 levels deep) |
@@ -177,9 +195,9 @@ $(R) <- /port.baud_rate --json
 
 A check is one comparison: quote a value that holds an operator such as
 `==`. Other words are text, so `/assert V == not ready` needs no quotes.
-A miss fails the line and stops the script. `/assert.soft`
-prints `FAIL` and goes on instead, and `/assert.results` reports every
-check, failing when one failed:
+A miss fails the line and stops the script. A miss of `/assert.soft`
+fails the line too, but the script goes on, and `/assert.results`
+reports every check, failing when one failed:
 
 ```text
 # Device Check
@@ -193,9 +211,10 @@ $(R) <- /port.baud_rate --json
 ```
 
 The record starts empty with each script (a nested `/run` adds to its
-caller's), each config load and `/assert.reset`. `termapy --run` exits 1
-when a check failed, hard or soft, so a pytest test can run a script and
-read the exit status.
+caller's), each config load and `/assert.reset`. `termapy --run <script>`
+and `termapy -e "/run <script>"` exit 1 when a check failed, hard or soft,
+any other line did, or the run ended early, so a pytest test or a CI step
+can run a script and read the exit status.
 
 ## Profiling
 
@@ -281,8 +300,9 @@ with no rows of text beside it:
   `/port.mode` and `/port.baud_rate` (`{"baud_rate": 115200, "custom": false, ...}`),
   `/ping` (every round trip, `null` for a timeout, and the stats over the
   replies), `/cap.wire` (both directions as counts, hex and text),
-  `/expect.regex` (the line and its `groups` and `named` captures), and
-  `/proto.crc.detect` (crcglot's own result).
+  `/expect.regex` (the line and its `groups` and `named` captures),
+  `/proto.crc.detect` (crcglot's own result), and `/run` (the script's
+  full `path`, its `failed` lines and whether it `finished`).
 - `/cfg <key>` answers the key's value with its JSON type, a container as
   the structure itself.
 - `/var`, `/port.usb` and profile-mapped device commands have their own shapes.

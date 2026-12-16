@@ -767,7 +767,7 @@ class TestFrontendsLeaveWhenAsked:
         assert "process exit: stopped by termapy PID" in diag, "it ran its teardown first"
 
     def test_a_script_in_a_delay_stops_when_asked(self, tmp_path, state_dir):
-        """A --run script waiting in /delay stops at once and the CLI exits 0, well before the delay ends."""
+        """A --run script waiting in /delay stops at once, well before the delay ends; it did not finish, so exit 1."""
         # Arrange
         script = tmp_path / "wait.run"
         script.write_text("/delay 60s\n", encoding="utf-8")
@@ -781,7 +781,9 @@ class TestFrontendsLeaveWhenAsked:
 
             # Assert
             assert (actual.left, actual.refused) == ((crumb,), ()), "it left when asked"
-            assert child.wait(timeout=10) == 0, "it exited on its own"
+            assert child.wait(timeout=10) == 1, (
+                "it exited on its own, failing the run the stop cut short"
+            )
 
 
 class TestAliveFlag:

@@ -19,6 +19,7 @@ from io import TextIOWrapper
 from pathlib import Path
 from threading import Event
 from types import MappingProxyType
+from typing import NamedTuple
 
 from termapy import diag_log, load_report
 from termapy.converters import ConverterSpec
@@ -325,6 +326,37 @@ class ScriptSetupError(Exception):
     """A script could not start its lines; the message is the reason a person reads."""
 
 
+class ScriptRun(NamedTuple):
+    """How a script run went: what ``ReplEngine.run_script`` answers (registry ``run-answers-for-its-lines``)."""
+
+    # Its lines that failed, a nested script's included, a line a stop cut
+    # short among them.
+    failed: int
+    # It ran to its last line: no stop, no script error, no Ctrl+C ended it.
+    finished: bool
+
+    def answer(self, path: Path, nested: bool = False) -> CmdResult:
+        """What ``/run`` of ``path`` answers: the path as value, and the path, the count and whether it finished as data.
+
+        It fails with the count when a line failed, else with ``did not
+        finish`` when it ended early.  A nested run's failed lines count
+        toward the outer run already, so it fails only when it ended early
+        with none: each failure counts once, however the nested ``/run``
+        was reached (a line, or ``$(R) <- /run``).  The path is the full
+        one in both, whatever the config's path was given as.
+        """
+        path = path.resolve()
+        data = {"path": str(path), "failed": self.failed, "finished": self.finished}
+        if self.failed and not nested:
+            noun = "line" if self.failed == 1 else "lines"
+            return CmdResult.fail(
+                msg=f"{path.name}: {self.failed} {noun} failed", value=path, data=data
+            )
+        if not self.failed and not self.finished:
+            return CmdResult.fail(msg=f"{path.name} did not finish", value=path, data=data)
+        return CmdResult.ok(value=path, data=data)
+
+
 @dataclass
 class ScriptCtx:
     """Shared state for script execution."""
@@ -429,6 +461,10 @@ class ReplEngine:
         # 2026-11-26, F22).  dispatch_to zeroes it: its line answers as typed.
         self._open_envelopes: int = 0
         self._script_stack: list[str] = []  # stack of script names
+        # Lines that failed since the outermost script started, a nested
+        # script's included: what run_script answers (registry
+        # run-answers-for-its-lines).
+        self._failed_lines = 0
         # The last id a JSON-mode request carried (registry json-mode-ids).
         self._request_id = 0
         self._request_id_lock = threading.Lock()
@@ -2959,6 +2995,7 @@ class ReplEngine:
         if outermost:
             self._script_stop.clear()
             self._script_owner = threading.get_ident()
+            self._failed_lines = 0
         self._script_depth += 1
         self._script_stack.append(path.name)
         if outermost:
@@ -3008,7 +3045,7 @@ class ReplEngine:
         if nested_path:
             if sctx.on_nest:
                 sctx.on_nest()
-            self.run_script(
+            run = self.run_script(
                 nested_path,
                 write=sctx.w,
                 dispatch=sctx.dispatch_fn,
@@ -3017,6 +3054,7 @@ class ReplEngine:
                 on_nest=sctx.on_nest,
                 verbose=sctx.verbose,
             )
+            return run.answer(nested_path, nested=True)
         return result
 
     # Commands the script runner handles ITSELF instead of dispatching.
@@ -3102,7 +3140,8 @@ class ReplEngine:
         Nothing raised in the block leaves it: the TUI runs a script on a
         Textual worker, where an escaped exception ends the app.  So
         everything that can fail, reading the file included, belongs inside
-        (registry ``script-ends-clean``).
+        (registry ``script-ends-clean``).  A Ctrl+C is a stop, as it is in a
+        wait: the run ends, and an outer script with it.
         """
         sctx.script_t0 = time.perf_counter()
         diag_log.info("script start: %s (depth %d)", path, self._script_depth)
@@ -3110,6 +3149,9 @@ class ReplEngine:
             yield
         except ScriptSetupError as e:
             sctx.w(f"Script error: {e}", ERROR_COLOR)
+        except KeyboardInterrupt:
+            self._script_stop.set()
+            sctx.w("Script interrupted", ERROR_COLOR)
         # Scripts execute arbitrary user commands; any command handler
         # or plugin invoked from the script can raise anything.
         # BoundaryException signals the reviewed broad catch so one
@@ -3175,8 +3217,11 @@ class ReplEngine:
         verbose: bool = False,
         echo: bool = False,
         temporary: bool = False,
-    ) -> None:
+    ) -> ScriptRun:
         """Execute a script file line by line (call from a background thread).
+
+        A line that fails is counted and the next one runs; only the stop
+        ends a run (registry ``run-ends-only-at-a-stop``).
 
         Args:
             path: Path to the script file to execute.
@@ -3192,13 +3237,19 @@ class ReplEngine:
                 the user's interactive value is restored when it ends.
             temporary: Delete the file when the run ends, however it ends
                 (``/run.profile.cmd``'s one-line script).
+
+        Returns:
+            Its failed lines, a nested script's included, and whether it
+            ran to its last line (registry ``run-answers-for-its-lines``).
         """
         w = write or self.write
-        # The frontend may hand the run to a different thread than the one
-        # that called start_script -- the TUI dispatches /run on a worker
-        # and then runs the script on a @work thread.  Ownership follows the
-        # thread that actually executes, so a nested /run is recognized as
-        # nesting and any other thread's launch is refused.
+        failed_before = self._failed_lines
+        finished = False
+        # A frontend may hand the run to a different thread than the one
+        # that called start_script (the TUI did until 2026-12-16).
+        # Ownership follows the thread that actually executes, so a nested
+        # /run is recognized as nesting and any other thread's launch is
+        # refused.
         self._script_owner = threading.get_ident()
         # --echo overrides the force-off that start_script applied for the
         # outermost run, so the body echoes each command; the session's end
@@ -3229,18 +3280,22 @@ class ReplEngine:
                 stripped = raw_line.strip()
 
                 result = self._run_line(stripped, sctx)
-                if not result.success and self._script_stop.is_set():
-                    break
+                if not result.success:
+                    self._failed_lines += 1
+                    if self._script_stop.is_set():
+                        break
                 label = stripped if len(stripped) <= 60 else stripped[:57] + "..."
                 sctx.record(label, result.elapsed_s)
             else:
                 # Loop completed without break
                 sctx.finish(path.name)
+                finished = not self._script_stop.is_set()
                 if not profile and self._script_depth <= 1:
                     if self._script_stop.is_set():
                         w("Script aborted.", ERROR_COLOR)
                     elif self.ctx.output_level == "verbose":
                         w("Script finished.")
+        return ScriptRun(self._failed_lines - failed_before, finished)
 
     # -- Properties -----------------------------------------------------------
 

@@ -387,8 +387,138 @@ class TestOneShotAnswers:
         assert result.returncode == 1, result.stdout
         assert "after" not in result.stdout, "the line after the missed check never ran"
 
+    def test_a_soft_miss_fails_the_run_without_a_summary(self, tmp_path):
+        """--run of a script with a soft miss and no /assert.results runs to its end and exits 1."""
+        # Arrange
+        script = tmp_path / "checks.run"
+        script.write_text(
+            "# Checks\n$(B) <- /port.baud_rate\n/assert.soft B == 9600\n/print after\n",
+            encoding="utf-8",
+        )
+
+        # Act
+        result = _run("--run", str(script), cfg_dir=str(tmp_path))
+
+        # Assert
+        assert result.returncode == 1, result.stdout
+        assert "after" in result.stdout, "a soft miss never stops the script"
+
+    def test_a_one_shot_soft_miss_exits_1(self, tmp_path):
+        """-e of a soft check that misses exits 1, as a missed /assert does."""
+        # Act
+        result = _run("-e", "/assert.soft PORT.STATE == nope", cfg_dir=str(tmp_path))
+
+        # Assert
+        assert result.returncode == 1, result.stdout
+
+    @pytest.mark.rule("run-answers-for-its-lines")
+    @pytest.mark.parametrize(
+        "body",
+        [
+            "$(B) <- /port.baud_rate\n/assert B == 9600\n",
+            "$(B) <- /port.baud_rate\n/assert.soft B == 9600\n/print after\n",
+            "/nosuchcmd\n/print after\n",
+        ],
+        ids=["hard-miss", "soft-miss", "bad-line"],
+    )
+    def test_a_one_shot_run_exits_1_when_a_line_failed(self, tmp_path, body):
+        """-e "/run file" exits 1 when a line of the script failed, as --run does."""
+        # Arrange
+        script = tmp_path / "checks.run"
+        script.write_text(f"# Checks\n{body}", encoding="utf-8")
+
+        # Act
+        result = _run("-e", f"/run {script}", cfg_dir=str(tmp_path))
+
+        # Assert
+        assert result.returncode == 1, result.stdout
+        assert "checks.run: 1 line failed" in result.stdout, "the run names its count"
+
+    @pytest.mark.rule("run-answers-for-its-lines")
+    @pytest.mark.parametrize(
+        ("args", "said"),
+        [
+            (("-e", "/run {script}"), "ki.run did not finish"),
+            (("--run", "{script}"), "Script interrupted"),
+        ],
+        ids=["one-shot", "run"],
+    )
+    def test_a_ctrl_c_in_a_script_exits_1(self, tmp_path, args, said):
+        """A Ctrl+C in the middle of a script's line ends the run as a stop does: exit 1, under -e and --run."""
+        # Arrange -- a global plugin whose command raises, as a Ctrl+C there does
+        plugin_folder = tmp_path / "plugin"
+        plugin_folder.mkdir()
+        (plugin_folder / "ctrl_c.py").write_text(
+            "from termapy.plugins import CmdResult, Command\n\n\n"
+            "def _handler(ctx, args: str) -> CmdResult:\n"
+            '    """Raise as a Ctrl+C in the middle of a command does."""\n'
+            "    raise KeyboardInterrupt\n\n\n"
+            'COMMAND = Command(name="ctrl_c", help="Raise a Ctrl+C.", handler=_handler)\n',
+            encoding="utf-8",
+        )
+        script = tmp_path / "ki.run"
+        script.write_text("# Ctrl+C\n/print before\n/ctrl_c\n/print after\n", encoding="utf-8")
+
+        # Act
+        result = _run(*(arg.format(script=script) for arg in args), cfg_dir=str(tmp_path))
+
+        # Assert
+        assert result.returncode == 1, result.stdout + result.stderr
+        assert said in result.stdout, result.stdout
+        assert "after" not in result.stdout, "the line after the Ctrl+C never ran"
+
+    @pytest.mark.rule("run-answers-for-its-lines")
+    def test_a_run_a_stop_ended_exits_1(self, tmp_path):
+        """--run of a script that /stop ended between lines exits 1: its checks never ran."""
+        # Arrange
+        script = tmp_path / "stopped.run"
+        script.write_text("# Stopped\n/print before\n/stop\n/print after\n", encoding="utf-8")
+
+        # Act
+        result = _run("--run", str(script), cfg_dir=str(tmp_path))
+
+        # Assert
+        assert result.returncode == 1, result.stdout
+        assert "after" not in result.stdout, "the line after the stop never ran"
+
+    @pytest.mark.rule("run-answers-for-its-lines")
+    def test_a_one_shot_run_envelope_carries_the_count(self, tmp_path):
+        """-e "/run file --json" prints one envelope whose data holds the path, the count and that it finished."""
+        # Arrange
+        script = tmp_path / "checks.run"
+        script.write_text("# Checks\n/nosuchcmd\n/print after\n", encoding="utf-8")
+
+        # Act
+        result = _run("-e", f"/run {script} --json", cfg_dir=str(tmp_path))
+        envelopes = [
+            json.loads(line) for line in result.stdout.splitlines() if line.startswith("{")
+        ]
+
+        # Assert
+        actual = [
+            (envelope["success"], envelope["value"], envelope["data"]) for envelope in envelopes
+        ]
+        full = str(script.resolve())
+        expected = [(False, full, {"path": full, "failed": 1, "finished": True})]
+        assert actual == expected, result.stdout
+
+    @pytest.mark.rule("run-answers-for-its-lines")
+    def test_a_one_shot_run_that_passes_exits_0(self, tmp_path):
+        """-e "/run file" of a script whose checks pass exits 0."""
+        # Arrange
+        script = tmp_path / "checks.run"
+        script.write_text(
+            "# Checks\n$(B) <- /port.baud_rate\n/assert B == 115200\n", encoding="utf-8"
+        )
+
+        # Act
+        result = _run("-e", f"/run {script}", cfg_dir=str(tmp_path))
+
+        # Assert
+        assert result.returncode == 0, result.stdout
+
     def test_a_run_script_with_soft_misses_runs_on_and_exits_1(self, tmp_path):
-        """--run of a script whose only misses are soft runs to its end and exits 1 by its summary."""
+        """--run of a script whose only misses are soft, ending in /assert.results, runs to its end and exits 1."""
         # Arrange
         script = tmp_path / "checks.run"
         script.write_text(

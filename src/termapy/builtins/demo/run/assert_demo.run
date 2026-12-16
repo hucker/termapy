@@ -1,0 +1,36 @@
+# Assert Demo
+# Checks the demo device in one run, the way a bench or production
+# station would. Each /assert.soft prints PASS or fails its line, and
+# the script goes on; /assert.results lists every check at the end.
+# termapy --cli --run assert_demo.run exits 0 only when every line
+# passed, so a CI job or a station can read the exit code.
+
+# A hard check first: with no answer there is nothing else to check,
+# so a miss here stops the script.
+$(O) <- AT
+/assert O == OK msg=Device answers
+
+# Device identity
+$(P) <- AT+PROD-ID
+/assert.soft P contains BASSOMATIC-77 msg=Product ID
+$(I) <- AT+INFO
+/assert.soft I matches Bassomatic v\d+ msg=Firmware answers
+
+# A live reading, checked against a range
+$(T) <- AT+TEMP
+/assert.soft T matches TEMP: 2[2-5]\.\dC msg=Temperature 22-25C
+
+# Set something, then read it back
+AT+LED on
+$(S) <- AT+STATUS
+/assert.soft S contains LED: ON msg=LED reads back on
+AT+LED off
+
+# termapy's own answers, read as typed JSON
+$(R) <- /port.baud_rate --json
+/assert.soft R.success == true msg=Baud rate answers
+/assert.soft R.data.baud_rate >= 9600 msg=Baud rate at least 9600
+/assert.soft R.data.custom == false msg=Standard baud rate
+# To see a miss, change both 9600s above to 230400 and run it again.
+
+/assert.results

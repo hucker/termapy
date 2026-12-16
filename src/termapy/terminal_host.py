@@ -51,7 +51,7 @@ from termapy.typed_lines import TypedLine
 
 if TYPE_CHECKING:
     from termapy.capture import CaptureEngine, CaptureResult
-    from termapy.repl import ReplEngine
+    from termapy.repl import ReplEngine, ScriptRun
     from termapy.serial_engine import SerialEngine
 
 # What a connect to the port already open says: on the status line for a
@@ -201,16 +201,22 @@ class TerminalHost:
         """Find the script ``name`` as ``/run`` does and run it: what ``ctx.internal.run_script`` is.
 
         Returns:
-            Whether it started, with its path: ``ReplEngine.start_script``'s
-            answer.  A ``temporary`` script is deleted when its run ends; one
-            that did not start is still the caller's to delete.
+            ``ScriptRun.answer``: the path, with the count and whether the
+            run finished as data, failing when a line failed or the run
+            ended early (registry ``run-answers-for-its-lines``); a run
+            nested in a running script answers as a nested ``/run`` line
+            does.  ``ReplEngine.start_script``'s refusal when it did not
+            start: a ``temporary`` script is then still the caller's to
+            delete.
         """
         path, result = self.repl.start_script(name)
-        if path is not None:
-            self._run_started_script(
-                path, profile=profile, verbose=verbose, echo=echo, temporary=temporary
-            )
-        return result
+        if path is None:
+            return result
+        nested = len(self.repl.script_stack) > 1
+        run = self._run_started_script(
+            path, profile=profile, verbose=verbose, echo=echo, temporary=temporary
+        )
+        return run.answer(path, nested=nested) if run is not None else result
 
     def _run_started_script(
         self,
@@ -219,7 +225,7 @@ class TerminalHost:
         verbose: bool = False,
         echo: bool = False,
         temporary: bool = False,
-    ) -> None:
+    ) -> ScriptRun | None:
         """Run the lines of a script ``start_script`` let in; the per-frontend half of ``_run_script``.
 
         The CLI and MCP run them here, on the caller's thread.  The TUI
@@ -227,11 +233,15 @@ class TerminalHost:
         ``ScriptProgress`` / ``ScriptFinished`` messages its overlay
         listens for.
 
-        ``KeyboardInterrupt`` is caught so Ctrl-C stops a long-running
-        script cleanly without dumping a traceback.
+        The script session takes a Ctrl+C as a stop; one that lands
+        outside it is caught here, so it never ends the CLI prompt either.
+
+        Returns:
+            How the run went, as ``ReplEngine.run_script`` answers it;
+            ``None`` only when the TUI is shutting down.
         """
         try:
-            self.repl.run_script(
+            return self.repl.run_script(
                 path,
                 write=self.status,
                 dispatch=self.ctx.dispatch,
@@ -241,7 +251,10 @@ class TerminalHost:
                 temporary=temporary,
             )
         except KeyboardInterrupt:
+            from termapy.repl import ScriptRun
+
             self.status("Script interrupted", "red")
+            return ScriptRun(0, finished=False)
 
     def _fire_app_start(self) -> None:
         """Start the session's lifecycle: pre-start, then start, in every frontend.

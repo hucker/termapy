@@ -816,15 +816,18 @@ Closing the port ends a running capture (registry `capture-ends-with-the-port`).
 ### Script execution
 
 ```text
-/run script.run → _run_started_script [background thread]
+/run script.run → _run_started_script [the worker /run was dispatched on]
   → post ScriptStarted → mount overlay
   → repl.run_script() processes lines:
     → /run nested.run → inline recursive call (up to 5 deep)
     → every other line, /delay /expect /confirm included
+      → on-connect commands a connect in the script handed over
       → dispatch callback → _dispatch_single
   → post ScriptProgress → update overlay label
   → post ScriptFinished → teardown overlay
-  Input disabled during execution, Escape or Stop button aborts
+  → /run answers with the count of failed lines
+  Input disabled during execution, Escape or Stop button aborts;
+  a clicked link waits its turn (_wait_turn)
 ```
 
 ## Config and filesystem
@@ -898,12 +901,12 @@ The payoff — and the reason this is a core concept, not plumbing — is that s
 │   on_thread         │  serialized by _acquire_dispatch_guard.
 │ @work(thread=True)  │
 ├─────────────────────┤
-│ _run_started_script │  Short-lived per script; every line is
-│ @work(thread=True)  │  dispatched on this thread.  /run and
-│                     │  /run.profile are run here by the script
-│                     │  runner itself -- they need the ScriptCtx,
-│                     │  not a particular thread.  Nested /run is
-│                     │  inline.
+│ (a script)          │  Runs on the worker that dispatched /run,
+│                     │  which holds the dispatch guard to the end;
+│                     │  every line is dispatched on it.  Nested
+│                     │  /run and /run.profile are run inline by
+│                     │  the script runner -- they need the
+│                     │  ScriptCtx, not a particular thread.
 ├─────────────────────┤
 │ _run_reconnect()    │  Short-lived, retries the connection
 │ _run_on_connect()   │  Short-lived, the on-connect commands

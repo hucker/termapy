@@ -3613,6 +3613,38 @@ meaning would depend on a setting made elsewhere, and `/assert.hard`, a second n
 `/assert`. **Where:** `scripting.py` (`ASSERT_OPS`, `check`, `json_path`, `check_value`),
 `builtins/commands/assert_cmd.py`; rule `assert-one-comparison`.
 
+## 2026-12-15 — A soft miss fails its line
+
+`/assert.soft` answered a miss as a success with the value false, so a script whose soft
+checks missed exited 0 from `termapy --cli --run` unless it ended in `/assert.results`, and
+`-e "/assert.soft ..."` exited 0 too: a CI job or a production station reading the exit code
+passed a failing unit. A soft miss now fails its line as a hard one does (`Assert failed: ...`,
+value false), and the two differ only in that `/assert` stops the script. **Why:** if anything
+fails, it fails (Chuck): a file of checks presumes every line runs, and the checks judge the
+values, so the exit code says whether the run held. Weighed and dropped: a `-a` flag making the
+exit code follow the checks, which a CI job that forgot it would pass, and keeping the yellow
+`FAIL` line beside a failed line, which rule `failure-reported-once` refuses. `-e "/run
+file"` still exited 0 whatever its lines did: the next entry. **Where:**
+`builtins/commands/assert_cmd.py`.
+
+## 2026-12-15 — `/run` answers for its lines
+
+`/run` answered as the script started, so `-e "/run file"` exited 0 and an agent's `/run`
+answered success whatever the lines did; only `--run` counted failed lines, in a wrapper of
+its own in `cli.py`. The runner now keeps the count, nested scripts' lines included, and
+`ReplEngine.run_script` answers it: `--run` exits 1 on it, and `/run` fails with it
+(`checks.run: 2 lines failed`) where it waits for the run, in the CLI, `-e` and MCP. The TUI's
+`/run` still answers when the script starts, on a worker; each failed line shows its own
+error there. **Why:** the same rule as a soft miss, anything that fails, fails, and an exit
+code that depends on how the script was started is one a CI step cannot trust. Every failure
+counts, so a line that another termapy's `--stop` or `/app.stop` cuts short now makes `--run`
+exit 1 where it exited 0 (Chuck's call): a run stopped before its checks ran did not pass.
+Still open: Ctrl+C during `-e "/run file"` exits 0 where `--run` exits 130, since the host
+catches it to end the script cleanly and `/run` then answers as it started. **Where:**
+`repl.py` (`run_script`), `terminal_host.py` (`_run_script`), `cli.py` (`_run_script_mode`),
+`app.py` (`_script_worker`); rule `run-answers-for-its-lines`. The TUI's part changed the next
+day: see 2026-12-16.
+
 ## 2026-12-15 — A closed port is `Disconnected.`, the title bar's word
 
 The gate's answer for a command that needs an open port was `Not connected.`; it is now
@@ -3622,3 +3654,55 @@ word and its negation (Chuck). The title bar, the toast when the port drops and 
 line already said `Disconnected`, so the word has one owner, `capabilities.DISCONNECTED`, which
 the state answer is built from and they all read. **Where:** `plugins/capabilities.py`; rule
 `state-messages-one-owner`. The earlier entries that quote `Not connected.` are history.
+
+## 2026-12-16 — The TUI's `/run` waits for its script, and a line waits its turn
+
+The TUI ran a script on a second worker, so its `/run` answered as the script started:
+`/run checks --json` said success true before any line ran. The second worker was left over
+from March 2026, when commands ran on the main thread. Now the script runs on the worker that
+dispatched `/run`, which holds the dispatch guard to the end, and `/run` answers with the count
+as in the CLI, `-e` and MCP. Two things followed. A connect inside a script hands its on-connect
+commands to the script, which sends them after the same settling pause and before its next
+line: on their own worker they would wait for the guard, and they used to race the script's
+next lines to the device. During a script the Stop bar still replaces the bottom bar, prompt
+included: waiting for a command is normal (Chuck's call, 2026-12-16, over a second row that
+kept the prompt open). A clicked link, or a line typed right after a connect, waits for the
+script or the on-connect commands, says so once (`/port.info runs when checks.run finishes.`),
+and then runs; one line waits at a time, Enter on another answers Busy, and Escape drops the
+waiting line, which stays in the history. **Why:** a command that waits for its script reports
+how the script went, in every frontend. **Where:** `app.py`
+(`_run_started_script`, `_run_pending_on_connect`, `_wait_turn`); rules
+`run-answers-for-its-lines`, `paste-waits-for-on-connect`, `typed-line-waits-its-turn`.
+
+## 2026-12-16 — A run that ended early fails
+
+A run counted only its failed lines, so four ways of ending early passed: a stop that landed
+between two lines (Escape while a device line waited for its reply, `/stop`, another termapy's
+`--stop`), a script error (`/run.profile` that cannot write its timing file), a Ctrl+C in the
+middle of a line, and a nested script that broke. `-e "/run file"` exited 0 for each, and
+`--run` for the first and the last. Now `ReplEngine.run_script` answers whether the run
+finished as well as its count (`ScriptRun`), and a run that ended early fails:
+`checks.run did not finish` when none of its lines failed, else the count as before. A nested
+run that ended early with no failed line of its own fails its `/run` line, so each failure
+counts once. A Ctrl+C in a script is a stop, as it already was in a wait, so `--run` exits 1
+for it wherever it lands, where it exited 130 outside a wait and 1 inside one (Chuck's call
+over 130 everywhere, which would have carried an "interrupted" mark from the wait to the exit
+code); 130 is left for a Ctrl+C while termapy starts. **Why:** the same rule as the soft miss:
+a run whose checks did not all run did not pass. **Where:** `repl.py` (`ScriptRun`,
+`run_script`, `_script_run`, `_script_session`), `terminal_host.py`, `cli.py`; rule
+`run-answers-for-its-lines`.
+
+## 2026-12-16 — `/run` answers its count as data
+
+`/run --json` carried the outcome only in its `error` text, with `data` null, and a failed
+run lost its path (`value` was empty). Now `/run` answers the script's full path as value,
+and `{"path", "failed", "finished"}` as data, passed or failed, in every frontend: an agent,
+a pytest wrapper or a script reads a typed count instead of parsing a sentence. The counts
+of `/assert` stay with `/assert.results --json`: they are that command's, and `/run` is the
+runner, which knows no kind of check (Chuck agreed, 2026-12-16). A soft miss fails its line,
+so `failed` counts every missed check anyway. The same change fixed a double count: a nested
+run reached through dispatch (`$(R) <- /run inner`) failed its line on top of the inner
+lines already counted, where a plain `/run inner` line did not, so one bad line counted two
+or three times. Both now answer through `ScriptRun.answer`, which fails a nested run only
+when it ended early with no failed line of its own. **Where:** `repl.py` (`ScriptRun.answer`,
+`_script_run`), `terminal_host.py` (`_run_script`); rule `run-answers-for-its-lines`.

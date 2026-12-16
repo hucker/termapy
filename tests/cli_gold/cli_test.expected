@@ -70,9 +70,9 @@ demo> /assert BE.data.baud_rate >= 9600 msg=Baud at least 9600
 demo> /assert BE.output_lines.0 matches ^115
   PASS  BE.output_lines.0 matches ^115
 demo> /assert.soft BE.data.custom == true msg=Custom baud
-  FAIL  Custom baud: got false
+  Error: Assert failed: Custom baud: got false
 demo> /assert.soft BE.data.rate < 5
-  FAIL  BE.data.rate < 5: no field rate
+  Error: Assert failed: BE.data.rate < 5: no field rate
 demo> /assert.soft 1 == 1
   Error: Invalid variable name: 1 (the left side names a variable: $(X) <- /cmd, then /assert.soft X == 1)
 demo> /assert.results
@@ -601,9 +601,10 @@ demo> /cfg.delete nosuch
 demo> /print === section: config folders ===
   === section: config folders ===
 demo> /run.list
-  run/ - 10 scripts
+  run/ - 11 scripts
   NAME EDIT SIZE UPDATED TITLE
   -- -- -- -- --
+  assert_demo.run      edit  <SIZE>  just now  Assert Demo
   at_demo.run          edit  <SIZE>  just now  AT Command Demo
   crc_tour.run         edit  <SIZE>  just now  CRC Tour
   doc_screenshots.run  edit  <SIZE>  just now  Documentation Screenshots
@@ -1663,19 +1664,11 @@ SUBCOMMANDS
   /help run --verbose shows the rest: status, where it runs, see also.
 
 SCRIPTS
-  run/ - 10 scripts
+  run/ - 11 scripts
   NAME EDIT SIZE UPDATED TITLE
   -- -- -- -- --
-  at_demo.run          edit  <SIZE>  just now  AT Command Demo
-  crc_tour.run         edit  <SIZE>  just now  CRC Tour
-  doc_screenshots.run  edit  <SIZE>  just now  Documentation Screenshots
-  expect_test.run      edit  <SIZE>  just now  Expect Test
-  gps_demo.run         edit  <SIZE>  just now  GPS Demo
-  smoke_test.run       edit  <SIZE>  just now  Smoke Test
-  status_check.run     edit  <SIZE>  just now  Status Check
-  var_demo.run         edit  <SIZE>  just now  Variable Demo
-  welcome.run          edit  <SIZE>  just now  Welcome
-  zmodem_demo.run      edit  <SIZE>  just now  ZMODEM Transfer Demo
+  <10 rows>
+  ... 1 more: /run.list
 demo> /help grep
 NAME
   /grep - Search the scrollback for lines matching a pattern (case-insensitive regex).
@@ -1904,9 +1897,10 @@ demo> /profile.save
 demo> /print === section: help.run ===
   === section: help.run ===
 demo> /help.run
-  run/ - 10 scripts
+  run/ - 11 scripts
   NAME EDIT SIZE UPDATED TITLE
   -- -- -- -- --
+  assert_demo.run      edit  <SIZE>  just now  Assert Demo
   at_demo.run          edit  <SIZE>  just now  AT Command Demo
   crc_tour.run         edit  <SIZE>  just now  CRC Tour
   doc_screenshots.run  edit  <SIZE>  just now  Documentation Screenshots
@@ -2234,9 +2228,10 @@ demo> /run.help at_demo
   AT Command Demo
   Walks through all demo device commands.
 demo> /edit.run
-  run/ - 10 scripts
+  run/ - 11 scripts
   NAME EDIT SIZE UPDATED TITLE
   -- -- -- -- --
+  assert_demo.run      edit  <SIZE>  just now  Assert Demo
   at_demo.run          edit  <SIZE>  just now  AT Command Demo
   crc_tour.run         edit  <SIZE>  just now  CRC Tour
   doc_screenshots.run  edit  <SIZE>  just now  Documentation Screenshots

@@ -36,7 +36,8 @@ at the top right. Click it to show the file in Explorer (Finder on macOS, the
 folder on Linux). In the Cfg picker, click it to open the config folder.
 
 Hover over the config, port or status button to see a tooltip with the current
-settings and the chip information.
+settings and the chip information. Each hover reads the ports again. So when you
+plug in or remove a board, the next hover shows it.
 
 ![Port button tooltip with chip info](img/doc_33_port_tooltip.png)
 

@@ -24,7 +24,7 @@ from termapy.defaults import default_cfg
 from termapy.dialogs import ConfirmDialog, FilenameDialog, PortPicker, ProtoPicker, ScriptPicker
 from termapy.dialogs.config_editor import ConfigEditor
 from termapy.dialogs.quick_setup import QuickSetup
-from termapy.port_control import reserved_serial
+from termapy.port_control import ChipFacts, reserved_serial
 
 
 def _run(scenario) -> None:
@@ -44,11 +44,11 @@ def _write_cfg(tmp_path, name: str = "proj", **overrides) -> tuple[dict, str]:
 def app_factory(tmp_path):
     """Build a SerialTerminal against a throwaway DEMO config."""
 
-    def _make(**overrides):
+    def _make(port_source=None, **overrides):
         from termapy.app import SerialTerminal
 
         cfg, path = _write_cfg(tmp_path, **overrides)
-        app = SerialTerminal(cfg, path)
+        app = SerialTerminal(cfg, path, port_source=port_source)
         # The checkout has a real termapy_cfg/plugin/; keep it out of the boot.
         app.repl.global_root = tmp_path
         return app, cfg, path
@@ -596,6 +596,59 @@ def _listed(picker) -> list[str]:
     options = picker.query_one("#picker-list", OptionList)
     ids = [options.get_option_at_index(i).id for i in range(options.option_count)]
     return [Path(option_id).stem for option_id in ids if option_id]
+
+
+class TestTitleTooltipsOnHover:
+    """The title bar's tooltips are rebuilt when the mouse enters one, so a port that came or went shows as it is now."""
+
+    @pytest.mark.rule("port-display")
+    def test_a_board_that_comes_and_goes_shows_at_the_next_hover(self, app_factory):
+        """A board that arrives, then leaves, while disconnected shows in the port tooltip at each hover."""
+
+        async def scenario():
+            # Arrange: the config names COM8, which is not attached at start
+            attached: list[ChipFacts] = []
+            board = ChipFacts(
+                device="COM8", chip="Espressif USB-Serial/JTAG", serial_number="58E6C5716A84"
+            )
+            serial = default_cfg()["serial"]
+            assert isinstance(serial, dict), "DEFAULT_CFG['serial'] is a dict"
+            app, _, _ = app_factory(
+                serial={**serial, "port": "COM8"},
+                auto_connect=False,
+                port_source=lambda: list(attached),
+            )
+            async with app.run_test() as pilot:
+                port_button = app.query_one("#title-left", Button)
+                conn_button = app.query_one("#title-right", Button)
+                started = await until(
+                    pilot, lambda: "no USB chip info available" in str(port_button.tooltip)
+                )
+                assert started, f"nothing attached at start: {port_button.tooltip}"
+
+                # Act: the board arrives, then the mouse enters the port button
+                attached.append(board)
+                await pilot.hover("#title-left")
+                arrived = await until(pilot, lambda: "Espressif" in str(port_button.tooltip))
+
+                # Assert
+                assert arrived, f"the hover shows the board's chip: {port_button.tooltip}"
+                assert "58E6C5716A84" in str(conn_button.tooltip), (
+                    "the connection tooltip follows the port too"
+                )
+
+                # Act: the board leaves, and the mouse leaves and enters again
+                attached.clear()
+                await pilot.hover("#title-center")
+                await pilot.hover("#title-left")
+                gone = await until(
+                    pilot, lambda: "no USB chip info available" in str(port_button.tooltip)
+                )
+
+                # Assert
+                assert gone, f"the next hover shows the board gone: {port_button.tooltip}"
+
+        _run(scenario)
 
 
 def _seen(app) -> str:

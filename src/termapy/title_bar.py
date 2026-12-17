@@ -250,7 +250,7 @@ def displayed_port(app: SerialTerminal) -> tuple[str, ChipFacts | None]:
     from termapy import port_control
 
     open_device = app.engine.open_device if app.is_connected else ""
-    return port_control.port_display(app.cfg["serial"]["port"], open_device)
+    return port_control.port_display(app.cfg["serial"]["port"], open_device, source=app.port_source)
 
 
 def format_title_tooltip(title: str, kv_pairs: list[tuple[str, object]], action: str) -> str:
@@ -353,13 +353,14 @@ class TitleBar(Horizontal):
         self.call_after_refresh(fit_title_center, self.app)
 
 
-def update_title(app: SerialTerminal) -> None:
+def update_title(app: SerialTerminal, display: tuple[str, ChipFacts | None] | None = None) -> None:
     """Refresh all three title-bar buttons with the current cfg/connection state.
 
     Called from lifecycle hooks (on_mount, _on_connected,
-    _on_config_result) and config switches.  Recomputes the center
-    button label (cfg title), the cfg-button tooltip (kv summary), and
-    delegates port-button refresh to ``update_conn_tooltip``.
+    _on_config_result), config switches, and a hover on a title button.
+    Recomputes the center button label (cfg title), the cfg-button
+    tooltip (kv summary), and delegates port-button refresh to
+    ``update_conn_tooltip``.
 
     During teardown or before initial mount the title-bar widgets
     aren't available; bails quietly instead of raising NoMatches into
@@ -367,6 +368,8 @@ def update_title(app: SerialTerminal) -> None:
 
     Args:
         app: The SerialTerminal instance.
+        display: ``(device, facts)`` already looked up off the main thread
+            (the hover refresh); None looks them up here.
     """
     # Called from lifecycle hooks (on_mount, _on_connected,
     # _on_config_result) and config switches.  During teardown or
@@ -390,7 +393,7 @@ def update_title(app: SerialTerminal) -> None:
     sb_str = str(int(sb)) if sb == int(sb) else str(sb)
     frame = f"{serial['byte_size']}{serial['parity']}{sb_str}"
     # Resolved once for all three tooltips: the device, not the config's spec.
-    device, facts = displayed_port(app)
+    device, facts = display if display is not None else displayed_port(app)
     cfg_pairs: list[tuple[str, object]] = [
         ("config_path", app.config_path or "(none)"),
         *port_identity_pairs(device, facts),

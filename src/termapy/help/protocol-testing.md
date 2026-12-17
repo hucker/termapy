@@ -7,10 +7,10 @@ For interactive sending and CRC commands, see [Serial Tools](serial-tools.md).
 
 ## Protocol test scripts
 
-Create `.pro` files in the per-config `proto/` folder.  A script is
-TOML: a header of defaults, then one `[[test]]` table per send/expect
-step.  The Proto picker lists them newest first with size and age, and
-`/proto.rename` renames one.
+Create `.pro` files in the per-config `proto/` folder. A script is TOML: a
+header of defaults, then one `[[test]]` table per send/expect step. The Proto
+picker lists them newest first, with size and age. `/proto.rename` renames
+one.
 
 ```toml
 # example.pro
@@ -40,13 +40,13 @@ send_fmt = "Title:AT_Command Command:S1-*"      # optional inline format specs
 expect_fmt = "Title:AT_Response Response:S1-*"  # (see the format spec language below)
 ```
 
-Run with `/proto.run example.pro`. Each test reports PASS/FAIL, and the
-command fails when any test fails (`2 of 5 tests failed`), so a `.run`
-script or an agent can branch on it as `termapy --proto` does on its exit
-code. Escape stops a run after the current test (the script-level teardown
-is then skipped). `/proto.run example.pro --json` returns the results document
-described under [Headless runs](#headless-runs) instead of the prose,
-which is also what an MCP client receives.
+Run with `/proto.run example.pro`. Each test reports PASS/FAIL. The command
+fails when any test fails (`2 of 5 tests failed`). So a `.run` script or an
+agent can branch on it, as `termapy --proto` does on its exit code. Escape
+stops a run after the current test. termapy then skips the script-level
+teardown. `/proto.run example.pro --json` returns the results document
+described under [Headless runs](#headless-runs) instead of the prose. An MCP
+client receives that document too.
 
 ![Protocol test results](img/doc_11_proto_run.svg)
 
@@ -64,14 +64,14 @@ Header (defaults for every test):
 - `viz`: visualizer names allowed in the debug screen's dropdown (empty = all)
 - `send_fmt` / `expect_fmt`: default inline format specs for TX / RX data
 - `json_file`: after `/proto.run`, write the results document to this
-  file in `test/` beside the script. A filename template: `{name}` (the
-  config), `{proto_name}` (the script's stem), `{datetime}`, `{date}`,
-  `{time}`. It may name a subfolder (`nightly/{name}.json`), but a name
-  that leaves `test/` (`../x.json`, a full path) is refused.
-  The debug screen and `termapy --proto` write one whether or not the key
-  is set; there it overrides the `proto_results_template` config value,
-  which names a file the same way. Under MCP the results go in the
-  config's `proto/test/` wherever the script came from
+  file in `test/` beside the script. It is a filename template: `{name}`
+  (the config), `{proto_name}` (the script's stem), `{datetime}`, `{date}`,
+  `{time}`. It may name a subfolder (`nightly/{name}.json`). termapy refuses
+  a name that leaves `test/` (`../x.json`, a full path). The debug screen
+  and `termapy --proto` write a results file whether or not the key is set.
+  There, the key overrides the `proto_results_template` config value, which
+  names a file the same way. Under MCP, the results go in the config's
+  `proto/test/`, wherever the script came from
 
 Per `[[test]]`:
 
@@ -85,8 +85,8 @@ Per `[[test]]`:
 
 ### Inline format specs
 
-`send_fmt` and `expect_fmt` on a test decode its bytes into named columns, and
-the debug screen shows the decoded values side by side with pass/fail
+`send_fmt` and `expect_fmt` on a test decode its bytes into named columns.
+The debug screen shows the decoded values side by side, with pass/fail
 highlighting, so opaque hex reads as fields:
 
 ```toml
@@ -107,12 +107,15 @@ The demo config ships two scripts that exercise this: `modbus_inline.pro`
 
 ### Legacy flat format
 
-Older scripts use a colon-keyed flat format: header directives
-`@name <text>`, `@timeout <dur>`, `@frame_gap <dur>`, `@strip_ansi {on|off}`
-(bare is on), `@quiet`, `@loud`, then `label:`, `send:`, `expect:`, `timeout:`,
-`delay:`, `flush:`, `cmd:` steps. It is still parsed when a file is not
-valid TOML, but JSON result output (`json_file`, `--json`, `--proto`)
-needs the TOML form.
+Older scripts use a colon-keyed flat format:
+
+- header directives `@name <text>`, `@timeout <dur>`, `@frame_gap <dur>`,
+  `@strip_ansi {on|off}` (bare is on), `@quiet`, `@loud`
+- then `label:`, `send:`, `expect:`, `timeout:`, `delay:`, `flush:`, `cmd:`
+  steps
+
+termapy still parses it when a file is not valid TOML. But JSON result output
+(`json_file`, `--json`, `--proto`) needs the TOML form.
 
 ### Headless runs
 
@@ -121,19 +124,26 @@ termapy --proto smoke.pro my_device    # no TUI; exit 0 when every test passed
 termapy --proto smoke.pro --demo       # against the demo device
 ```
 
-`--proto` runs one TOML script against the config's port and exits:
-0 when every test passed, 1 when any failed, 2 on a config, script, or
-port error. One summary line goes to stdout; the results document goes
-to `proto/test/` in the config's data folder, named by the
-`proto_results_template` config value unless the script sets
-`json_file`. The document has four keys: `meta` (script, config, port,
-baud rate, encoding, timestamp), `summary` (`total`, `passed`,
-`failed`, `elapsed_ms`), `tests` (one record per test that ran:
-`index`, `name`, `passed`, `elapsed_ms`, `timeout_ms`, `timed_out`,
-`send_hex`, `expect_hex`, `actual_hex`, the text forms, any
-`send_fmt`/`expect_fmt`, and `error` on a timeout), and `source` (the script text). The same document is
-what `/proto.run --json` returns and what the debug screen's JSON
-checkbox writes.
+`--proto` runs one TOML script against the config's port, and exits:
+
+- 0 when every test passed
+- 1 when any failed
+- 2 on a config, script or port error
+
+One summary line goes to stdout. The results document goes to `proto/test/`
+in the config's data folder. The `proto_results_template` config value names
+it, unless the script sets `json_file`. The document has four keys:
+
+- `meta`: script, config, port, baud rate, encoding, timestamp
+- `summary`: `total`, `passed`, `failed`, `elapsed_ms`
+- `tests`: one record per test that ran. A record holds `index`, `name`,
+  `passed`, `elapsed_ms`, `timeout_ms`, `timed_out`, `send_hex`,
+  `expect_hex`, `actual_hex`, the text forms, any `send_fmt`/`expect_fmt`,
+  and `error` on a timeout.
+- `source`: the script text
+
+`/proto.run --json` returns the same document, and the debug screen's JSON
+checkbox writes it.
 
 ## The debug screen
 
@@ -142,9 +152,9 @@ script's tests on the left, and the controls for one run across the top.
 
 ![Interactive proto debug screen](img/doc_17_proto_debug.svg)
 
-Three lists, each worked the same way -- click a row, or arrow to it and
-press Space. A row marked `X` is on, a blank row is off. Hovering a row
-says what it is: an option's effect, a visualizer's description, or a
+The screen has three lists. Work each the same way: click a row, or arrow to
+it and press Space. A row marked `X` is on, and a blank row is off. Hovering
+a row says what it is: an option's effect, a visualizer's description, or a
 test's name and the bytes it sends.
 
 | List | What it holds |
@@ -162,25 +172,31 @@ The options:
 - **Compact** -- fewer blank lines per test, for a long run.
 - **JSON** -- also write the results to the file named beside it.
 
-**Run settings**, under the lists: `Repeat` runs the whole set that many
-times, `Delay (ms)` waits between tests, and `JSON file` names the
-results file in the config's `proto/test/`. In that name `{name}` stands
-for the config and `{proto_name}` for the script, so the default
-`{name}_results.json` writes `demo_results.json` under the demo config.
-The name is checked as you type: one that leaves `proto/test/` or names
-an unknown placeholder turns the field red, and the status line says why. The file
-is only written when the JSON option is on. The results pane can be
-selected with the mouse and copied with Ctrl+C.
+**Run settings** sit under the lists:
 
-The buttons: **Setup** and **Teardown** run the script's own setup and
-teardown blocks on their own (disabled when the script has none), **Run**
-runs the checked tests, **Stop** ends the run after the test in flight,
-**Log** opens the debug log in your system viewer, and **Help** opens
-this page.
+- `Repeat` runs the whole set that many times.
+- `Delay (ms)` waits between tests.
+- `JSON file` names the results file in the config's `proto/test/`.
+
+In that name, `{name}` stands for the config and `{proto_name}` for the
+script. So the default `{name}_results.json` writes `demo_results.json` under
+the demo config. termapy checks the name as you type. A name that leaves
+`proto/test/` or names an unknown placeholder turns the field red, and the
+status line says why. termapy writes the file only when the JSON option is
+on. You can select the results pane with the mouse, and copy it with Ctrl+C.
+
+The buttons:
+
+- **Setup** and **Teardown** run the script's own setup and teardown blocks
+  on their own. They are disabled when the script has none.
+- **Run** runs the checked tests.
+- **Stop** ends the run after the test in flight.
+- **Log** opens the debug log in your system viewer.
+- **Help** opens this page.
 
 ### In the session log
 
-A run is logged like any other traffic, one block per test, so a log tells
+termapy logs a run like any other traffic, one block per test. So a log tells
 what was sent and what came back:
 
 ```text
@@ -202,13 +218,17 @@ Summary: 4/4 PASS (4 tests)
 ## Packet visualizers
 
 The proto debug screen uses pluggable visualizers to decode packet bytes into
-named columns. Built-in visualizers (Hex, Text, Modbus) ship with termapy. Add
-your own by dropping a `.py` file into `termapy_cfg/<config>/viz/`: `/proto.viz`
-lists that folder, `/proto.viz.edit <name>` (also `/edit.viz`) opens one,
-`.explore` opens the folder, and `.show`, `.dump`, `.rename` and `.delete` are
-the [file commands every data folder has](commands.md#per-folder-file-commands).
+named columns. Built-in visualizers (Hex, Text, Modbus) ship with termapy. To
+add your own, drop a `.py` file into `termapy_cfg/<config>/viz/`. These
+commands work on that folder:
 
-Several can be active at once: check them in the Visualizations list, and
+- `/proto.viz` lists it.
+- `/proto.viz.edit <name>` (also `/edit.viz`) opens one visualizer.
+- `.explore` opens the folder.
+- `.show`, `.dump`, `.rename` and `.delete` are the
+  [file commands every data folder has](commands.md#per-folder-file-commands).
+
+Several can be active at once. Check them in the Visualizations list, and
 each draws its own table under every test.
 
 **Selecting visualizers in .pro files:**
@@ -229,12 +249,12 @@ expect = "01 03 02 00 07 F9 86"
 ## Format spec language
 
 Format specs decode raw bytes into named, typed fields. One line defines your
-entire packet layout. Used in protocol testing (`.pro` files), data capture
-(`/cap.struct`, `/cap.hex`), and the proto debug screen.
+entire packet layout. termapy uses them in protocol testing (`.pro` files),
+data capture (`/cap.struct`, `/cap.hex`) and the proto debug screen.
 
 ### Syntax
 
-Each field: `Name:TypeByteRange`. Fields separated by spaces.
+Each field is `Name:TypeByteRange`. Spaces separate the fields.
 
 ```text
 "ID:H1 Temp:U2-3 Signed:I4-5 Status:H6"
@@ -277,8 +297,9 @@ Actual:   01 00 C9 FF FE 0A  ->  ID:01  Temp:201   Signed:-2   Status:0A
 
 <!-- format-types:end -->
 
-Lowercase shows the pieces: `h` spaces each byte (and a protocol diff marks
-the mismatched bytes individually), `b` prints the bits as a binary string.
+Lowercase shows the pieces. `h` spaces each byte. In an `h` column, a
+protocol diff marks each mismatched byte. `b` prints the bits as a binary
+string.
 Only `h` and `b` have lowercase forms.
 
 Integers support 1, 2, 3, 4, and 8 byte widths. Floats are 4-byte (F32) or
@@ -288,7 +309,7 @@ data shows `?` rather than a value.
 
 ### Endianness
 
-Byte order in the spec IS the endianness - no separate flags needed:
+Byte order in the spec IS the endianness, so no separate flags are needed:
 
 - `U2-3` = bytes 2 then 3 = big-endian: `00 C8` = 200
 - `U3-2` = bytes 3 then 2 = little-endian: `C8 00` = 51200
@@ -296,21 +317,29 @@ Byte order in the spec IS the endianness - no separate flags needed:
 - `I5-4` = little-endian signed: `FE FF` = -257
 
 You read the spec the same way you read the protocol datasheet. Modbus
-devices are big-endian (`U2-3`), x86-based devices are little-endian (`U3-2`).
+devices are big-endian (`U2-3`), and x86-based devices are little-endian
+(`U3-2`).
 
-CRC fields don't take byte indices -- they use the algorithm's natural
-wire order by default (low byte first for `refout=True` algorithms like
-Modbus, USB, CRC-32; high byte first for `refout=False` like XMODEM,
-CCITT-FALSE). Add `_le` or `_be` only when your protocol wires the CRC
-opposite to that natural order: `CRC:crc16-modbus_be` would mean
-"Modbus CRC, but the bytes go high-first on this particular wire."
+CRC fields don't take byte indices. By default, they use the algorithm's
+natural wire order:
 
-The CRC covers every byte before it. When a protocol leaves bytes out (a
-sync byte, say), give the range: `CRC:crc16-modbus(2-7)` computes over
-bytes 2-7, 1-based and inclusive. In a protocol diff the CRC column is
-`match` when the CRC the packet carries verifies over that range (and
-agrees with the expect pattern wherever the pattern spells the CRC bytes
-out instead of wildcarding them), `mismatch` otherwise.
+- low byte first for `refout=True` algorithms like Modbus, USB, CRC-32
+- high byte first for `refout=False` algorithms like XMODEM, CCITT-FALSE
+
+Add `_le` or `_be` only when your protocol wires the CRC opposite to that
+natural order. `CRC:crc16-modbus_be` would mean "Modbus CRC, but the bytes go
+high-first on this particular wire."
+
+The CRC covers every byte before it. When a protocol leaves bytes out (a sync
+byte, say), give the range. `CRC:crc16-modbus(2-7)` computes over bytes 2-7,
+1-based and inclusive. In a protocol diff, the CRC column is `match` when
+both of these hold:
+
+- The CRC the packet carries verifies over that range.
+- Where the expect pattern spells the CRC bytes out instead of wildcarding
+  them, the CRC agrees with it.
+
+Otherwise, the column is `mismatch`.
 
 ### Bit fields
 
@@ -321,11 +350,11 @@ Extract individual bits or bit ranges from bytes:
 - `B4.5-7` - bits 5-7 of byte 4 (3-bit value)
 - `B4-5.0-15` - 16-bit range across bytes 4-5
 - `B.15` - no byte range: bit 15 of a register word. Only a reader that
-  knows the word binds it (the [memory](memory.md#typed-reads-and-bits)
-  commands); in a packet spec it is an error
+  knows the word binds it: the [memory](memory.md#typed-reads-and-bits)
+  commands. In a packet spec it is an error
 
-`b` takes the same references but prints the bits. An ascending range reads
-like a datasheet, bit 7 leftmost (`b4.0-7` on `06` gives `00000110`); a
+`b` takes the same references, but prints the bits. An ascending range reads
+like a datasheet, bit 7 leftmost (`b4.0-7` on `06` gives `00000110`). A
 descending range reverses it, bit 0 leftmost (`b4.7-0` gives `01100000`).
 
 Example: a status byte where each bit means something:

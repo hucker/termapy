@@ -1,28 +1,28 @@
 # Writing plugins
 
-Plugins are `.py` files that add REPL commands. Drop a file into a
-`plugin/` folder and it loads automatically. No compilation, no
-registration, no restart.
+Plugins are `.py` files that add REPL commands. When you drop a file into a
+`plugin/` folder, it loads automatically. It needs no compilation, no
+registration and no restart.
 
 ## Security model
 
-Plugin auto-load runs arbitrary Python in-process — same trust shape
-as `conftest.py`, `direnv`, `Makefile`, `pip install setup.py`, or
-any other tool that reads code from a directory. **Treat
+Plugin auto-load runs arbitrary Python in-process. It has the same trust
+shape as `conftest.py`, `direnv`, `Makefile`, `pip install setup.py`, or any
+other tool that reads code from a directory. **Treat
 `termapy_cfg/<name>/plugin/` and `termapy_cfg/plugin/` the same way
 you treat those: don't point termapy at config folders you don't
 trust.**
 
-Every config load records what ran: a table with one row per plugin
-file, its layer (`global` or the config's name) and what it registered,
-beside the symbol and device files the config loaded. It is in the
-session log, and on screen too when `quiet_start` is off; `/cfg.loaded`
-shows it any time, and gives the same rows as JSON under MCP. A plugin
-that fails to load is always reported on screen.
+Every config load records what ran, in a table with one row per plugin file.
+Each row gives the file's layer (`global` or the config's name) and what it
+registered. The table sits beside the symbol and device files the config
+loaded. It is in the session log, and on screen too when `quiet_start` is
+off. `/cfg.loaded` shows it any time, and gives the same rows as JSON under
+MCP. termapy always reports a plugin that fails to load on screen.
 
-If you need a stronger guarantee — for example when running
-`--mcp` with an LLM driver, or in CI, or against a freshly cloned
-project repo — set the env var:
+If you need a stronger guarantee, set the env var. For example, set it when
+you run `--mcp` with an LLM driver, in CI, or against a freshly cloned
+project repo:
 
 ```bash
 # bash / zsh
@@ -32,23 +32,24 @@ export TERMAPY_TRUSTED_PLUGINS_ONLY=1
 $env:TERMAPY_TRUSTED_PLUGINS_ONLY = "1"
 ```
 
-Any boolean token works in place of `1` (`on`, `true`, `yes`, ...); a
-value outside that vocabulary refuses to start, naming the variable.
+Any boolean token works in place of `1` (`on`, `true`, `yes`, ...). With a
+value outside that vocabulary, termapy refuses to start and names the
+variable.
 
-With that flag set, termapy skips **both** filesystem plugin
-discovery passes (global `termapy_cfg/plugin/` and per-cfg
-`termapy_cfg/<name>/plugin/`) in every frontend — the TUI, the CLI
-and the MCP server alike.  Only built-in commands — the ones
-shipped inside the wheel, in `site-packages` — will load.  The
-trust boundary collapses to "your Python environment," which is
-the boundary every other Python tool already uses.
+With that flag set, termapy skips **both** filesystem plugin discovery
+passes: global `termapy_cfg/plugin/` and per-config
+`termapy_cfg/<name>/plugin/`. It skips them in every frontend: the TUI, the
+CLI and the MCP server alike. Only built-in commands load: the ones shipped
+inside the wheel, in `site-packages`. The trust boundary collapses to "your
+Python environment," which is the boundary every other Python tool already
+uses.
 
-This flag lives in the environment, **not** in the cfg file.  A
-hostile cfg cannot disable its own gate.
+This flag lives in the environment, **not** in the config file. A hostile
+config cannot disable its own gate.
 
-A second related gate is `TERMAPY_OS_CMD_ENABLED`: when truthy,
-`/os` is allowed to spawn shell commands.  It lives in the environment
-too, for the same reason.
+A second related gate is `TERMAPY_OS_CMD_ENABLED`. When it is truthy, `/os`
+may spawn shell commands. It lives in the environment too, for the same
+reason.
 
 ## Quick start: copy and modify
 
@@ -59,8 +60,8 @@ The fastest way to write a plugin is to copy an existing one:
 3. Change the command name, help text, and handler logic
 4. Drop it into `termapy_cfg/plugin/` (all configs) or `termapy_cfg/<config>/plugin/` (one config)
 
-Or start from the smallest plugin there is. No classes to subclass, no
-registration:
+Or start from the smallest plugin there is. It needs no class to subclass
+and no registration:
 
 ```python
 # hello.py - drop into termapy_cfg/plugin/ or termapy_cfg/<config>/plugin/
@@ -84,19 +85,21 @@ COMMAND = Command(
 
 ## How plugins work
 
-Whenever a config becomes current — at startup and on every
-`/cfg.load`, in the TUI, the CLI and the MCP server alike — termapy
-scans the `plugin/` folders for `.py` files: the global folder first,
-then the config's own, later overriding earlier by name. A switch
-drops the previous config's plugins, transforms, hooks and converters
-before the new ones load. A folder plugin can never take the name of one
-of the app's own commands; it is skipped with a warning instead. A load
-also empties every `ctx.ns()` namespace, so a plugin's session state
-goes there and needs nothing more. `on_config_load` is for what a cleared
-dict cannot do, such as closing a file or telling a widget.
-Each file is imported and checked for a `COMMAND` object at module level.
-If found, that command is registered in the REPL, and users can invoke it
-by typing its name with the command prefix (e.g. `/hello`).
+A config becomes current at startup and on every `/cfg.load`, in the TUI,
+the CLI and the MCP server alike. Each time, termapy scans the `plugin/`
+folders for `.py` files. It scans the global folder first, then the config's
+own. A plugin in the config's folder overrides a global one with the same
+name. A switch drops the
+previous config's plugins, transforms, hooks and converters before the new
+ones load. A folder plugin can never take the name of one of the app's own
+commands. termapy skips it with a warning instead. A load also empties every
+`ctx.ns()` namespace, so a plugin's session state goes there and needs
+nothing more. `on_config_load` is for what a cleared dict cannot do, such as
+closing a file or telling a widget.
+
+termapy imports each file and checks it for a `COMMAND` object at module
+level. If it finds one, it registers that command in the REPL. Users can then
+run it by typing its name with the command prefix (e.g. `/hello`).
 
 The `COMMAND` object tells `termapy`:
 
@@ -107,9 +110,9 @@ The `COMMAND` object tells `termapy`:
 
 ## The handler function
 
-The handler is where your plugin logic lives. It is called whenever
-a user types your command in the REPL input, or when a `.run` script
-contains your command. The handler receives two arguments:
+The handler is where your plugin logic lives. termapy calls it whenever a
+user types your command in the REPL input, or a `.run` script contains your
+command. The handler receives two arguments:
 
 - **ctx** (PluginContext): your interface to the terminal, serial port,
   config, and filesystem. This is the only API your plugin needs.
@@ -144,15 +147,15 @@ COMMAND = Command(
 )
 ```
 
-The `COMMAND` object must be defined after all the functions it references.
+Define the `COMMAND` object after all the functions it references.
 `Termapy` looks for this specific name.
 
 ## Where `/help` shows it: `group=`
 
-`/help` lays its landscape out from the commands themselves.  The
-`terminal` group is printed in full; every other group folds to one
-clickable row naming what it holds, so a first session reads a dozen rows
-instead of every command termapy has.
+`/help` lays its landscape out from the commands themselves. It prints the
+`terminal` group in full. Every other group folds to one clickable row that
+names what it holds. So a first session reads a dozen rows instead of every
+command termapy has.
 
 ```python
 COMMAND = Command(
@@ -164,29 +167,29 @@ COMMAND = Command(
 ```
 
 The built-ins use `terminal`, `protocol`, `devices`, `advanced` and
-`plugins`, and those are the names to reach for first so related commands
-land together.  They are **not** a permitted list: declare a group of your
-own and it becomes its own row, or declare `terminal` and your command
-sits among the built-ins there.  Nothing about where a command came from
-decides where it appears, and no group name is reserved.
+`plugins`. Reach for those names first, so related commands land together.
+They are **not** a permitted list. If you declare a group of your own, it
+becomes its own row. If you declare `terminal`, your command sits among the
+built-ins there. Nothing about where a command came from decides where it
+appears, and no group name is reserved.
 
-Only the name's shape is checked at load (one lowercase word; letters,
-digits, `-` and `_`), so a typo shows up as a lonely one-command row
-rather than stopping the load.  A command that declares no group sits in
-the terminal list with the everyday commands; declare a group to fold it
-into that group's row.
+At load, termapy checks only the name's shape: one lowercase word of
+letters, digits, `-` and `_`. So a typo shows up as a lonely one-command row,
+rather than stopping the load. A command that declares no group sits in the
+terminal list with the everyday commands. To fold it into a group's row,
+declare that group.
 
-Declare it on the ROOT command only -- subcommands inherit it, so
-`/tool.list` cannot leave `/tool`'s group.  Folding is display only: a
-folded command still dispatches, still completes and still answers
-`/help <name>`.  A group is reached through `/help.group <name>`, never a
-bare `/help <name>`, so a group can never shadow a command or a help page.
+Declare it on the ROOT command only. Subcommands inherit it, so `/tool.list`
+cannot leave `/tool`'s group. Folding is display only: a folded command still
+dispatches, still completes and still answers `/help <name>`. You reach a
+group through `/help.group <name>`, never a bare `/help <name>`. So a group
+can never shadow a command or a help page.
 
 Name the handler `_handler`, and a subcommand's handler `_handler_<sub>`
 (`_handler_list` for `/tool.list`, `_handler_crc_calc` for
 `/proto.crc.calc`). Every built-in, demo and example plugin follows that
-shape, and termapy's own test suite enforces it on them, so a new command
-is a copy of any existing one.
+shape, and termapy's own test suite enforces it on them. So a new command is
+a copy of any existing one.
 
 A command is not the only thing a plugin file can export. Any of these
 makes the file a plugin, and one file may export several:
@@ -199,14 +202,14 @@ makes the file a plugin, and one file may export several:
 | `on_app_start` / `on_config_load` / ... | Lifecycle hooks (`on_app_prestart` is for built-ins: a folder plugin loads after it fires, so its copy is skipped with a warning) |
 | `FORMAT` + `DESCRIPTION` + `DETECT` + `convert` | A linker-map converter for `/sym.import` (see [symbols.md](symbols.md)) |
 
-A file exporting none of them is skipped with a warning.
+termapy skips a file that exports none of them, with a warning.
 
 ## The PluginContext shape
 
-The `ctx` object is a thin shell over **five handles** -- four capability
-domains plus `internal`, the engine and host services -- with a few plain
-fields (`cfg`, `config_path`, `prefix`) and universal methods
-(`dispatch`, `ns`, `arg`, `flag`, `wait_for_match`) beside them:
+The `ctx` object is a thin shell over **five handles**: four capability
+domains, plus `internal`, the engine and host services. Beside them are a few
+plain fields (`cfg`, `config_path`, `prefix`) and universal methods
+(`dispatch`, `ns`, `arg`, `flag`, `wait_for_match`):
 
 ```python
 def _handler(ctx: PluginContext, args: str) -> CmdResult:
@@ -244,10 +247,10 @@ The five handles:
 
 ### Capability gating
 
-Some handle methods are gated on `CapabilitySet` flags. Calling a gated
-method without declaring the capability raises `MissingCapability`,
-which the dispatcher converts to `CmdResult.fail`. The fix is to declare
-what your command needs:
+Some handle methods are gated on `CapabilitySet` flags. A call to a gated
+method without the capability declared raises `MissingCapability`. The
+dispatcher converts that to `CmdResult.fail`. To fix it, declare what your
+command needs:
 
 ```python
 COMMAND = Command(
@@ -258,16 +261,16 @@ COMMAND = Command(
 )
 ```
 
-The dispatcher refuses to invoke a handler whose `needs` aren't satisfied,
-so most capability mismatches fail loudly *before* the handler runs.
+The dispatcher refuses to run a handler whose `needs` aren't satisfied. So
+most capability mismatches fail loudly *before* the handler runs.
 `/help capability` lists the vocabulary, and `/help <capability>` names the
 commands declaring one.
 
 Gated methods today:
 
-- `ctx.fs.open_file` and `ctx.fs.reveal_file` -- require `gui_apps`: the
-  desktop's opener would otherwise succeed on a machine the user cannot
-  see (SSH without X11, a TUI served in a browser)
+- `ctx.fs.open_file` and `ctx.fs.reveal_file` -- require `gui_apps`.
+  Otherwise, the desktop's opener would succeed on a machine the user cannot
+  see (SSH without X11, a TUI served in a browser).
 - `ctx.internal.edit_file` -- requires `file_editor` (and the system
   editor it falls back to, `gui_apps`)
 - `ctx.ui.confirm` -- requires `confirm_dialog` (implies `block_until`)
@@ -276,43 +279,43 @@ Gated methods today:
 
 ## Returning scriptable values
 
-Every handler returns a `CmdResult`, on every path; dispatch fails one that
-returns anything else (`None` included), naming the command:
+Every handler returns a `CmdResult`, on every path. Dispatch fails a handler
+that returns anything else (`None` included), and names the command:
 
 - `CmdResult.ok(value="...")` -- success, `value` is available to scripts
 - `CmdResult.ok(value="")` -- success, no scriptable data (pure side-effect)
 - `CmdResult.fail(msg="...")` -- failure with error message
 
 **`value=` is required on `CmdResult.ok()`.** Pass the data your command
-produces (a path, a count, a parsed response, a toggle state).  For pure
-side-effect commands (`/cls`, `/exit`) pass `value=""` explicitly so the
-"no scriptable data" intent is visible at the call site.
+produces (a path, a count, a parsed response, a toggle state). For pure
+side-effect commands (`/cls`, `/exit`), pass `value=""` explicitly. That
+makes the "no scriptable data" intent visible at the call site.
 
 **Paths auto-resolve to absolute strings.** If `value` is a `pathlib.Path`,
-the constructor calls `str(path.resolve())` for you, so handlers can
-write `CmdResult.ok(value=path)` directly -- no manual `str()` /
-`.resolve()` boilerplate.
+the constructor calls `str(path.resolve())` for you. So a handler can write
+`CmdResult.ok(value=path)` directly, with no manual `str()` / `.resolve()`
+boilerplate.
 
-Scripts run in quiet mode (or via `$(VAR) <- /cmd`) read the `value`
-field; the type checker catches missing-`value=` calls so a "I forgot"
-gap can't ship silently.
+Scripts run in quiet mode (or via `$(VAR) <- /cmd`) read the `value` field.
+The type checker catches missing-`value=` calls, so a "I forgot" gap can't
+ship silently.
 
 **`data=` is the optional structured twin of `value`.** Agent consumers
-(the MCP server, `--json`) read it as real JSON -- a dict, list, or
-number, never a prose string.  Most commands don't need it; listings and
-info commands benefit most.  `value` stays one scalar a script captures,
-so an answer with several facts puts them in `data` and picks one for
-`value`: the demo's `/traffic.count` answers the reply's byte count as
-`value` and `{"tx_bytes": 8, "rx_bytes": 5}` as `data`.  When no fact
-leads, as on a page of independent settings (`/term.info`), `value` is
-`None`, and a capture (`$(X) <- /cmd`) keeps the page instead; it is never
-a `key=value` summary of the data.
+(the MCP server, `--json`) read it as real JSON: a dict, list, or number,
+never a prose string. Most commands don't need it; listings and info
+commands benefit most. `value` stays one scalar a script captures. So an
+answer with several facts puts them in `data`, and picks one for `value`.
+For example, the demo's `/traffic.count` answers the reply's byte count as
+`value`, and `{"tx_bytes": 8, "rx_bytes": 5}` as `data`. Sometimes no fact
+leads, as on a page of independent settings (`/term.info`). Then `value` is
+`None`, and a capture (`$(X) <- /cmd`) keeps the page instead. `value` is
+never a `key=value` summary of the data.
 
-**A list returns `CmdResult.table`.**  Build records of raw values and
-declare the columns; the records become `data`, their count the `value`,
-and termapy prints the table (title with count, header, dash row, rows)
-unless the caller wants data (`--json`, `/term.request`, MCP).  The
-handler renders nothing, and never asks which of the two is reading:
+**A list returns `CmdResult.table`.** Build records of raw values, and
+declare the columns. The records become `data`, and their count the `value`.
+termapy prints the table (title with count, header, dash row, rows), unless
+the caller wants data (`--json`, `/term.request`, MCP). The handler renders
+nothing, and never asks which of the two is reading:
 
 ```python
 from termapy.plugins import CmdResult, Column
@@ -329,23 +332,28 @@ def _handler(ctx: PluginContext, args: str) -> CmdResult:
 ```
 
 A column may say how expendable it is when the table is wider than the
-window (`Column(..., drop=1)`: the highest `drop` goes first, 0 never) and
-whether to hide itself when every cell is blank (`hide_empty=True`).
+window: `Column(..., drop=1)`. The highest `drop` goes first, and 0 never
+goes. A column may also hide itself when every cell is blank
+(`hide_empty=True`).
 
-When each row is one value under a unique name, pass `data=` the mapping
-(`data={record["name"]: record["temp_c"] for record in records}`): a
-consumer then looks a name up instead of searching, and the table still
-shows the rows.
+When each row is one value under a unique name, pass `data=` the mapping:
+`data={record["name"]: record["temp_c"] for record in records}`. A consumer
+then looks a name up instead of searching, and the table still shows the
+rows.
 
-**A status page returns `CmdResult.record`.**  The same idea for one
-record: the facts with real JSON types become `data`, and the
-`(label, text)` rows are what a person reads, aligned with cyan labels.
-termapy prints the rows unless the caller wants data, so a JSON answer
-carries each fact once.  A row's optional third element colors its text;
-leave a row out to omit it, put `None` between rows for a blank line,
-a `TextLine("heading", "green")` among them for a plain line, and a
-`PieceLine((Piece("text"), Piece("part", style="bold")))` for a line whose
-parts differ in style (each piece's text is escaped, as a row's is):
+**A status page returns `CmdResult.record`.** It is the same idea for one
+record. The facts with real JSON types become `data`. The `(label, text)`
+rows are what a person reads, aligned with cyan labels. termapy prints the
+rows unless the caller wants data, so a JSON answer carries each fact once.
+To shape the rows:
+
+- A row's optional third element colors its text.
+- To omit a row, leave it out.
+- For a blank line, put `None` between rows.
+- For a plain line, put a `TextLine("heading", "green")` among them.
+- For a line whose parts differ in style, put a
+  `PieceLine((Piece("text"), Piece("part", style="bold")))`. Each piece's
+  text is escaped, as a row's is.
 
 ```python
 def _handler(ctx: PluginContext, args: str) -> CmdResult:
@@ -383,9 +391,9 @@ Examples that should not:
 - Commands that print a page of prose (`/help`)
 
 A command that finds nothing to do says so in one line,
-`ctx.io.result("No capture running.")`, and still succeeds, so a script
-written for another frontend runs unchanged; it never answers with a blank
-success.
+`ctx.io.result("No capture running.")`, and still succeeds. So a script
+written for another frontend runs unchanged. The command never answers with
+a blank success.
 
 ## Usage errors: raise UsageError, never hand-write "Usage:" strings
 
@@ -406,31 +414,37 @@ def _handler(ctx: PluginContext, args: str) -> CmdResult:
     ...
 ```
 
-The dispatcher catches it and renders the canonical line from your
-*registered* declaration -- the command's dotted name, its `args=` string
-(or the synthesized params synopsis), and the active REPL prefix:
+The dispatcher catches it, and renders the canonical line from your
+*registered* declaration. The line uses the command's dotted name, its
+`args=` string (or the synthesized params synopsis), and the active REPL
+prefix:
 
 ```text
 Invalid count: 'xyz'
 Usage: /mycmd {N}
 ```
 
-One owner renders every usage line, so the error message, `/help`, and a
-re-configured prefix can never disagree -- and your `args=` declaration is
-the single source of truth for the synopsis.
+One owner renders every usage line. So the error message, `/help`, and a
+re-configured prefix can never disagree. And your `args=` declaration is the
+single source of truth for the synopsis.
 
-The synopsis grammar is validated when your plugin loads: `""` = no args,
-`{braces}` = optional, `<angle>` = required, tight alternation (`{on|off}`),
-nesting allowed. Square brackets, doubled `{{`, spaced ` | `, or unbalanced
-groups reject the plugin with a clear error instead of rendering wrong in
-`/help`.
+termapy validates the synopsis grammar when your plugin loads:
+
+- `""` = no args
+- `{braces}` = optional
+- `<angle>` = required
+- tight alternation (`{on|off}`)
+- nesting allowed
+
+Square brackets, doubled `{{`, spaced ` | `, or unbalanced groups reject the
+plugin with a clear error, instead of rendering wrong in `/help`.
 
 ## Typed parameters: `params=`
 
-Instead of parsing `args` by hand, a command can declare its parameters
-and let the dispatcher parse, coerce, and validate them -- the synopsis,
-`/help` PARAMETERS block, usage errors, and the MCP tool schema are all
-synthesized from the same declaration:
+Instead of parsing `args` by hand, a command can declare its parameters.
+The dispatcher then parses, coerces and validates them. termapy synthesizes
+the synopsis, the `/help` PARAMETERS block, usage errors and the MCP tool
+schema from the same declaration:
 
 ```python
 from termapy.plugins import CmdResult, Command, PluginContext
@@ -457,16 +471,16 @@ COMMAND = Command(
 )
 ```
 
-Positionals are matched by order, keywords as `name=value`; `rest=True`
-takes the remainder of the line (values with spaces), `variadic=True`
-binds a repeatable positional to a list.  `ctx.arg(name)` returns the
-coerced value and `ctx.flag(name)` a declared `--flag`.  A `$(*NAME)`
-reference resolves to exactly one argument whatever it holds.
+Positionals match by order, and keywords as `name=value`. `rest=True` takes
+the remainder of the line (values with spaces). `variadic=True` binds a
+repeatable positional to a list. `ctx.arg(name)` returns the coerced value,
+and `ctx.flag(name)` a declared `--flag`. A `$(*NAME)` reference resolves to
+exactly one argument, whatever it holds.
 
 ## File arguments: `files=`
 
 When the first argument names a file in one of the config's data folders,
-declare the folder and the TUI and CLI complete the name as it is typed:
+declare the folder. Then the TUI and CLI complete the name as it is typed:
 
 ```python
 COMMAND = Command(
@@ -482,9 +496,10 @@ An unknown folder name fails when the plugin loads.
 
 ## Config keys: `cfg=`
 
-When a handler reads a config value (`ctx.cfg["serial"]["port"]`,
-`ctx.cfg.get("encoding")`) or sets one for the session
-(`ctx.internal.apply_cfg`), declare the key and how the command uses it:
+A handler may read a config value (`ctx.cfg["serial"]["port"]`,
+`ctx.cfg.get("encoding")`) or set one for the session
+(`ctx.internal.apply_cfg`). If it does, declare the key and how the command
+uses it:
 
 ```python
 COMMAND = Command(
@@ -496,25 +511,29 @@ COMMAND = Command(
 )
 ```
 
-`/help replay` then ends its page with a CONFIG section: the key, its
-current value and your phrase, plus where a change lasts (`/cfg <key>
-<value>` for the session, the config editor's Save for the file).
-`/help encoding` lists your command among the key's users, `/search
-encoding` finds it, the config editor names it on the key's help line,
-and the MCP catalog carries the declaration. A nested key is its dotted
-path (`serial.baud_rate`); a bare leaf resolves when only one key has
-it. An unknown key or an empty phrase fails when the plugin loads. Keep
-the long help for behavior: the declaration is the one place that says
-what a key does to your command.
+`/help replay` then ends its page with a CONFIG section. It shows the key,
+its current value and your phrase. It also shows where a change lasts:
+`/cfg <key> <value>` for the session, the config editor's Save for the file.
+The declaration also reaches these places:
+
+- `/help encoding` lists your command among the key's users.
+- `/search encoding` finds it.
+- The config editor names it on the key's help line.
+- The MCP catalog carries the declaration.
+
+A nested key is its dotted path (`serial.baud_rate`). A bare leaf resolves
+when only one key has it. An unknown key or an empty phrase fails when the
+plugin loads. Keep the long help for behavior: the declaration is the one
+place that says what a key does to your command.
 
 ## Commands that only show: `shows=`
 
 A link in termapy's output that names your command (a did-you-mean in an
-error, say) fills the input line for Enter, so a click never runs
-something that acts. If your command only shows or opens something -- a
-page, a listing, a lookup, a file in a viewer or editor -- and changes
-nothing in the session, the files or the device, declare it, and a click
-runs it at once:
+error, say) fills the input line for Enter. So a click never runs something
+that acts. Some commands only show or open something: a page, a listing, a
+lookup, a file in a viewer or editor. If yours is one, and changes nothing in
+the session, the files or the device, declare it. A click then runs it at
+once:
 
 ```python
 COMMAND = Command(
@@ -588,8 +607,9 @@ COMMAND = Command(
 )
 ```
 
-Hovering `temp` in that table shows "Read one sensor." above what a click does:
-a link looks up the definition of whatever it names, so you never write its text.
+Hovering `temp` in that table shows "Read one sensor." above what a click
+does. A link looks up the definition of whatever it names, so you never write
+its text.
 
 - **No prefix in a link.** `Link("sensors")`, and the frontend adds the prefix.
   Use `ctx.prefix` only in the text you display.
@@ -607,9 +627,9 @@ a link looks up the definition of whatever it names, so you never write its text
 ## Setting commands: bare queries, never mutates
 
 A command that reads/writes an on/off flag or a multi-value option follows
-the `stty`/`git config` rule: **a bare invocation shows the current value and
-changes nothing.** Never flip on bare, and never treat an unrecognized
-argument as a flip.
+the `stty`/`git config` rule. **A bare invocation shows the current value and
+changes nothing.** Never flip on bare. Never treat an unrecognized argument
+as a flip.
 
 ```python
 from termapy.scripting import SETTING_QUERY, SETTING_TOGGLE, parse_bool_setting, value_text
@@ -632,20 +652,19 @@ def _handler(ctx: PluginContext, args: str) -> CmdResult:
     return CmdResult.ok(value=state)  # a script and --json get the bool
 ```
 
-Synopsis: `{on|off|toggle}` for a boolean; `{val1|val2|...|cycle}` for an enum
-(use `scripting.next_in_cycle` to advance). That synopsis also declares that
-the bare form reports the setting, so its help page shows the value (see
-below) with no `state=True` to write. A TUI button that flips on click
-dispatches the explicit `toggle`/`cycle` verb, not the bare command. Your `help=`
-line is also the tooltip on every link to your command, with nothing more to
-write. `/help`
-reads those words from the synopsis: each is a link to its page, and the page
-lists your command, with nothing to declare.
+The synopsis is `{on|off|toggle}` for a boolean, and `{val1|val2|...|cycle}`
+for an enum. To advance an enum, use `scripting.next_in_cycle`. That synopsis
+also declares that the bare form reports the setting. So its help page shows
+the value (see below), with no `state=True` to write. A TUI button that flips
+on click dispatches the explicit `toggle`/`cycle` verb, not the bare command.
+Your `help=` line is also the tooltip on every link to your command, with
+nothing more to write. `/help` reads those words from the synopsis: each is a
+link to its page. The page lists your command, with nothing to declare.
 
 ## Dynamic help for runtime state
 
-If running your command bare reports its state - a setting's value, a status
-page, a list - declare it, and its help page shows the answer:
+Running your command bare may report its state: a setting's value, a status
+page, a list. If it does, declare it, and its help page shows the answer:
 
 ```python
 "encoding": Command(
@@ -656,22 +675,32 @@ page, a list - declare it, and its help page shows the answer:
 ),
 ```
 
-`/help tool.encoding` then has a CURRENT STATE section near the top of the page.
-`/help` runs the bare form silently and shows what it answers: a short value in
-full, a `CmdResult.record` or `CmdResult.table` as its rows, and past twenty
-rows the start and a link to the rest. A failure is shown too, since
-`Disconnected.` is the state.
+`/help tool.encoding` then has a CURRENT STATE section near the top of the
+page. `/help` runs the bare form silently and shows what it answers:
 
-The declaration is a promise: bare, the command changes nothing, sends no
-bytes, opens no port, writes no file, is fast, and answers with a `value` or a
-view rather than printing prose. Every reader of its page runs it. A `safety`
-above `safe`, a `picker` or a required argument is refused at load.
+- a short value, in full
+- a `CmdResult.record` or `CmdResult.table`, as its rows
+- past twenty rows, the start and a link to the rest
 
-For a summary no single command answers - a loaded file, an open connection, a
-count of cached items on a family's page - set `long_help` to a function
-instead of a string. The function takes the `PluginContext` and returns a
-string. It's invoked at render time, so whatever it reads from `ctx.ns(...)` or
-`ctx.cfg` is live.
+It shows a failure too, since `Disconnected.` is the state.
+
+The declaration is a promise. Bare, the command:
+
+- changes nothing
+- sends no bytes
+- opens no port
+- writes no file
+- is fast
+- answers with a `value` or a view, rather than printing prose
+
+Every reader of its page runs it. At load, termapy refuses `state=True` on a
+command with a `safety` above `safe`, a `picker` or a required argument.
+
+Some summaries no single command answers: a loaded file, an open connection,
+a count of cached items on a family's page. For one of these, set `long_help`
+to a function instead of a string. The function takes the `PluginContext`
+and returns a string. termapy calls it at render time, so whatever it reads
+from `ctx.ns(...)` or `ctx.cfg` is live.
 
 ```python
 from termapy.plugins.capabilities import STATE_MESSAGES
@@ -700,25 +729,24 @@ COMMAND = Command(
 ```
 
 When the user runs `/help profile`, the DESCRIPTION section calls this
-function and the first line reflects the current state. No change to
-the rendering path, no extra registration - the `long_help` field just
+function, and the first line reflects the current state. It needs no change
+to the rendering path and no extra registration: the `long_help` field just
 accepts either form.
 
 Two caveats:
 
 1. **Read ctx defensively.** Use `ctx.ns("x").get("k", default)`
-   rather than indexing blindly. Help may be invoked at any moment,
-   including before your plugin's state is populated.
+   rather than indexing blindly. Help may run at any moment, including
+   before your plugin's state is populated.
 2. **Never raise.** The renderer catches exceptions and substitutes
-   `(dynamic help failed: <error>)` so `/help` never crashes, but a
-   noisy fallback is worse than a thoughtful default like
-   `"(not loaded)"`.
+   `(dynamic help failed: <error>)`, so `/help` never crashes. But a noisy
+   fallback is worse than a thoughtful default like `"(not loaded)"`.
 
 ### Reusable helpers (`termapy.help_dynamic`)
 
 Most dynamic help lines fall into a handful of shapes, so the built-ins
-share a small helper module. Prefer these over hand-rolling - the
-output is green-on-default and uniform across every command.
+share a small helper module. Prefer these over hand-rolling: the output is
+green-on-default and uniform across every command.
 
 ```python
 from termapy.help_dynamic import (
@@ -741,22 +769,27 @@ def _long_help(ctx):
 
 `compose` drops empty parts, so a callable that returns `""` for
 "no state yet" collapses gracefully. A single value the command itself
-answers needs none of this: declare `state=True`, and the page and the
+answers needs none of this. Declare `state=True`, and the page and the
 command cannot disagree.
 
 ## A command that uses the port only sometimes
 
 The gate answers `Disconnected.` for a command whose `needs` say
-`serial_connected`, so a handler never checks the port itself -- except
-when the need depends on its arguments: `/proto.crc.find cmd=AT+PKT`
-sends, `/proto.crc.find bin=...` does not.  Such a command declares
-`uses_port=True`, checks `ctx.serial.is_connected()` in the handler and
-returns `STATE_MESSAGES["serial_connected"]` when the arguments need the
-port.  The declaration is the one license for that check, and a one-shot
-(`termapy cfg -e ...`) opens the port before running the command, as it
-does for a declared need.  A command that runs lines it is given and never
-looks at the port itself (`/run`, `/repeat cmd=...`) declares
-`runs_lines=True` instead: the lines it runs are usually device lines, so a
+`serial_connected`. So a handler never checks the port itself, except when
+the need depends on its arguments. For example, `/proto.crc.find cmd=AT+PKT`
+sends, and `/proto.crc.find bin=...` does not. Such a command does three
+things:
+
+- It declares `uses_port=True`.
+- It checks `ctx.serial.is_connected()` in the handler.
+- When the arguments need the port, it returns
+  `STATE_MESSAGES["serial_connected"]`.
+
+The declaration is the one license for that check. A one-shot
+(`termapy cfg -e ...`) opens the port before it runs the command, as it does
+for a declared need. Some commands run lines they are given, and never look
+at the port themselves (`/run`, `/repeat cmd=...`). Such a command declares
+`runs_lines=True` instead. The lines it runs are usually device lines, so a
 one-shot opens the port for them too.
 
 ## Serial I/O pattern
@@ -785,9 +818,9 @@ Key points:
 - `ctx.serial.write()` sends raw bytes; you add the line ending
 - `ctx.serial.read_raw()` waits for a complete response (timeout-based framing)
 
-The handler never checks for an open port.  The command declares that
-it needs one, and the dispatcher answers `Disconnected.` before the
-handler runs when the port is down:
+The handler never checks for an open port. The command declares that it
+needs one. When the port is down, the dispatcher answers `Disconnected.`
+before the handler runs:
 
 ```python
 COMMAND = Command(
@@ -798,28 +831,27 @@ COMMAND = Command(
 )
 ```
 
-The recurring needs have **named profiles** -- `CapabilitySet.SERIAL_CONNECTED`,
+The recurring needs have **named profiles**: `CapabilitySet.SERIAL_CONNECTED`,
 `.CONFIG_LOADED`, `.INTERACTIVE`, `.GUI_APPS`, `.FILE_EDITOR`, `.SESSION_LOG`,
 `.SCREEN_CAPTURE`, `.TUI_MODE`, `.BLOCK_UNTIL`, `.SERIAL_INTERACTIVE`,
-`.CONFIG_GUI_APPS`, `.CAPTURE_START` -- hover
-one in your editor for exactly what it gates.
-Spell out an unusual combination inline, as the `confirm_dialog` example
-above does.
+`.CONFIG_GUI_APPS` and `.CAPTURE_START`. To see exactly what one gates, hover
+it in your editor. Spell out an unusual combination inline, as the
+`confirm_dialog` example above does.
 
 A command that works in the config's folder declares
 `CapabilitySet.CONFIG_LOADED` the same way, and the dispatcher answers
 `No config loaded.` when there is none.
 
 **What an MCP server keeps back.** The TUI and CLI are the operator on
-their own machine; an MCP server answers an agent, so some capabilities
-it holds only when the operator opts in from the server's environment. A
-command that reaches past the device declares the one it needs:
+their own machine. An MCP server answers an agent, so it holds some
+capabilities only when the operator opts in from the server's environment.
+A command that reaches past the device declares the one it needs:
 
-- `host_info`, for a command that describes the machine beyond the
-  allowed devices: its USB bus, other programs, the OS or the hostname
-  (`TERMAPY_MCP_HOST_INFO`). `/app.alive` and `/log.fingerprint`
-  declare `needs=CapabilitySet(host_info=True)`; `/port.usb` adds
-  `usb_tree=True`, an OS whose USB tree termapy reads.
+- `host_info`, for a command that describes the machine beyond the allowed
+  devices: its USB bus, other programs, the OS or the hostname
+  (`TERMAPY_MCP_HOST_INFO`). `/app.alive` and `/log.fingerprint` declare
+  `needs=CapabilitySet(host_info=True)`. `/port.usb` adds `usb_tree=True`, an
+  OS whose USB tree termapy reads.
 - `filesystem_unconfined`, for a path outside the config's folder
   (`TERMAPY_MCP_FS_UNCONFINED`). You rarely declare it: `ctx.fs.resolve`
   and its guards apply it for you.
@@ -830,13 +862,14 @@ through the one opener, which applies `TERMAPY_ALLOWED_PORTS` (see
 
 ## Bytes and hex
 
-Read bytes the user typed with `termapy.protocol.parse_data` when the
-payload may hold text: hex in any spelling or case (`01 03`, `0x01 0x03`,
-`0103`) and quoted text (`"AT\r"`), freely mixed, exactly what
-`/proto.send` accepts. Use `parse_hex` when it is a packet, hex only. In
-both, a `0x` prefix marks one byte, so `0xDEADBEEF` is refused with the
-fix in the message. Print and return hex in uppercase: `format_hex(data)`
-for display (`01 0A FF`), `data.hex().upper()` for a scriptable value.
+When the payload may hold text, read bytes the user typed with
+`termapy.protocol.parse_data`. It takes hex in any spelling or case (`01 03`,
+`0x01 0x03`, `0103`) and quoted text (`"AT\r"`), freely mixed. That is
+exactly what `/proto.send` accepts. When the payload is a packet, hex only,
+use `parse_hex`. In both, a `0x` prefix marks one byte. So both refuse
+`0xDEADBEEF`, with the fix in the message. Print and return hex in
+uppercase: `format_hex(data)` for display (`01 0A FF`), and
+`data.hex().upper()` for a scriptable value.
 
 ```python
 from termapy.protocol import format_hex, parse_data
@@ -853,11 +886,10 @@ def _handler(ctx: PluginContext, args: str) -> CmdResult:
 
 ## Useful library imports
 
-Beyond `termapy.plugins`, three pyserial-adjacent subpackages are
-available for plugins that need typed device contracts, binary
-protocol parsing, or USB chip lookup.  Each is self-contained
-(no Textual / no engine deps) and re-exported via its package's
-`__init__`:
+Beyond `termapy.plugins`, three pyserial-adjacent subpackages are available
+for plugins that need typed device contracts, binary protocol parsing, or
+USB chip lookup. Each is self-contained (no Textual / no engine deps), and
+re-exported via its package's `__init__`:
 
 ```python
 # Device profile schema, loader, type registry (validate typed args,
@@ -890,23 +922,22 @@ with a worked example.  Treat them as importable libraries: a plugin
 that crunches binary frames doesn't need to vendor a CRC catalog
 itself.
 
-Every published core function is importable the same way.  The
-built-ins under `builtins/` are the working examples, and they import
-`scripting`, `folders`, `folder_ops`, `matching`, `help_dynamic` and
-`config` directly.  A name with a leading underscore is private, in core
-and in another plugin alike, and a plugin never imports another plugin:
-to use another command, dispatch it (`ctx.internal.dispatch("help run")`)
-rather than importing its module.
+Every published core function is importable the same way. The built-ins
+under `builtins/` are the working examples. They import `scripting`,
+`folders`, `folder_ops`, `matching`, `help_dynamic` and `config` directly. A
+name with a leading underscore is private, in core and in another plugin
+alike. A plugin never imports another plugin. To use another command,
+dispatch it (`ctx.internal.dispatch("help run")`) rather than import its
+module.
 
 ## PluginContext API reference
 
 ### Output (`ctx.io`)
 
 All handler output flows through three semantic channels gated by the
-session's output level (`silent`/`quiet`/`normal`/`verbose`).  Use the
-plain methods for unstructured text (with optional color) and the
-`_markup` variants when the text contains Rich markup tags like
-`[bold red]Warning![/]`.
+session's output level (`silent`/`quiet`/`normal`/`verbose`). Use the plain
+methods for unstructured text (with optional color). When the text contains
+Rich markup tags like `[bold red]Warning![/]`, use the `_markup` variants.
 
 | Method | Shown at | Use for |
 | --- | --- | --- |
@@ -921,11 +952,11 @@ plain methods for unstructured text (with optional color) and the
 | `ctx.io.clear_screen()` | always | Screen clear (auto-no-op outside TUI). |
 | `ctx.io.log(prefix, text)` | always | Session log (`">"` TX, `"<"` RX, `"#"` status). |
 
-**Text inside markup is escaped.**  Rich reads `[word]` as a style tag
-and drops one it doesn't know without an error, so a device reply like
-`[ok]` disappears from the line.  Pass every value you put into a
-`_markup` string through `escape_markup`; text with no markup of its own
-belongs on the plain channels, which never parse it:
+**Text inside markup is escaped.** Rich reads `[word]` as a style tag, and
+drops one it doesn't know without an error. So a device reply like `[ok]`
+disappears from the line. Pass every value you put into a `_markup` string
+through `escape_markup`. Text with no markup of its own belongs on the plain
+channels, which never parse it:
 
 ```python
 from termapy.plugins import escape_markup
@@ -936,17 +967,17 @@ ctx.io.output(f"  {name} = {value}")  # no markup, nothing to escape
 
 `CmdResult.record` and `CmdResult.table` escape their rows for you.
 
-**Errors** flow through `return CmdResult.fail(msg=...)` -- the dispatcher
-paints the red error line.  Do not write red error text via the output
-channels, and never return a failure with an empty message: scripts and
-agents read the reason from it.  A handler that answers with another
-command's result dispatches it with `ctx.dispatch(cmd, report=False)` and
-returns that result, so a failure prints once, at your command's exit.
+**Errors** flow through `return CmdResult.fail(msg=...)`, and the dispatcher
+paints the red error line. Do not write red error text via the output
+channels. Never return a failure with an empty message: scripts and agents
+read the reason from it. A handler that answers with another command's
+result dispatches it with `ctx.dispatch(cmd, report=False)`. It then returns
+that result, so a failure prints once, at your command's exit.
 
 **Forbidden in handler code**: `ctx.io._write` and `ctx.io._write_markup`
-(the underscore-prefixed primitives that bypass level gating) are
-engine-internal.  A test guard fails the suite if a built-in calls
-either directly.
+are engine-internal. They are the underscore-prefixed primitives that bypass
+level gating. A test guard fails the suite if a built-in calls either
+directly.
 
 ### Config
 
@@ -1018,10 +1049,10 @@ the matching capability on `Command.needs`.
 | `ctx.environment` | Which frontend this is: `TUI`, `WEB`, `CLI` or `MCP` |
 | `ctx.output_level` | The output level in force; the `ctx.io` channels apply it for you |
 
-`ctx.ns()` lasts for the session and a config load empties it.  A setting
-that outlives the session is a JSON file of your own in the config's
-folder: read it from `Path(ctx.config_path).parent / "my_plugin.json"` and
-write it with `folders.write_atomic`.
+`ctx.ns()` lasts for the session, and a config load empties it. A setting
+that outlives the session is a JSON file of your own in the config's folder.
+Read it from `Path(ctx.config_path).parent / "my_plugin.json"`. Write it with
+`folders.write_atomic`.
 
 ### Engine and host services (`ctx.internal`)
 
@@ -1067,41 +1098,48 @@ COMMAND = Command(
 )
 ```
 
-An interior node with no `handler` lists its children when invoked bare,
-and `/tool run x` redirects to `/tool.run x` (the space form).  Declare
-`bare_sub="status"` to make the bare form dispatch that child instead --
-termapy's own `/mem` runs `/mem.info` this way (bare shows state).  A
-`bare_sub` naming no subcommand fails at load.  `picker="run"` (or
-`cfg`, `port`, `proto`) opens that built-in picker on a bare call in the
-TUI; other hosts run your `bare_sub` if you declare one, else the
-picker's own list (`/run.list`), so a command that takes a script name,
-as `/tool.run` does, declares `picker="run"` and needs no bare branch.
-A `bare_sub` that opens a desktop app (a viewer, the file manager)
-declares `bare_without_desktop`, the subcommand and arguments that run in
-its place where there is no desktop (SSH): `/cap` lists the folder it
-would open (`bare_without_desktop="list"`), `/log` prints the log's
-newest lines.  The loader refuses a twin that itself needs a desktop.
-`/help` prints the declarations as the command's bare form.
-Declare `help_list="list"` to end `/help tool` with that subcommand's
-table, as `/help log` ends with the logs; it must take no arguments,
-since `/help` runs it bare, and the loader refuses one that does. A
-family whose bare form already runs a list declaring `state=True`
-(`bare_sub="list"`, or a picker's list) ends its page with that list
-with nothing more to declare, as `/help cfg` ends with the configs.
+An interior node with no `handler` lists its children when invoked bare.
+`/tool run x` redirects to `/tool.run x` (the space form). To make the bare
+form dispatch a child instead, declare `bare_sub="status"`. termapy's own
+`/mem` runs `/mem.info` this way (bare shows state). A `bare_sub` naming no
+subcommand fails at load.
+
+`picker="run"` (or `cfg`, `port`, `proto`) opens that built-in picker on a
+bare call in the TUI. Other hosts run your `bare_sub` if you declare one.
+Otherwise, they run the picker's own list (`/run.list`). So a command that
+takes a script name, as `/tool.run` does, declares `picker="run"` and needs no
+bare branch.
+
+A `bare_sub` that opens a desktop app (a viewer, the file manager) declares
+`bare_without_desktop`. That is the subcommand and arguments that run in its
+place where there is no desktop (SSH). For example, `/cap` lists the folder
+it would open (`bare_without_desktop="list"`), and `/log` prints the log's
+newest lines. The loader refuses a twin that itself needs a desktop. `/help`
+prints the declarations as the command's bare form.
+
+To end `/help tool` with a subcommand's table, declare `help_list="list"`, as
+`/help log` ends with the logs. That subcommand must take no arguments, since
+`/help` runs it bare, and the loader refuses one that does. Some families
+already run a list declaring `state=True` as their bare form
+(`bare_sub="list"`, or a picker's list). Such a family ends its page with
+that list, with nothing more to declare, as `/help cfg` ends with the
+configs.
 
 ## Example plugins
 
 `examples/plugins/` in the repository holds four small working examples:
-**hello.py** (the minimal greeting above), **at_test.py** (send AT commands
-over serial), **timestamp.py** (print the current date and time) and
-**ping.py** (send a command and measure the response time).
+
+- **hello.py**: the minimal greeting above
+- **at_test.py**: send AT commands over serial
+- **timestamp.py**: print the current date and time
+- **ping.py**: send a command and measure the response time
 
 The demo config ships with four plugins of increasing complexity:
 
 - **cmd.py:** minimal. Wraps a single AT command in a custom name.
 - **probe.py:** intermediate. Send/receive cycle with formatted output, good starting template.
 - **temp_plot.py:** advanced. Repeated sampling, response parsing, ASCII sparkline visualization.
-- **traffic.py:** advanced. RX/TX byte tap (`/traffic.count`, `/traffic.hexdump`, `/traffic.rate`, `/traffic.snoop`); demonstrates `ctx.serial.rx_observer()` / `ctx.serial.tx_observer()` context managers for passive monitoring without disrupting the normal pipeline.
+- **traffic.py:** advanced. RX/TX byte tap (`/traffic.count`, `/traffic.hexdump`, `/traffic.rate`, `/traffic.snoop`). It demonstrates `ctx.serial.rx_observer()` / `ctx.serial.tx_observer()` context managers, for passive monitoring without disrupting the normal pipeline.
 
 `temp_plot.py` is the best example for plugins that *send and parse* a single
 device response.  It shows:
@@ -1117,13 +1155,13 @@ device response.  It shows:
 without disrupting normal operation.  It shows:
 
 - Using `ctx.serial.rx_observer(cb)` and `ctx.serial.tx_observer(cb)` as
-  the canonical passive-tap pattern -- observers are released on every
-  exit path including exceptions, no try/finally needed
+  the canonical passive-tap pattern. termapy releases observers on every
+  exit path, exceptions included, so no try/finally is needed.
 - Coordinating an observer with a `threading.Event` for "wait for X"
   semantics (the snoop subcommand)
-- Keeping the observers registered through `ctx.serial.wait_idle` so a
-  reply that arrives after the command returns is still counted (the
-  count subcommand)
+- Keeping the observers registered through `ctx.serial.wait_idle`, so a
+  reply that arrives after the command returns still counts (the count
+  subcommand)
 - Letting normal device output continue flowing through the pipeline
   while traffic is also being measured / logged in the background
 
@@ -1132,10 +1170,10 @@ in action, then read the source.
 
 ## Using AI coding tools
 
-`temp_plot.py` was generated in one shot by Claude Code with full
-project context. If you use an AI coding assistant with access to the
-termapy source, describing what you want often produces a working
-plugin on the first try. The key is that the AI can see `probe.py`,
+Claude Code generated `temp_plot.py` in one shot, with full project
+context. You may use an AI coding assistant with access to the termapy
+source. If so, describing what you want often produces a working plugin on
+the first try. The key is that the AI can see `probe.py`,
 the device protocol, and the PluginContext API all at once.
 
 Without full project context, expect to iterate. The serial I/O timing

@@ -20,118 +20,170 @@ The OS default location is `%APPDATA%\termapy` on Windows,
 ## Creating a new config
 
 When you create a new config (first run, or **Cfg → New**), termapy shows
-a quick-setup dialog where you pick a name, a serial port, and a baud
-rate.  Hit **Connect** to save and connect, or **Advanced** to drop into
-the full JSON editor for fine-grained control.
+a quick-setup dialog. In it, you pick a name, a serial port and a baud rate.
+To save the config and connect, click **Connect**. For fine-grained control,
+click **Advanced** to open the full JSON editor.
 
-A config's name is its folder's and its file's, and a config travels in
-git, so termapy refuses a name any OS it supports cannot hold, on every
-OS: Windows' device names in any case and with any extension (`CON`,
-`NUL`, `AUX`, `PRN`, `CONIN$`, `CONOUT$`, `COM0` to `COM9` and `LPT0` to
-`LPT9`, and `COM¹` to `COM³` and `LPT¹` to `LPT³` with superscript
-digits), the characters `< > : " | ? *`, and a name ending in a dot.
-This holds for a rename too, for a file renamed in a data folder, and for
-every file termapy makes from a name you type: a capture or a `>`
-redirect, `/cap.poll`, `/profile.save`, the session log, `/run.record`
-and the script and protocol editors' Save.  On Windows such a file would
-be the device: `> nul` would answer with a path and keep nothing.  A
-device name is no config on any OS: termapy neither lists nor opens one,
-so `termapy COM7` is always the port.  A config made before with one of
-the characters still opens.
+A config's name is also the name of its folder and its file, and a config
+travels in git. So, on every OS, termapy refuses a name that any OS it
+supports cannot hold:
 
-A name you type to open a config is read in any case, on every OS:
-`/cfg.load demo` and `termapy DEMO` both open `demo/DEMO.cfg`, and the
-session keeps the name as the disk spells it, so `/cfg.list` marks it.
+- Windows' device names, in any case and with any extension:
+
+  - `CON`, `NUL`, `AUX`, `PRN`, `CONIN$` and `CONOUT$`
+  - `COM0` to `COM9` and `LPT0` to `LPT9`
+  - `COM¹` to `COM³` and `LPT¹` to `LPT³`, with superscript digits
+
+- the characters `< > : " | ? *`
+- a name ending in a dot
+
+termapy also refuses such a name for a rename, and for a file renamed in a
+data folder. It refuses one too for every file it makes from a name you
+type:
+
+- a capture or a `>` redirect
+- `/cap.poll`
+- `/profile.save`
+- the session log
+- `/run.record`
+- the script and protocol editors' Save
+
+On Windows, such a file would be the device: `> nul` would answer with a
+path and keep nothing. A device name is no config on any OS. termapy neither
+lists nor opens one, so `termapy COM7` is always the port. A config made
+before with one of the characters still opens.
+
+On every OS, termapy reads a name you type to open a config in any case.
+`/cfg.load demo` and `termapy DEMO` both open `demo/DEMO.cfg`. The session
+keeps the name as the disk spells it, so `/cfg.list` marks it.
 
 ![New config quick-setup dialog](img/doc_30_new_cfg.png)
 
 ## JSON config file
 
-Each configuration is stored as a JSON file at `<config_dir>/<name>/<name>.cfg`.
-On first run, `termapy` creates a default config for you. You can edit it
-from within the app by clicking the center title bar button or using `/cfg`.
+termapy stores each configuration as a JSON file at
+`<config_dir>/<name>/<name>.cfg`. On first run, `termapy` creates a default
+config for you. To edit it in the app, click the center title bar button or
+use `/cfg`.
 
-The keys are kept in one order, grouped by what they set: identity, port,
-connecting, line text, display, device replies, device profile, files,
-protocol tests, startup and frontends, buttons. termapy writes every
-config that way, the editor's Save included, so a key you add anywhere
-moves to its group.
+termapy keeps the keys in one order, grouped by what they set:
 
-**Finding a key.** The editor's **Find** button, or **Ctrl+F** (**Alt+F**
-in VS Code, whose terminal keeps Ctrl+F for its own find), opens a find
-bar under the text. It matches any text, keys or values, as typed:
-literal and case-insensitive, so `$(CFG)` finds the prompt template.
-Enter or Down selects the next match and Up the previous, wrapping at
-either end; the help panel follows the selection, so finding a key shows
-its help. Escape closes the bar and leaves the cursor on the match.
+- identity
+- port
+- connecting
+- line text
+- display
+- device replies
+- device profile
+- files
+- protocol tests
+- startup and frontends
+- buttons
 
-**Who uses a key.** `/help <key>` (`/help baud_rate`, `/help serial.port`)
-shows what a key means, its current value, the config file it lives in
-and how it is spelled there, and the commands that use it, each with how;
-a command's own `/help` page lists the keys it depends on in a CONFIG
-section; and the editor's help line names the commands that use the key
-under the cursor. Every command named there is bold: rest the mouse on one
-for its help in brief and how it uses the key, with `/help <command>` for
-the rest. A key whose value is a list or an object (`custom_buttons`,
-`serial`) shows its kind and size on the Value line, `JSON list, 4 items`,
-since the line under the cursor holds only its opening bracket.
-A change by `/cfg <key> <value>` or a `/term.*` setter
-lasts the session; `/cfg.save` writes it to the file, in every frontend, as
-the editor's Save does in the TUI.
+termapy writes every config in that order, the editor's Save included. So a
+key you add anywhere moves to its group.
 
-**Lists and sections from the REPL.** `/cfg` reads a list key's value as
-JSON, the rest of the line, and sets the whole list for the session:
+**Finding a key.** To open a find bar under the text, click the editor's
+**Find** button or press **Ctrl+F**. In VS Code, press **Alt+F**, because
+VS Code's terminal keeps Ctrl+F for its own find. The bar matches any text,
+keys or values, as typed. The match is literal and case-insensitive, so
+`$(CFG)` finds the prompt template. Enter or Down selects the next match, and
+Up the previous one. The selection wraps at either end. The help panel
+follows the selection, so finding a key shows its help. Escape closes the
+bar and leaves the cursor on the match.
+
+**Who uses a key.** Three places show it:
+
+- `/help <key>` (`/help baud_rate`, `/help serial.port`) shows what a key
+  means and its current value. It also shows the config file the key lives
+  in, how it is spelled there, and the commands that use it, each with how.
+- A command's own `/help` page lists the keys it depends on, in a CONFIG
+  section.
+- The editor's help line names the commands that use the key under the
+  cursor.
+
+Every command the help line names is bold. Rest the mouse on one to see its
+help in brief and how it uses the key. `/help <command>` shows the rest. A
+key whose value is a list or an object (`custom_buttons`, `serial`) shows
+its kind and size on the Value line: `JSON list, 4 items`. This is because
+the line under the cursor holds only the opening bracket.
+
+A change by `/cfg <key> <value>` or a `/term.*` setter lasts for the
+session. `/cfg.save` writes it to the file, in every frontend, as the
+editor's Save does in the TUI.
+
+**Lists and sections from the REPL.** For a list key, `/cfg` reads the rest
+of the line as JSON, and sets the whole list for the session:
 `/cfg custom_buttons [{"enabled": true, "name": "Info", "command": "/cfg.info", "tooltip": "Project info"}]`.
-It answers with the list as one line of JSON, the text
-`$(X) <- /cfg custom_buttons` captures and `/cfg custom_buttons $(X)` takes
-back. Text that is not JSON, or JSON that is not a list of objects, is
-refused and the list stays as it was. A section (`serial`, `json_fmt`,
-`ndjson_field_routing`) is set one key at a time (`/cfg json_fmt.indent 4`),
-so each key keeps its own check.
+It answers with the list as one line of JSON. `$(X) <- /cfg custom_buttons`
+captures that text, and `/cfg custom_buttons $(X)` takes it back. termapy
+refuses text that is not JSON, or JSON that is not a list of objects, and the
+list stays as it was. `/cfg` sets a section (`serial`, `json_fmt`,
+`ndjson_field_routing`) one key at a time (`/cfg json_fmt.indent 4`), so each
+key keeps its own check.
 
 **When a change takes effect.** Each key says when a change to it first
-shows, on its `/help <key>` page, in the editor's help panel and in the
-Takes effect column of the field reference below: **now**; **at the next
-connect**, for a key read when the port opens (the port settings, the
-on-connect commands); **at the next load**, for a key read while a config
-loads, as a start does (`auto_connect`); or **at the next start**, for a
-key read once, when termapy starts (`default_ui`, `max_lines`). In the TUI,
-`/cfg` reconnects a connected port at once when it changes a port setting,
-and the editor's Save is a load that keeps a connected port, so after a
-Save only a start key still waits.
+shows. Its `/help <key>` page says so, and so do the editor's help panel and
+the Takes effect column of the field reference below. There are four values:
 
-**Unsaved session settings.** A setting button whose value the session changed
-from the file ends in `*` (`Echo on*`). Exiting, loading a config and the editor's
-Save (a load) each end the session's changes, so in the TUI, when the session holds
-any, Exit (the button, Ctrl+Q, `/exit`), a config load (the picker, `/cfg.load`,
-the New Config wizard) and opening the editor first list them, the file's value
-beside the session's, and ask: **Save and Exit** (or Load, or Edit) writes just
-those keys into the file, a `$(env.NAME)` template in any other key staying as
-written; **Exit Without Saving** goes on and drops them; **Cancel** keeps the
-session. The CLI asks the same at its prompt, as a yes or no, for `/exit`,
-`/quit`, Ctrl+D, Ctrl+C, `/app.tui` and a config load: `-y` or `--no` answers
-it, else someone at its terminal does; with neither, and at the end of piped
-input, it leaves without asking. A script is never asked, nor MCP, so a
-script that changes a setting and loads a config runs unattended. What you asked for at launch
-(`--no-color`, `--quiet`) is never counted as a change.
+- **now**
+- **at the next connect**, for a key read when the port opens (the port
+  settings, the on-connect commands)
+- **at the next load**, for a key read while a config loads, as a start does
+  (`auto_connect`)
+- **at the next start**, for a key read once, when termapy starts
+  (`default_ui`, `max_lines`)
 
-**One check.** A value is judged the same way wherever it comes from: a load
-warns about a bad one, the editor shows it red and its Save refuses, and `/cfg`
-refuses it (`Invalid max_lines: 0 (must be a positive integer)`).
-`termapy_cfg_ver` is termapy's to write, so `/cfg` refuses that too. A non-standard
-baud rate is flagged everywhere and allowed, since some hardware needs one.
+In the TUI, when `/cfg` changes a port setting, it reconnects a connected
+port at once. The editor's Save is a load that keeps a connected port. So
+after a Save, only a start key still waits.
+
+**Unsaved session settings.** A setting button ends in `*` (`Echo on*`) when
+the session changed its value from the file's. Exiting, loading a config and
+the editor's Save (a load) each end the session's changes. So in the TUI,
+when the session holds any, termapy lists them before each of these actions:
+
+- Exit (the button, Ctrl+Q, `/exit`)
+- a config load (the picker, `/cfg.load`, the New Config wizard)
+- opening the editor
+
+The list shows the file's value beside the session's. termapy then asks:
+
+- **Save and Exit** (or Load, or Edit) writes just those keys into the file.
+  A `$(env.NAME)` template in any other key stays as written.
+- **Exit Without Saving** goes on and drops them.
+- **Cancel** keeps the session.
+
+The CLI asks the same at its prompt, as a yes or no. It asks for `/exit`,
+`/quit`, Ctrl+D, Ctrl+C, `/app.tui` and a config load. `-y` or `--no`
+answers it. Without a flag, someone at its terminal answers. With neither a
+flag nor a person, and at the end of piped input, the CLI leaves without
+asking. termapy never asks a script, nor MCP. So a script that changes a
+setting and loads a config runs unattended. What you asked for at launch
+(`--no-color`, `--quiet`) never counts as a change.
+
+**One check.** termapy judges a value the same way wherever it comes from:
+
+- A load warns about a bad value.
+- The editor shows it red, and its Save refuses it.
+- `/cfg` refuses it (`Invalid max_lines: 0 (must be a positive integer)`).
+
+`termapy_cfg_ver` is termapy's to write, so `/cfg` refuses that too. termapy
+flags a non-standard baud rate everywhere, but allows it, since some hardware
+needs one.
 
 **Notes and versions.** A key that starts with `_` is yours, a note such as
-`"_comment": "bench rig, slow baud"`: termapy never warns about it, and every
-save keeps it. A config a newer termapy wrote is refused at load with the command
-that upgrades this one, and its file is left as written, so an older termapy
-never drops what it does not know.
+`"_comment": "bench rig, slow baud"`. termapy never warns about it, and every
+save keeps it. termapy refuses to load a config that a newer termapy wrote.
+The refusal names the command that upgrades this termapy. The file stays as
+written, so an older termapy never drops what it does not know.
 
-**What makes a file a config.** A `.cfg` file holding a JSON object with an
-integer `termapy_cfg_ver`. Anything else named as a config is refused before
-termapy changes anything, with the reason (`Not a termapy config: package.json
-(a config is a .cfg file)`), so a JSON file named by mistake is never rewritten.
-A load renames a `config_version` key to `termapy_cfg_ver`.
+**What makes a file a config.** A config is a `.cfg` file holding a JSON
+object with an integer `termapy_cfg_ver`. When you name anything else as a
+config, termapy refuses it before it changes anything. The refusal gives the
+reason (`Not a termapy config: package.json (a config is a .cfg file)`). So
+termapy never rewrites a JSON file named by mistake. A load renames a
+`config_version` key to `termapy_cfg_ver`.
 
 Here is an example config for a device called `iot_device`:
 
@@ -228,13 +280,13 @@ Here is an example config for a device called `iot_device`:
 
 This file would be saved at `termapy_cfg/iot_device/iot_device.cfg`.
 
-A `$(env.NAME)` template may sit on a boolean key too, as in
-`"echo": "$(env.ECHO|false)"`: the expanded text is read with the
-boolean vocabulary (`on/off/true/false/yes/no/1/0/y/n/t/f`), a value
-outside it refuses the load naming the key, and a variable that does not
-resolve and has no fallback falls back to the default with a warning. A
-bare JSON string in a boolean key is never read as a token; it is
-reported as a type warning.
+A boolean key can hold a `$(env.NAME)` template too, as in
+`"echo": "$(env.ECHO|false)"`. termapy reads the expanded text with the
+boolean vocabulary (`on/off/true/false/yes/no/1/0/y/n/t/f`). With a value
+outside it, termapy refuses the load and names the key. When a variable does
+not resolve and has no fallback, the key falls back to the default with a
+warning. termapy never reads a bare JSON string in a boolean key as a token.
+It reports one as a type warning.
 
 ## Config field reference
 
@@ -311,13 +363,13 @@ reported as a type warning.
 `auto_connect` and `auto_reconnect` are independent settings.
 `auto_connect` opens the port when a config loads (app startup or config
 switch). `auto_reconnect` retries the connection when the port drops or
-a manual connect attempt fails -- it does not control startup behavior.
-While reconnecting, the title bar turns amber and shows a spinner.
+a manual connect attempt fails. It does not control startup behavior.
+While termapy reconnects, the title bar turns amber and shows a spinner.
 
 ## What a load resets
 
-Loading a config puts the session where a fresh start on that config would, so
-the configs you used before cannot change how this one behaves.
+Loading a config puts the session where a fresh start on that config would.
+So the configs you used before cannot change how this one behaves.
 
 - **Back to the config:** `echo`, `hex`, `line_no`, `color`, `output_level` and
   every other key take the file's value, and `/term.echo_repl` its default.
@@ -331,50 +383,63 @@ stays connected. Changing the port from the title bar or the port picker is
 not a load: nothing resets.
 
 Some inputs live outside the config, so they are the same whichever config came
-first: the global `termapy_cfg/plugin/`, `lib/` and `dev/` folders, `$(env.NAME)`
-values from the environment, `TERMAPY_*` switches, and what you asked for at
-launch, such as `--no-color` or `--quiet`.
+first:
+
+- the global `termapy_cfg/plugin/`, `lib/` and `dev/` folders
+- `$(env.NAME)` values from the environment
+- `TERMAPY_*` switches
+- what you asked for at launch, such as `--no-color` or `--quiet`
 
 ## On-connect commands
 
-`on_connect_cmd` runs after every connect, then the frontend's own
-`tui_`, `cli_` or `mcp_on_connect_cmd`. Each field holds one command, run
-as if typed. For several, put them in a `.run` file and set the field to
-`/run <name>`, as the demo does with `/run welcome`.
+`on_connect_cmd` runs after every connect. Then the frontend's own
+`tui_`, `cli_` or `mcp_on_connect_cmd` runs. Each field holds one command,
+run as if typed. For several commands, put them in a `.run` file. Then set
+the field to `/run <name>`, as the demo does with `/run welcome`.
 
-Before config version 30 a field could hold several commands separated by
-`\n`. Loading such a config moves them into a script named for the field,
-`run/mcp_on_connect.run` for `mcp_on_connect_cmd`, sets the field to
-`/run mcp_on_connect`, and says so in a config warning. A script of that
-name with other content is never overwritten; the new one gets `_2`, `_3`,
-and so on.
+Before config version 30, a field could hold several commands separated by
+`\n`. When such a config loads, termapy does three things:
+
+- It moves the commands into a script named for the field:
+  `run/mcp_on_connect.run` for `mcp_on_connect_cmd`.
+- It sets the field to `/run mcp_on_connect`.
+- It says so in a config warning.
+
+termapy never overwrites a script of that name with other content. The new
+one gets `_2`, `_3`, and so on.
 
 ## Config management
 
-Click the **Cfg** button in the title bar, click the config name, or use the
-command palette to open the config picker. Configs are listed newest
-first with size, last-updated age, port, baud, and title.
+To open the config picker, do one of these:
+
+- Click the **Cfg** button in the title bar.
+- Click the config name.
+- Use the command palette.
+
+The picker lists configs newest first, with size, last-updated age, port, baud
+and title.
 
 ![Config picker](img/doc_37_config_picker.svg)
 
 The picker's actions:
 
-- **Load:** switch to the highlighted config; it is `/cfg.load <name>`. When the config's port is not attached, a port picker asks which to use, for a typed `/cfg.load` too (never in a script).
+- **Load:** switch to the highlighted config. It is `/cfg.load <name>`. When the config's port is not attached, a port picker asks which port to use. A typed `/cfg.load` asks too, but never in a script.
 - **Edit:** open the highlighted config in the JSON editor
-- **New:** create a new config from defaults. If one serial port is detected it is used automatically; if multiple ports are found a picker is shown before opening the editor. A name that already exists asks before its `.cfg` is replaced; the rest of its folder is kept. `/cfg.new <name> <port>` does the same from the command line.
-- **Rename:** rename the highlighted config, the picker staying open. The `termapy_cfg/<name>/` folder and the `<name>.cfg` inside it move together (with the command history), and a title that was the old name becomes the new one. Renaming the active config asks about unsaved settings first, as Load does, then loads it under the new name. It is `/cfg.rename <name> <new>`.
-- **Delete:** delete the highlighted config and its whole folder -- run scripts, profile, logs and captures -- after asking, the picker staying open. Deleting the active config leaves the session with no config loaded, as termapy starts when it finds none, so you can Load another from the same picker. It is `/cfg.delete <name>`; a config another program holds open is refused with nothing removed.
+- **New:** create a new config from defaults. If termapy detects one serial port, it uses that port automatically. If it finds several, it shows a picker before it opens the editor. If the name already exists, termapy asks before it replaces the `.cfg`, and keeps the rest of the folder. `/cfg.new <name> <port>` does the same from the command line.
+- **Rename:** rename the highlighted config. The picker stays open. The `termapy_cfg/<name>/` folder and the `<name>.cfg` inside it move together, with the command history. A title that was the old name becomes the new one. When you rename the active config, termapy first asks about unsaved settings, as Load does. Then it loads the config under the new name. It is `/cfg.rename <name> <new>`.
+- **Delete:** after asking, delete the highlighted config and its whole folder: run scripts, profile, logs and captures. The picker stays open. When you delete the active config, the session has no config loaded, as when termapy starts and finds none. You can then Load another from the same picker. It is `/cfg.delete <name>`. termapy refuses to delete a config that another program holds open, and removes nothing.
 - **Cancel:** close the picker
 
 The JSON editor provides:
 
 - **Save:** write changes to the current config file
-- **Save As:** save as a new config: type its name, and it is written to
-  `termapy_cfg/<name>/<name>.cfg`, as `/cfg.new` writes one; a path is refused
+- **Save As:** save as a new config. Type its name, and termapy writes it to
+  `termapy_cfg/<name>/<name>.cfg`, as `/cfg.new` writes one. termapy refuses a
+  path.
 - **Cancel:** discard changes
 
 ![Config JSON editor](img/doc_23_config_editor.svg)
 
-Invalid JSON is caught before saving, with the error shown inline.
+The editor catches invalid JSON before it saves, and shows the error inline.
 
 ---

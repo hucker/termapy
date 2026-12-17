@@ -2,7 +2,7 @@
 
 ## Title bar buttons
 
-The top bar has the title-bar buttons plus a centered config name:
+The title bar holds these buttons, with the config name in the center:
 
 | Button          | Position    | Action                                          |
 | --------------- | ----------- | ----------------------------------------------- |
@@ -16,42 +16,45 @@ The top bar has the title-bar buttons plus a centered config name:
 | **Status**      | Far-right   | Green Connected or red Disconnected; click to connect or disconnect |
 | **X**           | Corner (OS) | Red — close the connection and quit             |
 
-**Help** (and `/help.open`) opens this guide in your browser from a small
-help server on this machine, which keeps running after termapy exits so
-an open help tab goes on working. One server serves every termapy that
-asks; it stops by itself after an hour unused, or with `/app.stop help`.
+**Help** and `/help.open` open this guide in your browser. A small help server
+on this machine serves it. The server keeps running after termapy exits, so an
+open help tab keeps working. One server serves every termapy that asks. It
+stops after an hour without use, or when you run `/app.stop help`.
 
-The **X** sits top-left on macOS/Linux and top-right on Windows, matching
-each platform's window-control convention.  Cfg, Run, and Proto can be
-hidden per config via `cfg_enabled`, `run_enabled`, and `proto_enabled`.
-Typing the bare command (`/cfg`, `/run`, `/proto`, or `/port` for the
-port name) is equivalent to clicking the button; in the CLI, which has
-no pickers, it runs the matching `.list` instead.  The Cfg, Run, and
-Proto pickers list files newest first with size and age columns under a
-header row; Run adds the script's title, Proto the test's `name`, Cfg the
-port, baud, and title. The highlighted file's full path shows at the top
-right: click it to show the file in Explorer (Finder on macOS, the folder
-on Linux), or in the Cfg picker to open the config folder.
+The **X** is at the top left on macOS and Linux, and at the top right on
+Windows, as each platform places its window controls. To hide Cfg, Run or Proto
+for a config, set `cfg_enabled`, `run_enabled` or `proto_enabled` to false.
 
-Hover over any of the config, port, or status buttons to see a detailed
-tooltip with current settings and chip information.
+A bare command does what its button does: `/cfg`, `/run`, `/proto`, and
+`/port` for the port name. The CLI has no pickers, so there a bare command runs
+the matching `.list` instead.
+
+The Cfg, Run and Proto pickers list files newest first, with size and age
+columns under a header row. Run also shows each script's title, Proto each test's `name`, and Cfg
+each config's port, baud rate and title. The highlighted file's full path shows
+at the top right. Click it to show the file in Explorer (Finder on macOS, the
+folder on Linux). In the Cfg picker, click it to open the config folder.
+
+Hover over the config, port or status button to see a tooltip with the current
+settings and the chip information.
 
 ![Port button tooltip with chip info](img/doc_33_port_tooltip.png)
 
 ### Port picker
 
-Clicking the port name in the title bar (or picking **Select Port**
-from the command palette) opens a dialog listing every connected
-serial port with its USB chip identification.  The list auto-refreshes
-about once a second, so plug / unplug events appear without re-opening
-the dialog — handy for identifying which COM port belongs to which
-physical device.  For a full tour of the port picker, the `/port.info`
-and `/port.chip` commands, the `termapy --info` CLI flag, and the rest
-of termapy's serial-port diagnostics, see [Serial ports](ports.md).
+To open the port picker, click the port name, or pick **Select Port** in the
+command palette. The picker lists every connected serial
+port with its USB chip. The list refreshes about once a second, so a device you
+plug in or unplug shows without reopening the picker. To find which port
+belongs to which device, unplug the device and see which port goes.
+
+[Serial ports](ports.md) covers the port picker in full, with `/port.info`,
+`/port.chip`, `termapy --info` and the other serial-port diagnostics.
 
 ## Toolbar buttons
 
-The bottom bar has buttons. Some appear based on context:
+The bottom bar holds these buttons. Some show only in the condition the table
+gives:
 
 ![Title bar and toolbar](img/doc_16_toolbar.svg)
 
@@ -68,17 +71,19 @@ The bottom bar has buttons. Some appear based on context:
 | **Cap**     | Always                       | Open the cap/ folder                            |
 | **^ v x**   | While `/find` is active      | Previous / next match, close the find bar       |
 
-DTR and RTS show the line's level as bare `/port.dtr` and `/port.rts` answer it,
-after every command and at a connect or disconnect; `-` means no port is open.
+DTR and RTS show each line's level, as bare `/port.dtr` and `/port.rts` report
+it. The buttons update after every command, and when the port connects or
+disconnects. `-` means that no port is open.
 
-Where there is no desktop to open them on (over SSH, or a `--web` tab
-served to the network), **Log** prints the session log's newest lines and
-**SS** and **Cap** list their folders in the log window instead.  Bare
-`/log`, `/ss` and `/cap` do what the three buttons do, either way.
-`/help <cmd>` states a command's bare form in its SYNOPSIS.
+Some sessions have no desktop to open things on: over SSH, or in a `--web` tab
+served to the network. There, three buttons print in the log window instead.
+**Log** prints the
+session log's newest lines, and **SS** and **Cap** list their folders. Bare
+`/log`, `/ss` and `/cap` do what the three buttons do, either way. `/help
+<cmd>` states a command's bare form in its SYNOPSIS.
 
-Scripts are picked and run from the **Run** button in the title bar
-(or `/run`); quitting is the red **X** in the title bar (or Ctrl+Q).
+To pick and run a script, click **Run** in the title bar, or type `/run`. To
+quit, click the red **X** in the title bar, or press Ctrl+Q.
 
 ## Keyboard shortcuts
 
@@ -102,86 +107,102 @@ Scripts are picked and run from the **Run** button in the title bar
 | **Up/Down**            | Cycle through command history                       |
 | **Right**              | Accept type-ahead suggestion                        |
 
-The `Ctrl+Shift+digit` and `Alt+letter` aliases work inside VS Code's
-integrated terminal, which intercepts some F-keys and Ctrl chords.
-Clearing the screen is `/cls` (or the palette's Clear Screen); the
-screenshot folder is the **SS** button (or `/ss.explore`).
+VS Code's integrated terminal takes some F-keys and Ctrl chords for itself.
+There, use the `Ctrl+Shift+digit` and `Alt+letter` aliases.
+
+To clear the screen, type `/cls`, or pick Clear Screen in the palette. To open
+the screenshot folder, click **SS**, or type `/ss.explore`.
 
 ## Pasting several lines
 
-Paste a block of lines into the prompt and every line is sent, one after
-another, as if you typed it and pressed Enter, as TeraTerm does: a device
-line goes as pasted, indentation and all, a blank line sends a bare line
-ending, and a line starting with `/` runs as a command, so a pasted script
-works too.  The lines go `multiline_paste_delay_ms` apart (10 by default,
-TeraTerm's), giving a device time to take each one.  **Escape** stops the
-rest.  A line that fails prints its error and the next line runs, as in a
-`.run` script, so a pasted test can check error replies too; device lines
-pasted into a closed port are refused one by one.  A pasted line that connects
-the port holds the lines after it until the on-connect commands finish, so
-they never reach the device ahead of that setup.  A one-line paste lands in
-the prompt for you to edit.  Set `multiline_paste` to `false` to paste
-only the first line.
+When you paste several lines into the prompt, termapy sends them one after
+another, as if you typed each line and pressed Enter. TeraTerm does the same.
 
-Paste a **transcript**, text copied from the output pane, and termapy
-asks before it runs anything: it knows the prompt it puts before each
-command it echoes (`esp32s3>` and a space, from `echo_fmt`), so it lists the lines that
-start with it, the prompt taken off, and **Yes** runs only those; the
-output between them is skipped rather than sent to the device.
-**Cancel** or **Escape** runs none of it, so a transcript left in the
-clipboard by accident does no harm.  A transcript of a `/run` holds the
-lines the script sent too, with the same prompt, so Yes would send them a
-second time after the `/run`; the list shows them before anything runs.
-Only the current config's prompt is recognized; a transcript from another config
-pastes as before.  It is best effort: a command wider than the window
-copies wrapped, and only its first line runs, so paste a long one by itself.
+- A device line goes as pasted, indentation and all.
+- A blank line sends a bare line ending.
+- A line that starts with `/` runs as a command, so a pasted script works too.
+
+Each line goes `multiline_paste_delay_ms` after the one before it (10 by
+default, as in TeraTerm), so the device has time to take it. **Escape** stops
+the rest.
+
+A line that fails prints its error, and the next line runs, as in a `.run`
+script. So a pasted test can check error replies too. With the port closed,
+termapy refuses each pasted device line.
+
+When a pasted line connects the port, the lines after it wait for the
+on-connect commands to finish. So they never reach the device before that
+setup.
+
+A one-line paste lands in the prompt for you to edit. To paste only the first
+line of a block, set `multiline_paste` to `false`.
+
+A **transcript** is text copied from the output pane. When you paste one,
+termapy asks before it runs anything. termapy knows the prompt it puts before
+each command it echoes (`esp32s3>` and a space, from `echo_fmt`). It lists the
+lines that start with that prompt, with the prompt taken off. **Yes** runs only
+those lines and skips the output between them, so the output never goes to the
+device. **Cancel** or **Escape** runs none of it, so a transcript left in the
+clipboard by accident does no harm.
+
+A transcript of a `/run` also holds the lines the script sent, with the same
+prompt. **Yes** would send them a second time, after the `/run` itself. The
+list shows them, so you see this before anything runs.
+
+termapy knows only the current config's prompt. A transcript from another
+config pastes as plain lines. This is best effort: a command wider than the
+window copies as wrapped lines, and only its first line runs. Paste a long
+command by itself.
 
 ## Copying text
 
-Drag across the main output window to select text, then press
-**Ctrl+C** (**Cmd+C** on macOS) to copy it to your clipboard.  With
-nothing selected, **Ctrl+C** belongs to the device, as in any terminal:
-termapy sends it Ctrl-C (byte 03), the key that stops a running
-MicroPython program.  On an empty prompt **Ctrl+D** sends Ctrl-D and
-**Ctrl+Z** sends Ctrl-Z, the key an AT modem takes to send an SMS.
-**Escape** with nothing running clears the prompt, or sends Esc when it
-is empty. `/term.control_keys off` keeps these keys termapy's for the
-session; `"control_keys": false` in the config file keeps them so.
-`/term.ctrl` sends any control character from a script or the CLI.  The
-selection is highlighted, and the copy is the text as shown: wrapped
-lines and table rules included, colors dropped.  Click the window
-first and press **Ctrl+A** to select everything.  The
-copy travels over the terminal's OSC 52 channel, so it lands on the
-clipboard of whatever machine your terminal is running on — including
-over SSH.  Terminals cap how much one copy may carry, and cut a
-larger one short without saying so; the session log holds the whole
-session.  A few older terminals don't support OSC 52; if the copy
-does nothing, hold **Shift** (or **Alt** in some terminals) while
-dragging to use your terminal's own selection instead.
+To copy text, drag across the main output window to select it. Then press
+**Ctrl+C** (**Cmd+C** on macOS). The copy is the text as shown: wrapped lines
+and table rules stay, and colors go. To select everything, click the window.
+Then press **Ctrl+A**.
 
-The keyboard selects too.  From the prompt, **Shift+Up** selects the
-newest output line, and each further press grows the selection a line
-up.  In the output window, **Shift** with an arrow key moves the
-selection's end a character or a line, **Shift+Home** and
-**Shift+End** move it to the start or end of the line, and
-**Shift+PageUp** and **Shift+PageDown** move it a page; it starts
-from where you last clicked, or extends a selection you dragged.
-While anything is selected the window stops following new output, so
-the selection stays put, and catches up when it ends.  **Escape**
-clears the selection and returns you to the prompt, and typing any
-character does the same, typing it there.
+The copy goes through the terminal's OSC 52 channel. So it reaches the
+clipboard of the machine your terminal runs on, also over SSH. Terminals limit
+the size of one copy, and cut a larger copy short without a warning. The
+session log holds the whole session. A few older terminals do not support OSC
+52. If the copy does nothing, hold **Shift** (**Alt** in some terminals) while
+you drag. This uses your terminal's own selection.
+
+With nothing selected, **Ctrl+C** goes to the device, as in any terminal:
+termapy sends Ctrl-C (byte 03), which stops a running MicroPython program. On
+an empty prompt, **Ctrl+D** sends Ctrl-D, and **Ctrl+Z** sends Ctrl-Z, which an
+AT modem takes to send an SMS. With nothing running, **Escape** clears the
+prompt. On an empty prompt, it sends Esc. To keep these keys for termapy, run
+`/term.control_keys off` for the session, or set `"control_keys": false` in the
+config file. `/term.ctrl` sends any control character from a script or the
+CLI.
+
+The keyboard selects too. From the prompt, **Shift+Up** selects the newest
+output line, and each further press grows the selection one line up. In the
+output window, these keys move the end of the selection:
+
+- **Shift** and an arrow key: one character or one line.
+- **Shift+Home** and **Shift+End**: to the start or the end of the line.
+- **Shift+PageUp** and **Shift+PageDown**: one page.
+
+The selection starts where you last clicked, or extends a selection you
+dragged. While text is selected, the window stops following new output, so the
+selection stays in place. When the selection ends, the window catches up.
+**Escape** clears the selection and moves you to the prompt. Typing a character
+does the same, and types the character there.
 
 ## Command palette
 
-Press **Ctrl+P** (or **Alt+P** if your terminal captures Ctrl+P --
-VS Code's integrated terminal does) to open the command palette.
-It drops down from the top-center of the window, like VS Code's
-command palette, with fuzzy filtering as you type and a most-recently-used
-list when opened with an empty query.
+To open the command palette, press **Ctrl+P**. If your terminal takes Ctrl+P
+for itself, as VS Code's integrated terminal does, press **Alt+P**.
+
+The palette drops down from the top center of the window, as in VS Code. It
+filters as you type, with fuzzy matching. With nothing typed, it lists the
+commands you used most recently.
 
 ![Command palette](img/doc_20_palette.svg)
 
-Highlights include:
+Some of its commands:
 
 - Help
 - Find in scrollback / Grep scrollback / Search command help

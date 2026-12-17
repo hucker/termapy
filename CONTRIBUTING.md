@@ -52,7 +52,7 @@ If your plugin is generally useful, open a PR to include it in `builtins/command
 2. Make your changes
 3. Run `uv run pytest` - all tests must pass
 4. Run `uv run tox` - must pass on Python 3.11-3.15
-5. Update docs if you changed commands, config, or architecture (the Markdown under `src/termapy/help/`; do not rebuild the HTML help in a PR, the release does that)
+5. Update docs if you changed commands, config, or architecture (the Markdown under `src/termapy/help/`; do not rebuild the HTML help in a PR, the release does that). Write them in the house style of [`docs/writing.md`](docs/writing.md)
 6. Open a PR
 
 ### Conventions

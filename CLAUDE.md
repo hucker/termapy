@@ -68,10 +68,13 @@ Key files:
 - Format-spec type codes live in `protocol/type_codes.py`; after an edit,
   `uv run python scripts/sync_format_tables.py`.
 - Docs: update README.md (the terminal) or the feature's help page, and
-  ARCHITECTURE.md's prose when structure changes. Never hand-update the
-  test count, ty count or line counts: `release_prep.py` refreshes them, and
-  prose uses general terms ("extensively tested"). Never rebuild the HTML
-  help in a feature commit.
+  ARCHITECTURE.md's prose when structure changes. Prose follows
+  `docs/writing.md`, from ASD-STE100 (`prose-house-style`): sentences of 20
+  words at most in a procedure, 25 elsewhere; one instruction per sentence,
+  written as a command; active voice; the condition before the command.
+  Never hand-update the test count, ty count or line counts:
+  `release_prep.py` refreshes them, and prose uses general terms
+  ("extensively tested"). Never rebuild the HTML help in a feature commit.
 
 ## Development
 

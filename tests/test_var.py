@@ -30,6 +30,7 @@ from termapy.variables import (
     port_var_name,
     register_cfg_vars,
     resolve_one,
+    set_context_var,
     set_start_time_vars,
     snapshot,
     unknown_names,
@@ -1126,6 +1127,20 @@ class TestAPathReadsIntoJson:
         assert out.splitlines()[-1].strip() == f"$({ref})", "the line runs as typed"
         assert result.success is True, "a warning, not a refusal"
 
+    def test_a_dot_after_a_built_in_is_a_misspelled_name(self, cli, capsys):
+        """$(CFG.NOPE) is an unknown name, never a path into $(CFG): a built-in holds text, not JSON."""
+        # Arrange -- $(CFG) as a session has it (TerminalHost registers it at start)
+        set_context_var("CFG", lambda: "rig")
+        capsys.readouterr()
+
+        # Act
+        cli.repl.dispatch_full("/print $(CFG.NOPE)")
+        out = capsys.readouterr().out
+
+        # Assert
+        assert "Unknown variable: $(CFG.NOPE)" in out, out
+        assert "not JSON" not in out, "a path reads only into a variable you set"
+
     def test_a_near_miss_of_a_dotted_name_still_says_what_it_meant(self, cli, capsys):
         """With a variable PORT set, $(PORT.STAT) is still a typo of PORT.STATE, and says so."""
         # Arrange
@@ -1267,7 +1282,8 @@ class TestTheTypoWarningShowsAtQuiet:
     @pytest.mark.rule("answer-text-on-result")
     def test_an_unknown_name_is_warned_at_quiet(self, cli, capsys):
         """At a quiet session a dotted name nothing defines is still warned about, as an MCP agent needs."""
-        # Arrange
+        # Arrange -- $(CFG) as a session has it (TerminalHost registers it at start)
+        set_context_var("CFG", lambda: "rig")
         cli.repl.dispatch_full("/term.output quiet")
         capsys.readouterr()
 

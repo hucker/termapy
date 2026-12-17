@@ -3709,7 +3709,7 @@ when it ended early with no failed line of its own. **Where:** `repl.py` (`Scrip
 
 ## 2026-12-16 — `$(R.data.x)` reads a field of a JSON variable
 
-A `$(...)` name that is no variable but starts with one is a path into that variable's JSON:
+A `$(...)` name that is no variable but starts with a variable you set is a path into its JSON:
 `$(R.data.baud_rate)` after `$(R) <- /port.baud_rate --json`, `$(L.data.0.name)` for a list's
 first item. The field is spelled the way a capture spells a value (`scripting.value_text`):
 digits, `on`/`off`, nothing for null, text bare; an object or a list is compact JSON, as the
@@ -3720,7 +3720,10 @@ termapy already hands back typed JSON, and reading one field out of it meant a c
 things since we have a json mode of extracting data"). `on`/`off` over `true`/`false`, his
 pick, keeps one speller at the REPL's boundary, and a device that takes `on|off` takes it as
 it is. A near miss of a variable's name still warns as a typo first: with a variable `PORT`
-set, `$(PORT.STAT)` means `PORT.STATE`, not a field of `PORT`. **Where:**
+set, `$(PORT.STAT)` means `PORT.STATE`, not a field of `PORT`. A path reads only into a
+variable you set: a built-in holds text, never JSON, so `$(CFG.NOPE)` is a misspelled
+`CFG.*` name and warns as unknown, never `CFG is a value, not JSON` (found the same day, when
+that warning depended on whether an earlier test had registered `$(CFG)`). **Where:**
 `variables.py` (`resolve_one`, `split_path`, `read_path`, the reader `/assert`, `$(...)` and
 `$(*...)` share), `builtins/commands/var.py` (the warning).
 

@@ -97,6 +97,11 @@ says where it stopped:
   $(R.data.speed): no field speed
 ```
 
+A path reads only into a variable you set. The built-in names hold text,
+never JSON, so a dot after one is a misspelled built-in name, such as
+`$(CFG.NOPE)` for `$(CFG.DIR)`, and warns as an unknown variable. Built-in
+names with a dot (`$(PORT.STATE)`) and `$(env.NAME)` read as they always have.
+
 ### `$(*NAME)` - one argument, whatever it holds
 
 `$(NAME)` is expanded **before** the line is split into arguments, so its value

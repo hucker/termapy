@@ -12,7 +12,7 @@ import json
 import pytest
 
 from termapy.scripting import ASSERT_OPS, check, check_value, json_path, read_number
-from termapy.variables import set_user_var
+from termapy.variables import set_context_var, set_user_var
 
 # A captured --json envelope, as $(R) <- /cmd --json keeps it.
 _ENVELOPE = json.dumps(
@@ -351,6 +351,22 @@ class TestAssert:
         result = cli.repl.dispatch_full("/assert $(R).data.mode == run")
 
         assert result.value is True, result.error
+
+    def test_a_dot_after_a_built_in_is_an_unknown_name(self, cli):
+        """/assert CFG.NOPE fails as an unknown name, not a path into $(CFG); CFG alone still checks."""
+        # Arrange -- $(CFG) as a session has it (TerminalHost registers it at start)
+        set_context_var("CFG", lambda: "rig")
+
+        # Act
+        result = cli.repl.dispatch_full("/assert CFG.NOPE == 1")
+        whole = cli.repl.dispatch_full("/assert CFG == rig")
+
+        # Assert
+        assert result.error == "Unknown variable: CFG.NOPE"
+        assert whole.success is True, whole.error
+        assert cli.repl.dispatch_full("/assert.results").value == 0, (
+            "only the whole name was a check"
+        )
 
     def test_an_unknown_variable_offers_the_near_one(self, cli):
         """A typo in the name fails as an unknown variable with its likely meaning; nothing is recorded."""

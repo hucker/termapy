@@ -420,18 +420,22 @@ def resolve_one(ctx: PluginContext, name: str, fmt: str | None = None) -> str | 
 def split_path(ctx: PluginContext, ref: str) -> tuple[str | None, list[str]]:
     """``ref`` as a variable's name and the JSON path after it.
 
-    The longest dotted prefix that names a variable wins, so a built-in
-    name with a dot (``PORT.STATE``) reads whole and ``R.data.baud_rate``
-    is ``R`` and ``["data", "baud_rate"]``.
+    A name that is a variable reads whole, a built-in with a dot
+    (``PORT.STATE``) among them.  A path reads only into a variable you
+    set, the one kind that holds JSON (a captured ``--json``), so
+    ``R.data.baud_rate`` is ``R`` and ``["data", "baud_rate"]`` while
+    ``CFG.NOPE`` is no path: a built-in holds text, and a dot after one is
+    a misspelled built-in name.
 
     Returns:
-        The name and the path; ``None`` for the name when no prefix names one.
+        The name and the path; ``None`` for the name when ``ref`` is
+        neither a variable nor a path into one you set.
     """
-    keys = ref.split(".")
-    for end in range(len(keys), 0, -1):
-        name = ".".join(keys[:end])
-        if _resolve_name(ctx, name, None) is not None:
-            return name, keys[end:]
+    if _resolve_name(ctx, ref, None) is not None:
+        return ref, []
+    head, *keys = ref.split(".")
+    if keys and head in user_vars(ctx):
+        return head, keys
     return None, []
 
 

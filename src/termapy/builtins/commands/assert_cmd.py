@@ -157,7 +157,10 @@ def _assert(ctx: PluginContext, args: str, *, soft: bool) -> CmdResult:
     label = msg or comparison
     name, keys = split_path(ctx, target)
     if name is None:
-        return _unknown_variable(ctx, target.split(".")[0])
+        # The head when it names nothing; the whole name when the head is a
+        # built-in, since a dot after one is a misspelled built-in name.
+        head = target.split(".")[0]
+        return _unknown_variable(ctx, head if resolve_one(ctx, head) is None else target)
     actual: object = None
     try:
         actual, from_json = check_value(resolve_one(ctx, name) or "", name, keys)

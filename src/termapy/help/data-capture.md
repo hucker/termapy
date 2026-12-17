@@ -9,10 +9,18 @@ value is the bytes written, and its data the file, bytes, lines and seconds.
 The line is its answer, so `/cap.stop --json` holds it in `output_lines` and
 `--silent` prints nothing. With no capture running it says so.
 
-While a capture runs, its file is the capture's. A `>` or `>>`, `/cap.out`,
-`/cap.poll --overwrite`, `/cap.rename` or `/cap.delete` that names it fails
-with `File in use: log.txt (the running capture writes it)` and changes
-nothing; `/cap.stop` frees it. Closing the port ends the capture too.
+While a capture runs, its file is the capture's. These fail if they name
+that file:
+
+- a `>` or `>>`
+- `/cap.out`
+- `/cap.poll --overwrite`
+- `/cap.rename`
+- `/cap.delete`
+
+Each fails with `File in use: log.txt (the running capture writes it)` and
+changes nothing. `/cap.stop` frees the file. Closing the port ends the
+capture too.
 
 ## Text capture (timed)
 
@@ -21,11 +29,11 @@ nothing; `/cap.stop` frees it. Closing the port ends the capture too.
 /cap.stop
 ```
 
-File is always the first argument. All keywords can appear in any order
-except `cmd=` which must be last (it consumes everything after it).
+File is always the first argument. All keywords can appear in any order,
+except `cmd=`. `cmd=` must be last, because it consumes everything after it.
 Mode defaults to `new`. Duration: e.g. `2s`, `500ms`.
 The capture ends when that time is up, even if the device sends nothing.
-Data is written as ANSI-stripped text, one line at a time.
+termapy writes the data as ANSI-stripped text, one line at a time.
 
 ```text
 /cap.text log.txt timeout=3s cmd=AT+INFO
@@ -95,8 +103,8 @@ Byte ranges are 1-based. Omit names for unnamed columns.
 ```
 
 Runs commands on a schedule and collects their responses. Unlike the
-other `/cap.*` variants (which passively capture device output), `/cap.poll`
-actively issues commands and records each response as a row.
+other `/cap.*` variants, `/cap.poll` actively issues commands and records
+each response as a row. The others passively capture device output.
 
 Without `file=`, results go only to the terminal. With `file=`, results
 also stream to a CSV or JSONL file.
@@ -119,9 +127,9 @@ Extract a number from a prose response with a regex:
 /cap.poll count=10 regex=[-\d.]+ cmd=AT+TEMP
 ```
 
-Defaults: `count=60`, `delay=1s`, `fmt=csv`, `timeout=1s`. Use `delay=0`
-to go as fast as possible. Without `regex=`, the first sample must be a
-numeric value or the command aborts.
+Defaults: `count=60`, `delay=1s`, `fmt=csv`, `timeout=1s`. To go as fast
+as possible, use `delay=0`. Without `regex=`, the first sample must be a
+numeric value, or the command aborts.
 
 ## A command's output to a file: `/cap.out`, `>` and `>>`
 
@@ -132,23 +140,27 @@ numeric value or the command aborts.
 ```
 
 End a termapy line with `> file` to write what the command prints to that
-file in `cap/` instead of the screen, or `>> file` to add to its end. The
-line is `/cap.out file mode=new cmd=<line>` (`mode=append` for `>>`), and
-the reply names the file in full. An absolute path, or one with `..`, writes
-where it says; a confined session (MCP, a `--web` session served to the
-network) refuses it. `$(X) <- line > file` writes the file too, and the
-variable keeps its path. A file name some OS cannot hold, such as `nul`,
-`aux.txt` or `a:b`, is refused on every OS, here and for every capture; see
-[Creating a new config](config.md#creating-a-new-config).
+file in `cap/` instead of the screen. To add to the file's end instead, end
+the line with `>> file`. The line is `/cap.out file mode=new cmd=<line>` (`mode=append`
+for `>>`). The reply names the file in full.
 
-The command runs as typed and keeps its own flags: `--json` writes its JSON
-envelope, one line per run, so a file of appended runs is JSON Lines, and a
-flag before `cmd=` is `/cap.out`'s own (`/cap.out --silent ...` prints no
-reply). A `>` inside quotes or inside a word is text, and so is any `>` in a
-line for the device or in a command that takes its text as written
-(`/term.send ls > out.txt` goes to the device's shell). The line runs at
-normal unless it names a level, whatever the session's. A command that fails
-before printing leaves the file as it was. A device's reply is
+An absolute path, or one with `..`, writes where it says. A confined
+session (MCP, a `--web` session served to the network) refuses it.
+`$(X) <- line > file` writes the file too, and the variable keeps its path.
+termapy refuses a file name some OS cannot hold, such as `nul`, `aux.txt`
+or `a:b`. It refuses such a name on every OS, here and for every capture;
+see [Creating a new config](config.md#creating-a-new-config).
+
+The command runs as typed and keeps its own flags. `--json` writes its JSON
+envelope, one line per run, so a file of appended runs is JSON Lines. A
+flag before `cmd=` is `/cap.out`'s own: `/cap.out --silent ...` prints no
+reply.
+
+A `>` inside quotes or inside a word is text. So is any `>` in a line for
+the device, or in a command that takes its text as written. For example,
+`/term.send ls > out.txt` goes to the device's shell. The line runs at
+normal unless it names a level, whatever the session's level is. A command
+that fails before printing leaves the file as it was. A device's reply is
 `/cap.text cmd=`'s, not `/cap.out`'s.
 
 ## Format spec quick reference
@@ -184,16 +196,17 @@ tracks the last-used number across sessions, with rollover.
 # → log_000.txt, log_001.txt, log_002.txt, ...
 ```
 
-Bare filenames are saved to the per-config `cap/` directory.
+termapy saves bare filenames to the per-config `cap/` directory.
 A progress bar and Stop button overlay the toolbar during capture:
 
 ![Capture in progress](img/doc_13_cap_progress.svg)
 
 When a capture ends, the completion line reports the file, its size, and
 the wall time it ran, e.g. `Capture complete: cap/log.txt (2.0 KB in 3.2s)`.
-In the TUI the file's name is a link: a click opens it in your viewer, or,
-with no desktop to open it on (over SSH), prints it in the log window.
+In the TUI, the file's name is a link. A click opens the file in your
+viewer. With no desktop to open it on (over SSH), a click prints it in the
+log window.
 
 `/cap.list` lists the folder newest first with size and age (records under
-`--json`), `/cap.rename <old> <new>` renames a file, and the **Cap** button
+`--json`). `/cap.rename <old> <new>` renames a file. The **Cap** button
 opens the cap/ folder, or lists it where there is no desktop.

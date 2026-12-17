@@ -3739,3 +3739,19 @@ the rename broke no one. Weighed and dropped: a `/run` flag or `.verbose` to car
 checks, since a level flag changes how much text a command prints, never its `data`, and a
 flag an agent must remember fails open; and the checks in `/run`'s own data, since `/run` is
 a plugin that cannot read `/assert`'s record. **Where:** `builtins/commands/assert_cmd.py`.
+
+## 2026-12-16 — A pasted transcript asks before it runs
+
+A paste with a line that starts with the echo's prompt is a transcript, and the TUI now
+shows Yes/Cancel with the commands it found (up to seven; past that, the first six and how
+many more, each cut to the dialog's width) before any runs; a plain paste still runs at once, and there is no setting.
+**Why:** content cannot tell a device line from output, since a device command can be
+anything, so the prompt termapy wrote is the only clue, and a transcript in the clipboard is
+most often an accident (Chuck has never pasted one on purpose, and one pasted 2026-12-16
+ran six lines). Asking
+costs one key on a deliberate replay and nothing on a pasted script, Chuck's daily use. It
+also shows a script's own sent lines, which carry the same prompt and would run again after
+the `/run`. Weighed and dropped: indenting a script's echo, which changed every script's
+output in every frontend for a rare paste; and an invisible marker on typed echoes, which
+would ride along in everything copied out of termapy, look like a Trojan Source trick, and
+break the copy's column mapping. **Where:** `app.py` `on_prompt_input_multiline_paste`.

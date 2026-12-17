@@ -1508,9 +1508,11 @@ class TestMultilinePaste:
         _run(scenario)
 
     def test_a_pasted_transcript_runs_only_its_commands(self, app_factory):
-        """A copied transcript runs the prompted lines without the prompt; its output lines never reach the port."""
+        """A copied transcript asks first, then runs the prompted lines without the prompt; its output never reaches the port."""
 
         async def scenario():
+            from termapy.dialogs.confirm_dialog import ConfirmDialog
+
             # Arrange -- the config is "proj", so the echo's prompt is "proj> "
             app, _, _ = app_factory(multiline_paste_delay_ms=0)
             async with app.run_test() as pilot:
@@ -1519,8 +1521,12 @@ class TestMultilinePaste:
                 port = _RecordingPort()
                 app._engine._serial_port = port
 
-                # Act
+                # Act -- paste, then answer Yes (it has the focus)
                 _paste(app, "proj> /print transcript-marker\ntranscript-marker\nproj> AT\nOK\n")
+                asked = await until(pilot, lambda: isinstance(app.screen, ConfirmDialog))
+                assert port.written == [], "nothing runs before the answer"
+                assert asked, "a transcript asks before it runs"
+                await pilot.press("enter")
                 await until(pilot, lambda: len(port.written) == 1)
                 await until(pilot, lambda: "transcript-marker" in app._get_screen_text())
 
@@ -1529,6 +1535,83 @@ class TestMultilinePaste:
                 text = app._get_screen_text()
                 assert "running its 2 commands, skipping 2 lines of output" in text, text
                 app._disconnect()
+
+        _run(scenario)
+
+    def test_a_cancelled_transcript_runs_nothing(self, app_factory):
+        """Escape at the transcript's question runs none of it, says so, and keeps it out of the history."""
+
+        async def scenario():
+            from termapy.dialogs.confirm_dialog import ConfirmDialog
+
+            # Arrange
+            app, _, _ = app_factory(multiline_paste_delay_ms=0)
+            async with app.run_test() as pilot:
+                await pilot.pause()
+                assert app._connect() is True, "DEMO port should connect"
+                port = _RecordingPort()
+                app._engine._serial_port = port
+                expected = (
+                    "This paste looks like a transcript.\n"
+                    "Run its 1 command and skip 1 line of output?\n\n"
+                    "  AT+CANCELLED"
+                )
+
+                # Act
+                _paste(app, "proj> AT+CANCELLED\nOK\n")
+                asked = await until(pilot, lambda: isinstance(app.screen, ConfirmDialog))
+                assert port.written == [], "nothing runs before the answer"
+                assert asked, "a transcript asks before it runs"
+                question = app.screen.message
+                await pilot.press("escape")
+                await until(pilot, lambda: not isinstance(app.screen, ConfirmDialog))
+                await pilot.pause(0.2)
+
+                # Assert
+                assert question == expected
+                assert port.written == [], "a cancelled transcript sends nothing"
+                assert "Transcript not run." in app._get_screen_text()
+                assert "AT+CANCELLED" not in app.history, "nothing ran, so nothing is history"
+                app._disconnect()
+
+        _run(scenario)
+
+    def test_the_question_lists_the_commands_it_will_run(self, app_factory):
+        """A long transcript's question lists six commands, a long one cut to fit, then how many more."""
+
+        async def scenario():
+            from termapy.dialogs.confirm_dialog import ConfirmDialog
+
+            # Arrange
+            app, _, _ = app_factory(multiline_paste_delay_ms=0)
+            long_command = "AT+" + "X" * 70
+            commands = [long_command] + [f"AT+C{i}" for i in range(1, 10)]
+            pasted = "\n".join(f"proj> {command}\nOK" for command in commands)
+            expected = "\n".join(
+                [
+                    "This paste looks like a transcript.",
+                    "Run its 10 commands and skip 10 lines of output?",
+                    "",
+                    "  " + long_command[:51] + "...",
+                    "  AT+C1",
+                    "  AT+C2",
+                    "  AT+C3",
+                    "  AT+C4",
+                    "  AT+C5",
+                    "  ... 4 more",
+                ]
+            )
+            async with app.run_test() as pilot:
+                await pilot.pause()
+
+                # Act
+                _paste(app, pasted)
+                asked = await until(pilot, lambda: isinstance(app.screen, ConfirmDialog))
+                question = app.screen.message if asked else None
+                await pilot.press("escape")
+
+                # Assert
+                assert question == expected
 
         _run(scenario)
 
@@ -1828,6 +1911,30 @@ class TestMultilinePaste:
                 # Assert
                 assert inp.value == "AT+ONE", "the first line, for editing"
                 assert "Pasted 1 of 3 lines" in app._get_screen_text(), "the rest are not silent"
+
+        _run(scenario)
+
+    def test_off_puts_a_transcripts_first_command_in_the_prompt(self, app_factory):
+        """With multiline_paste off, a transcript's first command lands in the prompt, prompt taken off, unasked."""
+
+        async def scenario():
+            from textual.widgets import Input
+
+            from termapy.dialogs.confirm_dialog import ConfirmDialog
+
+            # Arrange
+            app, _, _ = app_factory(multiline_paste=False)
+            async with app.run_test() as pilot:
+                await pilot.pause()
+                inp = app.query_one("#cmd", Input)
+
+                # Act
+                _paste(app, "proj> AT+ONE\nOK\nproj> AT+TWO\nOK")
+                await until(pilot, lambda: inp.value == "AT+ONE")
+
+                # Assert
+                assert inp.value == "AT+ONE", "the first command, for editing"
+                assert not isinstance(app.screen, ConfirmDialog), "nothing runs, so nothing to ask"
 
         _run(scenario)
 

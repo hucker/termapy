@@ -1,15 +1,14 @@
 # Command-line flags
 
-Termapy is a TUI first, but a few things are easier from the shell: **listing
+termapy is a TUI first. But a few things are easier from the shell: **listing
 what's plugged in, watching for changes, and inspecting a chip without
-launching the UI**. Every flag in the inventory sections below prints
-plain text to stdout and exits; none of them load the TUI.  (The
-session flags at the end -- `--cli`, `--run`, `-e` -- start a session
-instead.)
+launching the UI**. Every flag in the inventory sections below prints plain
+text to stdout and exits. None of them loads the TUI. The session flags at the
+end (`--cli`, `--run`, `-e`) start a session instead.
 
-Because these flags skip the Textual import, they start fast — no
-config loading, no widget tree, no config directory scan.  Handy when
-you just want to answer "what's plugged in?" from the shell.
+These flags skip the Textual import, so they start fast: no config loading, no
+widget tree, no config directory scan. That is handy when you just want to
+answer "what's plugged in?" from the shell.
 
 ```sh
 termapy --ports                 # one-line-per-port table
@@ -22,7 +21,7 @@ termapy --usb                   # the whole USB tree, serial ports marked
 
 ## `--ports`: what's plugged in right now
 
-A single-line-per-port table, same schema as the in-app port picker.
+A single-line-per-port table, with the same schema as the in-app port picker.
 
 ```text
 $ termapy --ports
@@ -33,25 +32,27 @@ COM4  FTDI  FTDI       USB Serial Port    FT230X Basic UART  FTDI FT230X / FT231
 COM7  FTDI  FTDI       USB Serial Port    FT232R USB UART    FTDI FT232R / FT245R             Full-Speed  0403:6001  BG03U7VTA           FTSER2K  1-8.3
 ```
 
-On Linux and macOS the PORT column shows the short name (`ttyUSB0`,
-`usbserial-A50285BI`; see [Port names](ports.md#how-termapy-writes-a-ports-name)),
-and `--json` keeps the path.
+On Linux and macOS, the PORT column shows the short name (`ttyUSB0`,
+`usbserial-A50285BI`; see [Port names](ports.md#how-termapy-writes-a-ports-name)).
+`--json` keeps the path.
 
 Three columns name the device, each from a different source:
-DESCRIPTION is the name the driver gives the port (often just "USB Serial
-Device"), PRODUCT is what the device calls itself (its USB product
-string), and CHIP is termapy's own table of known chips.
 
-Columns you don't need are dropped automatically: on a machine where no
-port has a serial number, the `SERIAL #` column disappears.  On narrow
+- DESCRIPTION is the name the driver gives the port (often just "USB Serial
+  Device").
+- PRODUCT is what the device calls itself (its USB product string).
+- CHIP comes from termapy's own table of known chips.
+
+termapy drops columns you do not need automatically. For example, on a machine
+where no port has a serial number, the `SERIAL #` column disappears. On narrow
 terminals, columns drop in this order until the row fits: speed, chip,
-VID:PID, driver, vendor, PRODUCT, SERIAL #, IF, location.  PORT, MFG and
+VID:PID, driver, vendor, PRODUCT, SERIAL #, IF, location. PORT, MFG and
 DESCRIPTION always stay.
 
-Give a pattern to show only the ports with any field that contains it:
-the maker, a serial number, the chip, VID:PID or the port name.  Case is
-ignored, and a wildcard (`*`, `?`, `[`) makes a glob that must match a
-whole field:
+To show only the ports with any field that contains a pattern, give the
+pattern. The fields include the maker, a serial number, the chip, VID:PID and
+the port name. Case is ignored. A wildcard (`*`, `?`, `[`) makes a glob that must
+match a whole field:
 
 ```sh
 termapy --ports FTDI            # every FTDI adapter
@@ -60,21 +61,20 @@ termapy --ports BG03U7VTA       # which COM is this adapter?
 termapy --ports "COM[1]"        # COM1 alone; plain COM1 also finds COM10-COM19
 ```
 
-Exits 0 whether or not anything matches: a pattern that matches nothing
-prints `(no ports found)`, an empty answer rather than a failure.
+`--ports` exits 0 whether or not anything matches. A pattern that matches
+nothing prints `(no ports found)`: an empty answer, not a failure.
 
-`--ports` lists physical ports only — the ones the OS reports via
-pyserial's `comports()`.  Termapy also accepts pyserial URL handlers
+`--ports` lists physical ports only: the ones the OS reports through
+pyserial's `comports()`. termapy also accepts pyserial URL handlers
 (`loop://`, `socket://host:port`, `rfc2217://host:port`, `hwgrep://...`)
-as the `port` config value, but those are connection methods rather
-than inventory, so they don't appear here.  See
-[Serial ports](ports.md) for the full list.
+as the `port` config value. But those are connection methods, not inventory,
+so they do not appear here. For the full list, see [Serial ports](ports.md).
 
 ## `--watch`: live log of port events
 
-Polls five times a second and prints a log line for every change — plug,
-unplug, open, close, chip re-EEPROM. Baseline rows show what's
-present at startup; `Ctrl+C` to exit.
+`--watch` polls five times a second, and prints a log line for every change:
+plug, unplug, open, close, chip re-EEPROM. Baseline rows show what is present
+at startup. To exit, press `Ctrl+C`.
 
 ```text
 $ termapy --watch
@@ -96,7 +96,7 @@ In that capture:
 - `15:58:01` — something opened COM7 (blank marker, state column
   flipped to `open`).
 - `15:58:02` / `15:58:06` — COM7 was unplugged (`-`), then plugged back
-  in (`+`); the line after the `+` shows the post-plug state.
+  in (`+`). The line after the `+` shows the post-plug state.
 - `15:58:13` — a process opened COM4 (another blank-marker state
   transition).
 
@@ -111,25 +111,29 @@ The first column after the timestamp is a single-character event marker:
 | `-`     | Port disappeared (unplug). Only port name is known.              |
 | `~`     | Serial number or VID:PID changed on an existing port (re-EEPROM) |
 
-The `state` column carries `open` / `closed` on its own — no extra verb
-needed. When a port toggles from closed to open (another process grabbed
-it), the marker stays blank and the state column flips.  Plug events
-"punch out" of the stream visually because the `+` / `-` line is
-sparse.
+The `state` column carries `open` / `closed` on its own, so no extra verb is
+needed. When a port toggles from closed to open (another process grabbed it),
+the marker stays blank, and the state column flips. Plug events "punch out"
+of the stream visually, because the `+` / `-` line is sparse.
 
 ### Why you'd use it
 
-`--watch` is the fastest way to answer "which port is this cable?"
-without guessing.  Start `termapy --watch`, then plug the cable in:
-the `+` line tells you exactly which COM number showed up.  Unplug it
-and the `-` line confirms.  No ambiguity, no poking at Device Manager.
+`--watch` is the fastest way to answer "which port is this cable?" without
+guessing:
 
-It's also handy for diagnosing flaky connectors — if a cable
-repeatedly appears and disappears on its own, you'll see a stream of
-`+` / `-` events without touching anything.
+1. Start `termapy --watch`.
+2. Plug the cable in. The `+` line tells you exactly which COM number showed
+   up.
+3. Unplug it. The `-` line confirms.
 
-Output width is ~140 columns and doesn't reflow to fit your terminal.
-For long sessions, pipe to a file and `less -S` later:
+No ambiguity, no poking at Device Manager.
+
+It is also handy for diagnosing flaky connectors. If a cable repeatedly
+appears and disappears on its own, you see a stream of `+` / `-` events
+without touching anything.
+
+Output width is ~140 columns, and does not reflow to fit your terminal. For
+long sessions, pipe the output to a file. Then read it later with `less -S`:
 
 ```sh
 termapy --watch > watch.log
@@ -138,15 +142,15 @@ less -S watch.log
 
 ## `--info`: chip details for one or every port
 
-Full multi-line per-port dump — same data the in-app `/port.chip`
-command produces, but no TUI.
+A full multi-line dump per port: the same data the in-app `/port.chip`
+command produces, but with no TUI.
 
 ```sh
 termapy --info          # every port
 termapy --info=COM4     # just one
 ```
 
-Example, one known and one unknown chip:
+An example, with one known and one unknown chip:
 
 ```text
 $ termapy --info
@@ -174,18 +178,21 @@ $ termapy --info
   In Use       : no
 ```
 
-The COM3 block shows what an unrecognized chip looks like: the VID:PID
-is always printed so you can identify it manually, and termapy nudges
-you to open an issue so the lookup table can grow.
+The COM3 block shows what an unrecognized chip looks like. termapy always
+prints the VID:PID, so you can identify the chip manually. It also nudges you
+to open an issue, so the lookup table can grow.
 
-Exits 0 if at least one port was printed, 1 if the named port wasn't
-found or no ports are connected.
+`--info` exits 0 if it printed at least one port. It exits 1 if the named port
+was not found, or no ports are connected.
 
 ## JSON output
 
-`--json` emits JSON instead of the text: an array for `--ports` and
-`--usb`, and for `--info` the port's record (an array of them for every
-port).  Filter it with the tool you script in:
+`--json` emits JSON instead of the text:
+
+- an array for `--ports` and `--usb`
+- for `--info`, the port's record, or an array of them for every port
+
+Filter it with the tool you script in:
 
 ```sh
 termapy --ports --json | jq -r '.[] | select(.vid_pid == "0403:6001") | .device'
@@ -224,34 +231,35 @@ Three vendor-related fields, intentionally separate:
   form (e.g. `"Future Technology Devices..."` → `"FTDI"`,
   `"Silicon Labs"` → `"SiLabs"`).
 - `vendor` — the silicon vendor resolved from the VID per USB-IF
-  assignment.  Independent of what the descriptor / INF reports.
+  assignment. It does not depend on what the descriptor / INF reports.
 
-These often agree.  They can disagree when a device uses a generic
-driver — a Microchip USB-serial chip running on Microsoft's
-`usbser.sys` reports `manufacturer_raw = "Microsoft"` (driver INF) but
-`vendor = "Microchip"` (VID `0x04D8`).  Engineers diagnosing devices
-benefit from seeing all three.
+These often agree. They can disagree when a device uses a generic driver. For
+example, a Microchip USB-serial chip running on Microsoft's `usbser.sys`
+reports `manufacturer_raw = "Microsoft"` (driver INF), but
+`vendor = "Microchip"` (VID `0x04D8`). Engineers diagnosing devices benefit
+from seeing all three.
 
-Numbers stay numbers and switches booleans, in every port document
-(`--ports`, `--info`, `--usb`); missing values are `null` (not omitted).
-`interface_number` is a number (`0`, `1`) for a composite device and
-`null` otherwise.  `vid_pid` is the canonical uppercase-hex form
-(`10C4:EA60`) for literal matching.  `driver` is the kernel module name on Linux (`ftdi_sio`,
-`cdc_acm`, `ch341`, `cp210x`, ...) and the Windows service name
-(`FTDIBUS`, `usbser`, `silabser`, ...).  On macOS `driver` is `null` for
-now.
+In every port document (`--ports`, `--info`, `--usb`), numbers stay numbers,
+and switches stay booleans. A missing value is `null`, not omitted.
+`interface_number` is a number (`0`, `1`) for a composite device, and `null`
+otherwise. `vid_pid` is the canonical uppercase-hex form (`10C4:EA60`), for
+literal matching. `driver` is the kernel module name on Linux (`ftdi_sio`,
+`cdc_acm`, `ch341`, `cp210x`, ...). On Windows, it is the service name
+(`FTDIBUS`, `usbser`, `silabser`, ...). On macOS, `driver` is `null` for now.
 
-`session` is the termapy session holding the port, from the breadcrumb
-every running termapy leaves: `"termapy mcp, PID 17140"`, or `null` when
-no termapy holds it.  Only termapy sessions are seen there, on every OS,
-so `null` does not mean free: PuTTY or another program may have it.
-`holder` is that session as `termapy --alive --json` describes it: its
-mode, PID, config, port settings, when it started and from what program;
+`session` is the termapy session that holds the port, from the breadcrumb
+every running termapy leaves. It is `"termapy mcp, PID 17140"`, or `null` when
+no termapy holds the port. Only termapy sessions show there, on every OS. So
+`null` does not mean free: PuTTY or another program may have it.
+
+`holder` is that session as `termapy --alive --json` describes it: its mode,
+PID, config, port settings, when it started and from what program. It is
 `null` when `session` is.
-`in_use` is `true` or `false` only when something checked (the in-use
-probe `--info` runs, or a session's breadcrumb), and `null` when nothing
-did: `--ports` probes no port.  At a terminal `--ports` colors a port
-another termapy session holds yellow.
+
+`in_use` is `true` or `false` only when something checked: the in-use probe
+`--info` runs, or a session's breadcrumb. It is `null` when nothing did:
+`--ports` probes no port. At a terminal, `--ports` colors yellow a port that
+another termapy session holds.
 
 `--info --json` is the same record, under the same names, followed by
 the facts only the chip page has:
@@ -268,45 +276,53 @@ the facts only the chip page has:
 }
 ```
 
-`negotiated_mbps` is the link speed the OS negotiated (Linux),
-`latency_timer_ms` the FTDI latency timer (Linux), `max_baud_rate` the chip's
-datasheet limit (not the rate the port runs at), `permissions` `"ok"` or `"denied"` (`null` on Windows),
-and `in_use_by` the program the probe found holding the port (Linux and
-macOS; `null` on Windows, where the probe can only tell that it is held).
+- `negotiated_mbps` is the link speed the OS negotiated (Linux).
+- `latency_timer_ms` is the FTDI latency timer (Linux).
+- `max_baud_rate` is the chip's datasheet limit, not the rate the port runs at.
+- `permissions` is `"ok"` or `"denied"` (`null` on Windows).
+- `in_use_by` is the program the probe found holding the port (Linux and
+  macOS). It is `null` on Windows, where the probe can only tell that the port
+  is held.
+
 `/port.chip --json` and `/port.info --json`'s `chip` are the same record.
 
 ### Hardware-free CI: `--ports DEMO`
 
-`DEMO` and `DEMO_FAIL` are virtual port names that the OS doesn't
-enumerate but termapy can connect to.  Naming one explicitly returns
-a synthesized record so CI pipelines can exercise the CLI without
-plugging in real hardware:
+`DEMO` and `DEMO_FAIL` are virtual port names that the OS does not enumerate,
+but termapy can connect to. If you name one explicitly, termapy returns a
+synthesized record. So CI pipelines can exercise the CLI without real
+hardware plugged in:
 
 ```sh
 termapy --ports DEMO --json
 termapy --info DEMO
 ```
 
-Bare `--ports` (no filter) does NOT include `DEMO` in the listing --
-it only appears when you specifically ask for it, the same way
-pyserial's `loop://` URL handler is reachable but not enumerated.
+Bare `--ports` (no filter) does NOT include `DEMO` in the listing. `DEMO`
+appears only when you specifically ask for it. In the same way, pyserial's
+`loop://` URL handler is reachable but not enumerated.
 
 ## `--serve`: share a port on the network
 
 **Status: prototype.** It may change or be removed in any release.
 
-`termapy --serve PORT ... --listen HOST` shares serial ports on the
-network over RFC 2217, each on its own TCP port, for another computer to
-open as `rfc2217://HOST:2217`; `--detach` runs it in the background. Its
-addresses, ports, one client at a time, the background and the secure
-setups are on [Network ports](network-ports.md#sharing-this-machines-ports).
+`termapy --serve PORT ... --listen HOST` shares serial ports on the network
+over RFC 2217, each on its own TCP port. Another computer opens one as
+`rfc2217://HOST:2217`. `--detach` runs the server in the background.
+[Network ports](network-ports.md#sharing-this-machines-ports) covers:
+
+- its addresses and ports
+- one client at a time
+- the background
+- the secure setups
 
 ## `--alive` and `--stop`: see and stop sessions
 
-Every running termapy -- a TUI, a CLI, an MCP server an editor started, a
-`--web` server, a `--serve` port server -- leaves a breadcrumb in the app state folder
-(`%LOCALAPPDATA%\termapy\running\` on Windows) naming its config and the
-port it has open.  `--alive` lists them:
+Every running termapy leaves a breadcrumb in the app state folder
+(`%LOCALAPPDATA%\termapy\running\` on Windows). That includes a TUI, a CLI, an
+MCP server an editor started, a `--web` server and a `--serve` port server.
+The breadcrumb names the session's config and the port it has open. `--alive`
+lists them:
 
 ```text
 $ termapy --alive
@@ -317,10 +333,10 @@ PID    MODE  CONFIG  PORT  SETTINGS    VERSION  STARTED              STARTED BY
 28172  tui   demo    DEMO  115200 8N1  0.80.0   2026-10-31 08:56:24  powershell.exe 17604
 ```
 
-SETTINGS is the open port's baud and frame.  ADDRESS appears while a
-server runs: where a `--serve` port server or a `--web` server answers,
-and for `--serve` the client on each port, so with several things running
-you can see which port is shared where and who holds it:
+SETTINGS is the open port's baud and frame. ADDRESS appears while a server
+runs. It shows where a `--serve` port server or a `--web` server answers, and
+for `--serve`, the client on each port. So with several things running, you
+can see which port is shared where, and who holds it:
 
 ```text
 PID    MODE   CONFIG  PORT        ADDRESS                                              STARTED
@@ -329,25 +345,30 @@ PID    MODE   CONFIG  PORT        ADDRESS                                       
 77808  web    -       -           localhost:8000                                       2026-11-24 12:27:11
 ```
 
-STARTED BY is the program that started the session, past python, termapy
-and uv.  A one-shot (`-e`,
-`--run`) records no version or starter, which take a tenth of a second to
-read.  A narrow terminal drops STARTED BY first.
+STARTED BY is the program that started the session, past python, termapy and
+uv. A one-shot (`-e`, `--run`) records no version or starter, because they
+take a tenth of a second to read. A narrow terminal drops STARTED BY first.
 
-In the TUI, `/app.alive` adds a STOP column: a `stop` link on every
-session but your own, which runs `/app.stop <pid>` for that row and asks
-first.  The command line has nothing to click, so `--alive` leaves it out.
+In the TUI, `/app.alive` adds a STOP column: a `stop` link on every session
+but your own. The link runs `/app.stop <pid>` for that row, and asks first.
+The command line has nothing to click, so `--alive` leaves the column out.
 
-`--stop` stops them, after a yes; bare, it lists them as `--alive` does.
-Each session is asked to leave and leaves as `/exit` does: its terminal
-restored, its port closed, its session log ended.
-A TUI holding unsaved settings asks about them first, as its Exit does,
-so it may still be running when the timeout is up; answer it there.
-termapy never ends a session itself.  One still running when `timeout=`
-is up (3 s unless you give one), hung, partway through a firmware write,
-or started by an older termapy, keeps running, and the reply names the
-command that ends it (`taskkill -PID 22056 -F` on Windows, which works in
-cmd, PowerShell and Git Bash alike, `kill -9 22056` elsewhere):
+`--stop` stops them, after a yes. Bare, it lists them as `--alive` does.
+termapy asks each session to leave, and the session leaves as `/exit` does:
+its terminal restored, its port closed, its session log ended. A TUI that holds
+unsaved settings asks about them first, as its Exit does. So it may still be
+running when the timeout is up. Answer it there.
+
+termapy never ends a session itself. A session can still be running when
+`timeout=` is up (3 s unless you give one). It may be hung, partway through a
+firmware write, or started by an older termapy. That session keeps running,
+and the reply names the command that ends it:
+
+- `taskkill -PID 22056 -F` on Windows, which works in cmd, PowerShell and Git
+  Bash alike
+- `kill -9 22056` elsewhere
+
+Examples of `--stop`:
 
 ```sh
 termapy --stop all      # every termapy, say before an update
@@ -360,35 +381,46 @@ termapy --stop all -y            # no question: yes (-y / --yes)
 termapy --stop all --no          # no question: no, so it only lists them
 ```
 
-Inside termapy the same two are `/app.alive` and `/app.stop <target>`:
-`/app.stop others` stops every session but the one you type it in,
-`/app.stop all` that one too, and `/app.stop me` that one alone, which is
-`/exit`.  When a target picks the session you type it in, that one goes
-last, through `/exit`, once the others have been asked.
-`/app.alive.json` adds what does not fit a row: the config, the Python
-executable, the folder the session started in and its session log, each
-an absolute path, and the open port's serial number.  A fact a session
-does not have (no config, no port open) is `null`.
+Inside termapy, the same two are `/app.alive` and `/app.stop <target>`:
 
-A question outside the TUI is answered by `-y` (yes) or `--no` (no),
-each shown as the answer typed, else at a terminal; with no terminal to
-answer on (a pipe, or output sent to a file), the answer is no, said on
-stderr.  A pipe never answers, so `termapy --cli < cmds.txt` runs every
-line as a command, and a script run for no one says `-y` or `--no`.  A
-session you
-end with `taskkill` or `kill` writes no `Session End` to its log, and a TUI
-ended that way leaves its window as the TUI had it: close the window.  A
-session started before breadcrumbs existed is not listed: end that one
-from Task Manager or `kill`, once.
+- `/app.stop others` stops every session but the one you type it in.
+- `/app.stop all` stops that one too.
+- `/app.stop me` stops that one alone, which is `/exit`.
+
+When a target picks the session you type it in, that one goes last, through
+`/exit`, once the others have been asked. `/app.alive.json` adds what does not
+fit a row:
+
+- the config, the Python executable, the folder the session started in and
+  its session log, each an absolute path
+- the open port's serial number
+
+A fact a session does not have (no config, no port open) is `null`.
+
+Outside the TUI, `-y` (yes) or `--no` (no) answers a question, and each shows
+as the answer typed. Without them, termapy asks at a terminal. With no
+terminal to answer on (a pipe, or output sent to a file), the answer is no,
+said on stderr. A pipe never answers. So `termapy --cli < cmds.txt` runs every
+line as a command, and a script run for no one says `-y` or `--no`.
+
+A session you end with `taskkill` or `kill` writes no `Session End` to its
+log. A TUI ended that way leaves its window as the TUI had it: close the
+window. A session started before breadcrumbs existed is not listed. End that
+one from Task Manager or `kill`, once.
 
 ### `--watch sessions`: what they do, live
 
 `--watch sessions` is `--alive` kept running. It lists the sessions running
-when it starts, then prints a line whenever one starts (`+`), loads a
-config, opens or closes its port or gets a client on a served port (`~`),
-exits (`-`), or dies without cleaning up (`x`: its breadcrumb was left
-behind). Between those lines come the lines each session's log gains: what
-an MCP agent asks (`$`), what a session sends (`>`) and its failures (`!`).
+when it starts. Then it prints a line whenever a session:
+
+- starts (`+`)
+- loads a config, opens or closes its port, or gets a client on a served port
+  (`~`)
+- exits (`-`)
+- dies without cleaning up (`x`: its breadcrumb was left behind)
+
+Between those lines come the lines each session's log gains: what an MCP agent
+asks (`$`), what a session sends (`>`) and its failures (`!`).
 
 ```text
 $ termapy --watch sessions
@@ -404,31 +436,31 @@ $ termapy --watch sessions
 ```
 
 `--verbose` adds what the device answered (`<`) and termapy's own output
-(`#`); `--quiet` shows only the starts, changes and exits. A log line keeps
+(`#`). `--quiet` shows only the starts, changes and exits. A log line keeps
 the time the session wrote it.
 
-The watch reads what the sessions write anyway, their breadcrumbs and
-session logs, so watching costs them nothing, and it writes nothing. A TUI
-and an MCP server keep a session log; the plain CLI keeps none, so a CLI
-session shows only its start, changes and exit. A log is followed from
-where it ends when the watch starts, so nothing is replayed; a session that
-starts while you watch is shown from its start, so you see the `/cfg.load`
-an agent opens with.
+The watch reads what the sessions write anyway: their breadcrumbs and session
+logs. So watching costs them nothing, and the watch writes nothing. A TUI and
+an MCP server keep a session log. The plain CLI keeps none, so a CLI session
+shows only its start, changes and exit. The watch follows a log from where it
+ends when the watch starts, so nothing is replayed. A session that starts
+while you watch shows from its start. So you see the `/cfg.load` an agent
+opens with.
 
 ## Every flag, by job
 
-The same five groups `termapy --help` prints, in the same order.  The
-flags with a section above link to it.  The common flags have a short
-form, shown first; `-h` prints the same help.  Inside termapy,
-`/help.cli` shows that same help, rendered by the parser itself, so an
-agent over MCP can read it too; and a command with a flag twin
-(`/port.list`, `/app.alive`) names its flag on its `/help` page.
+These are the same five groups `termapy --help` prints, in the same order. The
+flags with a section above link to it. The common flags have a short form,
+shown first. `-h` prints the same help. Inside termapy, `/help.cli` shows that
+same help, rendered by the parser itself, so an agent over MCP can read it
+too. A command with a flag twin (`/port.list`, `/app.alive`) names its flag on
+its `/help` page.
 
-A command line does one job: the one the flag that chooses it names
-(`--ports`, `--serve`, `-e`, `--mcp`, ...), or, with none, a session on
-the config. It takes only the options that job reads, and names its
-config one way: a config or port, `--demo`, `--new` or `--board`.
-Anything else is a usage error (exit 2) that says so, never a flag
+A command line does one job. The flag that chooses the job names it
+(`--ports`, `--serve`, `-e`, `--mcp`, ...). With no such flag, the job is a
+session on the config. A command line takes only the options its job reads.
+It names its config one way: a config or port, `--demo`, `--new` or
+`--board`. Anything else is a usage error (exit 2) that says so, never a flag
 ignored. A usage error is one line, then where the flags are:
 
 ```text
@@ -473,7 +505,7 @@ termapy: error: use rig or --demo to name the config, not both
 
 ### Settings
 
-Shape a CLI run's output; each lasts this run.
+These flags shape a CLI run's output. Each lasts this run.
 
 | Flag              | What it does                                                  |
 | ----------------- | ------------------------------------------------------------- |
@@ -486,10 +518,14 @@ Shape a CLI run's output; each lasts this run.
 ### Ask about the machine (no session)
 
 Each of these prints and exits, and takes only what its row names:
-`--json` where the `--json` row lists it, `--no-color` with `--ports` and
-`--usb`, the output levels with `--watch sessions`, `-y`/`--no` with
-`--stop`, `--strict` with `--validate-profile`. Any other flag beside one
-is a usage error rather than an option that is never read.
+
+- `--json` where the `--json` row lists it
+- `--no-color` with `--ports` and `--usb`
+- the output levels with `--watch sessions`
+- `-y`/`--no` with `--stop`
+- `--strict` with `--validate-profile`
+
+Any other flag beside one is a usage error, not an option that is never read.
 
 | Flag              | What it does                                                  |
 | ----------------- | ------------------------------------------------------------- |
@@ -509,25 +545,31 @@ is a usage error rather than an option that is never read.
 | `--alive`         | List the termapys running on this machine (see [`--alive` and `--stop`](#--alive-and---stop-see-and-stop-sessions) above). Same as `-e /app.alive`. |
 | `--stop TARGET`   | Ask the termapys a TARGET picks to exit; bare, list them (same section). Same as `-e /app.stop`. |
 
-Any REPL command also accepts `--json` to render its result as a JSON
-envelope -- `termapy -e /port.list --json` pipes cleanly to `jq`: stdout
-carries the envelope alone, and every other line (a note, a warning, a
-connect message, a device's reply after a send) goes to stderr.
-The flag means JSON wherever it stands: `termapy --json -e /port.list`
-is the same command, the flag handed to it. Whatever happens, the run
-prints exactly one envelope: an unknown command, a port that will not
-open and a run that cannot start (an unknown config or port, a config
-that will not load, a usage error) answer with one carrying the error,
-the stderr line and the exit code as without `--json`. Only `--silent`
-prints nothing.
-See [Scripting](scripting.md#json-output-termrequest-on-or---json-per-call).
+Any REPL command also accepts `--json`, to render its result as a JSON
+envelope. `termapy -e /port.list --json` pipes cleanly to `jq`. stdout carries
+the envelope alone. Every other line goes to stderr: a note, a warning, a
+connect message, a device's reply after a send. The flag means JSON wherever
+it stands: `termapy --json -e /port.list` is the same command, with the flag
+handed to it.
+
+Whatever happens, the run prints exactly one envelope. These answer with an
+envelope that carries the error:
+
+- an unknown command
+- a port that will not open
+- a run that cannot start (an unknown config or port, a config that will not
+  load, a usage error)
+
+The stderr line and the exit code are the same as without `--json`. Only
+`--silent` prints nothing. See
+[Scripting](scripting.md#json-output-termrequest-on-or---json-per-call).
 
 `termapy --help` has the full list.
 
 ## One-shot exec: `-e` / `--exec`
 
-Run a single command, print its output to stdout, exit with status 0
-(success) or 1 (failure):
+`-e` runs a single command, prints its output to stdout, and exits with status
+0 (success) or 1 (failure):
 
 ```sh
 termapy my_device -e AT+VER             # send a device command
@@ -535,25 +577,25 @@ termapy my_device -e /help port         # run a slash command
 termapy my_device --exec /proto.crc.calc crc16-modbus 01 03 00 00 00 02
 ```
 
-One command per invocation: a second `-e`, or a line break inside one,
-is refused.  Several commands go in a `.run` file, run with `--run`.
+One command per invocation: termapy refuses a second `-e`, or a line break
+inside one. Put several commands in a `.run` file, and run it with `--run`.
 
-A one-shot opens the config's port only when its command uses it: a
-device line, or a command whose declaration says so (`/term.send`,
-`/term.raw`, `/expect`).  So `termapy my_device -e /port.list` lists the
-ports with the board unplugged, and `termapy my_device -e AT+VER` fails
-with the port error.  A command that needs the port only for some of its
-arguments (`/proto.crc.find`, `/proto.send`, `/cap.poll`, `$(X) <- ...`)
-is tried with the port, and runs anyway when it will not open: `bin=` and
-`--dry-run` answer with the board unplugged, and one that needed the port
-says so with the reason it would not open.  A `--run` script always
+A one-shot opens the config's port only when its command uses it: a device
+line, or a command whose declaration says so (`/term.send`, `/term.raw`,
+`/expect`). So `termapy my_device -e /port.list` lists the ports with the
+board unplugged. And `termapy my_device -e AT+VER` fails with the port error.
+
+Some commands need the port only for some of their arguments
+(`/proto.crc.find`, `/proto.send`, `/cap.poll`, `$(X) <- ...`). termapy tries
+such a command with the port, and runs it anyway when the port will not open.
+`bin=` and `--dry-run` answer with the board unplugged. A call that needed the
+port says so, with the reason the port would not open. A `--run` script always
 connects first.
 
 ### Worked example
 
-The general shape is `termapy <cfg> -e <command>`.  For a
-device whose cfg is `my_device`, asking for the firmware version
-might look like:
+The general shape is `termapy <cfg> -e <command>`. For a device whose config
+is `my_device`, a request for the firmware version might look like this:
 
 ```text
 $ termapy my_device -e "AT+VER"
@@ -562,11 +604,11 @@ $ echo $?
 0
 ```
 
-One line from the device, exit 0, no banner, no echo prefix, no
-ANSI -- ready to feed into `awk`, `grep`, or `jq`.
+One line from the device, exit 0, no banner, no echo prefix, no ANSI: ready to
+feed into `awk`, `grep` or `jq`.
 
-If you don't have a cfg set up yet, swap the cfg name for `--demo`
-to use the bundled simulator (no hardware needed); the rest of the
+If you do not have a config set up yet, use the bundled simulator. Put
+`--demo` where the config name goes. It needs no hardware, and the rest of the
 shape is identical:
 
 ```text
@@ -578,10 +620,10 @@ Free memory: 29135 bytes
 
 ### Exit code contract
 
-Exit `0` if termapy successfully dispatched the command, `1` if the
-dispatch itself failed.  **Termapy's dispatch is what's checked, not
-the device's response.**  An unknown slash command exits 1 because
-termapy can detect it locally:
+The exit code is `0` if termapy successfully dispatched the command, and `1`
+if the dispatch itself failed. **Termapy's dispatch is what's checked, not
+the device's response.** An unknown slash command exits 1, because termapy
+can detect it locally:
 
 ```text
 $ termapy --demo -e "/notacommand"
@@ -591,35 +633,40 @@ $ echo $?
 ```
 
 But a device-side error text (e.g. the simulator's
-`"ERROR: Unknown command 'AT+NOPE'"`) still exits 0 -- termapy sent
-the command and got a reply -- with `--json` too, where the envelope
-says `success: false` with the reply as its `error`.  Reading device errors from exit codes
-requires a device profile that parses the response, or you can
+`"ERROR: Unknown command 'AT+NOPE'"`) still exits 0, because termapy sent the
+command and got a reply. That holds with `--json` too, where the envelope says
+`success: false`, with the reply as its `error`. To read device errors from
+exit codes, you need a device profile that parses the response. Or you can
 ``grep -q`` the stdout yourself.
 
-`--run` follows the same contract for the whole script: exit `0` when
-every line succeeded and the script ran to its end, `1` when a line
-failed, the script was not found, or a stop, a script error or a Ctrl+C
-ended it early.  A script runs past a failing line, so the exit code is
-how a CI step learns that one did; a line of a nested script counts, and
-so does one a stop cut short.  `-e "/run <script>"` exits `1` in the same
-cases, and `/run` ends with the count (`Error: checks.run: 2 lines
-failed`), or `Error: checks.run did not finish` when it ended early with
-no failed line.  A Ctrl+C before any command runs, while plugins, the
-config or the port load, exits `130`, with `termapy: interrupted` on
-stderr.
+`--run` follows the same contract for the whole script:
 
-Three things a one-shot never does: start a TUI (`-e` with no command
-is a usage error, exit `2`, and `/app.tui` in a one-shot or a `--run`
-script answers `Not available in a one-shot.`), wait on a
-reader that left (when the process reading stdout closes the pipe, as
-`| head` does, termapy stops quietly), or print a traceback for either.
+- exit `0` when every line succeeded and the script ran to its end
+- exit `1` when a line failed, the script was not found, or a stop, a script
+  error or a Ctrl+C ended it early
 
-**Quoting.** `-e` takes the rest of the command line, as `ssh host cmd
-args` does: the words after it, joined with single spaces, are the
-command, so quotes are optional and `-e` goes last -- every word after
-it belongs to the command, a `--flag` included.  Quote when the command's
-own spacing matters, or when the shell would expand something in it:
+A script runs past a failing line, so the exit code is how a CI step learns
+that one did. A line of a nested script counts, and so does one a stop cut
+short. `-e "/run <script>"` exits `1` in the same cases. `/run` ends with the
+count (`Error: checks.run: 2 lines failed`). Or, when the script ended early
+with no failed line, it ends with `Error: checks.run did not finish`. A Ctrl+C
+before any command runs, while plugins, the config or the port load, exits
+`130`, with `termapy: interrupted` on stderr.
+
+A one-shot never does three things:
+
+- It never starts a TUI. `-e` with no command is a usage error, exit `2`.
+  `/app.tui` in a one-shot or a `--run` script answers
+  `Not available in a one-shot.`
+- It never waits on a reader that left. When the process reading stdout
+  closes the pipe, as `| head` does, termapy stops quietly.
+- It never prints a traceback for either.
+
+**Quoting.** `-e` takes the rest of the command line, as `ssh host cmd args`
+does. The words after it, joined with single spaces, are the command. So
+quotes are optional, and `-e` goes last: every word after it belongs to the
+command, a `--flag` included. Quote the command when its own spacing matters,
+or when the shell would expand something in it:
 
 ```sh
 termapy cfg -e start_system a=23 b=24     # the rest of the line is the command
@@ -628,39 +675,44 @@ termapy cfg -e "/print two  spaces"       # quoted: the shell would collapse the
 termapy cfg -e '/print $(X)'              # quoted: bash and PowerShell would expand $(X) first
 ```
 
-**Suppressed chrome.** Connect-time autorun (`on_connect_cmd`,
-the help banner), the "`Connected: ...`" banner, and the
-input-echo prefix (`> AT+VER`)
-are all suppressed in `--exec` -- captured stdout contains only the
-command's output.  `--exec` also implies `--no-color` so ANSI
-escapes never reach captured stdout.  `-e` runs exactly one command;
-if your one-shot needs init steps, write a `.run` file and use
-`--run`.
+**Suppressed chrome.** `--exec` suppresses these, so captured stdout holds
+only the command's output:
 
-**Pair with `request_mode=true`** in cfg to emit a JSON envelope
+- connect-time autorun (`on_connect_cmd`, the help banner)
+- the "`Connected: ...`" banner
+- the input-echo prefix (`> AT+VER`)
+
+`--exec` also implies `--no-color`, so ANSI escapes never reach captured
+stdout. `-e` runs exactly one command. If your one-shot needs init steps,
+write a `.run` file. Then use `--run`.
+
+**Pair with `request_mode=true`** in the config to emit a JSON envelope
 (`{cmd, success, error, value, data, output_lines, elapsed_s}`) instead of plain text.
-Piped or captured, each envelope is one line, so a consumer can read
-stdout line by line. At a terminal termapy lays it out for a person, as
+Piped or captured, each envelope is one line, so a consumer can read stdout
+line by line. At a terminal, termapy lays it out for a person, as
 `json_fmt.indent` and `json_fmt.highlight` say (`/term.json_fmt`).
 
-**Mutual exclusion.** `--exec` and `--run` can't both be set; passing
-both exits with an argparse error.
+**Mutual exclusion.** `--exec` and `--run` cannot both be set. If you pass
+both, termapy exits with an argparse error.
 
 ## Try without hardware: `TERMAPY_DEMO_FLEET`
 
-Want to see what `--ports`, `--watch`, or `--info` look like without any
-USB-serial adapters plugged in?  Set `TERMAPY_DEMO_FLEET=1` and termapy
-will enumerate a fixed three-port synthetic fleet (FTDI FT232R on COM3,
-Silicon Labs CP2102 on COM4, Microsoft USB Serial on COM7) instead of
-calling the OS.  It is a switch, not a boolean: any non-empty value
-turns it on.
+To see what `--ports`, `--watch` or `--info` look like with no USB-serial
+adapters plugged in, set `TERMAPY_DEMO_FLEET=1`. termapy then enumerates a
+fixed three-port synthetic fleet instead of calling the OS:
+
+- FTDI FT232R on COM3
+- Silicon Labs CP2102 on COM4
+- Microsoft USB Serial on COM7
+
+It is a switch, not a boolean: any non-empty value turns it on.
 
 ```sh
 TERMAPY_DEMO_FLEET=1 termapy --ports    # fake three-port table
 TERMAPY_DEMO_FLEET=1 termapy --info=COM4  # fake CP2102 info dump
 ```
 
-Useful for docs, screenshots, trying the tool before you own hardware,
-and cross-platform bug reports.  This is a sibling to the `DEMO` port
-(which fakes an *open* serial connection) and `DEMO_FAIL` (which makes
-opens deterministically fail).
+It is useful for docs, screenshots, trying the tool before you own hardware,
+and cross-platform bug reports. It is a sibling to the `DEMO` port, which fakes
+an *open* serial connection, and to `DEMO_FAIL`, which makes opens
+deterministically fail.

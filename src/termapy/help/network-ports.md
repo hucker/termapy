@@ -1,8 +1,8 @@
 # Network ports
 
-A serial port does not have to be on this machine. pyserial, which opens
-every port termapy uses, reaches one across a network in two forms, and
-termapy can sit at either end:
+A serial port does not have to be on this machine. termapy opens every
+port through pyserial, and pyserial reaches a port across a network in two
+forms. termapy can sit at either end:
 
 - `rfc2217://host:port`: RFC 2217, Telnet with serial port control. The
   baud rate, frame, flow control, DTR, RTS and break cross the network,
@@ -11,18 +11,20 @@ termapy can sit at either end:
 - `socket://host:port`: raw TCP. Bytes only: the far port keeps whatever
   settings it was opened with.
 
-Nothing finds a port on another machine, so it is named: by its URL here,
+Nothing finds a port on another machine, so you name it: by its URL here,
 and by `--listen` on the machine that shares one.
 
 ## Opening a network port
 
 In the TUI, the port button in the title bar opens Select Serial Port.
-**Network Port...** swaps the list for a field: type the URL, **Test**
-opens the port and closes it again to see that it opens (nothing is
-sent), and **Use**
-takes it as a picked port. The New Config wizard has the same field. A
-port a `termapy --serve` on this machine shares is already a row, by its
-URL.
+**Network Port...** swaps the list for a field. Type the URL in it.
+
+- **Test** opens the port and closes it again, to see that it opens. It
+  sends nothing.
+- **Use** takes the URL as a picked port.
+
+The New Config wizard has the same field. A port that a `termapy --serve`
+on this machine shares is already a row, by its URL.
 
 Anywhere else, the URL is the port:
 
@@ -32,10 +34,10 @@ Anywhere else, the URL is the port:
 "port": "rfc2217://192.168.1.57:2217"            in a config
 ```
 
-An open sets DTR and RTS, here or across an RFC 2217 link, so a board
-that resets on them resets on a test too. Under MCP a network port also
-needs `TERMAPY_MCP_NET_EGRESS=1` and `TERMAPY_ALLOWED_PORTS` naming the
-host exactly; see [MCP server](mcp-server.md).
+An open sets DTR and RTS, here or across an RFC 2217 link. So a board
+that resets on them resets on a test too. Under MCP, a network port also
+needs `TERMAPY_MCP_NET_EGRESS=1` and a `TERMAPY_ALLOWED_PORTS` that names
+the host exactly. See [MCP server](mcp-server.md).
 
 ### When it does not answer
 
@@ -49,18 +51,18 @@ host exactly; see [MCP server](mcp-server.md).
 
 ### What a network port cannot do
 
-A `socket://` port carries bytes and nothing else: the baud rate, frame,
-flow control, DTR, RTS and break never reach the device, and CTS, DSR and
-CD always read 1. So on an open `socket://` port the commands that set
-or read them (`/port.baud_rate`, `byte_size`, `parity`, `stop_bits`,
-`flow_control`, `mode`, `dtr`, `rts`, `cts`, `dsr`, `ri`, `cd`, `break`)
-refuse with the reason instead of reporting a change that never
-happened, and a button showing one of them reads `-`. `rfc2217://`
-carries all of them.
+A `socket://` port carries bytes and nothing else. The baud rate, frame,
+flow control, DTR, RTS and break never reach the device. CTS, DSR and CD
+always read 1. So on an open `socket://` port, the commands that set or
+read them refuse and give the reason. They never report a change that did
+not happen. These commands are `/port.baud_rate`, `byte_size`, `parity`,
+`stop_bits`, `flow_control`, `mode`, `dtr`, `rts`, `cts`, `dsr`, `ri`,
+`cd` and `break`. A button that shows one of them reads `-`.
+`rfc2217://` carries all of them.
 
 No network keeps time: a delay stretches or vanishes on the way. So on
 either kind of network port, `/proto.send` refuses an inline `~Nms`
-delay; without one it sends as usual.
+delay. Without one, it sends as usual.
 
 Connecting runs none of these commands, so a config's own settings never
 stop a network port from opening. Only a line that sets one, typed,
@@ -72,8 +74,8 @@ clicked or in an on-connect command, answers with the refusal.
 
 `termapy --serve` puts serial ports on the network for another computer to
 open, over RFC 2217. It runs no TUI and none of the command system, so it
-starts in a fraction of a second. Name each port to share, each on its own
-TCP port, and the address clients connect to:
+starts in a fraction of a second. Name each port to share, and the address
+that clients connect to. Each port goes on its own TCP port:
 
 ```text
 termapy --serve COM3 --listen 192.168.1.57             rfc2217://192.168.1.57:2217
@@ -82,10 +84,11 @@ termapy --serve BG03U7VTA=2300 --listen 192.168.1.57   by USB serial number, on 
 termapy --serve DEMO --listen localhost                the simulator, this machine only
 ```
 
-termapy never picks the address: a machine has several (Wi-Fi, Ethernet, a
-VPN, a WSL or Hyper-V adapter), and the wrong one opens the port to the
-wrong network. Leave `--listen` out and it lists them, the default route's
-marked; leave the ports out and it lists those:
+termapy never picks the address. A machine has several: Wi-Fi, Ethernet, a
+VPN, a WSL or Hyper-V adapter. The wrong one opens the port to the wrong
+network. If you leave `--listen` out, termapy lists the addresses, with
+the default route's marked. If you leave the ports out, it lists the
+ports:
 
 ```text
 $ termapy --serve COM3
@@ -106,44 +109,52 @@ termapy --serve (prototype): serial ports on the network over RFC 2217
   Stop with Ctrl+C, or from any termapy: /app.stop serve (termapy --stop serve).
 ```
 
-On the other computer the URL is the port, as in
-[Opening a network port](#opening-a-network-port), and the baud rate,
-frame, DTR, RTS and break set there reach the real port.
+On the other computer, the URL is the port, as in
+[Opening a network port](#opening-a-network-port). The baud rate, frame,
+DTR, RTS and break set there reach the real port.
 
 - **The ports you name, and no others.** Unnamed ports stay free on this
-  machine. A port's TCP number is fixed by its place in the list or by
-  `=TCPPORT`, so a client's URL never changes.
-- **Opened as a session opens one.** `TERMAPY_ALLOWED_PORTS` applies, a
-  port open elsewhere is refused, and a port that will not open stops the
-  run before anything listens.
+  machine. A port's place in the list, or its `=TCPPORT`, fixes its TCP
+  number. So a client's URL never changes.
+- **Opened as a session opens one.** `TERMAPY_ALLOWED_PORTS` applies. A
+  port that is open elsewhere is refused. A port that will not open stops
+  the run before anything listens.
 - **One client per port at a time.** Another is refused at once, and the
-  server prints who holds the port. A client that vanishes without closing,
-  a laptop gone to sleep or off the network, is dropped within about a
-  minute while the line is idle, so it never holds the port for good. If
-  the device keeps sending to it, it goes when the network gives up
-  resending: in about a minute on Linux too, on Windows and macOS when
-  their own TCP limits run out. One that takes nothing for
-  five seconds, a paused terminal or a stalled tunnel, is dropped too, and
-  the server says so; a slow link that keeps moving is not.
+  server prints who holds the port. A client that vanishes or stalls does
+  not keep the port:
+
+  - A client vanishes without closing while the line is idle, such as a
+    laptop gone to sleep or off the network. It is dropped within about a
+    minute, so it never holds the port for good.
+  - The device keeps sending to a client that vanished. The client goes
+    when the network gives up resending. On Linux, that also takes about a
+    minute. On Windows and macOS, it takes until their own TCP limits run
+    out.
+  - A client takes nothing for five seconds, such as a paused terminal or
+    a stalled tunnel. It is dropped too, and the server says so. A slow
+    link that keeps moving is not dropped.
+
 - **Unplugged or reset, it comes back.** The server notices within about
-  a second, whether or not a client is connected: a client is dropped, and
-  the port is tried again about once a second while its URL keeps listening.
-  Name the port by its USB serial number, so a board that comes back as a
-  new COM number is still found.
+  a second, whether or not a client is connected. It drops the client, if
+  one is connected. Then it tries the port again about once a second,
+  while its URL keeps listening. Name the port by its USB serial number,
+  so that the server still finds a board that comes back as a new COM
+  number.
 - **No login.** `--listen` with this machine's address opens the ports to
   anyone who can reach it. `--listen localhost` keeps them to this machine.
-  A host name listens on every address it names: `localhost` on both `::1`
-  and `127.0.0.1`, so a client tries no address that is not listening.
-- **A session kind of its own.** `--alive` lists it as `serve` with every
-  port it holds, where each answers and who is connected to it, a TUI that
-  tries one of them is told the server holds it, and `/app.stop serve` or
-  `termapy --stop serve` stops every port server.
+  A host name listens on every address it names. For example, `localhost`
+  listens on both `::1` and `127.0.0.1`. So a client tries no address that
+  is not listening.
+- **A session kind of its own.** `--alive` lists it as `serve`, with every
+  port it holds, where each answers and who is connected to it. A TUI that
+  tries one of these ports is told that the server holds it.
+  `/app.stop serve` or `termapy --stop serve` stops every port server.
 
 ### In the background: `--detach`
 
 To run it in the background, add `--detach`. termapy starts the server as
-a process of its own, with no window, waits until it listens, and
-returns:
+a process of its own, with no window. It waits until the server listens,
+then returns:
 
 ```text
 $ termapy --serve COM7 --listen 192.168.1.57 --detach
@@ -154,20 +165,25 @@ termapy --serve is running in the background, PID 11120:
   Stop it with: termapy --stop serve
 ```
 
-Closing the window it was started from does not stop it. Its banner and
-every event go to the output file, which the diagnostic log's own pruning
-removes in time. A server that cannot start, a port that will not open or
-a TCP port in use, prints its reason there and here, and `--detach` exits
-with its code. To start one at every logon, register the same command as a
-Task Scheduler task on Windows or a systemd unit on Linux or a Raspberry Pi.
+The server keeps running when you close the window that started it. Its
+banner and every event go to the output file. The diagnostic log's own
+pruning removes that file in time.
+
+A server can fail to start because a port will not open or a TCP port is
+in use. It then prints its reason in the output file and here, and
+`--detach` exits with its code.
+
+To start one at every logon, register the same command with the system.
+On Windows, make it a Task Scheduler task. On Linux or a Raspberry Pi,
+make it a systemd unit.
 
 ## Secure setups
 
 ### Through an SSH tunnel
 
-`--serve` has no login and no encryption. SSH supplies both: serve on
-`localhost` on the machine with the device, and carry the port to yours
-through a tunnel.
+`--serve` has no login and no encryption. SSH supplies both. Serve on
+`localhost` on the machine with the device. Then carry the port to your
+machine through a tunnel.
 
 ```text
 on the machine with the device:   termapy --serve COM4 --listen localhost
@@ -181,17 +197,18 @@ listens on the network but SSH.
 ### WSL, Docker and virtual machines
 
 A Linux program in WSL cannot see Windows' COM ports. `--serve` shares one
-without taking it from Windows: WSL reaches Windows at the address of
-Windows' WSL adapter (`ipconfig` names it `vEthernet (WSL)`; it is
-`172.18.208.1` in the list above), so serve on that address and open
-`rfc2217://172.18.208.1:2217` inside WSL. With WSL's mirrored networking
-mode, `--listen localhost` reaches it too. A container or a virtual
-machine reaches the host the same way, at its virtual adapter's address.
+without taking it from Windows. WSL reaches Windows at the address of
+Windows' WSL adapter. `ipconfig` names that adapter `vEthernet (WSL)`, and
+in the list above its address is `172.18.208.1`. So serve on that address.
+Then open `rfc2217://172.18.208.1:2217` inside WSL. With WSL's mirrored
+networking mode, `--listen localhost` reaches it too. A container or a
+virtual machine reaches the host the same way, at its virtual adapter's
+address.
 
 ## Other programs
 
-Anything built on pyserial opens the same URLs: pyserial's own terminal
-(`python -m serial.tools.miniterm rfc2217://host:2217`) and `esptool`
-(`--port rfc2217://host:2217`), so a board on another machine can be
-flashed across the network. Most other terminals, PuTTY and Tera Term
-among them, do not speak RFC 2217.
+Anything built on pyserial opens the same URLs. Examples are pyserial's
+own terminal (`python -m serial.tools.miniterm rfc2217://host:2217`) and
+`esptool` (`--port rfc2217://host:2217`). So `esptool` can flash a board
+on another machine across the network. Most other terminals do not speak
+RFC 2217, PuTTY and Tera Term among them.

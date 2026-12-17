@@ -123,14 +123,18 @@ they never reach the device ahead of that setup.  A one-line paste lands in
 the prompt for you to edit.  Set `multiline_paste` to `false` to paste
 only the first line.
 
-Paste a **transcript**, text copied from the output pane, and only its
-commands run: termapy knows the prompt it puts before each command it
-echoes (`esp32s3>` and a space, from `echo_fmt`), so the lines that start with it run,
-the prompt taken off, and the output between them is skipped rather than
-sent to the device.  A status line says how many of each.  Only the current
-config's prompt is recognized; a transcript from another config pastes as
-before.  It is best effort: a command wider than the window copies wrapped,
-and only its first line runs, so paste a long one by itself.
+Paste a **transcript**, text copied from the output pane, and termapy
+asks before it runs anything: it knows the prompt it puts before each
+command it echoes (`esp32s3>` and a space, from `echo_fmt`), so it lists the lines that
+start with it, the prompt taken off, and **Yes** runs only those; the
+output between them is skipped rather than sent to the device.
+**Cancel** or **Escape** runs none of it, so a transcript left in the
+clipboard by accident does no harm.  A transcript of a `/run` holds the
+lines the script sent too, with the same prompt, so Yes would send them a
+second time after the `/run`; the list shows them before anything runs.
+Only the current config's prompt is recognized; a transcript from another config
+pastes as before.  It is best effort: a command wider than the window
+copies wrapped, and only its first line runs, so paste a long one by itself.
 
 ## Copying text
 

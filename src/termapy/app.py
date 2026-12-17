@@ -3275,6 +3275,11 @@ class SerialTerminal(TerminalHost, App):
         self._line_waiting = self.repl.in_script or self._on_connect_runs > 0
         self._dispatch_on_thread_interactive(cmd)
 
+    # A transcript's question lists this many commands; past it, the first
+    # ones and a count, so the Yes/Cancel dialog fits its 60 x 15 box.
+    _TRANSCRIPT_ROWS = 7
+    _TRANSCRIPT_WIDTH = 54
+
     def on_prompt_input_multiline_paste(self, event: PromptInput.MultilinePaste) -> None:
         """A paste of several lines into the prompt: send them all, as TeraTerm does.
 
@@ -3282,27 +3287,65 @@ class SerialTerminal(TerminalHost, App):
         Textual's own paste puts it, and a status line says the rest were
         left out, so none go missing silently.  A copied transcript (a line
         starting with the echo's prompt) runs only its commands, the prompt
-        taken off; its output lines would otherwise go to the device.
+        taken off, and only after a Yes: a transcript in the clipboard is
+        most often there by accident, and its output lines would otherwise
+        go to the device.
         """
         lines = event.lines
         commands = transcript_commands(lines, self.repl.echo_prompt())
-        if commands is not None:
-            skipped = len(lines) - len(commands)
-            self._status(
-                f"Pasted a transcript: running its {len(commands)} commands, "
-                f"skipping {skipped} lines of output.",
-                "yellow",
-            )
-            lines = commands
         inp = self.query_one("#cmd", Input)
         if not cfg_value(self.cfg, "multiline_paste"):
-            inp.insert_text_at_cursor(lines[0])
-            self._status(f"Pasted 1 of {len(lines)} lines: multiline_paste is off.", "yellow")
+            first = (commands or lines)[0]
+            inp.insert_text_at_cursor(first)
+            count = len(commands or lines)
+            self._status(f"Pasted 1 of {count} lines: multiline_paste is off.", "yellow")
             return
         if self._busy or self.repl.in_script:
             self._status(self._BUSY_MSG, "yellow")
             return
-        # A paste is entered as typing is, so its lines go in the history.
+        if commands is None:
+            self._send_paste(lines)
+            return
+        skipped = len(lines) - len(commands)
+
+        def on_answer(run: bool | None) -> None:
+            if not run:
+                self._status("Transcript not run.", "yellow")
+            elif self._busy or self.repl.in_script:
+                self._status(self._BUSY_MSG, "yellow")
+            else:
+                self._status(
+                    f"Pasted a transcript: running its {counted(len(commands), 'command')}, "
+                    f"skipping {counted(skipped, 'line')} of output.",
+                    "yellow",
+                )
+                self._send_paste(commands)
+
+        self.push_screen(
+            ConfirmDialog(self._transcript_question(commands, skipped)),
+            callback=on_answer,
+        )
+
+    def _transcript_question(self, commands: list[str], skipped: int) -> str:
+        """What a pasted transcript asks: how many commands it runs and lines it skips, then the commands.
+
+        Past ``_TRANSCRIPT_ROWS`` the list is the first commands and how
+        many more; a command wider than the dialog is cut with ``...``.
+        """
+        ask = f"Run its {counted(len(commands), 'command')}"
+        ask += f" and skip {counted(skipped, 'line')} of output?" if skipped else "?"
+        shown = commands
+        if len(commands) > self._TRANSCRIPT_ROWS:
+            shown = commands[: self._TRANSCRIPT_ROWS - 1]
+        width = self._TRANSCRIPT_WIDTH
+        rows = [cmd if len(cmd) <= width else cmd[: width - 3] + "..." for cmd in shown]
+        if len(shown) < len(commands):
+            rows.append(f"... {len(commands) - len(shown)} more")
+        listing = "\n".join(f"  {row}" for row in rows)
+        return f"This paste looks like a transcript.\n{ask}\n\n{listing}"
+
+    def _send_paste(self, lines: list[str]) -> None:
+        """Send pasted lines one after another; entered as typing is, so they go in the history."""
         self._record_history(lines)
         self._begin_busy(f"Pasting {len(lines)} lines... escape to stop")
         self._paste_on_thread(lines)

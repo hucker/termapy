@@ -3809,3 +3809,26 @@ zensical's page template, and worse text for the agent. The same exclude had kep
 wheel; it ships now too, since MIT asks its notice travel with the code. **Where:** `help_pages.py`
 (the one reader, the prompt's too), `/help.page` in `builtins/commands/help.py`,
 `pyproject.toml` `wheel-exclude`. Rule `help-pages-readable`.
+
+## 2026-12-16 — The docs follow a house style from ASD-STE100
+
+The help pages ran long: across them and the README, a third of the sentences
+had more than 20 words and a fifth more than 25, and `toolbar.md` averaged 24.
+Agents now read the pages too (`/help.page`), and people and agents both follow
+a short sentence with one instruction more reliably than a long one. Chuck chose
+ASD-STE100 Simplified Technical English as the model. `docs/writing.md` takes its
+writing rules (sentence length, one instruction per sentence, commands, active
+voice, condition first, lists, notes, warnings, one meaning per word) and leaves
+out its dictionary: that word list was made for aircraft maintenance and would
+make software documentation read stilted. termapy's own words (its commands,
+config keys and the command verbs) are the technical words STE allows.
+
+The official standard's site refused automated fetches, so the rule numbers come
+from a published summary of Issue 9, and the 25-word limit for a description
+from TechScribe; `docs/writing.md` says so. A pilot on `toolbar.md` and
+`installation.md` brought the share of sentences over 25 words from 40% to 2%
+and from 13% to 5%, with every heading, code block and table unchanged. Review
+enforces the style, not a test: a hard sentence-length guard would push toward
+awkward splits. The other pages change when someone edits or rewrites them.
+**Where:** `docs/writing.md`, the Docs bullet of `CLAUDE.md`, `CONTRIBUTING.md`.
+Rule `prose-house-style`.

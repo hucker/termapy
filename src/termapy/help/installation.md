@@ -1,17 +1,22 @@
 # Installation
 
-Install, upgrade, and uninstall for each package manager.
-We strongly recommend [uv](https://docs.astral.sh/uv/); pip works but
-installs into whichever Python interpreter you run it with.
+This page shows how to install, upgrade and uninstall termapy. We recommend
+[uv](https://docs.astral.sh/uv/). pip also works, but it installs termapy into
+the Python interpreter that runs pip.
 
-⚠️ **Exit any running termapy before upgrading.**  The running program
-holds its own binary open, so the package manager can't replace the
-files cleanly.  On Windows the upgrade will fail outright with a
-file-in-use error.  On macOS and Linux the upgrade command will
-usually succeed, but you'll keep running the old code in the live
-process until you exit and relaunch -- confusing if you're expecting
-a fix or feature from the new release.  Close every termapy window,
-run the upgrade command, then relaunch.
+⚠️ **Close every termapy before you upgrade.** A running termapy holds its own
+program files open, so the package manager cannot replace them cleanly:
+
+- On Windows, the upgrade fails with a file-in-use error.
+- On macOS and Linux, the upgrade usually succeeds. But a running termapy keeps
+  the old code until you start it again. Until then, a fix or feature from the
+  new release is not there.
+
+To upgrade:
+
+1. Close every termapy window.
+2. Run the upgrade command for your package manager, below.
+3. Start termapy again.
 
 ## uv (recommended)
 
@@ -43,23 +48,23 @@ pip install --upgrade "termapy[all]"
 
 ## The update check
 
-The full-screen terminal asks pypi.org whether a newer termapy is out,
-and shows the **Update** button when there is one.  It is the only web
+The full-screen terminal asks pypi.org if a newer termapy is available. When
+there is one, it shows the **Update** button. This check is the only web
 request termapy makes on its own:
 
-- at most once in 7 days, a failed attempt included, and never in the
-  first 7 days after you install;
-- one request for termapy's public page, with `User-Agent: termapy`:
-  no version, no identifier, nothing about your devices.  PyPI sees your
-  network address, as it does when you install;
-- only the version number and its date are read from the answer.  Nothing
-  is downloaded or installed;
-- if PyPI cannot be reached, or answers with something else, nothing
-  shows on screen.  The diagnostic log gets one line that says why, and
-  the next try is a week later.
+- It runs at most once in 7 days, a failed attempt included, and never in the
+  first 7 days after you install.
+- It sends one request for termapy's public page, with `User-Agent: termapy`.
+  The request holds no version, no identifier and nothing about your devices.
+  PyPI sees your network address, as it does when you install.
+- termapy reads only the version number and its date from the answer. It
+  downloads and installs nothing.
+- If termapy cannot reach PyPI, or PyPI answers with something else, nothing
+  shows on screen. termapy writes one line to the diagnostic log that says why,
+  and tries again a week later.
 
-To turn it off, run `/app.config.edit` and set `update_check` to `false`
-in the file it opens:
+To turn the check off, run `/app.config.edit`. In the file it opens, set
+`update_check` to `false`:
 
 ```json
 {
@@ -67,27 +72,26 @@ in the file it opens:
 }
 ```
 
-It takes effect the next time termapy starts, in every project on this
-machine.  To set it on many machines, write that file before termapy
-first runs; `/app.config` prints its path.  A file termapy cannot read
-counts as off.  `/app.ver.info` says whether the check is on.
+The change takes effect the next time termapy starts, in every project on this
+machine. To turn the check off on many machines, write that file before
+termapy first runs. `/app.config` prints its path. A file termapy cannot read
+counts as off. `/app.ver.info` says whether the check is on.
 
-`/app.ver.latest` and `/app.ver.info` ask PyPI when you run them,
-whatever the setting says.
+`/app.ver.latest` and `/app.ver.info` ask PyPI when you run them, whatever the
+setting says.
 
 ## What `[all]` includes
 
-`[all]` is a catch-all that bundles every optional extra so you don't
-have to think about it.  Lazy imports inside termapy mean unused deps
-cost nothing at runtime: TUI/CLI users never load pydantic, and `--mcp`
-users never load Textual.  The only tradeoff is disk footprint --
-`[all]` adds ~16 MB (almost all of it the `[mcp]` extra) on top of the base install -- which is rounding
-error on any modern dev machine.
+`[all]` installs every optional extra. An extra you do not use costs nothing at
+run time. termapy loads a library only when it needs it: the TUI and CLI never
+load pydantic, and `--mcp` never loads Textual. The cost is disk space. `[all]`
+adds about 16 MB to the base install, almost all of it the `[mcp]` extra. On a
+modern development machine, that is very little.
 
 ## Slim installs
 
-If you specifically need a smaller footprint (embedded targets, slim
-containers, paranoid security review), pick individual extras:
+If you need a smaller install, pick the extras one by one. This suits an
+embedded target, a slim container or a strict security review:
 
 | Want                         | Install                       |
 |------------------------------|-------------------------------|
@@ -97,25 +101,26 @@ containers, paranoid security review), pick individual extras:
 | TUI + CLI + PNG screenshots  | `pip install "termapy[png]"`  |
 | Everything                   | `pip install "termapy[all]"`  |
 
-`--mcp` requires the `[mcp]` extra (or `[all]`) and exits with an
-install hint if it's missing.  Same for `--web` and `[web]`.  Without
-`[png]`, `/ss.png` answers with the same kind of hint and the SVG and
-text screenshots work as before.
+`--mcp` needs the `[mcp]` extra, or `[all]`. Without it, `--mcp` exits with a
+hint that says what to install. `--web` and `[web]` work the same way. Without
+`[png]`, `/ss.png` gives the same kind of hint, and the SVG and text
+screenshots still work.
 
 ## Desktop launcher
 
-Termapy can create a per-config desktop / menu icon so non-CLI users
-can double-click into a terminal with the cfg preloaded.
+termapy can make a desktop or menu icon for a config. Double-click the icon to
+open termapy in a terminal with that config loaded, with no command line
+needed.
 
 ### Two ways to add one
 
-**Easiest -- tick the checkbox in the New Config dialog.**
-When you create a config via Quick Setup, check **Add a desktop /
-menu launcher for this config** before clicking **Connect**.  The
-launcher is created right after the cfg is saved.
+**Easiest: tick the checkbox in the New Config dialog.** When you make a config
+with Quick Setup, check **Add a desktop / menu launcher for this config**
+before you click **Connect**. termapy makes the launcher right after it saves
+the config.
 
-**From the REPL -- type `/cfg.icon`.** Works for any cfg already on
-disk; load the cfg first, then run the command.  Same outcome as the
+**From the REPL: type `/cfg.icon`.** This works for any config already on disk.
+First load the config. Then run `/cfg.icon`. The result is the same as the
 checkbox.
 
 ### Where the launcher lands
@@ -128,15 +133,15 @@ checkbox.
 
 ### Sub-commands
 
-- `/cfg.icon --force` -- overwrite an existing launcher
-- `/cfg.icon.remove` -- delete the launcher for the current cfg
-- `/cfg.icon.list` -- enumerate every termapy launcher this OS sees
-  (no cfg needs to be loaded)
+- `/cfg.icon --force`: replace a launcher that already exists.
+- `/cfg.icon.remove`: delete the launcher for the current config.
+- `/cfg.icon.list`: list every termapy launcher on this computer. No config
+  needs to be loaded.
 
-The launcher embeds the absolute path to the cfg file, so rerun
-`/cfg.icon` if you move the project.  Deleting a cfg (**Cfg picker →
-Delete** or `/cfg.delete`) or renaming one also removes any matching
-launcher, so no orphan icons are left behind.
+The launcher holds the full path to the config file. If you move the project,
+run `/cfg.icon` again. When you delete a config (**Cfg picker → Delete** or
+`/cfg.delete`) or rename one, termapy also removes its launcher. So no orphan
+icons stay behind.
 
 ### Quick demo (no hardware needed)
 
@@ -144,7 +149,7 @@ launcher, so no orphan icons are left behind.
 termapy --demo                # launches the demo cfg
 ```
 
-Then in the REPL:
+Then type these in the REPL:
 
 ```text
 /cfg.icon          # creates the launcher
@@ -152,9 +157,9 @@ Then in the REPL:
 /cfg.icon.remove   # deletes it
 ```
 
-The launcher appears on your Desktop (Windows), in `~/Applications`
-(macOS), or in your application menu (Linux).  Double-click it to
-relaunch termapy with the demo cfg preloaded.
+The launcher appears on your Desktop (Windows), in `~/Applications` (macOS), or
+in your application menu (Linux). Double-click it to start termapy with the
+demo config loaded.
 
 ## Uninstall
 
@@ -162,7 +167,7 @@ relaunch termapy with the demo cfg preloaded.
 uv tool uninstall termapy
 ```
 
-Or, if installed with pip:
+If you installed with pip:
 
 ```sh
 pip uninstall termapy

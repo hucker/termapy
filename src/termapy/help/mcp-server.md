@@ -233,6 +233,8 @@ Besides the `run_command` tool, the server publishes three resources:
 - `termapy://device_state.json` -- port, profile, last command, and the capture files, each as `{name, bytes, mtime, age_s, uri}`, newest first.
 - `termapy://capture/<name>` -- the body of one capture file.
 
+An agent learns termapy the way a person does, through `run_command`: `/help` lists the commands, `/help <cmd>` shows one, and `/help.page` lists these help pages, which `/help.page <page> {section}` prints as text.  `/help.page <page> --json` names the page's sections, so a long page can be read a part at a time.
+
 Every `run_command` reply's `captured_artifacts` lists the capture files a command created or changed, in the same `{uri, name, bytes, mtime, age_s}` shape, so an agent can order captures by recency without re-listing.
 
 ### What an MCP client can and can't reach

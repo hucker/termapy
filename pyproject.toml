@@ -180,18 +180,13 @@ mcp = ["mcp>=2,<3"]
 all = ["termapy[mcp,web,png]"]
 
 [tool.uv.build-backend]
-# uv-build's default is to bundle EVERY file under src/termapy/ into
-# the wheel (Python and non-Python alike).  We drop the help markdown
-# explicitly so wheels carry only the rendered HTML help.  The in-app
-# /help command serves the html/ tree via a local HTTP server, and
-# /credits inlines its acknowledgments text as a Python constant.
-# Keeping the markdown out of the wheel saves ~200 KB / ~4,100 lines
-# per install; zensical builds the docs site from the repo, not the
-# installed package.
-#
-# Patterns follow the glob crate syntax (PEP 639 portable globs).
-# The two-pattern form here covers both top-level and nested files.
-wheel-exclude = ["*.md", "**/*.md"]
+# uv-build bundles EVERY file under src/termapy/ into the wheel, and
+# nothing is excluded (2026-12-16): the help pages' Markdown, which
+# /help.page reads as text for an agent over MCP or a terminal with no
+# desktop and MCP's draft_profile prompt embeds, and vendor/LICENSES.md,
+# the vendored code's MIT notices, which must travel with it.  Until
+# then wheel-exclude dropped every *.md (docs/decisions.md 2026-12-16).
+# A pattern added here follows the glob crate syntax (PEP 639 globs).
 
 [build-system]
 # Bounded to the uv frontend's series: unbounded, the build pulled uv_build

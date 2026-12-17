@@ -111,6 +111,9 @@ $(BE) <- /port.baud_rate --json
 /help json
 /help.idioms
 /help.more
+# The full help pages read as text, for an agent or a terminal with no browser.
+/help.page
+/help.page scriptng
 # A capability has a page too: every one, then one with the commands needing it.
 /help capability
 /help gui_apps

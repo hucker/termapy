@@ -929,6 +929,11 @@ def _build_server(host: MCPHost) -> Any:
     ) -> dict[str, Any]:
         """Run a single termapy REPL command and return its result.
 
+        To learn termapy: ``/help`` lists the commands and ``/help <cmd>``
+        shows one; ``/help.page`` lists the full help pages and
+        ``/help.page <page> {section}`` reads one as text (``--json``
+        names its sections, so a long page can be read a part at a time).
+
         Args:
             command: The literal REPL command line, with prefix.  Examples:
                 ``/help``, ``/port.connect COM3``, ``AT+VER`` (sends to

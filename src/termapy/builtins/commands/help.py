@@ -19,6 +19,7 @@ from termapy.defaults import (
     cfg_value,
 )
 from termapy.help_dynamic import green, is_state_line
+from termapy.help_pages import page_names, read_page
 from termapy.idioms import (
     ANY_COMMAND_FLAGS,
     IDIOM_TOKENS,
@@ -1171,9 +1172,11 @@ def _show_command_help(ctx: PluginContext, name: str, dev_mode: bool = False) ->
       4. A capability          -> its page: hint, who provides it, the
                                   commands needing it (`value` = its name).
       5. A global idiom        -> its page (`value` = the idiom's name).
-      6. Candidate list        -> name+help substring match, CmdResult.ok
+      6. A help page's name    -> a link to /help.page, before any candidates
+                                  (`value` = the page's name when none).
+      7. Candidate list        -> name+help substring match, CmdResult.ok
                                   with `value` = the count, `data` = the names.
-      7. Zero matches          -> fail with hint to try /search.
+      8. Zero matches          -> fail with hint to try /search.
 
     ``dev_mode`` routes exact matches to the developer docstring view
     instead of the normal DESCRIPTION.
@@ -1213,14 +1216,28 @@ def _show_command_help(ctx: PluginContext, name: str, dev_mode: bool = False) ->
         _render_idiom_page(ctx, idiom)
         return CmdResult.ok(value=idiom.name)
 
-    # 6. Forgiving candidate list (name + short help only -- args, long_help,
-    #    and flags live in /search's territory).
+    # 6. A help page of that name, after the commands so a command keeps its
+    #    name: a link to the page, so an agent finds it as a person would.
+    page = read_page(name)
     candidates = _find_candidates(name, plugins, ctx.prefix)
+    if page is not None:
+        lead = "Help page: " if candidates else f"No command matches '{name}'. Help page: "
+        ctx.io.output_markup_segments(
+            [
+                Piece(lead),
+                Piece(f"{ctx.prefix}help.page {page.name}", Link(f"help.page {page.name}"), _CMD),
+            ]
+        )
+        if not candidates:
+            return CmdResult.ok(value=page.name)
+
+    # 7. Forgiving candidate list (name + short help only -- args, long_help,
+    #    and flags live in /search's territory).
     if candidates:
         _render_candidates(ctx, name, candidates)
         return CmdResult.ok(value=len(candidates), data=candidates)
 
-    # 7. No hits anywhere -- hint at the deeper tool.
+    # 8. No hits anywhere -- hint at the deeper tool.
     p = ctx.prefix
     # Bare names: what /help takes, so a click fills in /help <name>.
     hint = did_you_mean(
@@ -1687,6 +1704,57 @@ def _handler_idioms(ctx: PluginContext, args: str) -> CmdResult:
     return CmdResult.table("idioms", "idiom", columns, records)
 
 
+def _handler_page(ctx: PluginContext, args: str) -> CmdResult:
+    """``/help.page`` lists the help pages; ``/help.page <page> {section}`` prints one, or one section.
+
+    The pages are the Markdown under ``help/`` (``help_pages``), what
+    ``/help.open`` sends to a browser, so an agent over MCP or a terminal
+    with no desktop reads them too.  Bare, like ``/help.group``, it lists
+    them as a table.  A page prints as written; its value is that text and
+    its data names the page's sections, so an agent can read the outline
+    first and fetch one part.
+    """
+    name, _, word = args.strip().partition(" ")
+    if not name:
+        pages = [read_page(stem) for stem in page_names()]
+        records = [{"page": page.name, "title": page.title} for page in pages if page is not None]
+        columns = (
+            Column(
+                "PAGE",
+                lambda record: record["page"],
+                run=lambda record: f"help.page {record['page']}",
+            ),
+            Column("TITLE", lambda record: record["title"]),
+        )
+        return CmdResult.table("help pages", "page", columns, records)
+    page = read_page(name)
+    if page is None:
+        hint = did_you_mean(closest(name, page_names()))
+        return CmdResult.fail(msg=f"Help page not found: {name}{hint}")
+    heading = None
+    text = page.text
+    word = word.strip()
+    if word:
+        found = page.section(word)
+        if found is None:
+            return CmdResult.fail(
+                msg=f"Section not found in {page.name}: {word}"
+                f" (use one of: {', '.join(page.sections)})"
+            )
+        heading, text = found
+    for line in text.splitlines():
+        ctx.io.result(line, "dim")
+    return CmdResult.ok(
+        value=text,
+        data={
+            "page": page.name,
+            "title": page.title,
+            "section": heading,
+            "sections": page.sections,
+        },
+    )
+
+
 # Built from the table, so /search finds an idiom by any word on its row.
 _IDIOMS_LONG_HELP = (
     "The words that read the same on every command, so no command's own page\n"
@@ -1711,7 +1779,7 @@ COMMAND = Command(
         " commands, scripts, plugins, and the full help pages."
     ),
     long_help="""\
-Three ways to find things:
+Ways to find things:
 
   {prefix}help              landscape of all commands (name + one-liner).
   {prefix}help <term>       exact match -> detail; otherwise a candidate list
@@ -1721,6 +1789,8 @@ Three ways to find things:
   {prefix}help --mcp        landscape filtered to MCP-visible commands only
                      (same set the LLM sees via {prefix}mcp.catalog).
   {prefix}search <word>     deep search across names, args, flags, long help.
+  {prefix}help.page <page>  a full help page as text ({prefix}help.open: in a
+                     browser); bare lists the pages.
 
 {prefix}help is forgiving: if you can't remember the full name, it lists
 candidates, and a name typed with its prefix ({prefix}help {prefix}cfg)
@@ -1753,6 +1823,24 @@ reads as the name alone. Typing {prefix}help with zero matches points you at
         "cli": Command(
             help="Show termapy's command-line flags: the help termapy --help prints, without a shell.",
             handler=_handler_cli,
+            shows=True,
+        ),
+        "page": Command(
+            args="{page} {section}",
+            help="Print a help page, or one section of it, as text; bare lists the pages.",
+            long_help="""\
+The help pages, as {prefix}help.open shows them in a browser, printed here,
+so an agent over MCP or a terminal with no desktop can read them.
+
+  {prefix}help.page                      the pages, each a link
+  {prefix}help.page scripting            one page, as written
+  {prefix}help.page scripting assert     the first section whose heading
+                                  holds the word, its subsections too
+  {prefix}help.page scripting --json     the text as value; data names the
+                                  page, its title and its sections
+
+A page is long: read its sections from --json first, then fetch one.""",
+            handler=_handler_page,
             shows=True,
         ),
         "idioms": Command(

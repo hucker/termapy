@@ -243,8 +243,9 @@ folder on, so the commands that would (`/edit`, `/help.open`, the
 picker's folder button) are disabled.  What can show in the terminal
 does: a click on a file prints it in the log window (a capture, a file
 in `/cfg.info`'s tree, a log in `/log.list`), the **Log** button and
-bare `/log` print the log's newest lines, and **SS** and **Cap** (bare
-`/ss`, `/cap`) list their folders.
+bare `/log` print the log's newest lines, **SS** and **Cap** (bare
+`/ss`, `/cap`) list their folders, and `/help.page` prints a help page
+as text.
 termapy guesses this from
 `SSH_CONNECTION` / `SSH_TTY` and `DISPLAY` / `WAYLAND_DISPLAY`; when the
 guess is wrong (mosh, tmux inside SSH, WSLg), set `TERMAPY_GUI` to any

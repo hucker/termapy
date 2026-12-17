@@ -22,7 +22,6 @@ focused on host lifecycle and tool/resource wiring.
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
@@ -32,26 +31,25 @@ if TYPE_CHECKING:
 # ── Authoring guide loading ─────────────────────────────────────────────────
 
 
-_AUTHORING_GUIDE_PATH = Path(__file__).parent.parent / "help" / "authoring-profiles.md"
-
-
 def _load_authoring_guide() -> str:
-    """Read the authoring guide once at module load.
+    """Read the authoring guide once at module load: the help page ``authoring-profiles``.
 
-    Lives in ``help/authoring-profiles.md`` so it's editable as a doc,
-    viewable in the docs site, and embeddable in prompts.  If the file
-    is missing (broken install), fall back to a brief inline message
-    rather than crashing prompt registration -- the prompt is still
-    useful even without the guide.
+    A help page, so it is editable as a doc, viewable in the docs site and
+    embeddable here, read by the one reader ``/help.page`` uses
+    (``help_pages``).  The wheel ships the Markdown for this; until
+    2026-12-16 it did not, and an installed copy sent the fallback below
+    instead of the guide.  The fallback is left for a broken install,
+    rather than failing prompt registration.
     """
-    try:
-        return _AUTHORING_GUIDE_PATH.read_text(encoding="utf-8")
-    except OSError:
-        return (
-            "# Authoring device profiles\n\n"
-            "(Authoring guide not found at "
-            f"{_AUTHORING_GUIDE_PATH}; consult the termapy docs.)\n"
-        )
+    from termapy.help_pages import read_page
+
+    page = read_page("authoring-profiles")
+    if page is not None:
+        return page.text + "\n"
+    return (
+        "# Authoring device profiles\n\n"
+        "(Authoring guide not found in this install; see the termapy docs.)\n"
+    )
 
 
 _AUTHORING_GUIDE = _load_authoring_guide()

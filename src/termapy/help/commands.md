@@ -152,6 +152,8 @@ sends to the device) waits in the input line for Enter.
 | `/grep <pattern>`         | Search scrollback for regex matches (case-insensitive, prints the list)     |
 | `/help`                   | The landscape: terminal commands in full, other groups folded               |
 | `/help.idioms`            | List the words commands share: `--json`, `--quiet`, `toggle`, `cycle`, ...  |
+| `/help.page`              | List the help pages, each a link                                            |
+| `/help.page <page> {section}` | Print a help page, or one section of it, as text (`--json` names its sections) |
 | `/help.group`             | List the groups, each with its commands                                     |
 | `/help.group <name>`      | Expand one group                                                            |
 | `/help.group *`           | Expand every group, or every group a pattern matches (`dev*`)               |

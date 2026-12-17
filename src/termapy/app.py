@@ -143,6 +143,10 @@ _R = TypeVar("_R")
 # port and its settings, which 0.75 s was not (2026-12-15).
 _PORT_TOAST_S = 3.0
 
+# The title-bar buttons whose tooltips show the port (``title_bar.update_title``):
+# the mouse entering one rebuilds them (``on_enter``).
+_TITLE_BUTTONS = frozenset({"title-left", "title-center", "title-right"})
+
 
 # scripting import kept low (below the module-level defs above); placement, not a cycle.
 from termapy.scripting import (  # noqa: E402
@@ -531,8 +535,12 @@ class SerialTerminal(TerminalHost, App):
         show_picker: bool = False,
         first_run: bool = False,
         output_level: str | None = None,
+        port_source: port_control.PortSource | None = None,
     ) -> None:
         super().__init__()
+        # A substitute port list for the title bar and the config picker, as
+        # ``port_control.port_display`` takes it; None is the real ports.
+        self.port_source = port_source
         self.switch_to: str | None = None
         # When switching to vt100 mode, whether to force the DEMO_VT100
         # widget-tour device (/demo.vt100) instead of the current device.
@@ -1927,11 +1935,38 @@ class SerialTerminal(TerminalHost, App):
             device, _ = displayed_port(self)
         return connection_string(self.cfg, "short", actual_port=device)
 
-    def _update_title(self) -> None:
+    def _update_title(
+        self, display: tuple[str, port_control.ChipFacts | None] | None = None
+    ) -> None:
         """Refresh title-bar widgets.  Implementation in ``title_bar``."""
         from termapy.title_bar import update_title
 
-        update_title(self)
+        update_title(self, display)
+
+    def on_enter(self, event: events.Enter) -> None:
+        """Rebuild the title bar's tooltips when the mouse enters one of its buttons.
+
+        They are otherwise built only at startup, connect, disconnect and a
+        config change, so a board that came or went in between would show
+        as it was then.
+        """
+        if getattr(event.node, "id", None) in _TITLE_BUTTONS:
+            self._refresh_title_tooltips()
+
+    @work(thread=True)
+    def _refresh_title_tooltips(self) -> None:
+        """Background thread: look the port up as it is now, then rebuild the title bar on main.
+
+        The lookup enumerates the ports (tens of milliseconds on Windows),
+        so it stays off the main thread.
+        """
+        from termapy.title_bar import displayed_port
+
+        display = displayed_port(self)
+        try:
+            self.call_from_thread(self._update_title, display)
+        except RuntimeError:
+            pass  # app shutting down
 
     def _set_conn_status(self, text: str, style: str = "") -> None:
         """Show ``text`` on the connection button, both port buttons in its state's color."""
@@ -2184,6 +2219,7 @@ class SerialTerminal(TerminalHost, App):
             gui_apps=caps.gui_apps,
             opener=self.repl.ctx.fs.open_file,
             open_device=self.engine.open_device if self.engine.is_connected else "",
+            port_source=self.port_source,
             # Rename and Delete are /cfg.rename and /cfg.delete, in place.
             file_action=partial(config_action, self) if caps.manage_files else None,
             can_create=caps.edit_files,

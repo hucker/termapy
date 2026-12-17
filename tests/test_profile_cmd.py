@@ -62,12 +62,16 @@ def test_two_profiled_commands_leave_no_script(tmp_path, frontend):
     assert len(list((tmp_path / "rig" / "prof").glob("*.csv"))) == 2, "both runs were timed"
 
 
+@pytest.mark.rule("run-answers-for-its-lines")
 @pytest.mark.parametrize("frontend", ["cli", "mcp"])
 def test_the_answer_names_no_deleted_file(tmp_path, frontend):
-    """The value is empty, where it was the temporary script's path, a file that is gone."""
+    """The value is the command's time, and the data its line, naming no path: the temporary script is gone."""
     result = _host(tmp_path, frontend).repl.dispatch("run.profile.cmd /print hi")
 
-    assert (result.success, result.value) == (True, ""), result.error
+    data = result.data or {}
+    lines = [row["cmd"] for row in data.get("lines", [])]
+    actual = (result.success, type(result.value), "path" in data, lines)
+    assert actual == (True, float, False, ["/print hi"]), result.error
 
 
 @pytest.mark.rule("script-ends-clean")

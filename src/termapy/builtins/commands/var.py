@@ -342,6 +342,7 @@ Setting variables (no {prefix} prefix needed):
 Using variables in commands:
   {prefix}print $(PORT)
   AT+PORT=$(PORT)
+  {prefix}print $(R.data.baud_rate)  - a field of R's JSON ($(R) <- cmd --json)
 
 Commands:
   {prefix}var                   - list all variables

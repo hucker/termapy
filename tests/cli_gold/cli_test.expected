@@ -1256,6 +1256,7 @@ DESCRIPTION
   Using variables in commands:
     /print $(PORT)
     AT+PORT=$(PORT)
+    /print $(R.data.baud_rate)  - a field of R's JSON ($(R) <- cmd --json)
 
   Commands:
     /var                   - list all variables
@@ -1653,6 +1654,22 @@ DESCRIPTION
   A script is a text file of commands and device lines, run one after
   another. Run, record and time the scripts in this config's run/ folder,
   and manage them here.
+
+  /run fails when a line failed or the run ended early, so
+  termapy --run and -e exit 1.  With --json, and always over MCP,
+  its data says how each line went: lines holds every command it
+  ran (line in the file, cmd as written, success, elapsed_s,
+  error), failures every failed line, a nested script's included,
+  with its path.  A device line's time runs until its reply goes
+  quiet.  Capture it and check it, or save it:
+
+    $(A) <- /run assert_demo --json
+    /assert A.data.failed == 0 msg=Demo checks pass
+    /print $(A.data.ran) of $(A.data.total) lines ran
+    /run.profile assert_demo --json > assert_demo.json
+
+  A failure reads as A.data.failures.0.error.  /run.profile
+  adds csv, its timing file; > file writes the answer to cap/.
 
 FLAGS
   --echo - Echo each command line as it runs (a script is quiet by default).

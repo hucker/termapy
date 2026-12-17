@@ -70,11 +70,30 @@ misbehaves and you need to see which line did what.
 `/run` ends when its script does, and fails with the count when a line
 failed (`Error: checks.run: 2 lines failed`), in the TUI as at the CLI.
 A run that a stop, a script error or a Ctrl+C ended early fails too:
-`Error: checks.run did not finish`. With `--json` the count is data,
-`{"path": ..., "failed": 2, "finished": true}`, so a script can capture a
-nested run and judge it: `$(R) <- /run inner --json`, then
-`/assert R.data.failed == 0`. A nested run's failed lines count once, in
-the run that holds it.
+`Error: checks.run did not finish`. With `--json` the run is data: the
+count, whether it finished, each line it ran and every failure:
+
+```text
+{"path": "...checks.run", "failed": 1, "finished": true, "total": 2, "ran": 2,
+ "csv": null,
+ "lines": [{"line": 2, "cmd": "AT+INFO", "success": true,
+            "elapsed_s": 0.116, "error": null},
+           {"line": 4, "cmd": "/assert V contains v78 msg=Version",
+            "success": false, "elapsed_s": 0.0002,
+            "error": "Assert failed: Version: got \"Bassomatic v77\""}],
+ "failures": [{"path": "...checks.run", "line": 4,
+               "cmd": "/assert V contains v78 msg=Version",
+               "error": "Assert failed: Version: got \"Bassomatic v77\""}]}
+```
+
+`line` is the line in the file, and `cmd` the line as written, before
+`$(...)` expands. A device line's time runs until its reply has been quiet
+for 100 ms; a device's error reply fails its line only in JSON mode
+(`/term.request on`) or with the line's own `--json`. `failures` holds a
+nested script's failed lines too, each with its own `path`, so a script can
+capture a run and judge it: `$(R) <- /run inner --json`, then
+`/assert R.data.failed == 0`, or read `R.data.failures.0.error`. A nested
+run's failed lines count once, in the run that holds it.
 In the TUI a command you start meanwhile, from a clicked link, waits for
 the script and then runs, so it never lands between the script's lines:
 `/port.info runs when checks.run finishes.` One waits at a time. Escape
@@ -238,7 +257,16 @@ Run a script with per-line timing to find slow spots:
 /run.profile smoke_test
 ```
 
-This saves a CSV to the `prof/` folder with elapsed time for each line.
+This saves a CSV, named for the config, to the `prof/` folder with the time
+of each line. With `--json` the run's data is `/run`'s, with the file as
+`csv`, and `> file` keeps it:
+
+```text
+/run.profile smoke_test --json > smoke_test.json
+```
+
+writes the envelope to `cap/smoke_test.json`. `/run.profile.cmd` answers
+the command's time as its value.
 
 | Command                      | Description                              |
 | ---------------------------- | ---------------------------------------- |

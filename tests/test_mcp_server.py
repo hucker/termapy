@@ -1132,7 +1132,7 @@ class TestRunCommandsAvailableInMCP:
 
     @pytest.mark.rule("run-answers-for-its-lines")
     def test_a_script_run_envelope_carries_the_count(self, host):
-        """An agent's /run envelope holds the count and whether the run finished as data, not only in the error text."""
+        """An agent's /run envelope holds the count, whether the run finished and the failed line as data, not only in the error text."""
         # Arrange
         run_folder = Path(host.ctx.config_path).parent / "run"
         run_folder.mkdir(exist_ok=True)  # the start pruned it empty
@@ -1143,8 +1143,16 @@ class TestRunCommandsAvailableInMCP:
         envelope = asyncio.run(host.run_command_async("/run bad", "normal", 8.0))
 
         # Assert
-        expected = {"path": str(script.resolve()), "failed": 1, "finished": True}
-        assert envelope["data"] == expected, envelope
+        data = envelope["data"]
+        actual = (
+            {key: data[key] for key in ("path", "failed", "finished")},
+            [(row["line"], row["cmd"]) for row in data["failures"]],
+        )
+        expected = (
+            {"path": str(script.resolve()), "failed": 1, "finished": True},
+            [(2, "/nosuchcmd")],
+        )
+        assert actual == expected, envelope
 
     def test_run_show_and_explore_gated_on_gui_apps(self, host):
         """run.show and run.explore stay gated on gui_apps in the headless MCP host."""

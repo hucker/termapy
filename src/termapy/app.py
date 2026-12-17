@@ -4452,9 +4452,10 @@ class SerialTerminal(TerminalHost, App):
             return self._dispatch_single(command)
 
         try:
+            # The engine's own writer (``_status``), which a --json or > file
+            # capture takes over, so the run's lines land in what it captures.
             return self.repl.run_script(
                 path,
-                write=self._status,
                 dispatch=_line,
                 profile=profile,
                 verbose=verbose,

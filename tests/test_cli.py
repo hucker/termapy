@@ -1244,6 +1244,21 @@ class TestRunListsItsLines:
 
     _script = staticmethod(TestRunAnswersForItsLines._script)
 
+    @pytest.mark.rule("capture-reads-the-flag")
+    def test_a_failed_run_captured_with_json_reads_by_path(self, cli, capsys):
+        """$(B) <- /run bad --json at the prompt keeps the failed run's envelope, so its failure reads by path."""
+        # Arrange
+        self._script(cli, "bad", "/nosuchcmd\n")
+        cli.repl.dispatch_full("$(B) <- /run bad --json")
+        capsys.readouterr()
+
+        # Act
+        cli.repl.dispatch_full("/print $(B.data.failed) at line $(B.data.failures.0.line)")
+        out = capsys.readouterr().out
+
+        # Assert
+        assert out.strip().splitlines()[-1].strip() == "1 at line 2", out
+
     @staticmethod
     def _path(cli, name: str) -> str:
         """The full path of ``run/<name>.run`` in the rig's config folder."""
@@ -1381,6 +1396,80 @@ class TestRunListsItsLines:
         envelope = json.loads(saved.read_text(encoding="utf-8"))
         actual = (envelope["cmd"], [row["cmd"] for row in envelope["data"]["lines"]])
         assert actual == ("/run.profile s", ["/print ok"])
+
+
+class TestANestedRunLineAsTyped:
+    """A nested /run line in a script takes --json, a level flag and > file as it does typed (registry json-flag-reaches-the-command)."""
+
+    _script = staticmethod(TestRunAnswersForItsLines._script)
+
+    @pytest.mark.rule("json-flag-reaches-the-command")
+    @pytest.mark.parametrize("flag", ["--json", "--quiet"])
+    def test_a_universal_flag_on_a_nested_run_runs_it(self, cli, capsys, flag):
+        """/run inner --json or --quiet in a script runs inner, where the runner refused the flag as unknown."""
+        # Arrange
+        self._script(cli, "inner", "/print inner-ran\n")
+        self._script(cli, "outer", f"/run inner {flag}\n")
+        capsys.readouterr()
+
+        # Act
+        result = cli.repl.dispatch_full("/run outer")
+        out = capsys.readouterr().out
+
+        # Assert
+        assert (result.success, result.error) == (True, ""), out
+        assert "inner-ran" in out, f"the nested script ran: {out}"
+
+    @pytest.mark.rule("json-flag-reaches-the-command")
+    def test_a_nested_run_with_json_prints_its_envelope(self, cli, capsys):
+        """/run inner --json in a script prints inner's envelope, its lines as data, as typed."""
+        # Arrange
+        self._script(cli, "inner", "/print inner-ran\n")
+        self._script(cli, "outer", "/run inner --json\n")
+        capsys.readouterr()
+
+        # Act
+        cli.repl.dispatch_full("/run outer")
+        out = capsys.readouterr().out
+
+        # Assert -- the CLI indents a script line's output by two spaces
+        lines = [line.strip() for line in out.splitlines()]
+        envelopes = [json.loads(line) for line in lines if line.startswith("{")]
+        actual = [
+            (envelope["cmd"], [row["cmd"] for row in envelope["data"]["lines"]])
+            for envelope in envelopes
+        ]
+        assert actual == [("/run inner", ["/print inner-ran"])], out
+
+    @pytest.mark.rule("redirect-is-cap-out")
+    def test_a_nested_run_with_a_redirect_writes_its_output(self, cli):
+        """/run inner > inner.txt in a script writes what inner printed to cap/inner.txt."""
+        # Arrange
+        self._script(cli, "inner", "/print inner-ran\n")
+        self._script(cli, "outer", "/run inner > inner.txt\n")
+
+        # Act
+        result = cli.repl.dispatch_full("/run outer")
+
+        # Assert
+        saved = Path(cli.config_path).parent / "cap" / "inner.txt"
+        assert result.success, result.error
+        assert saved.read_text(encoding="utf-8").splitlines() == ["inner-ran"]
+
+    @pytest.mark.rule("run-answers-for-its-lines")
+    def test_a_nested_run_with_json_counts_its_failure_once(self, cli):
+        """A failed line in /run inner --json counts once toward the outer run, listed with inner's path."""
+        # Arrange
+        self._script(cli, "inner", "/nosuchcmd\n")
+        self._script(cli, "outer", "/run inner --json\n/print end\n")
+
+        # Act
+        result = cli.repl.dispatch_full("/run outer")
+
+        # Assert
+        inner = str((Path(cli.config_path).parent / "run" / "inner.run").resolve())
+        actual = (result.error, [row["path"] for row in result.data["failures"]])
+        assert actual == ("outer.run: 1 line failed", [inner])
 
 
 class TestJsonInAScript:

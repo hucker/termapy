@@ -3779,3 +3779,16 @@ lines, a failed line's error among them, printed beside a `--json` envelope; the
 swap behind `--json` and `> file` now takes the engine's writer too, and the runner writes
 through it. **Where:** `repl.py` `ScriptRun`, `ScriptCtx.record`, `run_script`,
 `_run_line`, `_io_redirected`; `builtins/commands/run.py`.
+
+The same day, a nested `/run` line in a script learned `--json`, the level flags and
+`> file`: the runner ran `/run` itself and refused them (`Unknown flag: --json`, `File not
+found: inner > inner.txt`), while typed or over MCP they worked. Such a line is now
+dispatched (`_asks_for_dispatch`), as a capture's `$(R) <- /run` always was; the "second
+worker" the runner once avoided is gone since the TUI's `/run` waits on its own worker.
+The runner keeps running a plain `/run` line itself, to pass its progress and verbose on.
+
+Also the same day, a capture with `--json` keeps a failed line's envelope (Chuck's call).
+`$(B) <- /run checks --json` at the prompt left `B` unset when the run failed, or holding
+an older value, so the failure the envelope describes was out of reach, and `/run`'s help
+("a failure reads as A.data.failures.0.error") was true only inside a script. The line
+still fails; without `--json` a failed line has no value and the variable stays as it was.

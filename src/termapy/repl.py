@@ -265,6 +265,22 @@ def _strip_level_flags(args: str) -> tuple[str, str | None]:
     return " ".join(remaining), level
 
 
+def _asks_for_dispatch(args: str, line: str) -> bool:
+    """Whether a script's ``/run`` line asks for what only dispatch gives: ``--json``, a level flag or ``> file``.
+
+    The runner runs a ``/run`` line itself, to hand the nested script its
+    own writer, progress and verbose (``ReplEngine._BLOCKING_COMMANDS``),
+    and that path knows none of these; a line that carries one goes through
+    dispatch, as a capture's ``$(R) <- /run`` does, and the nested script
+    still runs inline on the script's thread.
+    """
+    return (
+        _strip_json_flag(args)[1]
+        or _strip_level_flags(args)[1] is not None
+        or split_redirect(line) is not None
+    )
+
+
 def _asks_silent(repl_cmd: str) -> bool:
     """Whether a REPL line asks to be silent, by the ``.silent`` suffix or the ``--silent`` flag.
 
@@ -973,13 +989,16 @@ class ReplEngine:
         and a trailing ``> file`` or ``>> file`` on it is read first, as at the
         prompt: the output goes to the file and the variable keeps the
         redirect's answer, the file's path (registry ``redirect-is-cap-out``).
+        A failed line keeps nothing, except with ``--json``: its envelope says
+        how it failed, which is what an agent or a check reads next.
 
         Args:
             line: The command line, prefix included, as written (``/var.capture``
                 takes its text as written, so no transform has run on it).
 
         Returns:
-            The command's result, and the text; ``""`` on a failure.
+            The command's result, and the text; on a failure, the envelope
+            with ``--json``, else ``""``.
         """
         line = f"{self.prefix}{self._redirected(line.removeprefix(self.prefix).strip())}"
         word, _, args = line.removeprefix(self.prefix).strip().partition(" ")
@@ -989,10 +1008,10 @@ class ReplEngine:
         wants_json = suffix_json or flag_json
         lines: list[str] = []
         result = self.dispatch_to(line, lines.append, level=None if wants_json else "quiet")
+        if wants_json or (result.success and result.value is None):
+            return result, "\n".join(lines)
         if not result.success:
             return result, ""
-        if wants_json or result.value is None:
-            return result, "\n".join(lines)
         return result, value_text(result.value)
 
     def _emit_json_envelope(
@@ -3110,11 +3129,16 @@ class ReplEngine:
     # These are intercepted because ``dispatch`` cannot give them what they
     # need, the ScriptCtx:
     #
-    #   /run, /run.profile  must execute the nested script INLINE, inheriting
-    #                       the parent's writer / dispatch_fn / progress /
-    #                       on_nest / verbose.  Dispatching ``/run`` instead
-    #                       schedules a SECOND worker -- that is the path that
-    #                       yields two scripts running at one device.
+    #   /run, /run.profile  execute the nested script INLINE, inheriting the
+    #                       parent's writer / dispatch_fn / progress /
+    #                       on_nest / verbose.  A line with --json, a level
+    #                       flag or > file is dispatched instead
+    #                       (``_asks_for_dispatch``): dispatch's /run runs the
+    #                       nested script inline on this same thread too, as
+    #                       a capture's ``$(R) <- /run`` always has (the TUI's
+    #                       /run waits on the worker that dispatched it since
+    #                       2026-12-16), without the parent's progress and
+    #                       verbose.
     #
     # Stopping the run is not a reason: any command may set the stop through
     # ``ctx.internal.script_stop_event`` (/expect on a timeout, /confirm on
@@ -3134,7 +3158,7 @@ class ReplEngine:
             cmd = stripped[len(sctx.prefix) :].strip()
             name, _, args = cmd.partition(" ")
             handler = self._BLOCKING_COMMANDS.get(name.lower())
-            if handler:
+            if handler and not _asks_for_dispatch(args, stripped):
                 self.ctx.io.log(">", stripped)
                 t0 = time.perf_counter()
                 result = handler(self, name.lower(), args, sctx)

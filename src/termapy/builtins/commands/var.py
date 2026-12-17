@@ -242,7 +242,8 @@ def _handler_capture(ctx: PluginContext, args: str) -> CmdResult:
     what the variable keeps (registry ``capture-reads-the-flag``): its value,
     or the page when it has none, or the envelope ``--json`` asks for.  Nothing it prints reaches the screen, and
     a failure is this capture's answer, printed once at its exit, the
-    variable left unassigned.  A device line is sent and its reply kept.
+    variable left as it was, unless ``--json`` kept the failure's envelope.
+    A device line is sent and its reply kept.
     """
     m = _STRIP_WRAPPER_RE.match(ctx.arg("name"))
     name = m.group(1) if m else ctx.arg("name")
@@ -254,6 +255,9 @@ def _handler_capture(ctx: PluginContext, args: str) -> CmdResult:
             return CmdResult.fail(msg="No engine to run the command.")
         result, value = ctx.internal.capture(cmd)
         if not result.success:
+            if value:  # --json keeps how it failed
+                set_user_var(ctx, name, value)
+                ctx.io.output_markup(_var_line_markup(name, value))
             return result
     else:
         # Device command: send to serial and capture response

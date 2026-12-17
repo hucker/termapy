@@ -3792,3 +3792,20 @@ Also the same day, a capture with `--json` keeps a failed line's envelope (Chuck
 an older value, so the failure the envelope describes was out of reach, and `/run`'s help
 ("a failure reads as A.data.failures.0.error") was true only inside a script. The line
 still fails; without `--json` a failed line has no value and the variable stays as it was.
+
+## 2026-12-16 — The help pages ship as Markdown, and read as text
+
+The wheel dropped every `*.md` (about 190 KB compressed), keeping only the rendered
+`html/` tree, which `/help.open` sends to a browser. So an agent over MCP, or a
+terminal with no desktop, had no way to read a help page: `/help scripting` answered
+"No command matches", and MCP's `draft_profile` prompt, which embeds
+`authoring-profiles.md`, sent its "guide not found" fallback from every installed copy
+(an editable install hid it). Agents are first-class users (Chuck), so the Markdown
+ships (3.0 to 3.2 MB) and `/help.page` prints a page, or one section, as text; its
+`--json` names the sections, so a long page is read a part at a time. Turning the
+shipped HTML back into text was the other way, and was not taken: more code, tied to
+zensical's page template, and worse text for the agent. The same exclude had kept
+`vendor/LICENSES.md`, the vendored xmodem and ymodem code's MIT notices, out of every
+wheel; it ships now too, since MIT asks its notice travel with the code. **Where:** `help_pages.py`
+(the one reader, the prompt's too), `/help.page` in `builtins/commands/help.py`,
+`pyproject.toml` `wheel-exclude`. Rule `help-pages-readable`.

@@ -289,6 +289,44 @@ demo> /help.more
   system     /credits   stable     Print acknowledgments / third-party attributions.
   system     /mcp       preview    MCP catalog and status (Model Context Protocol).
   system     /os        stable     Run a shell command and show output (10s timeout). e.g. /os dir
+demo> /help.page
+  help pages - 32 pages
+  PAGE                TITLE
+  -- --
+  acknowledgments     Acknowledgments
+  authoring-profiles  Authoring device profiles
+  boards              Dev boards
+  cli                 Command-line flags
+  commands            REPL commands
+  config              Configuration
+  custom-buttons      Custom buttons
+  data-capture        Data capture
+  demo                Demo mode
+  device-help         Device help integration
+  devices             Devices
+  environment         Environment and compatibility
+  file-transfer       File transfer
+  firmware            Firmware
+  firmware-json       Integrating `termapy_json` into a device monitor
+  getting-started     Getting started
+  index               Termapy help
+  installation        Installation
+  mcp-server          MCP server
+  memory              Memory
+  network-ports       Network ports
+  on-ai-assistance    On AI assistance
+  ports               Serial ports
+  protocol-testing    Protocol testing
+  scripting           Scripting
+  serial-tools        Serial tools
+  symbols             Symbols
+  toolbar             Toolbar and shortcuts
+  using-git           Using with git
+  variables           Variables
+  vt100               VT100 mode
+  writing-plugins     Writing plugins
+demo> /help.page scriptng
+  Error: Help page not found: scriptng -- did you mean scripting?
 demo> /help capability
 NAME
   capability - What a command needs from where it runs; a frontend that lacks it refuses the command.

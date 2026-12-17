@@ -178,6 +178,7 @@ src/termapy/
 ├── folder_ops.py           #              Shared folder-operation handlers for per-config data folders
 ├── folders.py              #              Folder and file constants -- single source of truth
 ├── help_dynamic.py         #              Helpers for building dynamic `long_help` callables
+├── help_pages.py           #              The help pages, the Markdown under `help/`, read as text for a reader with no browser
 ├── help_server.py          #              The HTML help's server: a process of its own that serves the help to a browser and outlives the termapy that started it
 ├── help_tooltip.py         #              The Help-button tooltip: version status + open-source attributions
 ├── highlighting.py         #              Syntax highlighting for the editors through Pygments: text and a lexer name become Textual's per-line highlight map, in UTF-8 byte offsets
@@ -1143,6 +1144,7 @@ carries the current count).  Every test module and what it covers, from its docs
 | test_help_images.py                 | Verify help content: image references exist and tagged config examples stay current                                                                |
 | test_help_links.py                  | links-are-data for /help: names link to pages, a page tries its command, and nothing else changes                                                  |
 | test_help_page.py                   | A help page shows what is about this command (registry help-page-specific)                                                                         |
+| test_help_pages.py                  | The help pages read as text, for an agent or a terminal with no browser (registry help-pages-readable)                                             |
 | test_help_server.py                 | The help server is a process of its own: it serves the HTML help, outlives the termapy that started it, and stops when asked or idle               |
 | test_help_state.py                  | A command declares that its bare form reports state, and /help shows the answer (registry state-read-immutable)                                    |
 | test_help_tooltip.py                | Tests for the Help-button tooltip renderable                                                                                                       |

@@ -7,46 +7,58 @@ synopsis, filtering as you type:
 
 ![The / command picker](img/doc_24_cmd_picker.svg)
 
-> **NOTE:** If the device you are communicating with uses `/` commands that conflict with termapy's, you can change the prefix by setting `cmd_prefix` in your config (e.g. `cmd_prefix: "!"`). With `!` as the prefix, `!help` runs the local help command and `/foo` gets sent verbatim to the device.
+> **NOTE:** If your device's own commands start with `/` and conflict with termapy's, the `cmd_prefix` config key changes the prefix (e.g. `cmd_prefix: "!"`). With `!` as the prefix, `!help` runs the local help command, and termapy sends `/foo` verbatim to the device.
 
-A selection of the most-used commands.  `/help` prints the landscape: the
-terminal commands in full, and every other group folded to one clickable
-row naming what it holds, so a first session reads a dozen rows rather
-than forty.  `/help.group <name>` expands one, `/help.group *` expands them
-all, `/help.group` lists them, and `/help <cmd>` is the man-page detail for one command.
+A selection of the most-used commands. `/help` prints the landscape. It shows
+the terminal commands in full and folds every other group to one clickable
+row that names what the group holds. So a first session reads a dozen rows
+rather than forty. `/help.group <name>` expands one group, and
+`/help.group *` expands them all. `/help.group` lists the groups.
+`/help <cmd>` is the man-page detail for one command.
 
 ![One group, expanded](img/doc_02b_help_group.svg)
 
 Folding is display only: a folded command still runs, still completes and
-still answers `/help`.  Each command declares its own group, so a plugin
-you write joins whichever group fits -- including the terminal one, where
-it sits among the built-ins.  Nothing about where a command came from
-decides where it appears.
+still answers `/help`. Each command declares its own group. So a plugin you
+write joins whichever group fits, the terminal group included. There it sits
+among the built-ins. Nothing about where a command came from decides where it
+appears.
 
 ## Boolean values
 
-Every boolean termapy reads from text, whether typed at the prompt, in a
-`.run` script, as a `key=value` keyword, in a `$(env.X)`-templated config
-key or in an environment variable, uses one vocabulary, case-insensitive:
+Every boolean termapy reads from text uses one vocabulary, case-insensitive.
+It is the same for text:
+
+- typed at the prompt
+- in a `.run` script
+- as a `key=value` keyword
+- in a `$(env.X)`-templated config key
+- in an environment variable
+
+The vocabulary:
 
 | True                                | False                                |
 | ----------------------------------- | ------------------------------------ |
 | `on`, `true`, `yes`, `1`, `y`, `t`  | `off`, `false`, `no`, `0`, `n`, `f`  |
 
 A setting command (`/term.echo`, `/term.hex`, `/term.completion`, ...) also
-takes the verb `toggle`, and a bare invocation shows the current value
-without changing it.  Leaving an optional boolean out means its documented
-default.  Any other word is an error that names the accepted tokens, never
-a silent off: `Invalid echo: maybe (use on/off/true/false/yes/no/1/0/y/n/t/f)`.
+takes the verb `toggle`. A bare invocation shows the current value without
+changing it. Leaving an optional boolean out means its documented default.
+Any other word is an error that names the accepted tokens, never a silent
+off: `Invalid echo: maybe (use on/off/true/false/yes/no/1/0/y/n/t/f)`.
 
-A setting with several values takes `cycle` the same way: it moves to the next
-value, in the order the synopsis lists them, and wraps at the end.  Any command
-takes `--json` for a JSON answer to that one call, and `--silent`, `--quiet`,
-`--normal` or `--verbose` for how much that call prints; each also works as a
-suffix on the name (`/port.list.json`, `/port.list.quiet`).  `/help.idioms` lists
-these words, and `/help cycle` opens a page on one, with the commands that take it.
-`/help capability` lists what a command may need from where it runs (a desktop, a
-terminal, an open port), and `/help gui_apps` opens one with the commands that need it.
+A setting with several values takes `cycle` the same way. `cycle` moves to the
+next value, in the order the synopsis lists them, and wraps at the end.
+
+Any command takes `--json` for a JSON answer to that one call. It also takes
+`--silent`, `--quiet`, `--normal` or `--verbose` for how much that call
+prints. Each of these also works as a suffix on the name (`/port.list.json`,
+`/port.list.quiet`). `/help.idioms` lists these words. `/help cycle` opens the
+page on one of them, with the commands that take it.
+
+`/help capability` lists what a command may need from where it runs, such as
+a desktop, a terminal or an open port. `/help gui_apps` opens the page on one
+capability, with the commands that need it.
 
 A command that opens a file of a known type takes the name with or without
 its extension: `/run hex_view` runs `run/hex_view.run`. The same holds for
@@ -59,8 +71,8 @@ because its folders hold different types of file.
 ## Name patterns
 
 A command that filters a list by name reads its pattern one way. Plain
-text lists the names that contain it, and a wildcard makes a glob that
-has to match the whole name. Case never matters. With
+text lists the names that contain it. A wildcard makes a glob that has
+to match the whole name. Case never matters. With
 `/proto.crc.list`:
 
 | Pattern       | Lists                                                  |
@@ -71,24 +83,38 @@ has to match the whole name. Case never matters. With
 | `crc32-[bc]*` | `[bc]` is one of the listed characters                 |
 
 A pattern that matches nothing gives an empty list, not an error. The
-filters are `/env`, `/dev.lib`, `/proto.crc.list`, `/port.chip.list`,
-`termapy --ports` (which reads every field of each
-row) and `/sym.search`, which shows an exact name alone before it reads
-the text as a pattern.
+filters are:
 
-A command that deletes or rewrites files takes a pattern the same way,
-but plain text there is one file's name, and a pattern that matches
-nothing is an error: `/cap.delete adc_*`. Only the
-folders termapy writes (`ss/`, `cap/`, `prof/`) delete by pattern; a
-script or plugin you wrote is deleted one name at a time, after a yes.
+- `/env`
+- `/dev.lib`
+- `/proto.crc.list`
+- `/port.chip.list`
+- `termapy --ports`, which reads every field of each row
+- `/sym.search`, which shows an exact name alone before it reads the text
+  as a pattern
+
+A command that deletes or rewrites files takes a pattern the same way, as
+in `/cap.delete adc_*`. There, plain text is one file's name, and a pattern
+that matches nothing is an error. Only the folders termapy writes (`ss/`,
+`cap/`, `prof/`) delete by pattern. termapy deletes a script or plugin you
+wrote one name at a time, after a yes.
 
 A name that names nothing suggests the names you most likely meant, with
-case ignored: a command, a config key or config, a symbol or register, a
-device or library part, and any file a command looks for, where the rest
-of the path you typed is kept. In the TUI each suggestion is a link. One
-that only shows or opens something (a help page, a listing, an editor)
-runs when you click it; one that acts (runs a script, writes a file,
-sends to the device) waits in the input line for Enter.
+case ignored. Suggestions cover:
+
+- a command
+- a config key or config
+- a symbol or register
+- a device or library part
+- any file a command looks for, where the suggestion keeps the rest of the
+  path you typed
+
+In the TUI, each suggestion is a link:
+
+- A link that only shows or opens something (a help page, a listing, an
+  editor) runs when you click it.
+- A link that acts (runs a script, writes a file, sends to the device)
+  waits in the input line for Enter.
 
 ```text
 /dev.use pic32cm51641e00100
@@ -298,8 +324,8 @@ sends to the device) waits in the input line for Enter.
 | `/xfer.zmodem.send <file> ...` | Send file(s) to the device via ZMODEM (the device runs `rz`)           |
 
 **Line counts:** `/ss.txt`, `/log.dump`, and `/log.diag.dump` take an
-optional `N`. `N>0` saves/prints the **last N** lines (most recent),
-`N<0` the **first N** (oldest); omit it for everything.
+optional `N`. `N>0` saves or prints the **last N** lines (most recent).
+`N<0` saves or prints the **first N** (oldest). For everything, omit `N`.
 
 ## Script profiling
 
@@ -313,12 +339,22 @@ The CSVs in `prof/` have the per-folder file commands below
 
 ## Per-folder file commands
 
-Every per-config data folder has an owning command (`/run` for `run/`,
-`/proto` for `proto/`, `/cap` for `cap/`, `/ss` for `ss/`, `/plugin` for
-`plugin/`, `/run.profile` for `prof/`, `/sym` for `sym/`, `/dev` for `dev/`,
-`/dev.lib` for `lib/`, `/proto.viz` for `viz/`, `/firmware` for `firmware/`)
-with one consistent family of file subcommands, declared once per folder in
-termapy's folder table:
+Every per-config data folder has an owning command:
+
+- `/run` for `run/`
+- `/proto` for `proto/`
+- `/cap` for `cap/`
+- `/ss` for `ss/`
+- `/plugin` for `plugin/`
+- `/run.profile` for `prof/`
+- `/sym` for `sym/`
+- `/dev` for `dev/`
+- `/dev.lib` for `lib/`
+- `/proto.viz` for `viz/`
+- `/firmware` for `firmware/`
+
+Each owning command has one consistent family of file subcommands. termapy's
+folder table declares the family once per folder:
 
 | Subcommand            | Action                                                  | Folders                        |
 | --------------------- | ------------------------------------------------------- | ------------------------------ |
@@ -331,10 +367,10 @@ termapy's folder table:
 | `.delete <name>`      | Delete a file someone wrote, after a yes                | run, proto, plugin, viz, sym, dev, lib, firmware |
 | `.delete <name\|pattern>` | Delete a file, or after a yes every file a [pattern](#name-patterns) matches (`*` for all) | ss, cap, prof (generated output only) |
 
-What a plugin ships beside a folder is a noun of its own, so the plain verbs
-always mean the config's folder: `/firmware.lib` is the device code termapy
-ships (`/firmware.copy` puts it in `firmware/`), `/dev.lib` the parts a config
-picks from (`/dev.use` adds one to `dev/`).
+What a plugin ships beside a folder is a noun of its own. So the plain verbs
+always mean the config's folder. `/firmware.lib` is the device code termapy
+ships, and `/firmware.copy` puts it in `firmware/`. `/dev.lib` is the parts a
+config picks from, and `/dev.use` adds one to `dev/`.
 
 Examples:
 

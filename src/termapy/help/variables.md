@@ -25,8 +25,8 @@ Or use the REPL command:
 ## Capturing command output
 
 Use `<-` to run a command and store its answer in a variable. A
-termapy command (one that starts with `/`) runs without printing; a
-device command is sent to the serial port and its reply is stored.
+termapy command (one that starts with `/`) runs without printing.
+termapy sends a device command to the serial port and stores the reply.
 
 ```text
 $(BAUD) <- /port.baud_rate    # its value: 115200
@@ -41,11 +41,12 @@ What a termapy command leaves in the variable:
 | `$(T) <- /term.info` | no one value, so the page it shows at quiet |
 | `$(E) <- /port.baud_rate --json` | its JSON envelope, one line |
 
-The line is `/var.capture NAME cmd=<line>`: like any `cmd=` line it keeps
-its own flags and its text as written, and a flag for the capture itself
-goes before `cmd=`. A line that fails leaves the variable as it was,
-except with `--json`: the variable keeps the failure's envelope
-(`"success": false`, the error, the data), and the line still fails.
+The line is `/var.capture NAME cmd=<line>`. Like any `cmd=` line, the
+command keeps its own flags and its text as written. A flag for the
+capture itself goes before `cmd=`. A line that fails leaves the variable as
+it was. The exception is
+`--json`: the variable keeps the failure's envelope, and the line still
+fails. The envelope holds `"success": false`, the error and the data.
 `/help capture` shows this in the app. To check what a variable holds,
 or a field of its JSON, see [Checking values](scripting.md#checking-values-assert).
 
@@ -59,24 +60,25 @@ AT+ADDR=$(ADDR)
 /cap.text $(LABEL)_log.txt timeout=5s
 ```
 
-A name that names nothing stays in the line as typed, and a warning says so,
-with the name it most likely meant:
+A name that names nothing stays in the line as typed. A warning says so and
+gives the name it most likely meant:
 
 ```text
 /print $(CFG.FIRMWAR_DIR)
   Unknown variable: $(CFG.FIRMWAR_DIR) -- did you mean CFG.FIRMWARE_DIR?
 ```
 
-A dotted name always warns, since no variable you set has a dot in it. A plain
-name warns only when it is a step from one that exists (`$(DAT)` for
-`$(DATE)`), because it may be set later in the same run: `/repeat var=I cmd=...
-$(I)` sets `$(I)` on each pass. Write `\$(NAME)` to send the text on purpose.
+A dotted name always warns, because no variable you set has a dot in it. A
+plain name warns only when it is a step from a name that exists (`$(DAT)` for
+`$(DATE)`). Other plain names do not warn, because the same run may set them
+later. For example, `/repeat var=I cmd=... $(I)` sets `$(I)` on each pass. To
+send the text on purpose, write `\$(NAME)`.
 
 ### `$(R.data.baud_rate)` - a field of a JSON variable
 
 A variable that holds JSON, such as a captured `--json` envelope, reads by
-path: each name after a dot is a field, and a number is a list position
-counted from 0.
+path. Each name after a dot is a field. A number is a list position, counted
+from 0.
 
 ```text
 $(R) <- /port.baud_rate --json
@@ -86,13 +88,18 @@ $(L) <- /run.list --json
 /print newest=$(L.data.0.name)
 ```
 
-A field is spelled the way a capture spells a value: a number as its digits,
-a boolean as `on` or `off`, null as nothing, text without its quotes. An
-object or a list expands as compact JSON: `$(R.data)` is
+A field is spelled the way a capture spells a value:
+
+- a number as its digits
+- a boolean as `on` or `off`
+- null as nothing
+- text without its quotes
+
+An object or a list expands as compact JSON: `$(R.data)` is
 `{"baud_rate": 115200, "custom": false}`. `$(*R.data.baud_rate)` reads the
-same way, and `/assert R.data.baud_rate >= 9600` checks the field in its own
-type. A path that leads nowhere stays in the line as typed, and the warning
-says where it stopped:
+same way. `/assert R.data.baud_rate >= 9600` checks the field in its own
+type. A path that leads nowhere stays in the line as typed. The warning says
+where the path stopped:
 
 ```text
 /print $(R.data.speed)
@@ -100,16 +107,17 @@ says where it stopped:
 ```
 
 A path reads only into a variable you set. The built-in names hold text,
-never JSON, so a dot after one is a misspelled built-in name, such as
-`$(CFG.NOPE)` for `$(CFG.DIR)`, and warns as an unknown variable. Built-in
-names with a dot (`$(PORT.STATE)`) and `$(env.NAME)` read as they always have.
+never JSON. So termapy reads a dot after a built-in name as a misspelled
+built-in name, such as `$(CFG.NOPE)` for `$(CFG.DIR)`. The warning calls it
+an unknown variable. Built-in names with a dot (`$(PORT.STATE)`) and
+`$(env.NAME)` read as they always have.
 
 ### `$(*NAME)` - one argument, whatever it holds
 
-`$(NAME)` is expanded **before** the line is split into arguments, so its value
-is text: if the value contains spaces it becomes several arguments. `$(*NAME)` -
-star inside the parens - is resolved **after** the split, so it is always
-exactly **one** argument.
+termapy expands `$(NAME)` **before** it splits the line into arguments, so its
+value is text. If the value contains spaces, it becomes several arguments.
+termapy resolves `$(*NAME)` (a star inside the parens) **after** the split, so
+it is always exactly **one** argument.
 
 ```text
 $(FRAME) = 01 03 00 00 00 0a c5 cd
@@ -135,15 +143,15 @@ A `$(*NAME)` reference is recognized only when it is an entire argument:
 | a token that merely contains `$(*` | left literal (a regex like `\$\(\*` is safe) |
 | resolved value contains `$(X)` or `{seq1+}` | used verbatim - resolved values are never re-scanned |
 
-It works in any command that declares typed parameters, in every argument slot
-except a `rest` value (a `rest` value is a whole line, not an argument, so it
-has no arity to guarantee - use `$(NAME)` there). Commands that take their
-arguments literally - `/term.raw`, `/term.send`, `/var.set`, `/search` - are
-unaffected by both forms.
+`$(*NAME)` works in any command that declares typed parameters, in every
+argument slot except a `rest` value. A `rest` value is a whole line, not an
+argument, so it has no arity to guarantee. In a `rest` value, use `$(NAME)`.
+Some commands take their arguments literally: `/term.raw`, `/term.send`,
+`/var.set` and `/search`. Neither form affects them.
 
-Because it resolves after the argument split, a dereferenced value is always
-data: one that happens to read `--verbose` or `note=x` or `{seq1+}` binds as a
-value and cannot become a flag, a keyword, or a counter bump.
+Because `$(*NAME)` resolves after the argument split, a dereferenced value is
+always data. A value that happens to read `--verbose`, `note=x` or `{seq1+}`
+binds as a value. It cannot become a flag, a keyword or a counter bump.
 
 ## Built-in variables
 
@@ -175,9 +183,10 @@ value and cannot become a flag, a keyword, or a counter bump.
 **Session** variables are set when an outermost script starts, however
 it was launched.
 **Context** variables are read each time they are expanded. The `PORT`
-ones describe the port open at that moment and are empty while none is, so
-none of them looks a port up or opens one. They leave out the chip's
-`in_use` and `permissions`, which only a probe that can open a port finds.
+ones describe the port open at that moment and are empty while none is. So
+none of them looks a port up or opens one. They leave out the
+chip's `in_use` and `permissions`. Only a probe that can open a port finds
+those.
 
 ### Custom time formats
 
@@ -203,17 +212,17 @@ especially useful in config files for values that differ per machine:
 ```
 
 The `|` inside the `$(env.NAME|...)` provides a fallback **when the
-env variable is unset**.  Without a fallback, a reference to an unset
-variable in a REPL command is an error; in a config value it is left
-as-is.
+env variable is unset**. Without a fallback, a reference to an unset
+variable in a REPL command is an error. In a config value, the reference
+stays as it is.
 
 ### Env expansion composes with port-resolution fallback
 
-For the `port` field specifically there is a second, independent `|`
-that lives at the port-resolution layer: termapy splits the `port`
-value on `|` at open time and tries each candidate (device name or
-USB serial number) in order. These layers compose cleanly -- env
-expansion runs first, then port resolution:
+For the `port` field specifically, there is a second, independent `|`, at
+the port-resolution layer. At open time, termapy splits the `port` value on
+`|`. It then tries each candidate in order. A candidate is a device name or a
+USB serial number. The two
+layers compose cleanly. Env expansion runs first, then port resolution:
 
 ```json
 "serial": {"port": "$(env.DEVICE_SN)|COM3"}
@@ -221,32 +230,42 @@ expansion runs first, then port resolution:
 
 - `$(env.DEVICE_SN)` expands to the env value (or stays as the
   placeholder if unset).
-- The resulting string is fed to port resolution, which tries the
-  SN first and `COM3` if it doesn't match.
+- The resulting string goes to port resolution. It tries the SN
+  first, and `COM3` if the SN does not match.
 
 Both forms are valid and do slightly different things:
 
 - `"port": "$(env.DEVICE_SN|COM4)"` -- env-layer fallback. If
   `DEVICE_SN` is unset, the value is literally `COM4`.
-- `"port": "$(env.DEVICE_SN)|COM3"` -- port-resolution fallback. The
-  env value (whatever it is, even a wrong SN) is tried first, then
-  `COM3` if resolution fails. The idiomatic form for port specs.
+- `"port": "$(env.DEVICE_SN)|COM3"` -- port-resolution fallback. Port
+  resolution tries the env value first, whatever it is, even a wrong SN.
+  If resolution fails, it tries `COM3`. This is the idiomatic form for
+  port specs.
 
 ### Env vars never reach the wire automatically
 
-`$(env.NAME)` expands in config values (like `port` above) and in REPL
-commands (`/print $(env.HOME)`, `/var.set x $(env.TOKEN)`), but **not in
-bare device commands** -- typing `AT+X=$(env.SECRET)` sends the literal
-text, never the value, so environment secrets stay off the serial wire.
+`$(env.NAME)` expands in config values, like `port` above. It also expands
+in REPL commands, such as `/print $(env.HOME)` and `/var.set x $(env.TOKEN)`.
+It does **not expand in bare device commands**. If you type
+`AT+X=$(env.SECRET)`, termapy sends the literal text, never the value. So
+environment secrets stay off the serial wire.
 
 The `on_connect_cmd` family (`on_connect_cmd`, `tui_`/`cli_`/`mcp_on_connect_cmd`)
-follows exactly this rule: the command is dispatched as if you had typed it,
-so `/`-commands in it expand `$(env.X)` while device commands do not. They
-are deliberately **not** pre-expanded at config-load time -- if you need an
-env value in a connect-time device command, copy it into a user variable in
-a `.run` file (`/var.set TOKEN $(env.TOKEN)`, then `AT+KEY=$(TOKEN)`) and
-point the field at `/run <name>`; `$(NAME)` user variables *do* expand on
-the wire, and a field holds only one command.
+follows exactly this rule. termapy dispatches the command as if you had typed
+it. So `/`-commands in it expand `$(env.X)`, and device commands do not.
+termapy deliberately does **not** expand these fields when it loads the
+config.
+
+To use an env value in a device command at connect time:
+
+1. In a `.run` file, copy the env value into a user variable:
+   `/var.set TOKEN $(env.TOKEN)`.
+2. In the same file, use the user variable in the device command:
+   `AT+KEY=$(TOKEN)`.
+3. Point the field at `/run <name>`.
+
+This works because `$(NAME)` user variables *do* expand on the wire. The
+`.run` file is needed because a field holds only one command.
 
 See [ports.md](ports.md#when-your-com-number-keeps-changing) for the full port-spec
 grammar, and [Using with Git](using-git.md) for team workflow
@@ -283,10 +302,10 @@ AT+READ {seq2+}                  # independent counter
 | `{starttime}` | This run's start stamp, frozen at script (or app) start     |
 | `{elapsed}`   | Time since start (e.g. `1.5s`, `2h`), via the duration formatter |
 
-`seq1` is the top level; incrementing counter N resets all deeper
-(higher-numbered) counters to 0, so bumping an outer level restarts the inner
-ones. `{starttime}` and `{elapsed}` measure from script start inside a run, or
-from app start when typed interactively.
+`seq1` is the top level. Incrementing counter N resets all deeper
+(higher-numbered) counters to 0. So incrementing an outer level restarts the
+inner ones. Inside a run, `{starttime}` and `{elapsed}` measure from script
+start. Typed interactively, they measure from app start.
 
 | Command      | Description                       |
 | ------------ | --------------------------------- |
@@ -311,8 +330,8 @@ Use `\$` to prevent expansion:
 /print \$(ADDR) = $(ADDR)     # prints: $(ADDR) = 01
 ```
 
-Use `/term.send` to send a line with no expansion at all, or `/term.raw` to
-send the text with no line ending either:
+To send a line with no expansion at all, use `/term.send`. To send the text
+with no line ending either, use `/term.raw`:
 
 ```text
 /term.send $(GPS),NMEA,0      # sends literal $(GPS),NMEA,0 and the line ending
@@ -322,8 +341,8 @@ send the text with no line ending either:
 ## Scope
 
 User variables persist until a config loads, which starts clean. A script
-is not a load: it sees them however it was launched, and what it sets stays
-after it ends. For a known start, make `/cfg.load` its first line. Use
-`/var.clear` to reset manually.
+is not a load. However the script was launched, it sees the user variables.
+What it sets stays after it ends. For a known start, make `/cfg.load` the
+script's first line. To clear them manually, use `/var.clear`.
 
 ---

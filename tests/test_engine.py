@@ -582,6 +582,20 @@ class TestRunScript:
         full = relative.resolve()
         assert (result.value, result.data["path"]) == (full, str(full))
 
+    @pytest.mark.rule("run-answers-for-its-lines")
+    def test_a_profiled_run_answers_its_full_csv_path_however_the_config_was_given(self):
+        """A profiled run whose config path was relative names its CSV in full, as it does the script."""
+        # Arrange
+        from termapy.repl import ScriptRun
+
+        relative = Path("prof") / "rig_20261216_120000.csv"
+
+        # Act
+        result = ScriptRun(0, finished=True, csv=relative).answer(Path("run") / "s.run")
+
+        # Assert
+        assert result.data["csv"] == str(relative.resolve())
+
     def test_script_stop(self, tmp_path):
         """A stop set before the run sends no lines and reports the script stopped."""
         # Arrange

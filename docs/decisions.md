@@ -3758,3 +3758,37 @@ the `/run`. Weighed and dropped: indenting a script's echo, which changed every 
 output in every frontend for a rare paste; and an invisible marker on typed echoes, which
 would ride along in everything copied out of termapy, look like a Trojan Source trick, and
 break the copy's column mapping. **Where:** `app.py` `on_prompt_input_multiline_paste`.
+
+## 2026-12-16 — A run's data lists its lines
+
+`/run --json` answers each line it ran (its line in the file, `cmd` as written, `success`,
+`elapsed_s`, `error`) and every failure, a nested script's included, with its path; a
+profiled run adds its CSV as `csv`, and `/run.profile.cmd` answers the command's time as
+its value. **Why:** an agent, a capture or `/assert` gets which line failed, why and how
+long each took from one call, where before it had the count and the error text. One shape
+for every run, not a profile-only list (Chuck's call): the runner times every line anyway.
+`failures` is a flat list because `/assert` cannot filter one; a nested run's full record
+stays its own (`$(R) <- /run inner --json`) rather than a tree inside the outer one. `cmd`
+is the line before `$(...)` expands, so a saved file never holds an expanded secret. A
+device line's time now runs until its reply goes quiet, in the CSV too: before, it was the
+send alone, about 0 s, so a profile hid the slow lines and a timing check on one meant
+nothing (Chuck's call). No total: the envelope's `elapsed_s` is the run's. Saving is the
+redirect that exists, `/run.profile x --json > x.json`. A review by a second model (Fable,
+from the code alone) found the device timing, the file line number and that a run's own
+lines, a failed line's error among them, printed beside a `--json` envelope; the output
+swap behind `--json` and `> file` now takes the engine's writer too, and the runner writes
+through it. **Where:** `repl.py` `ScriptRun`, `ScriptCtx.record`, `run_script`,
+`_run_line`, `_io_redirected`; `builtins/commands/run.py`.
+
+The same day, a nested `/run` line in a script learned `--json`, the level flags and
+`> file`: the runner ran `/run` itself and refused them (`Unknown flag: --json`, `File not
+found: inner > inner.txt`), while typed or over MCP they worked. Such a line is now
+dispatched (`_asks_for_dispatch`), as a capture's `$(R) <- /run` always was; the "second
+worker" the runner once avoided is gone since the TUI's `/run` waits on its own worker.
+The runner keeps running a plain `/run` line itself, to pass its progress and verbose on.
+
+Also the same day, a capture with `--json` keeps a failed line's envelope (Chuck's call).
+`$(B) <- /run checks --json` at the prompt left `B` unset when the run failed, or holding
+an older value, so the failure the envelope describes was out of reach, and `/run`'s help
+("a failure reads as A.data.failures.0.error") was true only inside a script. The line
+still fails; without `--json` a failed line has no value and the variable stays as it was.

@@ -1194,9 +1194,10 @@ class TestRunAnswersForItsLines:
         # Act
         result = cli.repl.dispatch_full("/run s")
 
-        # Assert
+        # Assert -- the lines it lists have their own tests (TestRunListsItsLines)
         success, failed, finished = expected
-        actual = (result.success, str(result.value), result.data)
+        counts = {key: result.data[key] for key in ("path", "failed", "finished")}
+        actual = (result.success, str(result.value), counts)
         assert actual == (success, path, {"path": path, "failed": failed, "finished": finished})
 
     @pytest.mark.rule("run-answers-for-its-lines")
@@ -1236,6 +1237,239 @@ class TestRunAnswersForItsLines:
 
         # Assert
         assert result.success, result.error
+
+
+class TestRunListsItsLines:
+    """/run's data lists each line it ran and every failed line, a nested script's included (registry run-answers-for-its-lines)."""
+
+    _script = staticmethod(TestRunAnswersForItsLines._script)
+
+    @pytest.mark.rule("capture-reads-the-flag")
+    def test_a_failed_run_captured_with_json_reads_by_path(self, cli, capsys):
+        """$(B) <- /run bad --json at the prompt keeps the failed run's envelope, so its failure reads by path."""
+        # Arrange
+        self._script(cli, "bad", "/nosuchcmd\n")
+        cli.repl.dispatch_full("$(B) <- /run bad --json")
+        capsys.readouterr()
+
+        # Act
+        cli.repl.dispatch_full("/print $(B.data.failed) at line $(B.data.failures.0.line)")
+        out = capsys.readouterr().out
+
+        # Assert
+        assert out.strip().splitlines()[-1].strip() == "1 at line 2", out
+
+    @staticmethod
+    def _path(cli, name: str) -> str:
+        """The full path of ``run/<name>.run`` in the rig's config folder."""
+        return str((Path(cli.config_path).parent / "run" / f"{name}.run").resolve())
+
+    @staticmethod
+    def _rows(lines: list[dict]) -> list[tuple]:
+        """Each line's record less its time, which no test can fix."""
+        return [(row["line"], row["cmd"], row["success"], row["error"]) for row in lines]
+
+    @pytest.mark.rule("run-answers-for-its-lines")
+    def test_the_run_lists_each_line_by_its_place_in_the_file(self, cli):
+        """Each command the run reached, at its line in the file, as written, with how it went; blanks and comments are not lines."""
+        # Arrange -- the "# Script" header is line 1
+        self._script(cli, "s", "/print $(CFG)\n\n# a note\n/nosuchcmd\n")
+        unknown = cli.repl.dispatch_full("/nosuchcmd").error
+
+        # Act
+        result = cli.repl.dispatch_full("/run s")
+
+        # Assert
+        data = result.data
+        actual = (data["total"], data["ran"], data["csv"], self._rows(data["lines"]))
+        expected = (
+            2,
+            2,
+            None,
+            [(2, "/print $(CFG)", True, None), (5, "/nosuchcmd", False, unknown)],
+        )
+        assert actual == expected
+        assert all(isinstance(row["elapsed_s"], float) for row in data["lines"]), data
+
+    @pytest.mark.rule("run-answers-for-its-lines")
+    def test_a_nested_failure_is_listed_once_with_its_own_path(self, cli):
+        """An inner script's failed line is in the outer run's failures with the inner path, once; the /run line succeeded."""
+        # Arrange
+        self._script(cli, "inner", "/print in\n/nosuchcmd\n")
+        self._script(cli, "outer", "/run inner\n/print end\n")
+        unknown = cli.repl.dispatch_full("/nosuchcmd").error
+
+        # Act
+        result = cli.repl.dispatch_full("/run outer")
+
+        # Assert
+        data = result.data
+        actual = (data["failed"], data["failures"], self._rows(data["lines"]))
+        expected = (
+            1,
+            [{"path": self._path(cli, "inner"), "line": 3, "cmd": "/nosuchcmd", "error": unknown}],
+            [(2, "/run inner", True, None), (3, "/print end", True, None)],
+        )
+        assert actual == expected
+
+    @pytest.mark.rule("run-answers-for-its-lines")
+    def test_a_line_a_stop_cut_short_is_the_last_listed(self, cli):
+        """A hard /assert miss fails its line and stops the run: it is listed last, and the line after it never ran."""
+        # Arrange
+        self._script(cli, "s", "/print before\n/assert CFG == nope\n/print after\n")
+
+        # Act
+        result = cli.repl.dispatch_full("/run s")
+
+        # Assert
+        data = result.data
+        listed = [row["cmd"] for row in data["lines"]]
+        failed = [row["cmd"] for row in data["failures"]]
+        actual = (data["finished"], data["total"], data["ran"], listed, failed)
+        expected = (False, 3, 2, ["/print before", "/assert CFG == nope"], ["/assert CFG == nope"])
+        assert actual == expected
+
+    @pytest.mark.rule("run-answers-for-its-lines")
+    def test_a_device_lines_time_takes_in_its_reply(self, cli):
+        """A device line is timed until its reply goes quiet, not only its send: at least the 100 ms quiet gap, CSV included."""
+        # Arrange -- this file's rig starts unconnected
+        assert cli._connect() is True, "precondition: the DEMO port opens"
+        self._script(cli, "s", "AT\n")
+
+        # Act
+        cli.repl.dispatch_full("/run.profile s")
+
+        # Assert -- the CSV's one row: "<seconds>,AT"
+        csv = next(cli.repl.prof_dir.glob("*.csv")).read_text(encoding="utf-8").splitlines()
+        seconds, cmd = csv[1].split(",", 1)
+        assert cmd == "AT", csv
+        assert float(seconds) >= 0.1, f"the reply wait is part of the line's time: {csv}"
+
+    @pytest.mark.rule("run-answers-for-its-lines")
+    def test_a_profiled_run_names_its_csv_and_keeps_long_lines_whole(self, cli):
+        """/run.profile adds its CSV's path; a line over 60 characters is whole in the data and cut only in the CSV."""
+        # Arrange
+        long_line = "/print " + "x" * 70
+        self._script(cli, "s", long_line + "\n")
+
+        # Act
+        result = cli.repl.dispatch_full("/run.profile s")
+
+        # Assert
+        csv = Path(result.data["csv"]).read_text(encoding="utf-8").splitlines()
+        actual = (result.data["lines"][0]["cmd"], csv[1].split(",", 1)[1])
+        expected = (long_line, long_line[:57] + "...")
+        assert actual == expected
+
+    @pytest.mark.rule("run-answers-for-its-lines")
+    @pytest.mark.parametrize(
+        ("command", "body"),
+        [("/run.profile s --json", "/print ok\n"), ("/run s --json", "/nosuchcmd\n")],
+        ids=["profile", "failed-line"],
+    )
+    def test_a_run_with_json_prints_only_its_envelope(self, cli, capsys, command, body):
+        """A run's own lines (the profile, a failed line's error) go into its envelope, so stdout is one JSON object."""
+        # Arrange
+        self._script(cli, "s", body)
+        capsys.readouterr()
+
+        # Act
+        cli.repl.dispatch_full(command)
+        out = capsys.readouterr().out
+
+        # Assert
+        envelope = json.loads(out)
+        assert envelope["cmd"] == command.removesuffix(" --json"), out
+
+    @pytest.mark.rule("run-answers-for-its-lines")
+    @pytest.mark.rule("redirect-is-cap-out")
+    def test_a_redirected_profile_is_a_json_file(self, cli):
+        """/run.profile s --json > p.json writes the run's envelope, lines and all, to cap/p.json."""
+        # Arrange
+        self._script(cli, "s", "/print ok\n")
+
+        # Act
+        cli.repl.dispatch_full("/run.profile s --json > p.json")
+
+        # Assert
+        saved = Path(cli.config_path).parent / "cap" / "p.json"
+        envelope = json.loads(saved.read_text(encoding="utf-8"))
+        actual = (envelope["cmd"], [row["cmd"] for row in envelope["data"]["lines"]])
+        assert actual == ("/run.profile s", ["/print ok"])
+
+
+class TestANestedRunLineAsTyped:
+    """A nested /run line in a script takes --json, a level flag and > file as it does typed (registry json-flag-reaches-the-command)."""
+
+    _script = staticmethod(TestRunAnswersForItsLines._script)
+
+    @pytest.mark.rule("json-flag-reaches-the-command")
+    @pytest.mark.parametrize("flag", ["--json", "--quiet"])
+    def test_a_universal_flag_on_a_nested_run_runs_it(self, cli, capsys, flag):
+        """/run inner --json or --quiet in a script runs inner, where the runner refused the flag as unknown."""
+        # Arrange
+        self._script(cli, "inner", "/print inner-ran\n")
+        self._script(cli, "outer", f"/run inner {flag}\n")
+        capsys.readouterr()
+
+        # Act
+        result = cli.repl.dispatch_full("/run outer")
+        out = capsys.readouterr().out
+
+        # Assert
+        assert (result.success, result.error) == (True, ""), out
+        assert "inner-ran" in out, f"the nested script ran: {out}"
+
+    @pytest.mark.rule("json-flag-reaches-the-command")
+    def test_a_nested_run_with_json_prints_its_envelope(self, cli, capsys):
+        """/run inner --json in a script prints inner's envelope, its lines as data, as typed."""
+        # Arrange
+        self._script(cli, "inner", "/print inner-ran\n")
+        self._script(cli, "outer", "/run inner --json\n")
+        capsys.readouterr()
+
+        # Act
+        cli.repl.dispatch_full("/run outer")
+        out = capsys.readouterr().out
+
+        # Assert -- the CLI indents a script line's output by two spaces
+        lines = [line.strip() for line in out.splitlines()]
+        envelopes = [json.loads(line) for line in lines if line.startswith("{")]
+        actual = [
+            (envelope["cmd"], [row["cmd"] for row in envelope["data"]["lines"]])
+            for envelope in envelopes
+        ]
+        assert actual == [("/run inner", ["/print inner-ran"])], out
+
+    @pytest.mark.rule("redirect-is-cap-out")
+    def test_a_nested_run_with_a_redirect_writes_its_output(self, cli):
+        """/run inner > inner.txt in a script writes what inner printed to cap/inner.txt."""
+        # Arrange
+        self._script(cli, "inner", "/print inner-ran\n")
+        self._script(cli, "outer", "/run inner > inner.txt\n")
+
+        # Act
+        result = cli.repl.dispatch_full("/run outer")
+
+        # Assert
+        saved = Path(cli.config_path).parent / "cap" / "inner.txt"
+        assert result.success, result.error
+        assert saved.read_text(encoding="utf-8").splitlines() == ["inner-ran"]
+
+    @pytest.mark.rule("run-answers-for-its-lines")
+    def test_a_nested_run_with_json_counts_its_failure_once(self, cli):
+        """A failed line in /run inner --json counts once toward the outer run, listed with inner's path."""
+        # Arrange
+        self._script(cli, "inner", "/nosuchcmd\n")
+        self._script(cli, "outer", "/run inner --json\n/print end\n")
+
+        # Act
+        result = cli.repl.dispatch_full("/run outer")
+
+        # Assert
+        inner = str((Path(cli.config_path).parent / "run" / "inner.run").resolve())
+        actual = (result.error, [row["path"] for row in result.data["failures"]])
+        assert actual == ("outer.run: 1 line failed", [inner])
 
 
 class TestJsonInAScript:

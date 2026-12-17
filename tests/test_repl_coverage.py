@@ -46,6 +46,11 @@ def engine(tmp_path):
 # -- ScriptCtx.record -------------------------------------------------------
 
 
+def _took(seconds: float) -> CmdResult:
+    """A line's successful answer that took ``seconds``."""
+    return replace(CmdResult.ok(value=""), elapsed_s=seconds)
+
+
 class TestScriptCtxRecord:
     def test_verbose_output(self):
         """Verbose mode prints one line per step with [step/total] and the command."""
@@ -64,7 +69,7 @@ class TestScriptCtxRecord:
         sctx.total = 5
 
         # Act
-        sctx.record("AT+RST", 0.123)
+        sctx.record(1, "AT+RST", _took(0.123))
 
         # Assert
         assert len(output) == 1, "one verbose line printed"
@@ -89,10 +94,10 @@ class TestScriptCtxRecord:
         sctx.total = 1
 
         # Act
-        sctx.record("AT", 0.042)
+        sctx.record(1, "AT", _took(0.042))
 
         # Assert
-        assert len(sctx.profile_times) == 1, "timing recorded"
+        assert len(sctx.records) == 1, "timing recorded"
         assert "AT" in buf.getvalue(), "CSV line written"
 
     def test_sub_millisecond_formatting(self):
@@ -112,7 +117,7 @@ class TestScriptCtxRecord:
         sctx.total = 1
 
         # Act
-        sctx.record("fast", 0.0005)
+        sctx.record(1, "fast", _took(0.0005))
 
         # Assert
         assert "500us" in output[0], "sub-ms renders as whole microseconds"
@@ -164,7 +169,10 @@ class TestScriptCtxFinish:
         sctx.prof_fh = MagicMock()
         sctx.prof_path = prof_path
         sctx.prof_name = "test.csv"
-        sctx.profile_times = [("AT", 0.1), ("OK", 0.2)]
+        sctx.records = [
+            {"line": 1, "cmd": "AT", "success": True, "elapsed_s": 0.1, "error": None},
+            {"line": 2, "cmd": "OK", "success": True, "elapsed_s": 0.2, "error": None},
+        ]
         sctx.script_t0 = time.perf_counter()
 
         # Act

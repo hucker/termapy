@@ -483,7 +483,7 @@ class TestOneShotAnswers:
 
     @pytest.mark.rule("run-answers-for-its-lines")
     def test_a_one_shot_run_envelope_carries_the_count(self, tmp_path):
-        """-e "/run file --json" prints one envelope whose data holds the path, the count and that it finished."""
+        """-e "/run file --json" prints one envelope whose data holds the path, the count, that it finished, and the failed line."""
         # Arrange
         script = tmp_path / "checks.run"
         script.write_text("# Checks\n/nosuchcmd\n/print after\n", encoding="utf-8")
@@ -495,11 +495,20 @@ class TestOneShotAnswers:
         ]
 
         # Assert
+        keys = ("path", "failed", "finished")
         actual = [
-            (envelope["success"], envelope["value"], envelope["data"]) for envelope in envelopes
+            (
+                envelope["success"],
+                envelope["value"],
+                {key: envelope["data"][key] for key in keys},
+                [(row["line"], row["cmd"]) for row in envelope["data"]["failures"]],
+            )
+            for envelope in envelopes
         ]
         full = str(script.resolve())
-        expected = [(False, full, {"path": full, "failed": 1, "finished": True})]
+        expected = [
+            (False, full, {"path": full, "failed": 1, "finished": True}, [(2, "/nosuchcmd")])
+        ]
         assert actual == expected, result.stdout
 
     @pytest.mark.rule("run-answers-for-its-lines")

@@ -1349,6 +1349,31 @@ class TestCaptureKeeps:
         assert "\n" not in text, "one line"
         assert (envelope["cmd"], envelope["value"]) == ("/port.baud_rate", 115200)
 
+    def test_a_failed_json_capture_keeps_its_envelope(self, cli):
+        """--json keeps a failed line's envelope, success false, in place of the old value; the capture still fails."""
+        # Arrange
+        cli.repl.dispatch_full("$(E) <- /print old")
+
+        # Act
+        result = cli.repl.dispatch_full("$(E) <- /cfg nosuchkey --json")
+
+        # Assert
+        envelope = json.loads(user_vars(cli.repl.ctx)["E"])
+        actual = (result.success, envelope["cmd"], envelope["success"], envelope["error"])
+        expected = (False, "/cfg nosuchkey", False, result.error)
+        assert actual == expected
+
+    def test_a_failed_capture_leaves_the_variable_as_it_was(self, cli):
+        """Without --json a failed line has no value, so the variable keeps what it held."""
+        # Arrange
+        cli.repl.dispatch_full("$(E) <- /print old")
+
+        # Act
+        result = cli.repl.dispatch_full("$(E) <- /cfg nosuchkey")
+
+        # Assert
+        assert (result.success, user_vars(cli.repl.ctx)["E"]) == (False, "old")
+
     @pytest.mark.rule("command-arg-keeps-its-flags")
     def test_the_line_is_kept_as_written(self, cli):
         """The captured line keeps its spacing around =, as typed."""

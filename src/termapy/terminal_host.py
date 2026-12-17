@@ -241,9 +241,10 @@ class TerminalHost:
             ``None`` only when the TUI is shutting down.
         """
         try:
+            # The engine's own writer, which a --json or > file capture
+            # takes over, so the run's lines land in what it captures.
             return self.repl.run_script(
                 path,
-                write=self.status,
                 dispatch=self.ctx.dispatch,
                 profile=profile,
                 verbose=verbose,

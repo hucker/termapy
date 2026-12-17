@@ -147,7 +147,8 @@ def _handler_root(ctx: PluginContext, args: str) -> CmdResult:
 def _handler_profile(ctx: PluginContext, args: str) -> CmdResult:
     """``/run.profile <script>`` -- run a script with per-line timing.
 
-    The runner writes the timings to ``prof/<script>_<timestamp>.csv``.
+    The runner writes the timings to ``prof/<config>_<timestamp>.csv``, named
+    for the config, and answers ``/run``'s data with the file as ``csv``.
     Inside a script the runner intercepts this line itself, to run the
     nested script inline (``ReplEngine._BLOCKING_COMMANDS``).
     """
@@ -165,7 +166,8 @@ def _handler_profile_cmd(ctx: PluginContext, args: str) -> CmdResult:
     first token with a dot and no prefix is taken as a command
     (``port.info``).  The runner deletes the script when the run ends, before
     this returns; a run that never started is deleted here.  The answer is
-    empty: the script it ran is gone.
+    the command's time, and ``/run``'s data less ``path``: the script it ran
+    is gone.
     """
     line = args.strip()
     if not line:
@@ -178,8 +180,13 @@ def _handler_profile_cmd(ctx: PluginContext, args: str) -> CmdResult:
     result = ctx.internal.run_script(name, profile=True, temporary=True)
     if not result.success:
         discard_temporary(script)
+    if result.data is None:
         return result
-    return CmdResult.ok(value="")
+    data = {key: value for key, value in result.data.items() if key != "path"}
+    elapsed = data["lines"][0]["elapsed_s"] if data["lines"] else 0.0
+    if not result.success:
+        return CmdResult.fail(msg=result.error, value=elapsed, data=data)
+    return CmdResult.ok(value=elapsed, data=data)
 
 
 # A number fills the input with its replay rather than running it: a replay
@@ -326,6 +333,23 @@ COMMAND = Command(
         "A script is a text file of commands and device lines, run one after another."
         " Run, record and time the scripts in this config's run/ folder, and manage "
         "them here."
+    ),
+    long_help=(
+        "{prefix}run fails when a line failed or the run ended early, so\n"
+        "termapy --run and -e exit 1.  With --json, and always over MCP,\n"
+        "its data says how each line went: lines holds every command it\n"
+        "ran (line in the file, cmd as written, success, elapsed_s,\n"
+        "error), failures every failed line, a nested script's included,\n"
+        "with its path.  A device line's time runs until its reply goes\n"
+        "quiet.  Capture it and check it, or save it:\n"
+        "\n"
+        "  $(A) <- {prefix}run assert_demo --json\n"
+        "  {prefix}assert A.data.failed == 0 msg=Demo checks pass\n"
+        "  {prefix}print $(A.data.ran) of $(A.data.total) lines ran\n"
+        "  {prefix}run.profile assert_demo --json > assert_demo.json\n"
+        "\n"
+        "A failure reads as A.data.failures.0.error.  {prefix}run.profile\n"
+        "adds csv, its timing file; > file writes the answer to cap/."
     ),
     handler=_handler_root,
     flags={"--echo": "Echo each command line as it runs (a script is quiet by default)."},

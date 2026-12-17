@@ -43,7 +43,9 @@ What a termapy command leaves in the variable:
 
 The line is `/var.capture NAME cmd=<line>`: like any `cmd=` line it keeps
 its own flags and its text as written, and a flag for the capture itself
-goes before `cmd=`. A line that fails leaves the variable as it was.
+goes before `cmd=`. A line that fails leaves the variable as it was,
+except with `--json`: the variable keeps the failure's envelope
+(`"success": false`, the error, the data), and the line still fails.
 `/help capture` shows this in the app. To check what a variable holds,
 or a field of its JSON, see [Checking values](scripting.md#checking-values-assert).
 

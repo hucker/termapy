@@ -265,6 +265,22 @@ def _strip_level_flags(args: str) -> tuple[str, str | None]:
     return " ".join(remaining), level
 
 
+def _asks_for_dispatch(args: str, line: str) -> bool:
+    """Whether a script's ``/run`` line asks for what only dispatch gives: ``--json``, a level flag or ``> file``.
+
+    The runner runs a ``/run`` line itself, to hand the nested script its
+    own writer, progress and verbose (``ReplEngine._BLOCKING_COMMANDS``),
+    and that path knows none of these; a line that carries one goes through
+    dispatch, as a capture's ``$(R) <- /run`` does, and the nested script
+    still runs inline on the script's thread.
+    """
+    return (
+        _strip_json_flag(args)[1]
+        or _strip_level_flags(args)[1] is not None
+        or split_redirect(line) is not None
+    )
+
+
 def _asks_silent(repl_cmd: str) -> bool:
     """Whether a REPL line asks to be silent, by the ``.silent`` suffix or the ``--silent`` flag.
 
@@ -334,19 +350,41 @@ class ScriptRun(NamedTuple):
     failed: int
     # It ran to its last line: no stop, no script error, no Ctrl+C ended it.
     finished: bool
+    # The commands it had to run, blank lines and comments not counted.
+    total: int = 0
+    # One record per line it reached, in order: line, cmd, success,
+    # elapsed_s, error (ScriptCtx.record).
+    lines: tuple[dict, ...] = ()
+    # Every line that failed, a nested script's included, each with its
+    # script's path: ``failed`` of them.
+    failures: tuple[dict, ...] = ()
+    # The profile's timing file; None when the run was not profiled.
+    csv: Path | None = None
 
     def answer(self, path: Path, nested: bool = False) -> CmdResult:
-        """What ``/run`` of ``path`` answers: the path as value, and the path, the count and whether it finished as data.
+        """What ``/run`` of ``path`` answers: the path as value, and how each line went as data.
 
         It fails with the count when a line failed, else with ``did not
         finish`` when it ended early.  A nested run's failed lines count
         toward the outer run already, so it fails only when it ended early
         with none: each failure counts once, however the nested ``/run``
         was reached (a line, or ``$(R) <- /run``).  The path is the full
-        one in both, whatever the config's path was given as.
+        one in both, whatever the config's path was given as.  The data
+        holds the count, whether it finished, the lines it ran and the
+        failures (registry ``run-answers-for-its-lines``).  A profiled
+        run's CSV is named in full too.
         """
         path = path.resolve()
-        data = {"path": str(path), "failed": self.failed, "finished": self.finished}
+        data = {
+            "path": str(path),
+            "failed": self.failed,
+            "finished": self.finished,
+            "total": self.total,
+            "ran": len(self.lines),
+            "csv": str(self.csv.resolve()) if self.csv else None,
+            "lines": list(self.lines),
+            "failures": list(self.failures),
+        }
         if self.failed and not nested:
             noun = "line" if self.failed == 1 else "lines"
             return CmdResult.fail(
@@ -370,20 +408,33 @@ class ScriptCtx:
     on_nest: Callable | None
     temporary: bool = False
     lines: list = field(default_factory=list)
+    # Each of ``lines``' line number in the file, counted from 1.
+    line_numbers: list = field(default_factory=list)
     step: int = 0
     total: int = 0
-    profile_times: list = field(default_factory=list)
+    # One record per line run, what the run's data lists (ScriptRun.lines).
+    records: list = field(default_factory=list)
     prof_fh: TextIOWrapper | None = None
     script_t0: float = 0.0
     prof_name: str = ""
     prof_path: Path | None = None
 
-    def record(self, label: str, elapsed: float) -> None:
-        """Record timing for profile and verbose output."""
+    def record(self, line: int, cmd: str, result: CmdResult) -> None:
+        """Keep how line ``line``, ``cmd`` as written, went; show its time verbose and write its CSV row profiled."""
+        elapsed = round(result.elapsed_s, 6)
+        self.records.append(
+            {
+                "line": line,
+                "cmd": cmd,
+                "success": result.success,
+                "elapsed_s": elapsed,
+                "error": None if result.success else result.error,
+            }
+        )
+        label = cmd if len(cmd) <= 60 else cmd[:57] + "..."
         if self.verbose:
             self.w(f"[{self.step}/{self.total}] {label} ({format_duration(elapsed)})")
         if self.profile and self.prof_fh:
-            self.profile_times.append((label, elapsed))
             # Raw seconds -- the .prof file is a data format, not display.
             self.prof_fh.write(f"{elapsed:.6f},{label}\n")
 
@@ -392,14 +443,14 @@ class ScriptCtx:
         if self.verbose:
             elapsed = time.perf_counter() - self.script_t0
             self.w(f"Script {script_name} done ({format_duration(elapsed)})")
-        if self.profile and self.profile_times and self.prof_fh and self.prof_path:
-            total_t = sum(t for _, t in self.profile_times)
+        if self.profile and self.records and self.prof_fh and self.prof_path:
+            total_t = sum(record["elapsed_s"] for record in self.records)
             self.prof_fh.flush()
             for line in self.prof_path.read_text(encoding="utf-8").splitlines():
                 self.w(line)
             self.w(
                 f"── {format_duration(total_t)} total "
-                f"({len(self.profile_times)} commands) -> {self.prof_name} ──"
+                f"({len(self.records)} commands) -> {self.prof_name} ──"
             )
 
 
@@ -462,9 +513,9 @@ class ReplEngine:
         self._open_envelopes: int = 0
         self._script_stack: list[str] = []  # stack of script names
         # Lines that failed since the outermost script started, a nested
-        # script's included: what run_script answers (registry
-        # run-answers-for-its-lines).
-        self._failed_lines = 0
+        # script's included, one record each: what run_script answers
+        # (registry run-answers-for-its-lines).
+        self._failures: list[dict] = []
         # The last id a JSON-mode request carried (registry json-mode-ids).
         self._request_id = 0
         self._request_id_lock = threading.Lock()
@@ -821,15 +872,24 @@ class ReplEngine:
         ``/help --json`` printed its rows beside the envelope and listed only
         the section headers in ``output_lines``, because the rows went through
         ``_write_segments``, which the swap left alone (registry
-        ``envelope-is-the-whole-answer``).
+        ``envelope-is-the-whole-answer``).  The engine's own writer goes
+        with them: what it prints while the handler runs (a failed line's
+        red line, a script's own lines) is the handler's answer too.  Found
+        2026-12-16: ``/run s --json`` printed a failed line's error beside
+        the envelope.
         """
         io = self.ctx.io
-        saved = (io._write, io._write_markup, io._write_segments)
-        io._write, io._write_markup, io._write_segments = write, write_markup, None
+        saved = (io._write, io._write_markup, io._write_segments, self.write)
+        io._write, io._write_markup, io._write_segments, self.write = (
+            write,
+            write_markup,
+            None,
+            write,
+        )
         try:
             yield
         finally:
-            io._write, io._write_markup, io._write_segments = saved
+            io._write, io._write_markup, io._write_segments, self.write = saved
 
     def _redirected(self, repl_cmd: str) -> str:
         """``repl_cmd`` with a trailing ``> file`` or ``>> file`` made its ``/cap.out``.
@@ -929,13 +989,16 @@ class ReplEngine:
         and a trailing ``> file`` or ``>> file`` on it is read first, as at the
         prompt: the output goes to the file and the variable keeps the
         redirect's answer, the file's path (registry ``redirect-is-cap-out``).
+        A failed line keeps nothing, except with ``--json``: its envelope says
+        how it failed, which is what an agent or a check reads next.
 
         Args:
             line: The command line, prefix included, as written (``/var.capture``
                 takes its text as written, so no transform has run on it).
 
         Returns:
-            The command's result, and the text; ``""`` on a failure.
+            The command's result, and the text; on a failure, the envelope
+            with ``--json``, else ``""``.
         """
         line = f"{self.prefix}{self._redirected(line.removeprefix(self.prefix).strip())}"
         word, _, args = line.removeprefix(self.prefix).strip().partition(" ")
@@ -945,10 +1008,10 @@ class ReplEngine:
         wants_json = suffix_json or flag_json
         lines: list[str] = []
         result = self.dispatch_to(line, lines.append, level=None if wants_json else "quiet")
+        if wants_json or (result.success and result.value is None):
+            return result, "\n".join(lines)
         if not result.success:
             return result, ""
-        if wants_json or result.value is None:
-            return result, "\n".join(lines)
         return result, value_text(result.value)
 
     def _emit_json_envelope(
@@ -2995,7 +3058,7 @@ class ReplEngine:
         if outermost:
             self._script_stop.clear()
             self._script_owner = threading.get_ident()
-            self._failed_lines = 0
+            self._failures = []
         self._script_depth += 1
         self._script_stack.append(path.name)
         if outermost:
@@ -3066,11 +3129,16 @@ class ReplEngine:
     # These are intercepted because ``dispatch`` cannot give them what they
     # need, the ScriptCtx:
     #
-    #   /run, /run.profile  must execute the nested script INLINE, inheriting
-    #                       the parent's writer / dispatch_fn / progress /
-    #                       on_nest / verbose.  Dispatching ``/run`` instead
-    #                       schedules a SECOND worker -- that is the path that
-    #                       yields two scripts running at one device.
+    #   /run, /run.profile  execute the nested script INLINE, inheriting the
+    #                       parent's writer / dispatch_fn / progress /
+    #                       on_nest / verbose.  A line with --json, a level
+    #                       flag or > file is dispatched instead
+    #                       (``_asks_for_dispatch``): dispatch's /run runs the
+    #                       nested script inline on this same thread too, as
+    #                       a capture's ``$(R) <- /run`` always has (the TUI's
+    #                       /run waits on the worker that dispatched it since
+    #                       2026-12-16), without the parent's progress and
+    #                       verbose.
     #
     # Stopping the run is not a reason: any command may set the stop through
     # ``ctx.internal.script_stop_event`` (/expect on a timeout, /confirm on
@@ -3090,7 +3158,7 @@ class ReplEngine:
             cmd = stripped[len(sctx.prefix) :].strip()
             name, _, args = cmd.partition(" ")
             handler = self._BLOCKING_COMMANDS.get(name.lower())
-            if handler:
+            if handler and not _asks_for_dispatch(args, stripped):
                 self.ctx.io.log(">", stripped)
                 t0 = time.perf_counter()
                 result = handler(self, name.lower(), args, sctx)
@@ -3131,6 +3199,9 @@ class ReplEngine:
                 self.ctx.serial.wait_idle()
             except (_serial.SerialException, OSError, AttributeError):
                 time.sleep(0.1)
+            # A device line's time runs until its reply goes quiet: the
+            # reply, not the send, is where a script spends it.
+            result.elapsed_s = time.perf_counter() - t0
         return result
 
     @contextmanager
@@ -3192,8 +3263,13 @@ class ReplEngine:
                 cannot be written, so nothing of it runs.
         """
         try:
-            all_lines = read_script_text(path).splitlines()
-            sctx.lines = [ln for ln in all_lines if ln.strip() and not ln.strip().startswith("#")]
+            numbered = [
+                (number, text)
+                for number, text in enumerate(read_script_text(path).splitlines(), 1)
+                if text.strip() and not text.strip().startswith("#")
+            ]
+            sctx.lines = [text for _, text in numbered]
+            sctx.line_numbers = [number for number, _ in numbered]
             sctx.total = len(sctx.lines)
             if sctx.profile:
                 prof_dir = ensure_folder(data_folder(self.config_path, PROF))
@@ -3243,7 +3319,7 @@ class ReplEngine:
             ran to its last line (registry ``run-answers-for-its-lines``).
         """
         w = write or self.write
-        failed_before = self._failed_lines
+        failures_before = len(self._failures)
         finished = False
         # A frontend may hand the run to a different thread than the one
         # that called start_script (the TUI did until 2026-12-16).
@@ -3280,12 +3356,19 @@ class ReplEngine:
                 stripped = raw_line.strip()
 
                 result = self._run_line(stripped, sctx)
+                line = sctx.line_numbers[step - 1]
+                sctx.record(line, stripped, result)
                 if not result.success:
-                    self._failed_lines += 1
+                    self._failures.append(
+                        {
+                            "path": str(path.resolve()),
+                            "line": line,
+                            "cmd": stripped,
+                            "error": result.error,
+                        }
+                    )
                     if self._script_stop.is_set():
                         break
-                label = stripped if len(stripped) <= 60 else stripped[:57] + "..."
-                sctx.record(label, result.elapsed_s)
             else:
                 # Loop completed without break
                 sctx.finish(path.name)
@@ -3295,7 +3378,15 @@ class ReplEngine:
                         w("Script aborted.", ERROR_COLOR)
                     elif self.ctx.output_level == "verbose":
                         w("Script finished.")
-        return ScriptRun(self._failed_lines - failed_before, finished)
+        failures = tuple(self._failures[failures_before:])
+        return ScriptRun(
+            failed=len(failures),
+            finished=finished,
+            total=sctx.total,
+            lines=tuple(sctx.records),
+            failures=failures,
+            csv=sctx.prof_path if sctx.prof_fh else None,
+        )
 
     # -- Properties -----------------------------------------------------------
 

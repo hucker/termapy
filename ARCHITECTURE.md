@@ -1226,7 +1226,6 @@ carries the current count).  Every test module and what it covers, from its docs
 | test_protocol.py                    | Tests for termapy.protocol - hex utilities, framing, matching, script parsing                                                                      |
 | test_protocol_word_fields.py        | Word-relative bit fields: `NAME:B.<bits>` binds to a register word, not to packet bytes                                                            |
 | test_python_versions.py             | The supported-Python list must agree everywhere it is written down                                                                                 |
-| test_quick_open.py                  | Quick open: `termapy PORT [SETTING ...]` opens the port's own config, made at first use and kept                                                   |
 | test_registry.py                    | The engine's registry is one value, replaced whole, with frozen entries and read-only views                                                        |
 | test_release_common.py              | A release ships only what git tracks: the release scripts refuse a stray file in the package folder                                                |
 | test_release_date.py                | The release date `-v`, `/app.ver` and the Help tooltip show                                                                                        |
@@ -1239,6 +1238,7 @@ carries the current count).  Every test module and what it covers, from its docs
 | test_run_docstring.py               | Tests for the .run-file docstring parser (termapy.run_docstring)                                                                                   |
 | test_run_last.py                    | Tests for /run.last -- list the lines typed at the prompt, and replay the newest of them                                                           |
 | test_run_record.py                  | Tests for /run.record -- session capture to a .run file                                                                                            |
+| test_scratch_open.py                | Scratch configs: `termapy PORT [SETTING ...]` opens the port's own config, made at first use and kept                                              |
 | test_script_text.py                 | A script that cannot be read is refused in words in every frontend, and the session goes on                                                        |
 | test_scripting.py                   | Tests for termapy.scripting - pure functions, no serial or Textual needed                                                                          |
 | test_search_markup.py               | Regression tests for /search and cli output rendering markup-safety                                                                                |

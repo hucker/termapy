@@ -48,7 +48,7 @@ from termapy.config import (
     cfg_dir,
     cfg_history_path,
     describe_saved,
-    is_quick_config,
+    is_scratch_config,
     load_config,
     on_connect_commands,
     session_log_file,
@@ -1803,7 +1803,7 @@ class SerialTerminal(TerminalHost, App):
             keep_session: Not a load at all, the same config with a new port:
                 nothing is reset and ``on_config_load`` does not fire.
             connect: Open the port when ``auto_connect`` says to; False when
-                the caller opens it next (``open_quick_config``).
+                the caller opens it next (``open_scratch_config``).
         """
         # Read before the swap: the log the session is leaving.
         previous_log = self.session_log_path()
@@ -2620,8 +2620,8 @@ class SerialTerminal(TerminalHost, App):
     def _update_port(self, port: str) -> None:
         """The port picker's pick: switch this session to ``port`` (``title_bar.update_port``).
 
-        A quick session opens that port's own quick config instead (registry
-        ``quick-config-port-is-name``), and with no config loaded the pick
+        A scratch session opens that port's own scratch config instead (registry
+        ``scratch-config-port-is-name``), and with no config loaded the pick
         runs ``/port.connect <name>``, which opens it.  A command changes the
         port through ``/port.connect <name>`` only.
         """
@@ -2715,7 +2715,7 @@ class SerialTerminal(TerminalHost, App):
             self.push_screen(
                 ConfigEditor(
                     dict(cfg) if cfg is not None else dict(self.cfg),
-                    # A quick config named at the question moved: open it where it is now.
+                    # A scratch config named at the question moved: open it where it is now.
                     self.config_path if active else path,
                     is_new=is_new,
                     used_by=cfg_users(self.repl.commands),
@@ -2759,12 +2759,12 @@ class SerialTerminal(TerminalHost, App):
     def _unsaved_question(self, changes: list[SessionChange], verb: str) -> SessionChanges:
         """The unsaved-settings question, with a name field where a Save may name the config.
 
-        A quick config is named as it is saved (decision 2026-12-09), when
+        A scratch config is named as it is saved (decision 2026-12-09), when
         the session may rename files and the question is not itself a
         rename's.
         """
         named = (
-            is_quick_config(self.config_path)
+            is_scratch_config(self.config_path)
             and verb != "Rename"
             and self.repl.ctx.capabilities.manage_files
         )
@@ -4132,7 +4132,7 @@ class SerialTerminal(TerminalHost, App):
         try:
             btn = self.query_one("#btn-proto", Button)
         except NoMatches:
-            return  # Proto button hidden via proto_enabled=false (a quick open's default)
+            return  # Proto button hidden via proto_enabled=false (a scratch config's default)
         files = list_entries(self.repl.proto_dir, FOLDER_PATTERNS["proto"])
         hk = _hotkey_label("btn-proto")
         suffix = f"{len(files)} available{self._newest_age(files)}" if files else "empty"

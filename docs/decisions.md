@@ -3832,3 +3832,58 @@ enforces the style, not a test: a hard sentence-length guard would push toward
 awkward splits. The other pages change when someone edits or rewrites them.
 **Where:** `docs/writing.md`, the Docs bullet of `CLAUDE.md`, `CONTRIBUTING.md`.
 Rule `prose-house-style`.
+
+## 2026-12-17 — A port's own config is a scratch config
+
+`termapy COM3` opens the port with a config made for it. Until this entry that
+config was `quick-COM3`. "Quick" did not say what the config holds, and the
+word also named the Quick Setup dialog, which makes a named config. A beginner
+opens a port this way first, so the name must say what it is. Chuck wanted the
+config to feel like a throwaway. It is now a scratch config, `scratch-COM3`.
+Programmers know the word for a file that is kept until you delete it and is
+not part of the project (JetBrains scratch files, Emacs `*scratch*`).
+
+Rejected:
+
+- `auto-`: a bare `termapy` auto-detects a config, and it never opens this one.
+- `default-`: termapy uses the word for built-in values (`defaults.py`).
+- `port-`: it reads as the config for every COM3.
+- `temp-`: it says the config goes away by itself, and it does not.
+
+The prefix stays, because COM1 to COM9 are reserved names on Windows (rule
+`names-portable`). Every name changes: the messages, the help, the code, the
+test file and the rule id. Quick Setup keeps its name, and it is now the only
+"quick". The entries of 2026-12-09 keep their wording.
+
+A scratch config's title is `Scratch Config for COM3`. The config picker hides a
+title that only repeats the name, so a title equal to the name left the TITLE
+column blank. `config._starting_title` holds the rule, and `new_config` and a
+rename both use it. A rename gives the new name's title to a config that still
+has its starting title. The migration gives an old config the scratch title.
+
+A config made before the change is renamed once, so it keeps its settings, log
+and history. Without that, an old `quick-COM3` would become an ordinary config.
+A bare `termapy` would count it, and the next `termapy COM3` would start with
+fresh settings. Chuck: "why wouldn't we do a migration on quick*.cfg to
+scratch*.cfg". `config.migrate_quick_configs` is the one place that names the
+old prefix. It runs on two write paths, never on a read path
+(`reads-never-write`):
+
+- a command line whose positional may name a port (a session, `-e`, `--cli`,
+  `--vt100`, `--run`, `--proto`, `--web`), before termapy looks for a config.
+  `--demo` skips it: it opens the demo config only, and its folder may not
+  exist yet;
+- `config.scratch_config`, which covers MCP and `/port.connect` with no config
+  loaded.
+
+It never writes over an existing scratch config. When a rename fails, the line
+says so, and a later start tries again. Windows refuses a folder that a running
+session has a file open in. Elsewhere, a session left running from before the
+change could save under the old name again. The next start then says that
+`quick-COM3` stays, because `scratch-COM3` exists. No settings are lost. Chuck
+chose this over a check of the running sessions: `config.py` may not read them
+(the raw-primitive guard), and a new home for that read needs review. **Where:**
+`config.py` (`SCRATCH_PREFIX`, `_starting_title`, `migrate_quick_configs`,
+`scratch_config`), `entry._prepare_config`; registries
+`scratch-config-port-is-name` and `scratch-migration-once`;
+`tests/test_scratch_open.py`.

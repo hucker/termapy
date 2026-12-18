@@ -33,9 +33,9 @@ if TYPE_CHECKING:
 # What the positional CONFIG|PORT may name in a mode.
 NO_POSITIONAL: Final = "none"
 # A config by name or path, passed through as typed: never a port, so a mode
-# that only reads never makes a port's quick config.
+# that only reads never makes a port's scratch config.
 CONFIG_ONLY: Final = "config"
-# A config, or a port, which opens with its own quick config (made at first use).
+# A config, or a port, which opens with its own scratch config (made at first use).
 CONFIG_OR_PORT: Final = "config_or_port"
 
 

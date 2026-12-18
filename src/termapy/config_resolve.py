@@ -51,15 +51,15 @@ def find_config() -> tuple[str | None, bool]:
     - 0 cfg files: ``(None, False)`` -- show name picker for new config
     - 2+ cfg files: ``(None, True)`` -- show file picker
 
-    A quick session's config (``config.is_quick_config``) never counts: a
+    A scratch session's config (``config.is_scratch_config``) never counts: a
     bare start after a ``termapy COM3`` must not open COM3 unasked, nor
     turn the auto-load of the one real config into a picker (registry
-    ``quick-config-port-is-name``).  A read: it writes nothing (``--check``
+    ``scratch-config-port-is-name``).  A read: it writes nothing (``--check``
     relies on that).
     """
-    from termapy.config import cfg_dir, config_files, is_quick_config
+    from termapy.config import cfg_dir, config_files, is_scratch_config
 
-    cfg_files = [path for path in config_files(cfg_dir()) if not is_quick_config(path)]
+    cfg_files = [path for path in config_files(cfg_dir()) if not is_scratch_config(path)]
     if len(cfg_files) == 1:
         return str(cfg_files[0]), False
     if len(cfg_files) > 1:
@@ -158,7 +158,7 @@ def resolve_config(name: str) -> str | None:
             return str(_as_on_disk(candidate))
     # 3. cfg_dir/<name>/<name>.cfg (configured cfg dir).  A bare name is the
     # config's name as typed: `v1.2` is the config v1.2, not v1, and every
-    # quick config for a network port has dots (review 2026-11-26, F6).
+    # scratch config for a network port has dots (review 2026-11-26, F6).
     stem = p.stem if p.suffix.lower() == ".cfg" else p.name
     try:
         found = _named_config(Path(cfg_dir()), stem)

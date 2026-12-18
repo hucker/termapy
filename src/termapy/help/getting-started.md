@@ -41,7 +41,7 @@ In a session, `/cfg.new my_device COM4 115200 8N1` makes the same config, in the
 folder where `/cfg.list` looks. `/cfg.load my_device` switches to it. The
 dialog, `--new` and `/cfg.new` all make a config that connects when it loads.
 
-## Quick open: just a port
+## Scratch configs: just a port
 
 If you name a port instead of a config, termapy opens the port, as `screen` and
 `miniterm` do:
@@ -54,10 +54,13 @@ termapy ttyUSB0                  # Linux and macOS: /dev/ttyUSB0 by its short na
 termapy --vt100 COM5 115200      # a U-Boot or Linux console
 ```
 
-- The first open makes a config for the port, named for its short name
-  (`quick-COM3`, `quick-ttyUSB0`). The config goes in the folder where your
-  other configs are ([Config directory](config.md#config-directory)). So its
-  log, history and screenshots have a home, and the config picker lists it.
+- The first open makes a scratch config for the port, named for its short
+  name (`scratch-COM3`, `scratch-ttyUSB0`). The config goes in the folder where
+  your other configs are ([Config directory](config.md#config-directory)). So
+  its log, history and screenshots have a home, and the config picker lists it.
+  Its title is `Scratch Config for COM3`.
+- A scratch config is a working copy. When you no longer need it, delete it
+  with `/cfg.delete scratch-COM3`.
 - termapy saves the settings you type in that config, so the next
   `termapy COM3` opens with them. The config also opens when the board is
   unplugged, as any config with a missing port does.
@@ -70,15 +73,18 @@ termapy --vt100 COM5 115200      # a U-Boot or Linux console
   of the port and saves the settings you typed in it. A name that no port
   answers to makes no config.
 - When a port earns a name, rename its config with
-  `/cfg.rename quick-COM3 pico` or the Rename button of the picker. The log,
+  `/cfg.rename scratch-COM3 pico` or the Rename button of the picker. The log,
   history and settings move with it, and the title takes the new name.
 - To name the config when you save it, run `/cfg.save pico`. Or type the name
   in the name field when termapy asks about unsaved settings.
-- Its Proto button is off: a quick session is a terminal.
+- Its Proto button is off: a scratch session is a terminal.
+- Before 2026-12-17, termapy named these configs `quick-COM3`. termapy renames
+  such a config `scratch-COM3` once, with its settings, log and history. If
+  the rename fails, termapy says so and tries again at the next start.
 
 A device name always means the port, because no config is named `COM3`
 ([Config](config.md#creating-a-new-config)). A bare `termapy` never opens a
-quick config. On the command line, the settings come after the port, and flags
+scratch config. On the command line, the settings come after the port, and flags
 can go anywhere (`termapy COM3 9600 --quiet 8N1`). If a name is not a config
 and not a port that is here, termapy fails. It names the closest matches from
 the configs and the ports together. `--mcp` takes only a config.
@@ -94,7 +100,7 @@ termapy --cfg-dir /path/to/cfgs  # use a custom config directory
 termapy --check my_device.cfg    # validate config (no UI)
 termapy --cli my_device          # plain-text CLI mode
 termapy --cli smoke_test.run     # run a .run script in CLI mode
-termapy COM3 9600 8N1            # no config: a port (see Quick open)
+termapy COM3 9600 8N1            # no config: a port (see Scratch configs)
 ```
 
 **Config resolution.** termapy finds your config automatically:

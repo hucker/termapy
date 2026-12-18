@@ -128,7 +128,7 @@ demo> /print === section: config set ===
 demo> /cfg.save
   Nothing to save.
 demo> /cfg.save bench
-  Error: demo is not a quick config; /cfg.rename demo bench renames it
+  Error: demo is not a scratch config; /cfg.rename demo bench renames it
 demo> /cfg max_grep_lines 50
   50
 demo> /cfg.save

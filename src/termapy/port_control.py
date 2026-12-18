@@ -2063,7 +2063,7 @@ def port_short_name(device: str, *, system: str | None = None) -> str:
 def listed_name(name: str, listed: Iterable[str]) -> str:
     """``name`` as the system lists the port it names, or as typed when it names none listed.
 
-    What a new config stores (quick open, ``--new``, ``/cfg.new``): typed
+    What a new config stores (a scratch config, ``--new``, ``/cfg.new``): typed
     leniently (``com3``, ``ttyUSB0``), written as the system spells it
     (``COM3``, ``/dev/ttyUSB0``).  A serial number, a fallback chain, a URL,
     a template and a port not plugged in stay as typed: they are what was

@@ -343,6 +343,15 @@ STARTER_BUTTONS = (
 STARTER_BUTTONS_SIDE = "right"
 
 
+def _starting_title(name: str, port: str) -> str:
+    """The title a config named ``name`` starts with: a scratch config's says so and names its port; any other's is its name.
+
+    A listing hides a title that only repeats the name (``listed_title``),
+    so a scratch config's title says what it is: ``Scratch Config for COM3``.
+    """
+    return f"Scratch Config for {port}" if name.startswith(SCRATCH_PREFIX) else name
+
+
 def new_config(
     name: str,
     *,
@@ -353,11 +362,11 @@ def new_config(
     eol: str | None = None,
     echo: bool | None = None,
 ) -> dict:
-    """A fresh config for ``name``: the defaults, titled ``name``, with these settings.
+    """A fresh config for ``name``: the defaults, its starting title, with these settings.
 
     The cfg half of making a config; ``create_config`` writes it.  Every
     creator builds through here -- the New Config dialog and its Advanced,
-    ``/cfg.new``, ``termapy --new``, a quick open and a board starter --
+    ``/cfg.new``, ``termapy --new``, a scratch config and a board starter --
     so a new config is the same whichever made it (registry
     ``new-config-one-rule``): it connects when it loads if it names a
     port, and it starts with the ``STARTER_BUTTONS`` on in the
@@ -365,7 +374,8 @@ def new_config(
     default.
 
     Args:
-        name: The config name, which is also its title.
+        name: The config name, which is also its title, except a scratch
+            config's (``_starting_title``).
         port: Port name, serial number or URL; ``""`` leaves it unset.
         baud: Baud rate.
         custom_baud: Whether ``baud`` was asked for as custom; a rate off the
@@ -383,7 +393,7 @@ def new_config(
             or under 300 with it.
     """
     cfg = default_cfg()
-    cfg["title"] = name
+    cfg["title"] = _starting_title(name, port)
     apply_open_settings(
         cfg, port=port, baud=baud, custom_baud=custom_baud, mode=mode, eol=eol, echo=echo
     )
@@ -408,8 +418,8 @@ def apply_open_settings(
 ) -> None:
     """Lay ``/port.connect``'s settings over ``cfg``; one left ``None`` (or ``port`` ``""``) is kept.
 
-    A new config (``new_config``) and a quick session's next open
-    (``quick_config``) both write the settings here.  A baud rate given
+    A new config (``new_config``) and a scratch session's next open
+    (``scratch_config``) both write the settings here.  A baud rate given
     sets ``custom_baud`` with it, so a standard rate after a custom one
     clears it.
 
@@ -474,7 +484,7 @@ def new_config_from_args(name: str, settings: str, *, source: PortSource | None 
     config's ``custom_baud`` true.  The config connects when it loads -- a
     port was named, so connecting is the point.  A port plugged in now is
     stored as the system spells it (``port_control.listed_name``: ``com3``
-    is ``COM3``, ``ttyUSB0`` is ``/dev/ttyUSB0``), as a quick open stores it.
+    is ``COM3``, ``ttyUSB0`` is ``/dev/ttyUSB0``), as a scratch config stores it.
 
     Args:
         name: The config name.
@@ -511,22 +521,22 @@ def new_config_from_args(name: str, settings: str, *, source: PortSource | None 
     )
 
 
-QUICK_PREFIX = "quick-"
+SCRATCH_PREFIX = "scratch-"
 
 
-def quick_config_path(port: str, *, system: str | None = None) -> Path:
-    """The ``.cfg`` a quick session on ``port`` uses: ``quick-`` and the port's short name, file-name safe.
+def scratch_config_path(port: str, *, system: str | None = None) -> Path:
+    """The ``.cfg`` a scratch session on ``port`` uses: ``scratch-`` and the port's short name, file-name safe.
 
     The short name (``port_control.port_short_name``) is the one spelling a
     person reads, so every spelling of a port reaches one config, plugged
-    in or not: ``COM3`` and ``com3`` are ``quick-COM3``, ``/dev/ttyUSB0``
-    and ``ttyUSB0`` are ``quick-ttyUSB0``, ``/dev/cu.usbserial-A10K`` is
-    ``quick-usbserial-A10K``.  Every run of characters a file name may not
+    in or not: ``COM3`` and ``com3`` are ``scratch-COM3``, ``/dev/ttyUSB0``
+    and ``ttyUSB0`` are ``scratch-ttyUSB0``, ``/dev/cu.usbserial-A10K`` is
+    ``scratch-usbserial-A10K``.  Every run of characters a file name may not
     hold becomes one dash: ``socket://localhost:7000`` is
-    ``quick-socket-localhost-7000``.
+    ``scratch-socket-localhost-7000``.
 
     It lives where every config lives, ``cfg_dir()``: the project's
-    ``termapy_cfg/`` when there is one, else the user folder (a quick config
+    ``termapy_cfg/`` when there is one, else the user folder (a scratch config
     is a config; decision 2026-11-19).
 
     Args:
@@ -536,15 +546,15 @@ def quick_config_path(port: str, *, system: str | None = None) -> Path:
     from termapy.port_control import port_short_name
 
     short = port_short_name(port, system=system)
-    name = QUICK_PREFIX + re.sub(r"[^A-Za-z0-9._]+", "-", short).strip("-.")
+    name = SCRATCH_PREFIX + re.sub(r"[^A-Za-z0-9._]+", "-", short).strip("-.")
     return cfg_dir() / name / f"{name}.cfg"
 
 
-def quick_port(target: str, *, source: PortSource | None = None) -> str | None:
-    """The port a quick session on ``target`` opens, as the system spells it, or None for no port.
+def scratch_port(target: str, *, source: PortSource | None = None) -> str | None:
+    """The port a scratch session on ``target`` opens, as the system spells it, or None for no port.
 
     A port the machine lists now, a URL or reserved port, or one whose
-    quick config already exists (unplugged, it keeps its settings).  The
+    scratch config already exists (unplugged, it keeps its settings).  The
     one test ``termapy PORT`` and ``/port.connect PORT`` with no config
     share, so a mistyped name makes no config.
 
@@ -555,20 +565,60 @@ def quick_port(target: str, *, source: PortSource | None = None) -> str | None:
     from termapy.port_control import listed_name, port_present, present_ports
 
     port = listed_name(target, present_ports(source=source))
-    if port_present(port, source=source) or quick_config_path(port).is_file():
+    if port_present(port, source=source) or scratch_config_path(port).is_file():
         return port
     return None
 
 
-def is_quick_config(path: str | Path) -> bool:
-    """Whether ``path`` is a quick session's config (``quick_config_path``), by its name."""
-    return Path(path).stem.startswith(QUICK_PREFIX)
+def is_scratch_config(path: str | Path) -> bool:
+    """Whether ``path`` is a scratch session's config (``scratch_config_path``), by its name."""
+    return Path(path).stem.startswith(SCRATCH_PREFIX)
 
 
-def quick_config(port: str, settings: str) -> tuple[Path, str]:
+# The scratch prefix until 2026-12-17 (decision 2026-12-17).  Read by the
+# one-time migration below and nowhere else (registry scratch-migration-once).
+_OLD_SCRATCH_PREFIX = "quick-"
+
+
+def migrate_quick_configs() -> list[str]:
+    """Rename each ``quick-<port>`` config to its ``scratch-<port>`` name, once; one line per config.
+
+    Scratch configs were named ``quick-`` until 2026-12-17.  ``rename_config``
+    moves each, so the folder, the ``.cfg`` and its sidecars go together, and
+    a title that was the old name becomes the scratch title.  A config stays
+    as it is when its new name is taken (nothing is overwritten), or when
+    the rename fails (Windows refuses a folder a session has a file open in;
+    logged, and a later start tries again).  It runs on two write paths
+    only, the start of a mode that may open a port
+    (``entry._prepare_config``) and ``scratch_config``, never on a read
+    (registries ``scratch-migration-once``, ``reads-never-write``).
+
+    Returns:
+        One line per config it renamed or left; empty when none is left.
+    """
+    olds = [path for path in config_files(cfg_dir()) if path.stem.startswith(_OLD_SCRATCH_PREFIX)]
+    lines: list[str] = []
+    for old in olds:
+        new_name = SCRATCH_PREFIX + old.stem.removeprefix(_OLD_SCRATCH_PREFIX)
+        if (old.parent.parent / new_name).exists():
+            lines.append(f"Left {old.stem} as it is: {new_name} already exists")
+        else:
+            try:
+                rename_config(str(old), new_name)
+            except (OSError, ValueError) as e:
+                diag_log.warning("scratch migration: %s not renamed: %s", old, e)
+                lines.append(f"Left {old.stem} for now: {e}")
+            else:
+                lines.append(f"Renamed {old.stem} to {new_name}")
+    for line in lines:
+        diag_log.info("scratch migration: %s", line)
+    return lines
+
+
+def scratch_config(port: str, settings: str) -> tuple[Path, str]:
     """The config ``termapy PORT [SETTING ...]`` opens, and what became of it: ``Created``, ``Updated`` or ``Using``.
 
-    One config per port (``quick_config_path``), so sessions on two ports
+    One config per port (``scratch_config_path``), so sessions on two ports
     share nothing.  The first open creates it through ``new_config`` and
     ``create_config``, a new config like any other (registry
     ``new-config-one-rule``) with one difference: the Proto button is off
@@ -578,7 +628,7 @@ def quick_config(port: str, settings: str) -> tuple[Path, str]:
     settings are ``/port.connect``'s, read by its reader.  The port is the
     config's name, so every open puts it back should the file name another
     (a port picked in the title bar and saved; registry
-    ``quick-config-port-is-name``); a ``$(env.X)`` template is left as the
+    ``scratch-config-port-is-name``); a ``$(env.X)`` template is left as the
     user wrote it.
 
     Args:
@@ -603,7 +653,10 @@ def quick_config(port: str, settings: str) -> tuple[Path, str]:
             f"Unknown setting: {named} (the settings are baud, frame, cr|lf|crlf, "
             f"echo|noecho and custom=true)"
         )
-    path = quick_config_path(port)
+    # An old quick-<port> config takes its scratch name first, so the port
+    # opens with the settings it had; the lines are in the diagnostic log.
+    migrate_quick_configs()
+    path = scratch_config_path(port)
     if not path.is_file():
         cfg = new_config(
             path.stem,
@@ -927,19 +980,22 @@ def rename_config(config_path: str, new_name: str) -> str:
 
 
 def _title_follows_name(config_path: Path, old_name: str, new_name: str) -> None:
-    """Give a renamed config the new name as its title when its title was the old name.
+    """Give a renamed config the new name's starting title when its title was the old name's.
 
-    A config starts with its name as its title (``new_config``), so a title
-    left at the old name would show ``quick-COM7`` in the title bar of the
-    config now named ``pico``; a title the user set is kept.  The rename has
-    already happened, so a file that cannot be read or written keeps its
-    old title and the failure goes to the diagnostic log.
+    A config starts with a title made from its name (``_starting_title``),
+    so a title left at the old one would show ``Scratch Config for COM7``
+    in the title bar of the config now named ``pico``.  A title that is the
+    old name itself also follows, as a config made before scratch titles
+    has.  A title the user set is kept.  The rename has already happened,
+    so a file that cannot be read or written keeps its old title and the
+    failure goes to the diagnostic log.
     """
     try:
         cfg = read_config_file(config_path)
-        if cfg_value(cfg, "title") != old_name:
+        port = str(cfg_value(cfg, "serial.port"))
+        if cfg_value(cfg, "title") not in (old_name, _starting_title(old_name, port)):
             return
-        cfg["title"] = new_name
+        cfg["title"] = _starting_title(new_name, port)
         write_config_file(config_path, cfg)
     except (OSError, ValueError):
         diag_log.exception("renamed config keeps its old title: %s", config_path)
@@ -1820,7 +1876,7 @@ def read_config_file(path: str | Path) -> dict:
     """A config file as written, refused unless it is one: UTF-8 whatever the platform's default, a BOM skipped.
 
     The one reader of a ``.cfg`` (review 2026-11-26, D4): a load, a listing,
-    ``--check``, the config editor, a quick open, a save of session settings
+    ``--check``, the config editor, a scratch config's open, a save of session settings
     and ``/board.update`` read it here, so a BOM an editor saved, or a locale
     that is not UTF-8, reads the same everywhere.  Nothing is migrated,
     expanded or backfilled: that is ``load_config``'s, in memory

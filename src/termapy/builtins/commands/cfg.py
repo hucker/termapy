@@ -36,7 +36,7 @@ from termapy.config import (
     describe_saved,
     global_plugins_dir,
     is_config_file,
-    is_quick_config,
+    is_scratch_config,
     listed_title,
     new_config_from_args,
     rename_config,
@@ -237,7 +237,7 @@ def _handler_save(ctx: PluginContext, args: str) -> CmdResult:
     The same save as the TUI's unsaved question's Save
     (``ctx.internal.save_session``): only the changed keys are written,
     over the file as written.  The value is how many were saved; ``data``
-    names each with its value.  A name renames a quick config after the
+    names each with its value.  A name renames a scratch config after the
     save, through ``/cfg.rename``'s own steps (decision 2026-12-09): a port
     that earned a name keeps its settings, history and log under it.
     """
@@ -248,9 +248,9 @@ def _handler_save(ctx: PluginContext, args: str) -> CmdResult:
     current = Path(ctx.config_path)
     name = words[0] if words and words[0] != current.stem else ""
     if name:
-        if not is_quick_config(current):
+        if not is_scratch_config(current):
             return CmdResult.fail(
-                msg=f"{current.stem} is not a quick config; "
+                msg=f"{current.stem} is not a scratch config; "
                 f"{ctx.prefix}cfg.rename {current.stem} {name} renames it"
             )
         if not ctx.capabilities.manage_files:
@@ -1054,7 +1054,7 @@ COMMAND = Command(
                 "write.  In the TUI, leaving with unsaved settings asks first; its "
                 "Save does the same.\n"
                 "\n"
-                "In a quick session (quick-COM3) a name renames the config after the "
+                "In a scratch session (scratch-COM3) a name renames the config after the "
                 "save, as {prefix}cfg.rename does: {prefix}cfg.save bench keeps the "
                 "port's settings, history and log under bench.  The TUI's question "
                 "offers the same name field."

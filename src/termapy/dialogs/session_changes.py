@@ -4,7 +4,7 @@ The config editor starts from the file and its Save is a load; a load and an
 exit end the session too.  Each would drop what the session changed
 (``config.session_changes``), so the TUI lists those settings, the file's
 value beside the session's, and asks: save them and go on, go on without
-them, or cancel.  A quick session's question also offers a name: a port
+them, or cancel.  A scratch session's question also offers a name: a port
 that earned one keeps its settings under it (decision 2026-12-09).
 """
 
@@ -51,7 +51,7 @@ class SessionChanges(ModalScreen[tuple]):
         verb: What going on does, on the buttons: ``Edit``, ``Exit``,
             ``Load``, ``Rename`` or ``Switch``.
         name: The config's name, shown in a field the user may change; None
-            shows no field (only a quick config is named as it is saved).
+            shows no field (only a scratch config is named as it is saved).
     """
 
     BINDINGS = _DISMISS_BINDINGS

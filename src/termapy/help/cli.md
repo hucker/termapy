@@ -426,13 +426,13 @@ asks (`$`), what a session sends (`>`) and its failures (`!`).
 $ termapy --watch sessions
 [11:02:33] monitoring 2 termapy session(s); Ctrl+C to exit
 [11:02:33]    66592  mcp  esp32s3-arduino  COM8  115200 8N1
-[11:02:33]    50592  mcp  quick-COM4       -
+[11:02:33]    50592  mcp  scratch-COM4     -
 [11:02:39]    66592  mcp  esp32s3-arduino  $ temp  (normal)
 [11:02:39]    66592  mcp  esp32s3-arduino  > {"cmd":"temp","id":19}
 [11:02:41] +  71200  tui  demo             -
 [11:02:42] ~  71200  tui  demo             DEMO  115200 8N1
 [11:02:50] -  71200  tui  demo             exited
-[11:03:02] x  50592  mcp  quick-COM4       died
+[11:03:02] x  50592  mcp  scratch-COM4     died
 ```
 
 `--verbose` adds what the device answered (`<`) and termapy's own output
@@ -480,7 +480,7 @@ termapy: error: use rig or --demo to name the config, not both
 | Flag              | What it does                                                  |
 | ----------------- | ------------------------------------------------------------- |
 | `CONFIG` | Open that config (see [Getting started](getting-started.md)). |
-| `PORT [SETTING ...]` | Not a flag: a port where the config goes opens the port with its own config, kept beside your other configs (see [Quick open](getting-started.md#quick-open-just-a-port)). |
+| `PORT [SETTING ...]` | Not a flag: a port where the config goes opens the port with its own scratch config, kept beside your other configs (see [Scratch configs](getting-started.md#scratch-configs-just-a-port)). |
 | `-d`, `--demo`    | Set up (if needed) and start the demo device config.          |
 | `--new NAME PORT [SETTING ...]` | Create config NAME for PORT and start it connected (see [Quick setup](getting-started.md#quick-setup)). |
 | `--board BOARD`   | Start a dev board's starter config, creating it on first use from the attached board (see [Dev boards](boards.md)). |
@@ -530,7 +530,7 @@ Any other flag beside one is a usage error, not an option that is never read.
 | Flag              | What it does                                                  |
 | ----------------- | ------------------------------------------------------------- |
 | `-v`, `-V`, `--version` | Print the installed version and its release month (`termapy 0.83.0 (Nov 2026)`) and exit; with `--json`, `{"version": ..., "released": "2026-11-29"}`. Same as `-e /app.ver`. |
-| `--check`         | Validate a config, named or by path, print JSON status, exit. A port is not a config, so it makes no quick config. |
+| `--check`         | Validate a config, named or by path, print JSON status, exit. A port is not a config, so it makes no scratch config. |
 | `-p`, `--ports [PATTERN]` | List the serial ports (see [`--ports`](#--ports-whats-plugged-in-right-now) above). Same as `-e /port.list`. |
 | `-w`, `--watch [ports\|sessions]` | Print port events as they happen (see [`--watch`](#--watch-live-log-of-port-events) above); `sessions` prints what the running termapys do (see [`--watch sessions`](#--watch-sessions-what-they-do-live) above). |
 | `-i`, `--info [PORT]` | Chip details for one or every port (see [`--info`](#--info-chip-details-for-one-or-every-port) above). Same as `-e /port.chip`. |

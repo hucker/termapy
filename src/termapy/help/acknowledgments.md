@@ -7,47 +7,47 @@ deserve explicit thanks.
 
 Every named CRC algorithm in termapy is defined by the
 [**reveng CRC catalog**](https://reveng.sourceforge.io/crc-catalogue/all.htm)
-maintained by **Greg Cook** since 1999.  The reveng project documents
+maintained by **Greg Cook** since 1999. The reveng project documents
 the polynomial, initial value, reflection, and xor-out parameters for
-every standardized CRC in practical use -- 100+ algorithms, each with
-a canonical `check` value over the ASCII string `"123456789"` so
-implementations can be verified independently.
+every standardized CRC in practical use. The catalog covers 100+
+algorithms. Each has a canonical `check` value over the ASCII string
+`"123456789"`, so anyone can verify an implementation independently.
 
 Without reveng, a tool like termapy would have had to reconstruct the
-CRC literature from datasheets one protocol at a time.  Instead,
-users get the full set correct on day one, and our test suite
+CRC literature from datasheets one protocol at a time. Instead,
+users get the full set correct on day one. Our test suite
 verifies every algorithm against the catalog's published check
 values on every commit.
 
-The reveng catalog is published as reference data -- the polynomial
-parameters describe well-documented public standards (ITU, NXP,
-IEEE, Modbus, Bluetooth SIG, etc.) rather than original creative
-work.  [crcglot](https://github.com/hucker/crcglot), the package behind
-`/proto.crc`, is a separate Python implementation written independently of
-reveng: it uses the catalog's parameter values and check values, and none
-of reveng's own source code.  The reveng tool itself is written in C and licensed
-GPLv3+; see the [reveng project page](https://reveng.sourceforge.io)
-for details.
+The reveng catalog is published as reference data. Its polynomial
+parameters describe well-documented public standards (ITU, NXP, IEEE,
+Modbus, Bluetooth SIG, etc.), not original creative work.
+[crcglot](https://github.com/hucker/crcglot), the package behind
+`/proto.crc`, is a separate Python implementation written independently
+of reveng. crcglot uses the catalog's parameter values and check values, and
+none of reveng's own source code. The reveng tool itself is written in C
+and licensed GPLv3+. For details, see the
+[reveng project page](https://reveng.sourceforge.io).
 
 If the `/proto.crc.find` tool identifies the CRC in your packet, it's
 because Greg Cook already documented it.
 
 ## pyserial
 
-Cross-platform serial I/O is non-trivial; termapy uses
+Cross-platform serial I/O is non-trivial. termapy uses
 [**pyserial**](https://pyserial.readthedocs.io/) (originally by
-**Chris Liechti**, now community-maintained) and inherits its
-portability across Windows COM ports, macOS `/dev/cu.*` devices,
-Linux `/dev/tty*` devices, and pyserial URLs (`rfc2217://`,
+**Chris Liechti**, now community-maintained). termapy inherits
+pyserial's portability across Windows COM ports, macOS `/dev/cu.*`
+devices, Linux `/dev/tty*` devices, and pyserial URLs (`rfc2217://`,
 `loop://`, `hwgrep://`).
 
 ## Textual and Rich (Will McGugan / Textualize)
 
 The TUI is built on [**Textual**](https://textual.textualize.io/) and
 all formatted output goes through [**Rich**](https://rich.readthedocs.io/),
-both by **Will McGugan** and the Textualize team.  Textual provides
-the whole widget / layout / CSS / event-pump model; Rich handles
-colors, markup, tables, and the screenshot rendering.  Between them,
+both by **Will McGugan** and the Textualize team. Textual provides
+the whole widget / layout / CSS / event-pump model. Rich handles
+colors, markup, tables, and the screenshot rendering. Between them,
 they're what makes termapy feel modern instead of ncurses-from-1990.
 
 ## prompt_toolkit (Jonathan Slenders)
@@ -106,9 +106,9 @@ Optional extras (`pip install termapy[<extra>]`):
 ## Vendored code
 
 Three packages are vendored under ``src/termapy/vendor/`` rather
-than being runtime dependencies -- see
-[vendor/LICENSES.md](https://github.com/hucker/termapy/blob/main/src/termapy/vendor/LICENSES.md) for versions
-and licenses:
+than being runtime dependencies. For their versions and licenses, see
+[vendor/LICENSES.md](https://github.com/hucker/termapy/blob/main/src/termapy/vendor/LICENSES.md).
+The three packages are:
 
 - **pyserial** -- vendored because upstream hasn't cut a release
   since November 2020 and we need fixes that only exist in the
@@ -125,10 +125,10 @@ and licenses:
 [**Fira Code**](https://github.com/tonsky/FiraCode) by **the Fira Code
 Project Authors** is the font screenshots are drawn in. Its Regular and
 Bold faces ship under ``src/termapy/fonts/`` with their SIL Open Font
-License (``OFL.txt``), changed in two ways: they do not join characters
-into one symbol, and they are named Fira Code Plain. ``/ss.png`` draws in
-them and an ``/ss.svg`` file carries them, so a screenshot reads the same
-on every machine.
+License (``OFL.txt``). termapy's copies differ from the originals in two
+ways: they do not join characters into one symbol, and they are named
+Fira Code Plain. ``/ss.png`` draws in them and an ``/ss.svg`` file
+carries them, so a screenshot reads the same on every machine.
 
 ## Docs and demo
 

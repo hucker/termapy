@@ -135,7 +135,7 @@ class TestNewConfig:
         unplugged = new_config_from_args("rig", typed, source=list)["serial"]["port"]
 
         # Assert
-        assert plugged == listed, "the spelling quick open stores"
+        assert plugged == listed, "the spelling a scratch config stores"
         assert unplugged == typed, "a port not plugged in is what was typed"
 
 

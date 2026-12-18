@@ -20,7 +20,7 @@ Color, in a column on the right of the output:
 - `/cfg.new`
 - `--new`
 - a board starter
-- a [quick open](getting-started.md#quick-open-just-a-port)
+- a port's first open (a [scratch config](getting-started.md#scratch-configs-just-a-port))
 
 Such a config leaves Baud off until you enable it.
 

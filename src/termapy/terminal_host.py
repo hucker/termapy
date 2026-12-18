@@ -22,7 +22,7 @@ from termapy.config import (
     CURRENT_CONFIG_VERSION,
     SessionChange,
     cap_folder_of,
-    is_quick_config,
+    is_scratch_config,
     load_config,
     mcp_log_path,
     open_serial,
@@ -684,7 +684,7 @@ class TerminalHost:
             # /cap.stop is the one caller, and it answers with the line.
             stop_capture=lambda: self._stop_capture(announce=False),
             load_config=lambda name: self._load_config(name),
-            open_quick_config=self.open_quick_config,
+            open_scratch_config=self.open_scratch_config,
             unload_config=self.unload_config,
             xfer_cancel=getattr(self, "_xfer_cancel", None),
             script_stop_event=self.repl.script_stop_event,
@@ -892,14 +892,14 @@ class TerminalHost:
     def session_changes(self) -> list[SessionChange]:
         """The settings this session holds apart from its config file (``config.session_changes``).
 
-        A quick session's port is its config's name, so another port picked
+        A scratch session's port is its config's name, so another port picked
         in it is this session's alone, never a change to keep (registry
-        ``quick-config-port-is-name``).
+        ``scratch-config-port-is-name``).
         """
         changes = session_changes(
             self._loaded_cfg, self.repl.cfg, self.ctx.ns("flags"), self._seeded_flags
         )
-        if is_quick_config(self.config_path):
+        if is_scratch_config(self.config_path):
             changes = [change for change in changes if change.path != "serial.port"]
         return changes
 
@@ -1254,7 +1254,7 @@ class TerminalHost:
             config_path: The ``.cfg`` to load.
             connect: Open the port when the config's ``auto_connect`` says
                 to.  False when the caller opens it next itself
-                (``open_quick_config``), so it is opened, and a failure
+                (``open_scratch_config``), so it is opened, and a failure
                 said, once.
         """
         # The question first: a Save answered there writes the file, and
@@ -1269,12 +1269,12 @@ class TerminalHost:
             return CmdResult.fail(msg=f"Cannot load config: {e}")
         return self._apply_config(cfg, config_path, connect=connect)
 
-    def open_quick_config(self, port: str, settings: str) -> CmdResult | None:
-        """``/port.connect PORT`` with no config loaded: the port's quick config, loaded, the port not yet open.
+    def open_scratch_config(self, port: str, settings: str) -> CmdResult | None:
+        """``/port.connect PORT`` with no config loaded: the port's scratch config, loaded, the port not yet open.
 
-        A port named with no config is a quick session, as ``termapy PORT``
+        A port named with no config is a scratch session, as ``termapy PORT``
         starts one (decision 2026-12-09): one config per port
-        (``config.quick_config``), made at first use, ``settings`` written
+        (``config.scratch_config``), made at first use, ``settings`` written
         into it so the port opens with them next time too.  The load leaves
         the port closed; ``/port.connect`` opens it next, its wait and its
         one failure line included.
@@ -1284,17 +1284,17 @@ class TerminalHost:
             settings: ``/port.connect``'s words after the port.
 
         Returns:
-            The load's result, or None when ``port`` is no port a quick
-            session opens (``config.quick_port``): the connect goes on with
+            The load's result, or None when ``port`` is no port a scratch
+            session opens (``config.scratch_port``): the connect goes on with
             no config, and a mistyped name makes none.
         """
-        from termapy.config import quick_config, quick_port
+        from termapy.config import scratch_config, scratch_port
 
-        listed = quick_port(port)
+        listed = scratch_port(port)
         if listed is None:
             return None
         try:
-            path, verb = quick_config(listed, settings)
+            path, verb = scratch_config(listed, settings)
         except ValueError as e:
             return CmdResult.fail(msg=str(e))
         except (OSError, RuntimeError) as e:

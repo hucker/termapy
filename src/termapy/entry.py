@@ -291,7 +291,7 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="CONFIG|PORT",
         help="A config by name or path (auto-detects a single .cfg in termapy_cfg/), "
         "else a port: a device name (COM3, /dev/ttyUSB0), a USB serial number or "
-        "a URL, opened with its own quick config, kept beside your other configs",
+        "a URL, opened with its own scratch config, kept beside your other configs",
     )
     session.add_argument(
         "settings",
@@ -299,7 +299,7 @@ def build_parser() -> argparse.ArgumentParser:
         nargs="*",
         metavar="SETTING",
         help="After a port, /port.connect's settings: baud, frame (8N1), "
-        "cr|lf|crlf, echo|noecho; saved with the port's quick config",
+        "cr|lf|crlf, echo|noecho; saved with the port's scratch config",
     )
     session.add_argument(
         "--cfg-dir",
@@ -651,7 +651,7 @@ def _flag_confirm(args: argparse.Namespace) -> Callable[[str], bool]:
 
 
 def _resolve_port_positional(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
-    """Turn a positional that names a port into its quick config's path (``cli_flags.run_quick``).
+    """Turn a positional that names a port into its scratch config's path (``cli_flags.run_scratch``).
 
     A ``.cfg``, ``.run`` or ``.pro`` name, or one ``resolve_config`` finds,
     is left as it is.  Called only for a mode whose positional may be a port
@@ -667,9 +667,9 @@ def _resolve_port_positional(args: argparse.Namespace, parser: argparse.Argument
         from termapy.config_resolve import resolve_config
 
         if resolve_config(target) is None:
-            from termapy.cli_flags import run_quick
+            from termapy.cli_flags import run_scratch
 
-            args.config = str(run_quick(target, args.settings, usage_error=parser.error))
+            args.config = str(run_scratch(target, args.settings, usage_error=parser.error))
             return
     if args.settings:
         parser.error(f"settings follow a port, not a config: {' '.join(args.settings)}")
@@ -744,7 +744,7 @@ def _prepare_config(args: argparse.Namespace, parser: argparse.ArgumentParser, m
     ``--cfg-dir`` first, since every lookup after it reads the folder; then
     the one source ``choose_mode`` allowed: ``--new`` or ``--board`` writes
     or finds its config and hands it on as the positional, and a positional
-    port opens its quick config where the mode may take a port.  Last, a
+    port opens its scratch config where the mode may take a port.  Last, a
     positional ``.run`` or ``.pro`` is read by its suffix: a ``.pro`` is the
     protocol script, and a ``.run`` the script where the mode is ``run``,
     else the file that locates the config.
@@ -769,9 +769,18 @@ def _prepare_config(args: argparse.Namespace, parser: argparse.ArgumentParser, m
         args.config = str(run_board(args.board, usage_error=parser.error))
 
     # A positional that names no config names a port: `termapy COM3 9600 8N1`
-    # opens that port's quick config, made at first use and kept.  A config
+    # opens that port's scratch config, made at first use and kept.  A config
     # wins the name, as an ssh_config alias does; settings follow a port only.
+    # Scratch configs were quick-<port> until 2026-12-17: the old ones take
+    # their new name first, before anything counts or opens a config
+    # (registry scratch-migration-once).  --demo opens the demo config only,
+    # and the folder it names may not exist until the demo makes it.
     if mode.positional == CONFIG_OR_PORT:
+        if not args.demo:
+            from termapy.config import migrate_quick_configs
+
+            for line in migrate_quick_configs():
+                print(f"termapy: {line}", file=sys.stderr)
         _resolve_port_positional(args, parser)
 
     if not args.config:

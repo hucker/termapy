@@ -484,26 +484,26 @@ def update_port(app: SerialTerminal, port: str) -> None:
     """Change the serial port for this session and reconnect.
 
     With no config loaded the pick runs ``/port.connect <port>``, which
-    opens the port's quick config.  In a quick session the port is the
+    opens the port's scratch config.  In a scratch session the port is the
     config's name, so another port is
-    another config: the pick opens that port's own quick config, made on the
+    another config: the pick opens that port's own scratch config, made on the
     spot if it is new, with ``/cfg.load`` (which asks about unsaved settings
     first).  In a project config the port is a
     session change, kept or dropped like any other, and ``$(env.NAME)``
-    templates in the file stay intact (registry ``quick-config-port-is-name``).
+    templates in the file stay intact (registry ``scratch-config-port-is-name``).
     """
     import copy
 
-    from termapy.config import is_quick_config, quick_config
+    from termapy.config import is_scratch_config, scratch_config
 
     if not app.config_path:
         # With no config the pick is /port.connect's: it opens the port's
-        # quick config (decision 2026-12-09), one rule in every frontend.
+        # scratch config (decision 2026-12-09), one rule in every frontend.
         app._dispatch_on_thread(app._repl_line(f"port.connect {port}"))
         return
-    if is_quick_config(app.config_path):
+    if is_scratch_config(app.config_path):
         try:
-            path, _ = quick_config(port, "")
+            path, _ = scratch_config(port, "")
         except (OSError, ValueError, RuntimeError) as e:
             app._status(f"Cannot open {port}: {e}", "red")
             return

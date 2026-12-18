@@ -33,7 +33,7 @@ from termapy.config import (
     CONFIG_LOAD_ERRORS,
     cfg_dir,
     cfg_history_path,
-    is_quick_config,
+    is_scratch_config,
     load_config,
     on_connect_commands,
 )
@@ -441,8 +441,8 @@ class CLITerminal(TerminalHost):
             return True
         names = ", ".join(change.path for change in changes)
         keeps = f"{self.prefix}cfg.save keeps them"
-        if is_quick_config(self.config_path):
-            # A quick config is named as it is saved (decision 2026-12-09).
+        if is_scratch_config(self.config_path):
+            # A scratch config is named as it is saved (decision 2026-12-09).
             keeps += f", {self.prefix}cfg.save <name> names this config too"
         return self._confirm(f"{verb} without saving {names}? ({keeps})")
 

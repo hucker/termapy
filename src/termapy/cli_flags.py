@@ -1208,22 +1208,22 @@ def run_new(
     return path
 
 
-def run_quick(
+def run_scratch(
     target: str,
     settings: list[str],
     *,
     usage_error: Callable[[str], NoReturn],
     source: PortSource | None = None,
 ) -> Path:
-    """Open ``termapy PORT [SETTING ...]``: the port's quick config, made or updated; return its path.
+    """Open ``termapy PORT [SETTING ...]``: the port's scratch config, made or updated; return its path.
 
     ``main()`` calls this for a positional that names no config, so a
     config always wins the name.  The positional is a port when
-    ``config.quick_port`` says so: connecting would find it now (a device
-    name, a USB serial number, a reserved port, a URL) or a quick session
+    ``config.scratch_port`` says so: connecting would find it now (a device
+    name, a USB serial number, a reserved port, a URL) or a scratch session
     opened it before, so an unplugged adapter's config still opens.  A
     device name is kept as the system spells it (``com3`` is ``COM3``),
-    anything else as typed.  The config is ``config.quick_config``'s; like ``--board``,
+    anything else as typed.  The config is ``config.scratch_config``'s; like ``--board``,
     this does not exit on success, and its status line goes to stderr.
     Anything else exits 1, naming the configs and ports it most likely
     meant.
@@ -1235,19 +1235,19 @@ def run_quick(
         source: A substitute port list, as ``resolve_port`` takes it.
 
     Returns:
-        The quick config's ``.cfg`` path.
+        The scratch config's ``.cfg`` path.
     """
     from termapy import port_control
-    from termapy.config import config_names, quick_config, quick_port
+    from termapy.config import config_names, scratch_config, scratch_port
     from termapy.matching import closest, did_you_mean
 
-    port = quick_port(target, source=source)
+    port = scratch_port(target, source=source)
     if port is None:
         present = port_control.present_ports(source=source)
         suggestions = closest(target, config_names() + present)
         fail_startup(f"Unknown config or port: {target}{did_you_mean(suggestions)}")
     try:
-        path, verb = quick_config(port, " ".join(settings))
+        path, verb = scratch_config(port, " ".join(settings))
     except ValueError as e:
         usage_error(str(e))
     except (RuntimeError, OSError) as e:

@@ -80,7 +80,7 @@ def log_folder() -> Path:
     ``TERMAPY_DIAG_DIR`` when set; else ``log/`` in the config root when that
     root exists (``config.cfg_dir``); else ``log/`` in the app state folder.
     A config root that does not exist yet is never made for a log, which
-    is what keeps an MCP server or a quick session from leaving a
+    is what keeps an MCP server or a scratch session from leaving a
     ``termapy_cfg/`` behind.
     """
     override = os.environ.get(DIAG_DIR_ENV)

@@ -318,7 +318,7 @@ error names that session, from the same breadcrumbs. It also says how to free
 the port:
 
 ```text
-Cannot open COM7: in use by termapy tui, PID 21552, config quick-COM7 -- stop it with /app.stop 21552, or termapy --stop 21552 from a shell
+Cannot open COM7: in use by termapy tui, PID 21552, config scratch-COM7 -- stop it with /app.stop 21552, or termapy --stop 21552 from a shell
 ```
 
 If a config names its port by USB serial number, termapy treats it as the

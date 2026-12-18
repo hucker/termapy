@@ -173,7 +173,7 @@ class TestAppBoots:
         ("key", "button_id"), [("run_enabled", "btn-scripts"), ("proto_enabled", "btn-proto")]
     )
     def test_boots_without_a_button_its_config_turns_off(self, app_factory, key, button_id):
-        """A config with run_enabled or proto_enabled false (a quick open turns Proto off) boots and syncs the rest."""
+        """A config with run_enabled or proto_enabled false (a scratch config turns Proto off) boots and syncs the rest."""
         app, _, _ = app_factory(**{key: False})
 
         async def scenario():
@@ -4765,9 +4765,9 @@ class TestUnsavedSettings:
         _run(scenario)
 
     @pytest.mark.rule("cfg-save-one-way")
-    def test_a_quick_sessions_exit_names_the_config_as_it_saves(self, app_factory, tmp_path):
-        """In quick-DEMO the question offers its name; Save under bench saves, renames, then leaves."""
-        app, _, path = app_factory(name="quick-DEMO")
+    def test_a_scratch_sessions_exit_names_the_config_as_it_saves(self, app_factory, tmp_path):
+        """In scratch-DEMO the question offers its name; Save under bench saves, renames, then leaves."""
+        app, _, path = app_factory(name="scratch-DEMO")
 
         async def scenario():
             from textual.widgets import Input
@@ -4790,16 +4790,16 @@ class TestUnsavedSettings:
                 # Assert
                 bench = tmp_path / "bench" / "bench.cfg"
                 on_disk = json.loads(bench.read_text(encoding="utf-8"))
-                assert offered == "quick-DEMO", "the field offers the config's name"
+                assert offered == "scratch-DEMO", "the field offers the config's name"
                 assert on_disk["timestamps"] is True, "the setting was saved under the name"
-                assert not Path(path).exists(), "the quick config moved"
+                assert not Path(path).exists(), "the scratch config moved"
                 assert app._shutting_down, "and the exit went on"
 
         _run(scenario)
 
     @pytest.mark.rule("cfg-save-one-way")
     def test_a_project_configs_question_offers_no_name(self, app_factory):
-        """Only a quick config is named at save: a project config's question has no name field."""
+        """Only a scratch config is named at save: a project config's question has no name field."""
         app, _, _ = app_factory()
 
         async def scenario():
@@ -5093,18 +5093,18 @@ class TestTitleBarColors:
         _run(scenario)
 
 
-@pytest.mark.rule("quick-config-port-is-name")
-class TestQuickSessionPortPick:
-    """A title-bar port pick opens that port's own quick config in a quick session; in a project it is a session change."""
+@pytest.mark.rule("scratch-config-port-is-name")
+class TestScratchSessionPortPick:
+    """A title-bar port pick opens that port's own scratch config in a scratch session; in a project it is a session change."""
 
-    def test_a_port_pick_in_a_quick_session_opens_that_ports_config(
+    def test_a_port_pick_in_a_scratch_session_opens_that_ports_config(
         self, app_factory, tmp_path, monkeypatch
     ):
-        """Picking DEMO_JSON in quick-DEMO loads quick-DEMO_JSON, made on the spot, so the title bar agrees with itself."""
+        """Picking DEMO_JSON in scratch-DEMO loads scratch-DEMO_JSON, made on the spot, so the title bar agrees with itself."""
         import termapy.config as config_module
 
         monkeypatch.setattr(config_module, "CFG_DIR", str(tmp_path))
-        app, _, path = app_factory(name="quick-DEMO")
+        app, _, path = app_factory(name="scratch-DEMO")
 
         async def scenario():
             async with app.run_test() as pilot:
@@ -5116,7 +5116,7 @@ class TestQuickSessionPortPick:
                 await until(pilot, lambda: app.config_path != path)
 
                 # Assert
-                expected = tmp_path / "quick-DEMO_JSON" / "quick-DEMO_JSON.cfg"
+                expected = tmp_path / "scratch-DEMO_JSON" / "scratch-DEMO_JSON.cfg"
                 assert Path(app.config_path) == expected, "that port's own config"
                 assert expected.is_file(), "made now, where every config goes"
                 assert app.cfg["serial"]["port"] == "DEMO_JSON"
@@ -5126,7 +5126,7 @@ class TestQuickSessionPortPick:
     def test_a_port_pick_with_no_config_opens_that_ports_config(
         self, app_factory, tmp_path, monkeypatch
     ):
-        """With no config loaded, picking DEMO runs /port.connect DEMO, which loads quick-DEMO and opens the port."""
+        """With no config loaded, picking DEMO runs /port.connect DEMO, which loads scratch-DEMO and opens the port."""
         cfg_root = tmp_path / "cfgs"
         cfg_root.mkdir()
         monkeypatch.setenv("TERMAPY_CFG_DIR", str(cfg_root))
@@ -5144,7 +5144,7 @@ class TestQuickSessionPortPick:
                 await until(pilot, lambda: app.config_path and app.is_connected)
 
                 # Assert
-                expected = cfg_root / "quick-DEMO" / "quick-DEMO.cfg"
+                expected = cfg_root / "scratch-DEMO" / "scratch-DEMO.cfg"
                 assert Path(app.config_path) == expected, "the port's own config"
                 assert expected.is_file(), "made now, where every config goes"
                 assert app.is_connected, "and the port is open"

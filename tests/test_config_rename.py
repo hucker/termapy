@@ -124,8 +124,22 @@ class TestRenameConfig:
     @pytest.mark.rule("config-deleted-once")
     def test_a_title_that_was_the_name_follows_it(self, tmp_path):
         """A config titled with its old name is titled with the new one, so the title bar shows the name it now has."""
-        # Arrange -- a quick config is titled with its name (new_config)
-        _, old = write_config(tmp_path, "quick-COM7", title="quick-COM7")
+        # Arrange -- a config starts titled with its name (new_config)
+        _, old = write_config(tmp_path, "bench", title="bench")
+
+        # Act
+        actual = rename_config(str(old), "pico")
+
+        # Assert
+        assert read_config_file(actual)["title"] == "pico"
+
+    @pytest.mark.rule("config-deleted-once")
+    def test_a_scratch_title_follows_it(self, tmp_path):
+        """A scratch config still titled for its port takes the new name as its title, as a name-titled config does."""
+        # Arrange
+        _, old = write_config(
+            tmp_path, "scratch-COM7", port="COM7", title="Scratch Config for COM7"
+        )
 
         # Act
         actual = rename_config(str(old), "pico")
@@ -254,12 +268,12 @@ class TestValidateFileStem:
             "lpt",
             "nul_test",
             "com3_bench",
-            "quick-COM3",
+            "scratch-COM3",
             "v1.2",
         ],
     )
     def test_a_name_that_only_resembles_a_device_is_fine(self, name):
-        """Only the device name itself, before any extension, is reserved: com10, console and quick-COM3 pass."""
+        """Only the device name itself, before any extension, is reserved: com10, console and scratch-COM3 pass."""
         assert validate_file_stem(name) is None
 
 

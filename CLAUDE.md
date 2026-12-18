@@ -199,8 +199,8 @@ The rules in one line each; each id is a `docs/rules.md` row.
   keeps.
 - A file is a config only if `config.read_config_file` says so
   (`cfg-identity-before-write`). A config is created, deleted and renamed one
-  way each (`config-created-once`, `config-deleted-once`); a quick open's
-  config is named for its port (`quick-config-port-is-name`). Stem-named
+  way each (`config-created-once`, `config-deleted-once`); a scratch
+  config is named for its port (`scratch-config-port-is-name`). Stem-named
   sidecars are listed once in `folders.SIDECARS` (`sidecars-listed-once`).
 - Device files (`dev/*.device.json`) are the board's registers, never the
   build's (`device-files-not-build`); only `symbols/session.py` writes

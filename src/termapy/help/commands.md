@@ -235,7 +235,7 @@ In the TUI, each suggestion is a link:
 | `/port.test <port>`       | Open a port and close it again, to see that it opens (a typed network URL above all) |
 | `/print <text>`           | Print a message to the terminal                                             |
 | `/print.r <text>`         | Print Rich markup text (e.g. `[bold red]Warning![/]`)                       |
-| `/profile.info`           | Show metadata of the active profile (plus cfg-vs-profile transport drift)   |
+| `/profile.info`           | Show metadata of the active profile                                         |
 | `/profile.load <path>`    | Load a device profile and set the active_profile namespace                  |
 | `/profile.load cmd=<command>` | Fetch a profile from the connected device (replaces the retired `/include`) |
 | `/profile.load`           | Reload the current source (file or device cmd, whichever was last used)     |

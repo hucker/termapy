@@ -20,7 +20,6 @@ includes:
 
 - the MCP catalog
 - the dispatch executor's typed-arg validation
-- transport rules
 - error detection
 - `/help`
 - autocompletion
@@ -28,12 +27,12 @@ includes:
 ![Device target commands in /help.target](img/doc_09_target_help.svg)
 
 To save the loaded profile to disk, use `/profile.save`. The default
-path is `<cfg_dir>/<cfg_name>.profile.json`, so the next connect picks it
-up automatically through the `profile_path` config key (see
-[config.md](config.md)). When that key is unset, it resolves to the
-default path. So termapy finds the saved file without any extra
-configuration. `/profile.save` promotes a device-fetched profile to a
-checked-in file you can hand-edit.
+path is `<cfg_dir>/<cfg_name>.profile.json`. To load it at every connect,
+set the `profile_path` config key to its name (see [config.md](config.md)).
+The TUI, the CLI and MCP then all load it. When `profile_path` is empty,
+only MCP loads a profile, `<cfg_name>.profile.json` beside the config by
+convention. The TUI and CLI then load nothing. `/profile.save` promotes a
+device-fetched profile to a checked-in file you can hand-edit.
 
 ## JSON format
 
@@ -70,14 +69,14 @@ without the executor's structured features.
 Optional top-level blocks the device may publish:
 
 - `profile_version`, `profile_revision`, `profile_date` -- metadata.
-- `transport` -- baud rate, line endings, encoding, default timeouts.
-  termapy applies it to the live config on load. It warns for each
-  field where the config and the profile disagreed.
 - `error_detection` -- regex pattern that flags device-reported
   errors in responses.
 - `types` -- profile-local type vocabulary (enum / int_range /
   float_range / str_length / pattern / format_spec).
   `typed_args[i].type` refers to these types by name.
+
+termapy refuses a profile that has a `transport` block. Wire-level
+settings, such as baud rate, line ending and encoding, live in the config.
 
 The JSON can be a single line or pretty-printed. Termapy scans the
 response for the first `{` and parses from there, so preamble text

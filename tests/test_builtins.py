@@ -14,6 +14,7 @@ from termapy.markup import markup_to_plain
 from termapy.migration import CURRENT_CONFIG_VERSION, VERSION_KEY
 from termapy.plugins import InternalHandle, PluginContext
 from termapy.plugins.capabilities import STATE_MESSAGES
+from termapy.release import VERSION
 from termapy.repl import ReplEngine
 from termapy.update_check import Release
 
@@ -563,12 +564,10 @@ class TestVer:
     """The version family under /app: ``/app.ver`` (installed), ``/app.ver.latest`` (bare PyPI value), ``/app.ver.info`` (both, as a page)."""
 
     @staticmethod
-    def _pin(monkeypatch, installed: str, latest: Release | None) -> None:
-        """Say which version is installed and what PyPI answers, so no test reaches the network."""
+    def _pin(monkeypatch, latest: Release | None) -> None:
+        """Say what PyPI answers, so no test reaches the network."""
         from termapy import update_check
-        from termapy.builtins.commands import app as app_mod
 
-        monkeypatch.setattr(app_mod, "_installed_version", lambda: installed)
         monkeypatch.setattr(update_check, "latest_release", lambda: latest)
 
     def test_app_ver_returns_installed_version_string(self, repl_env):
@@ -586,7 +585,7 @@ class TestVer:
     def test_app_ver_data_is_the_bare_version(self, repl_env):
         """An agent reads the version and release date from the data, not out of the 'termapy v...' line."""
         # Arrange
-        from termapy.release_date import RELEASE_DATE, release_month
+        from termapy.release import RELEASE_DATE, release_month
 
         engine, _, _, _ = repl_env
 
@@ -601,7 +600,7 @@ class TestVer:
     def test_ver_latest_returns_bare_pypi_version(self, repl_env, monkeypatch):
         """/app.ver.latest returns only the PyPI version string, with no prose around it."""
         # Arrange
-        self._pin(monkeypatch, "0.66.0", Release("0.99.0", "2027-01-05"))
+        self._pin(monkeypatch, Release("0.99.0", "2027-01-05"))
         engine, _, _, _ = repl_env
 
         # Act
@@ -613,7 +612,7 @@ class TestVer:
     def test_ver_latest_fails_when_pypi_gives_no_version(self, repl_env, monkeypatch):
         """With no version from PyPI the typed command fails, naming PyPI: it has nothing else to say."""
         # Arrange
-        self._pin(monkeypatch, "0.66.0", None)
+        self._pin(monkeypatch, None)
         engine, _, _, _ = repl_env
 
         # Act
@@ -624,48 +623,36 @@ class TestVer:
         assert "PyPI" in result.error, result.error
 
     @pytest.mark.parametrize(
-        ("installed", "latest", "outdated", "expected"),
+        ("latest", "outdated", "expected"),
         [
             pytest.param(
-                "0.66.0",
-                Release("0.66.0", "2026-05-20"),
+                Release(VERSION, "2026-05-20"),
                 False,
-                {"Latest": "v0.66.0 (May 2026)", "Status": "Up to date"},
+                {"Latest": f"v{VERSION} (May 2026)", "Status": "Up to date"},
                 id="current",
             ),
             pytest.param(
-                "0.66.0",
-                Release("0.66.1", "2026-06-02"),
+                Release("999.0.0", "2026-06-02"),
                 True,
-                {"Latest": "v0.66.1 (Jun 2026)", "Status": "Update available"},
+                {"Latest": "v999.0.0 (Jun 2026)", "Status": "Update available"},
                 id="outdated",
             ),
             pytest.param(
-                "0.66.0",
-                Release("0.66.0", None),
+                Release(VERSION, None),
                 False,
-                {"Latest": "v0.66.0", "Status": "Up to date"},
+                {"Latest": f"v{VERSION}", "Status": "Up to date"},
                 id="PyPI gives no date",
             ),
-            pytest.param("0.66.0", None, None, {"Latest": "No answer from PyPI"}, id="no answer"),
-            pytest.param(
-                "unknown",
-                Release("0.66.0", "2026-05-20"),
-                None,
-                {"Latest": "v0.66.0 (May 2026)"},
-                id="a source checkout",
-            ),
+            pytest.param(None, None, {"Latest": "No answer from PyPI"}, id="no answer"),
         ],
     )
-    def test_ver_info_is_ver_and_more(
-        self, repl_env, monkeypatch, installed, latest, outdated, expected
-    ):
+    def test_ver_info_is_ver_and_more(self, repl_env, monkeypatch, latest, outdated, expected):
         """/app.ver.info carries every field /app.ver does, adds PyPI's, and succeeds whatever PyPI says."""
         # Arrange
         from termapy.install_info import upgrade_command
-        from termapy.release_date import release_month
+        from termapy.release import release_month
 
-        self._pin(monkeypatch, installed, latest)
+        self._pin(monkeypatch, latest)
         engine, _, _, output = repl_env
         bare = engine.dispatch("app.ver")
         output.clear()
@@ -674,7 +661,7 @@ class TestVer:
         result = engine.dispatch("app.ver.info")
 
         # Assert
-        assert (result.success, result.value) == (True, installed)
+        assert (result.success, result.value) == (True, VERSION)
         assert bare.data.items() <= result.data.items(), "never less than the bare command"
         assert result.data == {
             **bare.data,
@@ -690,7 +677,7 @@ class TestVer:
         if outdated:
             expected = {**expected, "Upgrade": upgrade_command()}
         assert page == {
-            "Installed": f"v{installed} ({release_month()})",
+            "Installed": f"v{VERSION} ({release_month()})",
             **expected,
             "Weekly Check": "On",
         }
@@ -698,7 +685,7 @@ class TestVer:
     def test_ver_info_json_names_both_versions(self, repl_env, monkeypatch):
         """--json prints the facts once, the installed version and PyPI's both among them, and no page."""
         # Arrange
-        self._pin(monkeypatch, "0.66.0", Release("0.66.1", "2026-06-02"))
+        self._pin(monkeypatch, Release("999.0.0", "2026-06-02"))
         engine, _, _, output = repl_env
 
         # Act
@@ -707,13 +694,13 @@ class TestVer:
         # Assert
         [(line, _)] = output
         answer = json.loads(line)
-        assert (answer["data"]["version"], answer["data"]["latest"]) == ("0.66.0", "0.66.1")
+        assert (answer["data"]["version"], answer["data"]["latest"]) == (VERSION, "999.0.0")
         assert answer["output_lines"] == []
 
     def test_ver_info_says_the_weekly_check_is_off(self, repl_env, monkeypatch, tmp_path):
         """With update_check off in config.json the page says Off, and the data false."""
         # Arrange
-        self._pin(monkeypatch, "0.66.0", Release("0.66.0", "2026-05-20"))
+        self._pin(monkeypatch, Release(VERSION, "2026-05-20"))
         monkeypatch.setenv("TERMAPY_CONFIG_DIR", str(tmp_path))
         (tmp_path / "config.json").write_text('{"update_check": false}', encoding="utf-8")
         engine, _, _, output = repl_env

@@ -2040,27 +2040,21 @@ class TestVersionFlag:
         monkeypatch,
         flag,
     ):
-        """--version, -v and -V each exit 0 and print termapy plus a non-empty version token."""
+        """--version, -v and -V each exit 0 and print termapy, release.VERSION and the release month."""
         # Arrange
         monkeypatch.setattr("sys.argv", ["termapy", flag])
         from termapy.entry import main
-        from termapy.release_date import release_month
+        from termapy.release import VERSION, release_month
 
         # Act
         with pytest.raises(SystemExit) as exc:
             main()
 
         # Assert
-        out = capsys.readouterr().out
         assert exc.value.code == 0, "--version exits 0"
-        assert out.startswith("termapy "), f"--version output starts with 'termapy ', got: {out!r}"
-        # The version token should be at least two dot-separated
-        # numerics (or 'unknown' if running from a checkout without
-        # installed metadata).  Either is acceptable -- a totally
-        # empty version field is the regression we're guarding.
-        version_token = out.strip().split(None, 1)[1]
-        assert version_token, "version token is non-empty"
-        assert out.strip().endswith(f"({release_month()})"), "the release month follows the version"
+        actual = capsys.readouterr().out.strip()
+        expected = f"termapy {VERSION} ({release_month()})"
+        assert actual == expected
 
     def test_the_verbose_level_is_long_only(self):
         """--verbose sets the verbose output level; -v is the version, never the level."""
@@ -2890,7 +2884,8 @@ class TestPathsStayLight:
     """Each path loads only what it shows.
 
     The print-and-exit flags load no UI framework (``cli_flags``' contract)
-    and neither ``importlib.metadata`` (only ``--version`` needs it) nor
+    and neither ``importlib.metadata`` (no path needs it: the version is
+    ``release.VERSION``) nor
     ``frist`` (only file ages need it) nor ``logging`` (the diagnostic log,
     which no flag opens, loads it at its first record); a CLI one-shot never builds a
     prompt, so it loads no prompt_toolkit.  Each was found loaded on
@@ -3024,13 +3019,13 @@ class TestPathsStayLight:
         # Assert
         assert actual == {"rich"}, f"--check loaded {sorted(actual)}"
 
-    def test_version_loads_only_metadata(self, tmp_path):
-        """--version is the one flag that needs importlib.metadata, and it loads nothing else heavy."""
+    def test_version_loads_nothing_heavy(self, tmp_path):
+        """--version reads release.VERSION, so it loads no importlib.metadata and nothing else heavy."""
         # Act
         actual = _loaded_after("--version", cwd=tmp_path)
 
         # Assert
-        assert actual == {"importlib.metadata"}
+        assert actual == set(), f"--version loaded {sorted(actual)}"
 
     @pytest.mark.rule("flag-paths-light")
     def test_protocol_loads_no_code_generator(self):
@@ -3059,7 +3054,7 @@ class TestPathsStayLight:
 
     @pytest.mark.sw_loopback
     def test_serve_loads_none_of_the_command_system(self, tmp_path):
-        """--serve serves loading no plugin framework, REPL engine, UI or code generator: a server needs none of the system."""
+        """--serve serves loading no plugin framework, REPL engine, UI, code generator or package metadata: a server needs none of the system."""
         import socket
         import subprocess
         import sys as _sys
@@ -3078,6 +3073,7 @@ class TestPathsStayLight:
             "crcglot",
             "pygments",
             "mcp",
+            "importlib.metadata",
         )
         code = (
             "import _thread, json, socket, sys, threading, time\n"
@@ -4287,7 +4283,7 @@ class TestJsonOnMachineFlags:
     def test_version_json_names_the_version(self, capsys, monkeypatch):
         """--version --json prints one object with the version and the ISO release date."""
         # Arrange
-        from termapy.release_date import RELEASE_DATE
+        from termapy.release import RELEASE_DATE
 
         # Act
         code = self._main(monkeypatch, "--version", "--json")

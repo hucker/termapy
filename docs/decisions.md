@@ -3887,3 +3887,39 @@ chose this over a check of the running sessions: `config.py` may not read them
 `scratch_config`), `entry._prepare_config`; registries
 `scratch-config-port-is-name` and `scratch-migration-once`;
 `tests/test_scratch_open.py`.
+
+## 2026-12-17 — The version is a constant
+
+termapy reads its version from `release.VERSION`, never from the installed
+package's metadata. `release_prep` writes `VERSION` beside `RELEASE_DATE` in
+the step that bumps `pyproject.toml`. A test holds `VERSION` to pyproject's
+version, and a guard refuses any import of `importlib.metadata`
+(`version-one-constant`).
+
+Before, nine places read `importlib.metadata.version("termapy")`. That import
+loads up to 72 modules, among them `email` and `shutil` with its compressors. A checkout that was never installed has no metadata, so each read
+had its own fallback: `unknown`, `?`, an empty string or `(dev / source
+checkout)`. Now a checkout shows the last release's version, as `RELEASE_DATE`
+already showed the last release's date.
+
+Measured on Windows with Python 3.15, each path in a fresh process, the median
+of three runs:
+
+| Path | Modules before | Modules after | Private MB before | Private MB after |
+| --- | ---: | ---: | ---: | ---: |
+| `--serve`, listening | 218 | 169 | 22.8 | 18.9 |
+| `--version` | 165 | 93 | 16.7 | 12.0 |
+| `--cli -e /app.ver` | 468 | 434 | 34.7 | 31.6 |
+
+The other flags and one-shots did not read the version. Each gains one module,
+`termapy.release`, and its memory stays inside the noise of half a megabyte.
+
+The breadcrumb read its version only at the first detailed write, because the
+read cost a tenth of a second. The read is now free, so every breadcrumb
+records the version, a one-shot's too. Only the starting program waits, for its
+process snapshot.
+
+Chuck put this change first. The 3.15 floor and lazy imports follow on their
+own branches. **Where:** `release.py` (renamed from `release_date.py`),
+`release_prep.bump_release`; registries `version-one-constant` and
+`flag-paths-light`; `tests/test_release.py`, `tests/test_architecture.py`.

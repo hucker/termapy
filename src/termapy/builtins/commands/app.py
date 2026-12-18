@@ -234,36 +234,20 @@ def _handler_config_edit(ctx: PluginContext, args: str) -> CmdResult:
 # ── /app.ver ──────────────────────────────────────────────────────────────────
 
 
-def _installed_version() -> str:
-    """Return the installed termapy version, or 'unknown' for source checkouts.
-
-    PackageNotFoundError fires when termapy is being run from a git clone
-    without ``pip install .`` -- common during development.  That's the
-    only exception this path can legitimately raise.
-    """
-    from importlib.metadata import PackageNotFoundError, version
-
-    try:
-        return version("termapy")
-    except PackageNotFoundError:
-        return "unknown"
-
-
 def _dated(version: str, released: str | None) -> str:
     """``v0.85.0 (Dec 2026)``: a version and its release month, when there is one."""
-    from termapy.release_date import release_month
+    from termapy.release import release_month
 
     return f"v{version} ({release_month(released)})" if released else f"v{version}"
 
 
 def _handler_ver(ctx: PluginContext, args: str) -> CmdResult:
     """Print the installed termapy version and its release month: the line is the value, the bare fields the data."""
-    from termapy.release_date import RELEASE_DATE
+    from termapy.release import RELEASE_DATE, VERSION
 
-    ver = _installed_version()
-    ver_str = f"termapy {_dated(ver, RELEASE_DATE)}"
+    ver_str = f"termapy {_dated(VERSION, RELEASE_DATE)}"
     ctx.io.result(ver_str)
-    return CmdResult.ok(value=ver_str, data={"version": ver, "released": RELEASE_DATE})
+    return CmdResult.ok(value=ver_str, data={"version": VERSION, "released": RELEASE_DATE})
 
 
 def _handler_ver_latest(ctx: PluginContext, args: str) -> CmdResult:
@@ -288,20 +272,18 @@ def _handler_ver_info(ctx: PluginContext, args: str) -> CmdResult:
 
     ``data`` starts with ``/app.ver``'s own fields, so the page is never
     less than the bare command.  PyPI not answering costs its rows alone:
-    the rest is known here.  ``outdated`` is None when the two versions
-    cannot be compared, a source checkout's included.
+    the rest is known here.  ``outdated`` is None when PyPI gives no
+    version to compare.
     """
     from termapy.install_info import upgrade_command
-    from termapy.release_date import RELEASE_DATE
+    from termapy.release import RELEASE_DATE, VERSION
     from termapy.update_check import enabled, is_newer, latest_release
 
-    installed = _installed_version()
     latest = latest_release()
-    comparable = latest is not None and installed != "unknown"
-    outdated = is_newer(latest.version, installed) if comparable else None
+    outdated = is_newer(latest.version, VERSION) if latest is not None else None
     weekly = enabled()
     rows = [
-        ("Installed", _dated(installed, RELEASE_DATE)),
+        ("Installed", _dated(VERSION, RELEASE_DATE)),
         ("Latest", _dated(*latest) if latest else "No answer from PyPI"),
     ]
     if outdated is not None:
@@ -311,7 +293,7 @@ def _handler_ver_info(ctx: PluginContext, args: str) -> CmdResult:
     rows.append(("Weekly Check", "On" if weekly else "Off"))
     return CmdResult.record(
         {
-            "version": installed,
+            "version": VERSION,
             "released": RELEASE_DATE,
             "latest": latest.version if latest else None,
             "latest_released": latest.released if latest else None,
@@ -319,7 +301,7 @@ def _handler_ver_info(ctx: PluginContext, args: str) -> CmdResult:
             "update_check": weekly,
         },
         rows,
-        value=installed,
+        value=VERSION,
     )
 
 

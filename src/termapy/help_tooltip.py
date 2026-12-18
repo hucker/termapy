@@ -16,7 +16,7 @@ from rich.text import Text
 from termapy.credits_data import tooltip_credits
 from termapy.defaults import DEFAULT_CMD_PREFIX
 from termapy.markup import escape_markup
-from termapy.release_date import release_month
+from termapy.release import release_month
 from termapy.update_check import cached_status
 
 

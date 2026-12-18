@@ -22,6 +22,7 @@ from termapy.folders import CAP, list_entries
 from termapy.plugins import MATURITY_MEANINGS, CapabilitySet, interpolate_help, resolve_long_help
 from termapy.plugins.capabilities import attainable
 from termapy.profile import TypeRegistry, typedef_to_catalog
+from termapy.release import VERSION
 
 if TYPE_CHECKING:
     from termapy.plugins import PluginContext, PluginInfo
@@ -62,16 +63,6 @@ def build_catalog(ctx: PluginContext) -> dict[str, Any]:
     Returns:
         Dict suitable for ``json.dumps(..., indent=2, sort_keys=False)``.
     """
-    try:
-        from importlib.metadata import PackageNotFoundError, version
-
-        try:
-            ver = version("termapy")
-        except PackageNotFoundError:
-            ver = "unknown"
-    except ImportError:  # pragma: no cover -- importlib.metadata is stdlib
-        ver = "unknown"
-
     plugins = ctx.internal.plugins
     # Filter to commands the LLM can actually invoke meaningfully:
     # ``needs`` this host can never satisfy -- the capability gate would
@@ -133,7 +124,7 @@ def build_catalog(ctx: PluginContext) -> dict[str, Any]:
 
     return {
         "schema": CATALOG_SCHEMA_VERSION,
-        "version": ver,
+        "version": VERSION,
         "prefix": ctx.prefix,
         "profile_revision": active_profile.get("profile_revision", ""),
         "profile_date": active_profile.get("profile_date", ""),

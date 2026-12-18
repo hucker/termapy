@@ -200,7 +200,7 @@ src/termapy/
 ├── port_format.py          #              The serial-port table: one row per port, the same in every list of ports
 ├── port_server.py          #              Share serial ports on the network over RFC 2217: the core of `termapy --serve`
 ├── proto_debug.py          # (1432 lines) Interactive protocol debug screen
-├── release_date.py         #              The date of this termapy release, and its short spelling for people
+├── release.py              #              This termapy release: its version, its date, and the date's short spelling for people
 ├── repl.py                 # (3399 lines) REPL engine for termapy - plugin-based command dispatch and scripting
 ├── request_response.py     #              Request/response I/O pipeline for synchronous device exchanges
 ├── response_parsers.py     #              Pure response parsers for the profile response formats
@@ -651,14 +651,12 @@ transitive: one top-level `import` in a widely shared module is paid by
 every door that reaches it. So each path loads only what it shows (registry
 `flag-paths-light`, decision 2026-10-17).
 
-Four techniques, in order of preference:
+Five techniques, in order of preference:
 
 1. **Import where used.** A library a module needs in one function is
    imported inside that function. `markup.py` imports Rich inside
    `escape_markup`, `markup_to_plain` and `json_markup`; `update_check`
-   imports `urllib` inside the background fetch; `entry.py` reads
-   `importlib.metadata` only in the `--version` action, not every time it
-   builds the parser.
+   imports `urllib` inside the background fetch.
 2. **Build on first use.** A module-level object built from a library is
    built by a `functools.cache` function on its first call instead, so
    importing the module does not load the library: `port_control._cfgmgr32`
@@ -674,12 +672,16 @@ Four techniques, in order of preference:
    generator module only when `LANGUAGES[code].generator` is read, so
    termapy reads it in the codegen command, for that one language, never
    in a module-level dict over every language.
+5. **Read a constant, not a library.** termapy's version is
+   `release.VERSION`, which `release_prep` writes with pyproject's version.
+   `importlib.metadata` loads dozens of modules to give the same answer
+   (registry `version-one-constant`).
 
 A server mode is a path too. `termapy --serve` (`port_server`, `cli_flags.run_serve`)
 needs the opener, pyserial's RFC 2217 server and a socket, and nothing of the
 command system, so it reaches listening without `termapy.plugins`,
-`termapy.repl`, Textual or Rich, and reads its version for the breadcrumb only
-once its ports listen. That is why `port_control` imports `STATE_MESSAGES`
+`termapy.repl`, Textual, Rich or `importlib.metadata`, and reads who started it
+for the breadcrumb only once its ports listen. That is why `port_control` imports `STATE_MESSAGES`
 and `TextLine` (the whole plugin framework) and `config` imports `shutil`
 (three compression libraries) inside the functions that use them.
 
@@ -701,12 +703,11 @@ path, is measured in its decision entry.
 **Enforced by `tests/test_cli.py::TestPathsStayLight`**: each path runs in
 a subprocess and the test reads `sys.modules` afterwards, so a transitive
 import is caught as surely as a direct one. The static complement is
-`ui-layer-textual`, which pins the modules allowed to import Textual. Three
+`ui-layer-textual`, which pins the modules allowed to import Textual. Two
 known exceptions: `--info` loads Rich, because it flattens the shared
-`/port.chip` page to plain text with Rich's parser; `--check` loads Rich,
-because `echo_fmt` is Rich markup and only Rich's parser can say whether
-it draws; and the TUI reads `importlib.metadata` for the version it
-shows. To find a new cost, run
+`/port.chip` page to plain text with Rich's parser; and `--check` loads
+Rich, because `echo_fmt` is Rich markup and only Rich's parser can say
+whether it draws. To find a new cost, run
 `python -X importtime -c "import termapy.app" 2> importtime.txt` and sort
 by the cumulative column; the indentation shows which module pulled each
 one in.
@@ -1227,8 +1228,8 @@ carries the current count).  Every test module and what it covers, from its docs
 | test_protocol_word_fields.py        | Word-relative bit fields: `NAME:B.<bits>` binds to a register word, not to packet bytes                                                            |
 | test_python_versions.py             | The supported-Python list must agree everywhere it is written down                                                                                 |
 | test_registry.py                    | The engine's registry is one value, replaced whole, with frozen entries and read-only views                                                        |
+| test_release.py                     | The version and release date `-v`, `/app.ver` and the Help tooltip show                                                                            |
 | test_release_common.py              | A release ships only what git tracks: the release scripts refuse a stray file in the package folder                                                |
-| test_release_date.py                | The release date `-v`, `/app.ver` and the Help tooltip show                                                                                        |
 | test_release_prep.py                | Release prep commits everything it writes, and a mirror switch leaves the vendor table alone                                                       |
 | test_repl_cfg.py                    | Tests for the /cfg REPL command: show a key, or set it for the session                                                                             |
 | test_repl_coverage.py               | repl.py corners the engine tests miss -- covering suggest_command, edit_distance, ScriptCtx, directive dispatch paths, and script special commands |

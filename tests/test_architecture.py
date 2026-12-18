@@ -1570,6 +1570,73 @@ def test_demo_random_guard_fires_on_a_probe():
     assert len(found) == 3, f"random, secrets and os.urandom are flagged, the cycle is not: {found}"
 
 
+# termapy's version is ``release.VERSION`` (registry version-one-constant).
+# Until 2026-12-17 nine places asked ``importlib.metadata``, which cost a
+# --serve process 49 modules and 3.9 MB, and has no answer in a checkout that
+# was never installed.
+_METADATA_MODULE = "importlib.metadata"
+
+
+def _metadata_imports(tree: ast.AST, rel: str) -> list[str]:
+    """Every import of ``importlib.metadata`` in ``rel``, in any of its three spellings."""
+    return [
+        f"{rel}:{node.lineno}  {ast.unparse(node)}"
+        for node in ast.walk(tree)
+        if (
+            isinstance(node, ast.Import)
+            and any(alias.name == _METADATA_MODULE for alias in node.names)
+        )
+        or (isinstance(node, ast.ImportFrom) and node.module == _METADATA_MODULE)
+        or (
+            isinstance(node, ast.ImportFrom)
+            and node.module == "importlib"
+            and any(alias.name == "metadata" for alias in node.names)
+        )
+    ]
+
+
+@pytest.mark.rule("version-one-constant")
+def test_termapy_reads_no_package_metadata():
+    """No termapy module imports importlib.metadata: the version is release.VERSION."""
+    # Act
+    violations = [
+        line
+        for path in sorted(SRC.rglob("*.py"))
+        for line in _metadata_imports(
+            ast.parse(path.read_text(encoding="utf-8")), path.relative_to(SRC.parent).as_posix()
+        )
+    ]
+
+    # Assert
+    assert violations == [], (
+        "termapy reads its version from one constant:\n  "
+        + "\n  ".join(violations)
+        + "\n\nRead termapy.release.VERSION instead."
+    )
+
+
+@pytest.mark.rule("version-one-constant")
+def test_metadata_guard_fires_on_a_probe():
+    """The guard flags each spelling of an importlib.metadata import and passes its siblings."""
+    # Arrange
+    probe = (
+        "import importlib.metadata\n"
+        "from importlib.metadata import version\n"
+        "from importlib import metadata\n"
+        "import importlib.util\n"
+        "from importlib.resources import files\n"
+        "from termapy.release import VERSION\n"
+    )
+
+    # Act
+    found = _metadata_imports(ast.parse(probe), "probe")
+
+    # Assert
+    assert len(found) == 3, (
+        f"the three metadata imports are flagged, util and resources not: {found}"
+    )
+
+
 # ── Whether a path stays in a folder has one check ──────────────────────────
 #
 # ``folders.inside`` (a name under a folder) and ``folders.is_inside`` (a path

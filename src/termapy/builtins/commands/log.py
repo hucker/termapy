@@ -38,6 +38,7 @@ from termapy.folder_ops import dump_text_slice, file_table
 from termapy.folders import LOG_SUFFIX, LOG_TAIL_LINES, default_file_name, inside, is_inside
 from termapy.matching import closest, did_you_mean
 from termapy.plugins import CapabilitySet, CmdResult, Command, TextLine, confined_text
+from termapy.release import VERSION
 from termapy.scripting import parse_count_arg
 
 if TYPE_CHECKING:
@@ -188,16 +189,6 @@ def _fact(label: str, key: str, value: object, missing: str = "(unavailable)") -
     return label, key, value, missing if value is None else str(value)
 
 
-def _termapy_version() -> str:
-    """Return the installed termapy version, or '(dev)' if unknown."""
-    from importlib.metadata import PackageNotFoundError, version as _get_version
-
-    try:
-        return _get_version("termapy")
-    except PackageNotFoundError:
-        return "(dev / source checkout)"
-
-
 def _python_info() -> str:
     import platform as _platform
 
@@ -214,7 +205,7 @@ def _identity_facts() -> list[Fact]:
     import socket
 
     return [
-        _fact("Termapy Version", "termapy_version", _termapy_version()),
+        _fact("Termapy Version", "termapy_version", VERSION),
         _fact("Python", "python", _python_info()),
         _fact("Platform", "platform", _platform.platform()),
         _fact("OS Name", "os_name", _platform.system()),

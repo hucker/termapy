@@ -17,7 +17,7 @@ import pytest
 from rich.console import Console
 
 from termapy.help_tooltip import build_help_tooltip
-from termapy.release_date import release_month
+from termapy.release import release_month
 
 
 def _render(renderable) -> str:

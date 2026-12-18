@@ -798,20 +798,10 @@ class SerialTerminal(TerminalHost, App):
         from termapy.title_bar import TitleBar
 
         with TitleBar(id="title-bar"):
-            from importlib.metadata import (
-                PackageNotFoundError,
-                version as _get_version,
-            )
-
             from textual.widgets import Static
 
-            # PackageNotFoundError fires when termapy is running from
-            # a git clone without `pip install .` (dev setup).  Other
-            # exceptions here would be bugs worth seeing.
-            try:
-                ver = _get_version("termapy")
-            except PackageNotFoundError:
-                ver = "?"
+            from termapy.release import VERSION
+
             # Each platform's window-close convention: top-right on Windows.
             exit_on_right = sys.platform == "win32"
 
@@ -824,7 +814,7 @@ class SerialTerminal(TerminalHost, App):
                 yield _make_exit_btn()
             help_btn = Button("Help", id="btn-help")
             help_btn.tooltip = build_help_tooltip(
-                ver, _hotkey_label("btn-help"), prefix=cmd_prefix(self.cfg)
+                VERSION, _hotkey_label("btn-help"), prefix=cmd_prefix(self.cfg)
             )
             yield help_btn
             if cfg_value(self.cfg, "cfg_enabled"):
@@ -1105,19 +1095,12 @@ class SerialTerminal(TerminalHost, App):
         focus, and disappears once the user has upgraded (next launch
         sees the same version on PyPI and does not unhide).
         """
-        # Narrow catch: PackageNotFoundError covers running from a
-        # git clone without an install.  update_check.check() honors
-        # its own "never raises to the user" contract internally, so
-        # we trust it not to leak other exceptions here.
-        from importlib.metadata import PackageNotFoundError, version as _get_version
-
+        # update_check.check() honors its own "never raises to the user"
+        # contract internally, so we trust it not to leak exceptions here.
+        from termapy.release import VERSION
         from termapy.update_check import check
 
-        try:
-            current = _get_version("termapy")
-        except PackageNotFoundError:
-            return  # no installed metadata -> nothing to compare against
-        latest = check(current_version=current)
+        latest = check(current_version=VERSION)
 
         # Whether or not an upgrade is available, the check may have
         # refreshed the cached ``latest_seen``; rebuild the Help tooltip
@@ -1133,7 +1116,7 @@ class SerialTerminal(TerminalHost, App):
 
         # Stash the version pair so the click handler can pass them
         # to the modal without re-running the check.
-        self._pending_update = (current, latest)
+        self._pending_update = (VERSION, latest)
         try:
             self.call_from_thread(self._reveal_update_button)
         except RuntimeError:
@@ -1151,18 +1134,13 @@ class SerialTerminal(TerminalHost, App):
 
         Called after a background update check so the tooltip's
         up-to-date / update-available line reflects the just-cached
-        result.  Mirrors compose's ``"?"`` fallback for an un-installed
-        (git-clone) run.
+        result.
         """
-        from importlib.metadata import PackageNotFoundError, version as _get_version
+        from termapy.release import VERSION
 
         try:
-            ver = _get_version("termapy")
-        except PackageNotFoundError:
-            ver = "?"
-        try:
             self.query_one("#btn-help", Button).tooltip = build_help_tooltip(
-                ver, _hotkey_label("btn-help"), prefix=cmd_prefix(self.cfg)
+                VERSION, _hotkey_label("btn-help"), prefix=cmd_prefix(self.cfg)
             )
         except SHUTDOWN_RACE:
             pass  # button gone (shutdown) or not yet composed

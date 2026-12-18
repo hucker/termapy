@@ -9,9 +9,8 @@ Architectural constraint: **this module must not import Textual, Rich,
 prompt-toolkit, or any other UI framework.**  The entry point
 (``termapy.entry``) dispatches to these helpers *before* any TUI-or-
 REPL imports fire, so ``termapy --ports`` stays fast and small even on
-a machine where importing Textual costs ~300 ms.  The flags load neither
-``importlib.metadata`` (``--version`` alone) nor ``frist``; ``--info``
-alone loads Rich, to flatten the ``/port.chip`` page to plain text.
+a machine where importing Textual costs ~300 ms.  The flags load no
+``frist``; ``--info`` alone loads Rich, to flatten the ``/port.chip`` page to plain text.
 **Enforced by ``tests/test_cli.py::TestPathsStayLight`` (registry
 ``flag-paths-light``)**, which runs each flag and checks what loaded.
 
@@ -623,22 +622,15 @@ def run_version(opts: VersionArgs) -> NoReturn:
 
     The text is ``termapy 0.83.0 (Nov 2026)``; ``--json`` gives
     ``{"version": ..., "released": "2026-11-29"}``, the date in ISO form.
-    ``importlib.metadata`` costs about 50 ms to import and is read only
-    here (registry ``flag-paths-light``); a git clone that was never
-    installed has no metadata and says ``unknown``.
+    Both come from ``termapy.release``, never the package's metadata
+    (registry ``version-one-constant``).
     """
-    from importlib.metadata import PackageNotFoundError, version
+    from termapy.release import RELEASE_DATE, VERSION, release_month
 
-    from termapy.release_date import RELEASE_DATE, release_month
-
-    try:
-        installed = version("termapy")
-    except PackageNotFoundError:
-        installed = "unknown"
     if opts.json:
-        print(json.dumps({"version": installed, "released": RELEASE_DATE}))
+        print(json.dumps({"version": VERSION, "released": RELEASE_DATE}))
     else:
-        print(f"termapy {installed} ({release_month()})")
+        print(f"termapy {VERSION} ({release_month()})")
     sys.exit(0)
 
 
@@ -901,8 +893,8 @@ def run_serve(opts: ServeArgs, *, usage_error: Callable[[str], NoReturn]) -> NoR
             "(termapy --stop serve)."
         )
         print(flush=True)
-        # The version and the program that started this one, for --alive: read
-        # now that every port listens, never before.
+        # The program that started this one, for --alive: read now that every
+        # port listens, never before.
         leave(detailed=True)
         while not stop.wait(0.5):
             pass

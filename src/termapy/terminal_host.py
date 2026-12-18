@@ -288,7 +288,7 @@ class TerminalHost:
         port, switches config and changes the open port's settings, so the
         breadcrumb always names the port this process has open and how
         (``breadcrumbs``).  A one-shot (``--run``, ``-e``) skips what costs
-        time to read: the version, who started it, the port's serial number.
+        time to read: who started it and the port's serial number.
         """
         from termapy import breadcrumbs
         from termapy.config import port_settings

@@ -23,7 +23,7 @@ This will:
 
 1. Sanity-check git state (on main, clean tree, no file git does not track in `src/termapy/`, in sync with origin, tag doesn't exist) and the gates: ruff and ty at zero, nothing for `ruff format` to reformat, no undisciplined suppression added since the last tag
 2. Cut `release/v0.53.2` from main
-3. Bump version in `pyproject.toml` and `mkdocs.yml`, and write the day into `src/termapy/release_date.py` (the date `-v` and the Help tooltip show; the CHANGELOG entry gets the same day); `uv lock --upgrade` so every dependency the manifest does not pin moves to its newest allowed version; re-run the ruff/ty gate against that environment
+3. Bump version in `pyproject.toml` and `mkdocs.yml`, and write the version and the day into `src/termapy/release.py` (what `-v` and the Help tooltip show; the CHANGELOG entry gets the same day); `uv lock --upgrade` so every dependency the manifest does not pin moves to its newest allowed version; re-run the ruff/ty gate against that environment
 4. Audit `uv.lock` for known vulnerabilities (`audit_lock.py`); a finding reviewed as unreachable is passed with `--ignore-vuln <ID>`
 5. Run the hw_loopback suite (`tests/test_hw_loopback.py`) with `--require-hw-loopback`, serially and without coverage; it refuses unless the suite passes on the attached TX-RX-jumpered adapter (`TERMAPY_HW_LOOPBACK_SN`, default `BG03U7VTA`). `--skip-hw-loopback` releases without it, on the command line on purpose
 6. Refresh the release-updated counts: per-module line counts in `ARCHITECTURE.md`, the test count and ty badge in `README.md`, the suppression count. Coverage is not one of them: the Codecov badge, measured by CI on every push, is the one coverage number

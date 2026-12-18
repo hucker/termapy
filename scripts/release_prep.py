@@ -11,8 +11,8 @@ Usage:
 What it does:
     1. Sanity-check git state (on main, clean, in sync with origin)
     2. Cut release/v<version> branch from main
-    3. Bump version in pyproject.toml and mkdocs.yml, write today into
-       src/termapy/release_date.py, upgrade uv.lock,
+    3. Bump version in pyproject.toml and mkdocs.yml, write the version
+       and today into src/termapy/release.py, upgrade uv.lock,
        re-check ruff/ty against the upgraded environment
     4. Audit uv.lock for known vulnerabilities (scripts/audit_lock.py)
     5. Run the hw_loopback suite with --require-hw-loopback (refuses
@@ -128,25 +128,27 @@ def bump_mkdocs(version: str) -> None:
     ok(f"mkdocs.yml -> v{version}")
 
 
-def bump_release_date(today: str) -> None:
-    """Write ``today`` as ``RELEASE_DATE``, the date ``-v`` and the Help tooltip show.
+def bump_release(version: str, today: str) -> None:
+    """Write ``VERSION`` and ``RELEASE_DATE``, the version and date termapy shows.
 
-    The same ``today`` heads the CHANGELOG entry (``insert_changelog_stub``),
-    so the two cannot disagree (``tests/test_release_date.py``).
+    ``version`` is the one ``bump_pyproject`` writes, and the same ``today``
+    heads the CHANGELOG entry (``insert_changelog_stub``), so none of them
+    can disagree (``tests/test_release.py``).
     """
-    path = REPO_ROOT / "src" / "termapy" / "release_date.py"
+    path = REPO_ROOT / "src" / "termapy" / "release.py"
     text = path.read_text(encoding="utf-8")
-    new_text, n = re.subn(
-        r'^RELEASE_DATE = "[^"]+"',
-        f'RELEASE_DATE = "{today}"',
-        text,
-        count=1,
-        flags=re.MULTILINE,
-    )
-    if n != 1:
-        die('could not find a single `RELEASE_DATE = "..."` line in release_date.py')
-    path.write_text(new_text, encoding="utf-8")
-    ok(f"release_date.py -> {today}")
+    for name, value in (("VERSION", version), ("RELEASE_DATE", today)):
+        text, n = re.subn(
+            rf'^{name} = "[^"]+"',
+            f'{name} = "{value}"',
+            text,
+            count=1,
+            flags=re.MULTILINE,
+        )
+        if n != 1:
+            die(f'could not find a single `{name} = "..."` line in release.py')
+    path.write_text(text, encoding="utf-8")
+    ok(f"release.py -> {version}, {today}")
 
 
 def refresh_uv_lock() -> None:
@@ -798,7 +800,7 @@ def commit_html_rebuild(version: str) -> None:
 RELEASE_COMMIT_PATHS: tuple[str, ...] = (
     "pyproject.toml",
     "mkdocs.yml",
-    "src/termapy/release_date.py",
+    "src/termapy/release.py",
     "uv.lock",
     "CHANGELOG.md",
     "README.md",
@@ -883,7 +885,7 @@ def main() -> None:
     today = dt.date.today().isoformat()
     bump_pyproject(version)
     bump_mkdocs(version)
-    bump_release_date(today)
+    bump_release(version, today)
     refresh_uv_lock()
     # The upgraded lock changes what is installed, and ty's count follows
     # the environment (see assert_zero_lint), so the gate runs once more

@@ -186,7 +186,7 @@ def serve(html_dir: Path, idle_s: float) -> int:
     try:
         breadcrumbs.leave("help", address=[url])
         breadcrumbs.on_stop_request(stop_requested)
-        # The version and who started it, for /app.alive, once it listens.
+        # Who started it, for /app.alive, once it listens.
         breadcrumbs.leave("help", address=[url], detailed=True)
         while not stop.wait(1.0):
             if activity.idle_for() >= idle_s:

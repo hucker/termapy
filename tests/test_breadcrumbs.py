@@ -17,6 +17,7 @@ from termapy import breadcrumbs
 from termapy.breadcrumbs import Breadcrumb, Crumb
 from termapy.cli_modes import AliveArgs, StopArgs
 from termapy.defaults import default_cfg
+from termapy.release import VERSION
 
 
 @pytest.fixture
@@ -257,13 +258,13 @@ class TestBreadcrumb:
         assert breadcrumbs.read_running()[0].open_port == "", "the latest write is what is read"
 
     def test_a_plain_write_reads_nothing_costly(self, state_dir):
-        """Without detailed, no version and no starter, so a one-shot stays fast; the free facts are there."""
+        """Without detailed, no starter, so a one-shot stays fast; the free facts, the version among them, are there."""
         # Act
         Breadcrumb().write("cli")
 
         # Assert
         actual = breadcrumbs.read_running()[0]
-        assert (actual.version, actual.parent_pid, actual.parent_name) == ("", 0, "")
+        assert (actual.version, actual.parent_pid, actual.parent_name) == (VERSION, 0, "")
         assert (actual.python, actual.cwd) == (os.path.abspath(sys.executable), os.getcwd())
 
     def test_a_detailed_write_records_the_version_and_starter(self, state_dir):
@@ -276,7 +277,7 @@ class TestBreadcrumb:
 
         # Assert
         actual = breadcrumbs.read_running()[0]
-        assert actual.version == breadcrumbs.installed_version() != "", "the installed version"
+        assert actual.version == VERSION, "the version is release.VERSION"
         assert (actual.parent_pid, actual.parent_name) == (expected_starter or (0, ""))
 
     def test_the_port_details_round_trip(self, state_dir):
@@ -976,11 +977,11 @@ class TestSessionTrail:
 
         # Assert
         record = json.loads((state_dir / "running" / f"{os.getpid()}.json").read_text("utf-8"))
-        assert record["version"] == breadcrumbs.installed_version()
+        assert record["version"] == VERSION
 
     @pytest.mark.slow  # a fresh interpreter, so the breadcrumb is its own
-    def test_a_one_shot_records_no_version_or_starter(self, tmp_path):
-        """termapy -e answers fast: its breadcrumb skips the version and the process walk."""
+    def test_a_one_shot_records_its_version_but_no_starter(self, tmp_path):
+        """termapy -e answers fast: its breadcrumb skips the process walk; the version costs nothing."""
         # Arrange
         cfg_root = tmp_path / "cfg"
         cfg_root.mkdir()
@@ -1008,7 +1009,7 @@ class TestSessionTrail:
         # Assert
         envelope = json.loads(result.stdout)
         own = [record for record in envelope["data"] if record["this_session"]]
-        assert [(record["version"], record["parent_pid"]) for record in own] == [(None, None)]
+        assert [(record["version"], record["parent_pid"]) for record in own] == [(VERSION, None)]
         assert own[0]["port"], "the config's port, a free fact, is still there"
         assert (own[0]["open_port"], own[0]["settings"]) == (None, None), (
             "a one-shot whose command needs no port opens none, so there is no open port to record"

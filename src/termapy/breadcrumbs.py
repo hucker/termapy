@@ -32,6 +32,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from termapy.app_dirs import app_state_dir
+from termapy.release import VERSION
 
 if TYPE_CHECKING:
     from termapy.plugins.views import Column
@@ -93,8 +94,8 @@ class Crumb:
             (``open_ports`` reads them apart).
         settings: The open port's baud and frame, ``115200 8N1``; empty when none.
         port_serial: The open port's USB serial number; empty when none or unknown.
-        version: The termapy version the process runs; empty for a one-shot,
-            which does not pay to read it.
+        version: The termapy version the process runs; empty in a breadcrumb
+            an older termapy wrote.
         parent_pid: The program that started this termapy, past its launchers
             (``starting_process``); 0 when unknown or a one-shot.
         parent_name: That program's executable name, ``powershell.exe``.
@@ -248,7 +249,7 @@ def _ps_token(pid: int) -> str | None:
     return started.strip()
 
 
-# ── Who started this termapy, and which version runs ─────────────────────────
+# ── Who started this termapy ─────────────────────────────────────────────────
 
 # The programs that only start termapy: the termapy console script and uv.
 # Python is matched by pattern (python, python3, python3.14, pythonw), which
@@ -361,20 +362,6 @@ def _ps_process_table() -> dict[int, tuple[int, str]]:
     return table
 
 
-def installed_version() -> str:
-    """The installed termapy's version, or "" when it cannot be read.
-
-    ``importlib.metadata`` costs about a tenth of a second to load, so only
-    a long-lived session asks (``leave(detailed=True)``), never a one-shot.
-    """
-    from importlib.metadata import PackageNotFoundError, version
-
-    try:
-        return version("termapy")
-    except PackageNotFoundError:
-        return ""
-
-
 # ── This process's breadcrumb ────────────────────────────────────────────────
 
 
@@ -394,8 +381,8 @@ class Breadcrumb:
     def __init__(self, pid: int | None = None) -> None:
         """Note what stays put for the whole session and costs nothing to read.
 
-        The version and who started the process cost a tenth of a second
-        and a process snapshot, so they wait for the first detailed write.
+        Who started the process costs a process snapshot, so it waits for
+        the first detailed write.
 
         Args:
             pid: The process; None is this one.
@@ -408,16 +395,15 @@ class Breadcrumb:
             self.cwd = os.getcwd()
         except OSError:
             self.cwd = ""
-        self.version = ""
+        self.version = VERSION
         self.parent_pid = 0
         self.parent_name = ""
         self._details_read = False
         self._removal_registered = False
 
     def _read_details(self) -> None:
-        """Read the version and the program that started the process, once."""
+        """Read the program that started the process, once."""
         self._details_read = True
-        self.version = installed_version()
         starter = starting_process(self.pid, process_table())
         if starter is not None:
             self.parent_pid, self.parent_name = starter
@@ -457,9 +443,9 @@ class Breadcrumb:
             log: The session log file, or empty.
             address: Where a server answers (``Crumb.address``), or none.
             clients: The client on each served port (``Crumb.clients``), or none.
-            detailed: Also record the version and who started the process,
-                read on the first such write: a long-lived session's
-                breadcrumb, never a one-shot's.
+            detailed: Also record who started the process, read on the
+                first such write: a long-lived session's breadcrumb, never
+                a one-shot's.
         """
         if detailed and not self._details_read:
             self._read_details()
@@ -542,7 +528,7 @@ def leave(
         log: The session log file, or empty.
         address: Where a server answers (``Crumb.address``), or none.
         clients: The client on each served port (``Crumb.clients``), or none.
-        detailed: Also record the version and who started this termapy
+        detailed: Also record who started this termapy
             (``Breadcrumb.write``); a one-shot leaves it False and stays fast.
     """
     global _OWN

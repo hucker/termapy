@@ -231,19 +231,13 @@ def _first(once: Hashable | None) -> bool:
 def _note_version() -> None:
     """Before the process's first warning or error, the termapy version.
 
-    Read only then: ``importlib.metadata`` takes ~50 ms to load, which a CLI
-    one-shot would otherwise pay on every run, and a log with no problem in
-    it does not need the version.
+    Written only then: a log with no problem in it does not need the version.
     """
     if _find_handler(_logger()) is None or not _first(_VERSION_KEY):
         return
-    from importlib.metadata import PackageNotFoundError, version
+    from termapy.release import VERSION
 
-    try:
-        installed = version("termapy")
-    except PackageNotFoundError:
-        installed = "unknown"
-    _logger().info("termapy %s", installed)
+    _logger().info("termapy %s", VERSION)
 
 
 def _logger() -> logging.Logger:

@@ -472,8 +472,7 @@ COMMAND = Command(
                 "active profile.  Optional 'timeout=<duration>' overrides "
                 "the default 3 s fetch timeout (e.g. timeout=500ms, "
                 "timeout=10s).  Validates against the schema before "
-                "installing; refuses to load on errors.  Transport rules "
-                "are applied to the live cfg."
+                "installing; refuses to load on errors."
             ),
             handler=_handler_load,
             uses_port=True,  # cmd= loads from the device; a path does not

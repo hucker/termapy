@@ -2,14 +2,29 @@
 
 Add custom buttons to the toolbar by configuring `custom_buttons`
 in your JSON config. Each button can send serial commands, run REPL commands,
-or execute scripts. The defaults have five: **Info**, which runs `/cfg.info`, and
-one for each setting you change most, each showing its value: **Baud**
-(`/port.baud_rate cycle`), **EOL** (`/term.eol cycle`), **Echo** (`/term.echo
-toggle`) and **Color** (`/term.color toggle`). A config termapy creates, from the
-New Config dialog, `/cfg.new`, `--new`, a board starter or a
-[quick open](getting-started.md#quick-open-just-a-port), turns on Info, EOL, Echo
-and Color, in a column on the right of the output, and leaves Baud off until you
-enable it. Edit them, enable them, or add more entries.
+or execute scripts. The defaults have five buttons:
+
+- **Info**, which runs `/cfg.info`
+- **Baud** (`/port.baud_rate cycle`)
+- **EOL** (`/term.eol cycle`)
+- **Echo** (`/term.echo toggle`)
+- **Color** (`/term.color toggle`)
+
+The last four are one for each setting you change most, and each shows its
+value.
+
+A config that termapy creates from any of these turns on Info, EOL, Echo and
+Color, in a column on the right of the output:
+
+- the New Config dialog
+- `/cfg.new`
+- `--new`
+- a board starter
+- a [quick open](getting-started.md#quick-open-just-a-port)
+
+Such a config leaves Baud off until you enable it.
+
+Edit the buttons, enable them, or add more entries.
 
 Each button object has these fields:
 
@@ -45,16 +60,16 @@ Each button object has these fields:
 ]
 ```
 
-From the prompt, `/cfg custom_buttons` shows the list as JSON, and
-`/cfg custom_buttons [...]` replaces it for the session with the JSON that
-follows; `/cfg.save` keeps it.
+From the prompt, `/cfg custom_buttons` shows the list as JSON.
+`/cfg custom_buttons [...]` replaces the list for the session with the JSON
+that follows. `/cfg.save` keeps it.
 
 ## Command format
 
 - Plain text is sent to the serial device (e.g. `"ATZ"`)
 - Commands starting with `/` run as REPL commands (e.g. `"/run test.run"`)
 - `{prefix}` at the start of a command stands for the config's `cmd_prefix`, so a button
-  keeps working when the prefix is not `/`; the shipped Info button is `"{prefix}cfg.info"`
+  keeps working when the prefix is not `/`. The shipped Info button is `"{prefix}cfg.info"`
 - Use `\n` to chain multiple commands (e.g. `"ATZ\nAT+INFO"`)
 - Mixed serial and REPL commands work: `"ATZ\n/delay 500ms\nAT+INFO"`
 - A setting's `toggle` or `cycle` makes a one-click switch: `"/term.hex toggle"` flips
@@ -73,13 +88,14 @@ follows; `/cfg.save` keeps it.
 }
 ```
 
-The button reads `Timestamps off`, and a click turns it into `Timestamps on*`. The value is what
-the bare command answers (`/term.timestamps` answers `off`), read again after every
-command, so a change typed or made by a script shows too. The `*` means the session
-changed the setting and the config file still has its old value; opening the config
-editor offers to save it ([Configuration](config.md)). `{value}` needs a command
-that toggles or cycles a setting; on any other, the config load warns and the button
-shows `-`, which is also what it shows when the setting has nothing to give.
+The button reads `Timestamps off`, and a click turns it into `Timestamps on*`.
+The value is what the bare command answers (`/term.timestamps` answers `off`).
+termapy reads it again after every command, so a change typed or made by a
+script shows too. The `*` means the session changed the setting and the config
+file still has its old value. Opening the config editor offers to save it
+([Configuration](config.md)). `{value}` needs a command that toggles or cycles
+a setting. On any other command, the config load warns and the button shows
+`-`. The button also shows `-` when the setting has nothing to give.
 
 ## Placement
 
@@ -91,10 +107,10 @@ shows `-`, which is also what it shows when the setting has nothing to give.
 | `left`             | A column on the left edge of the output                   |
 | `right`            | A column on the right edge of the output                  |
 
-The bottom bar fits only a few buttons; a column stacks them with a blank
-row above each and scrolls when there are more than fit. It is as wide as the longest name,
-up to 24 columns. `/cfg custom_buttons_side right` moves the buttons for the
-session; the config editor saves the setting.
+The bottom bar fits only a few buttons. A column stacks them with a blank
+row above each, and scrolls when there are more than fit. The column is as
+wide as the longest name, up to 24 columns. `/cfg custom_buttons_side right`
+moves the buttons for the session. The config editor saves the setting.
 
 In the bottom bar, a small gap separates the custom buttons from the hardware
 buttons and the system buttons (Log, SS, Cap). The demo config's five buttons

@@ -2,10 +2,10 @@
 
 Transfer files to and from serial devices using the XMODEM, YMODEM or
 ZMODEM protocols. XMODEM and YMODEM are widely supported by bootloaders,
-firmware updaters, and embedded systems; ZMODEM is what a Linux console
+firmware updaters, and embedded systems. ZMODEM is what a Linux console
 speaks through `lrzsz` (`rz` and `sz`). Each block reaches the driver in
-192-byte pieces (`tx_chunking`, on by default), the measured remedy for
-bytes lost at high baud; see
+192-byte pieces (`tx_chunking`, on by default). That is the measured remedy
+for bytes lost at high baud; see
 [Serial ports](ports.md#large-sends-go-out-in-pieces).
 
 ## XMODEM
@@ -16,16 +16,16 @@ bytes lost at high baud; see
 /xfer.xmodem.send <file>
 ```
 
-Send a file from your PC to the device. The file path is resolved
-relative to the per-config `cap/` directory, or provide an absolute path.
+Send a file from your PC to the device. termapy resolves the file path
+relative to the per-config `cap/` directory. Or provide an absolute path.
 
 ```text
 /xfer.xmodem.send firmware.bin
 /xfer.xmodem.send C:\builds\release.hex
 ```
 
-The device must be waiting to receive via XMODEM before you run this
-command (e.g. after entering a bootloader's receive mode).
+Before you run this command, the device must be waiting to receive via
+XMODEM (e.g. after entering a bootloader's receive mode).
 
 ### Receive a file
 
@@ -35,7 +35,7 @@ command (e.g. after entering a bootloader's receive mode).
 
 Receive a file from the device and save it to the `cap/` directory.
 Supports auto-numbered filenames with `$(n000)`. The data arrives as
-`<file>.part` and replaces `<file>` only when the transfer completes, so a
+`<file>.part`. It replaces `<file>` only when the transfer completes. So a
 canceled or failed receive leaves a file already at that name as it was.
 
 ```text
@@ -50,8 +50,9 @@ canceled or failed receive leaves a file already at that name as it was.
 - Progress reported during transfer
 
 A MicroPython [dev board](boards.md) running termapy's firmware is an XMODEM
-peer: `xmodem recv` / `xmodem send` on the board pairs with `/xfer.xmodem.*`
-here, the same way the demo device does, but over a real serial link.
+peer. `xmodem recv` / `xmodem send` on the board pairs with `/xfer.xmodem.*`
+here. The board pairs the same way the demo device does, but over a real
+serial link.
 
 ## YMODEM
 
@@ -79,11 +80,11 @@ protocol, so the receiver knows what to expect.
 ```
 
 Receive files from the device. YMODEM provides the filename
-automatically. Files are saved to the specified directory, or `cap/`
-by default. They arrive in a `.part-*` staging folder and move into place
-only when the transfer completes, under the base name the sender gave (a
-`../` in the name is dropped), so a canceled or failed receive leaves the
-folder as it was.
+automatically. termapy saves the files to the specified directory, or
+`cap/` by default. They arrive in a `.part-*` staging folder and move into
+place only when the transfer completes. So a canceled or failed receive
+leaves the folder as it was. Each file takes the base name the sender gave,
+and termapy drops a `../` in the name.
 
 ```text
 /xfer.ymodem.recv                          save to cap/
@@ -102,9 +103,9 @@ folder as it was.
 behavior may change or be removed in any release. A receive can stop with
 `Data subpacket CRC-32 error`; nothing from a failed receive lands.
 
-ZMODEM is the protocol of a Linux serial console: `lrzsz` ships `rz`
+ZMODEM is the protocol of a Linux serial console. `lrzsz` ships `rz`
 (receive) and `sz` (send) on OpenWrt, Buildroot and Yocto images and on
-any distribution. Start the device side first; termapy waits 10 seconds
+any distribution. Start the device side first. termapy waits 10 seconds
 for the first frame.
 
 ### Send to rz
@@ -113,7 +114,7 @@ for the first frame.
 /xfer.zmodem.send <file> {file2} ...
 ```
 
-Type `rz` on the device, then send one or more files. ZMODEM carries each
+Type `rz` on the device. Then send one or more files. ZMODEM carries each
 file's name and size, so the device needs no name.
 
 ```text
@@ -127,10 +128,10 @@ file's name and size, so the device needs no name.
 /xfer.zmodem.recv {directory}
 ```
 
-Type `sz <file>` (or `sz a b c`) on the device, then receive. Files are
-saved to the specified directory, or `cap/` by default, under the names
-the device sent; as with YMODEM they arrive in a `.part-*` staging folder
-and move into place only when the transfer completes.
+Type `sz <file>` (or `sz a b c`) on the device. Then receive. termapy
+saves the files to the specified directory, or `cap/` by default, under
+the names the device sent. As with YMODEM, they arrive in a `.part-*`
+staging folder. They move into place only when the transfer completes.
 
 ```text
 /xfer.zmodem.recv                          save to cap/
@@ -150,15 +151,15 @@ The limits of the preview, stated so nothing surprises you:
 
 - A receive starts from zero; an interrupted transfer is not resumed
 - A corrupted byte ends the transfer with a CRC error, reported in the
-  reply, instead of being retransmitted: use it over a clean link such as
-  a USB-serial adapter, and XMODEM or YMODEM over a noisy one
+  reply, instead of being retransmitted. Use ZMODEM over a clean link such
+  as a USB-serial adapter, and XMODEM or YMODEM over a noisy one
 - The receiver on the device must do full-duplex streaming with CRC-32,
   which `lrzsz` and every modern `rz` do
 
 ## File paths
 
-By default, file paths are resolved relative to the per-config `cap/`
-directory. Absolute paths are always accepted.
+By default, termapy resolves file paths relative to the per-config `cap/`
+directory. It always accepts absolute paths.
 
 ```text
 /xfer.xmodem.send firmware.bin              cap/firmware.bin
@@ -180,10 +181,10 @@ directory. Absolute paths are always accepted.
 ```
 
 When set, both send and receive resolve relative paths against this
-directory instead of `cap/`. The transfer root is shown as a clickable
-path when a config loads (at the verbose output level).
+directory instead of `cap/`. When a config loads, termapy shows the
+transfer root as a clickable path, at the verbose output level.
 
-This sets the `file_xfer_root` config key, which can also be edited
+This sets the `file_xfer_root` config key. You can also edit that key
 directly in the JSON config file.
 
 The `cap/` directory lives inside the active config folder. For example,
@@ -194,7 +195,7 @@ Click the **Cap** button in the toolbar to open the `cap/` folder.
 
 ## Common details
 
-- Transfers need a connected port and an interactive session (TUI or CLI); they are not available over MCP
+- Transfers need a connected port and an interactive session (TUI or CLI). They are not available over MCP
 - Serial display is suppressed during transfer and resumes afterward
 - Press **Esc** to cancel an active transfer
 - Progress reported during transfer
@@ -212,9 +213,9 @@ Click the **Cap** button in the toolbar to open the `cap/` folder.
 
 ## Demo mode
 
-The demo device has a virtual filesystem pre-loaded with sample files and
-speaks all three protocols: XMODEM, YMODEM and ZMODEM (its ZMODEM peer is
-the same engine a real device runs). All examples below work in demo mode
+The demo device has a virtual filesystem pre-loaded with sample files. It
+speaks all three protocols: XMODEM, YMODEM and ZMODEM. Its ZMODEM peer is
+the same engine a real device runs. All examples below work in demo mode
 (`termapy --demo`).
 
 ### Filesystem commands
@@ -248,12 +249,13 @@ AT+ZMODEM=SEND firmware_v1.bin     device enters ZMODEM send mode
 /xfer.zmodem.recv                       termapy receives (name from protocol)
 ```
 
-To push a file back, `AT+ZMODEM=RECV` then `/xfer.zmodem.send <file>`.
+To push a file back, send `AT+ZMODEM=RECV`. Then run
+`/xfer.zmodem.send <file>`.
 
 ### Example: pull a file via XMODEM
 
-Tell the device to send first, then termapy receives.
-Both commands are needed -- one for each end of the transfer:
+Tell the device to send first. Then termapy receives. Both commands are
+needed, one for each end of the transfer:
 
 ```text
 AT+XMODEM=SEND device_log.txt      device enters XMODEM send mode
@@ -264,7 +266,7 @@ AT+XMODEM=SEND device_log.txt      device enters XMODEM send mode
 
 ### Example: push a file back via XMODEM
 
-After pulling a file (above), you can push it back under a new name.
+After pulling a file (above), push it back under a new name.
 Again, tell the device first:
 
 ```text

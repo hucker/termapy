@@ -566,6 +566,7 @@
     "stdlib",
     "stmts",
     "stopbits",
+    "strcmp",
     "strerror",
     "strftime",
     "strobing",

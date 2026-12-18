@@ -10,8 +10,8 @@ For automated send/expect test scripts, see [Protocol Testing](protocol-testing.
 
 ## Send bytes
 
-`/proto.send` transmits raw bytes and displays the response. No line ending
-is appended -- you control exactly what goes on the wire.
+`/proto.send` transmits raw bytes and displays the response. It appends no
+line ending, so you control exactly what goes on the wire.
 
 ### Data formats
 
@@ -26,10 +26,10 @@ Hex bytes and quoted strings can be mixed freely:
 ```
 
 Hex reads the same in every command, in either case. A `0x` prefix marks
-one byte, so `0xDEADBEEF` is refused (write `DE AD BE EF`, or
-`"0xDEADBEEF"` for the text). Quoted text is accepted wherever a payload
-can hold text (`/proto.send`, `/proto.crc.calc`, `.pro` files); the packet
-commands (`/proto.crc.verify`, `.find bin=`, `.reverse`) take hex only.
+one byte, so termapy refuses `0xDEADBEEF`. Write `DE AD BE EF`, or
+`"0xDEADBEEF"` for the text. Quoted text works wherever a payload can hold
+text (`/proto.send`, `/proto.crc.calc`, `.pro` files). The packet commands
+(`/proto.crc.verify`, `.find bin=`, `.reverse`) take hex only.
 
 ### Inline delays
 
@@ -53,8 +53,8 @@ to USB frame timing (~1ms boundaries on Full Speed USB).
 
 ![CRC append example](img/doc_05_proto_crc.svg)
 
-If the first word matches a CRC algorithm name, the CRC is computed over
-the data and appended automatically:
+If the first word matches a CRC algorithm name, termapy computes the CRC
+over the data and appends it automatically:
 
 ```text
 /proto.send crc16-modbus 01 03 00 00 00 0A      append Modbus CRC (LE)
@@ -65,8 +65,8 @@ the data and appended automatically:
 Suffixes: `_le` (little-endian, default), `_be` (big-endian), `_ascii`
 (CRC appended as hex text instead of binary bytes).
 
-When combined with delays, CRC is computed on all data bytes concatenated
-(delays are excluded from the CRC calculation).
+With delays, termapy computes the CRC on all data bytes concatenated. The
+CRC calculation excludes the delays.
 
 ### Response display
 
@@ -86,22 +86,23 @@ Round-trip timing includes all inline delays.
 ## Hex display mode
 
 `/term.hex on` (or `/proto.hex on`, the same flag) shows received bytes as
-hex rows, built from the bytes as they arrived: a row ends after each `0A`
-or at 16 bytes, so CR, LF, backspace and undecodable bytes show as
-themselves. It changes the display only; the session log, `/expect` and text
-captures still get the decoded lines. Sent text is not shown in hex.
+hex rows. termapy builds the rows from the bytes as they arrived. A row ends
+after each `0A` or at 16 bytes, so CR, LF, backspace and undecodable bytes
+show as themselves. Hex mode changes the display only. The session log,
+`/expect` and text captures still get the decoded lines. Sent text does not
+show in hex.
 
 ## CRC algorithms
 
 Every named CRC algorithm in termapy comes from the [reveng CRC
 catalog](https://reveng.sourceforge.io/crc-catalogue/all.htm)
-maintained by **Greg Cook**.  That catalog documents the polynomial,
+maintained by **Greg Cook**. That catalog documents the polynomial,
 init, reflection, and xor-out parameters for every standardized CRC
-in practical use, and our test suite verifies each one against its
+in practical use. Our test suite verifies each one against its
 published `check` value on every commit.
 
-More than 100 algorithms are built in covering the CRC-8, CRC-16,
-CRC-32, and CRC-64 families (Modbus, XMODEM, CCITT, USB, and more).
+termapy has more than 100 algorithms built in. They cover the CRC-8,
+CRC-16, CRC-32, and CRC-64 families (Modbus, XMODEM, CCITT, USB, and more).
 
 REPL commands:
 
@@ -117,17 +118,17 @@ REPL commands:
 
 If you're *designing* a protocol and free to pick the CRC (not matching
 an existing device), prefer **CRC-32** (`crc32`) or **CRC-32C**
-(`crc32-iscsi`, Castagnoli) -- especially when large payloads or
+(`crc32-iscsi`, Castagnoli). Prefer them especially when large payloads or
 high-throughput streams need checking.
 
-Modern CPUs have hardware support for these polynomials: the SSE4.2
-`crc32` instruction and `PCLMULQDQ` on x86, the `CRC32` instructions on
-ARM.  Code that uses them (zlib for IEEE CRC-32, hardware intrinsics for
-CRC-32C) runs roughly **10x faster** than a software CRC of an arbitrary
-polynomial.  An obscure CRC-16 has no hardware path -- it's computed
-bit-by-bit or table-driven in software regardless.
+Modern CPUs have hardware support for these polynomials. x86 has the
+SSE4.2 `crc32` instruction and `PCLMULQDQ`, and ARM has the `CRC32`
+instructions. Code that uses them (zlib for IEEE CRC-32, hardware
+intrinsics for CRC-32C) runs roughly **10x faster** than a software CRC of
+an arbitrary polynomial. An obscure CRC-16 has no hardware path. Software
+computes it bit-by-bit or table-driven regardless.
 
-This only applies when the choice is yours.  If the device already
+This only applies when the choice is yours. If the device already
 speaks CRC-16/Modbus, you speak CRC-16/Modbus.
 
 ### Identifying a CRC from a captured packet
@@ -135,39 +136,39 @@ speaks CRC-16/Modbus, you speak CRC-16/Modbus.
 `/proto.crc.find` takes the full packet you captured and figures out
 which catalog algorithm produced its CRC.  Three input forms:
 
-- `bin=<hex bytes>` -- raw binary packet.  The last 1 / 2 / 4 bytes
-  are tried as the CRC field; both big- and little-endian are
-  attempted.
+- `bin=<hex bytes>` -- raw binary packet. The search tries the last
+  1 / 2 / 4 bytes as the CRC field, in both big- and little-endian
+  order.
 - `asc=<text>` -- ASCII packet with a trailing hex-encoded CRC
-  (common in NMEA-style protocols).  The last 2 / 4 / 8 characters
-  are parsed as hex.
+  (common in NMEA-style protocols). The search parses the last
+  2 / 4 / 8 characters as hex.
 - `cmd=<trigger>` -- send a trigger command to the connected device,
   capture its reply, and identify the CRC in that.
 
 Optional filters narrow the search: `width=8|16|32|64`, `endian=be|le`,
-and `form=NAME` for a packet wrapped in a named framing.  Every match
-reports the algorithm name, field width, byte order, and the length of
-the preceding data, one line per match:
+and `form=NAME` for a packet wrapped in a named framing. Each match is one
+line. It reports the algorithm name, field width, byte order, and the
+length of the preceding data:
 
 ```text
 > /proto.crc.find bin=31 32 33 34 35 36 37 38 39 37 4B
   crc16-modbus  width=16  field=last2  endian=little  data=9 bytes
 ```
 
-For a whole batch of frames at once, `/proto.crc.detect <frames>...`
-takes several packets and reports only the algorithms that fit all of
-them; `/proto.crc.verify` checks one frame against a named algorithm.
+For a whole batch of frames at once, use `/proto.crc.detect <frames>...`.
+It takes several packets and reports only the algorithms that fit all of
+them. `/proto.crc.verify` checks one frame against a named algorithm.
 
 Limits:
 
-- The search only covers the reveng catalog.  A custom CRC with a
-  non-standard poly / init / refin / refout / xorout will not match --
-  the parameter space is ~10^15 for 16-bit, so brute force is not
-  tractable.  For those, `/proto.crc.reverse` recovers the Rocksoft
-  parameters algebraically (the approach from Greg Cook's
-  [reveng project](https://reveng.sourceforge.io)): give it two or
-  more captured packets as hex, or `cmd=<trigger> count=<N>` to capture
-  them from the device.
+- The search only covers the reveng catalog. A custom CRC with a
+  non-standard poly / init / refin / refout / xorout will not match.
+  The parameter space is ~10^15 for 16-bit, so brute force is not
+  tractable. For those, `/proto.crc.reverse` recovers the Rocksoft
+  parameters algebraically. This is the approach from Greg Cook's
+  [reveng project](https://reveng.sourceforge.io). Give it two or more
+  captured packets as hex. Or give it `cmd=<trigger> count=<N>` to
+  capture them from the device.
 - The tool assumes the CRC field is at the end of the packet.
   Protocols with the CRC in the middle or as a non-contiguous
   checksum require a different approach.
@@ -176,7 +177,7 @@ Limits:
   run find again; the intersection narrows the candidates.
 
 Algorithm names are the reveng catalog names (`crc16-modbus`,
-`crc16-xmodem`, `crc32`, ...); `/proto.crc.list` shows them all.
+`crc16-xmodem`, `crc32`, ...). `/proto.crc.list` shows them all.
 
 In format specs and `/proto.send`, CRC algorithm names accept suffixes:
 `_le` (little-endian, default), `_be` (big-endian), `_ascii` (hex text).
@@ -185,10 +186,10 @@ In format specs and `/proto.send`, CRC algorithm names accept suffixes:
 
 ![CRC Python code generation](img/doc_07_crc_python.svg)
 
-Generate a standalone CRC function for any algorithm in the catalog,
-in C, C#, Go, Java, Lua, Python, Rust, TypeScript, Verilog, VHDL, or
-Zig (`/proto.crc.<language>`).  The bare command emits the fastest
-variant the language and width support; flags pin a variant:
+`/proto.crc.<language>` generates a standalone CRC function for any
+algorithm in the catalog. The languages are C, C#, Go, Java, Lua, Python,
+Rust, TypeScript, Verilog, VHDL, and Zig. The bare command emits the
+fastest variant the language and width support. Flags pin a variant:
 
 ```text
 /proto.crc.python crc16-modbus           fastest for this language (default)
@@ -199,11 +200,13 @@ variant the language and width support; flags pin a variant:
 /proto.crc.c crc16-modbus crc32 file=my_crcs   several algorithms into one file
 ```
 
-`file=STEM` writes the source into the config's `firmware/` folder
-instead of the screen (a folder in `STEM` is under the config's folder),
-`symbol=NAME` renames the generated function, and `style=NAME` /
-`naming=NAME` pick the doc-comment and identifier conventions
-(`/help proto.crc.<language>` lists the values).
+Its keywords include:
+
+- `file=STEM` writes the source into the config's `firmware/` folder
+  instead of the screen. A folder in `STEM` is under the config's folder.
+- `symbol=NAME` renames the generated function.
+- `style=NAME` / `naming=NAME` pick the doc-comment and identifier
+  conventions. `/help proto.crc.<language>` lists the values.
 
 **Bit-by-bit** -- compact code, zero RAM overhead. Best for
 microcontrollers with limited memory (PIC, ATtiny).
@@ -218,9 +221,9 @@ CRC-32 and CRC-64 on large buffers. Pre-computes 8 lookup tables
 loop iteration. C and Rust only; width 32 or 64 only.
 
 (`/proto.crc.python ... --slice8` is accepted but falls back to
-`--table` -- slice-by-8 in CPython is actually slower than plain
-table-driven because PyLong allocations eat the loop-iteration
-savings.  The fallback prints a note so you know.)
+`--table`. In CPython, slice-by-8 is actually slower than plain
+table-driven, because PyLong allocations eat the loop-iteration
+savings. The fallback prints a note so you know.)
 
 All algorithm parameters (polynomial, init, reflect, xorout) are
 baked into the generated code. Copy-paste into your firmware or
@@ -275,8 +278,8 @@ def crc16_cms(data: bytes) -> int:
     return crc
 ```
 
-Both forms return `0xAEE7` for `b"123456789"` -- the docstring shows the
-catalog check value so you can verify after pasting.
+Both forms return `0xAEE7` for `b"123456789"`. The docstring shows the
+catalog check value, so you can verify after pasting.
 
 ### Verification: we test the Python; you verify everything else on your target
 
@@ -285,11 +288,17 @@ asserts the canonical reveng check value (`crc("123456789")`).  Same
 interpreter you use, so if our tests pass, your `import` works.
 
 For the **C, Rust, and VHDL** generators, we test on our development
-machines (compile + run + check), but the contract for using our
+machines (compile + run + check). But the contract for using our
 generated code is that **you verify on your own build environment
-before shipping** -- your compiler version, your target ISA, your
-simulator, your optimization flags may differ from ours.  Every
-generated file embeds the test for exactly this purpose:
+before shipping**. These may differ from ours:
+
+- your compiler version
+- your target ISA
+- your simulator
+- your optimization flags
+
+Every generated file embeds the test so that you can verify on your own
+build environment:
 
 | Language | How to verify |
 | --- | --- |
@@ -299,18 +308,23 @@ generated file embeds the test for exactly this purpose:
 | Python | No separate test needed -- the generator runs the same interpreter you do, and our test suite execs every output. If `import` succeeds, the implementation matches the catalog check value (which the docstring lists, e.g. `check: crc(b'123456789') == 0xCBF43926`). |
 
 Every generated file's self-test compares `crc("123456789")` against the
-reveng-catalog canonical check value, baked into the source at emit time.  If
-your compiler or target produces a different value, the self-test catches
-it -- you have an immediate, decisive signal that something in your build
-environment differs from ours, before the CRC ships into firmware.
+reveng-catalog canonical check value. That value is baked into the source at
+emit time. If your compiler or target produces a different value, the
+self-test catches it. That gives you an immediate, decisive signal that
+something in your build environment differs from ours. You get it before
+the CRC ships into firmware.
 
 ### What's in the box (and what you can drop for embedded)
 
-Each generated file ships with **five entry points**: a streaming triple
-(`init` / `update` / `finalize`), a one-shot wrapper that composes them,
-and a self-test.  Pick the shape that fits your call site -- a firmware
-that computes the CRC over a whole frame at once uses the one-shot;
-a streaming protocol that processes bytes as they arrive uses the triple.
+Each generated file ships with **five entry points**:
+
+- a streaming triple (`init` / `update` / `finalize`)
+- a one-shot wrapper that composes them
+- a self-test
+
+Pick the shape that fits your call site. A firmware that computes the CRC
+over a whole frame at once uses the one-shot. A streaming protocol that
+processes bytes as they arrive uses the triple.
 
 | Function | Use case | Safe to drop? |
 | --- | --- | --- |
@@ -319,8 +333,8 @@ a streaming protocol that processes bytes as they arrive uses the triple.
 | `<fname>_self_test` | One-time toolchain verification (above) | Yes, after you've verified once |
 
 For memory-constrained embedded targets, the standard toolchain
-flags strip unreferenced functions automatically -- no manual
-edits to the generated source needed:
+flags strip unreferenced functions automatically. The generated source
+needs no manual edits:
 
 - **C** -- compile with `-ffunction-sections -fdata-sections`, link
   with `-Wl,--gc-sections`.  Any function your code doesn't call
@@ -334,10 +348,11 @@ edits to the generated source needed:
 - **Python** -- not applicable (interpreted; "removing" a function
   just saves source bytes, not RAM).
 
-So an embedded firmware that calls `crc32(data, len)` once per packet
-and has run `_self_test()` once at boot can compile-and-strip down to
-just `_init` + `_update` + `_finalize` + `crc32` in the final binary,
-with no self-test overhead and no streaming-vs-one-shot duplication.
+So consider an embedded firmware that calls `crc32(data, len)` once per
+packet and has run `_self_test()` once at boot. It can compile-and-strip
+down to just `_init` + `_update` + `_finalize` + `crc32` in the final
+binary. That binary has no self-test overhead and no streaming-vs-one-shot
+duplication.
 
 **Custom CRC plugins** for non-standard checksums:
 

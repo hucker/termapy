@@ -1,11 +1,12 @@
 # Using with git
 
 Termapy configs are self-contained folders. Add one to your project
-repo and the whole team shares the same serial setup -- scripts,
-protocol files, plugins, and all. Termapy auto-generates a `.gitignore`
-in each config folder so transient data stays out of version control.
+repo, and the whole team shares the same serial setup. That setup
+includes the scripts, the protocol files, the plugins and everything else.
+termapy auto-generates a `.gitignore` in each config folder, so transient
+data stays out of version control.
 
-Launch termapy from your project root pointing at the config:
+From your project root, launch termapy with the path to the config:
 
 ```text
 termapy termapy_cfg/main_board/main_board.cfg
@@ -58,8 +59,8 @@ termapy_cfg/
 ```
 
 Data folders appear on first use, so a fresh config has none of them
-yet; the `.gitignore` names `ss/`, `cap/` and `prof/` up front so they
-stay local from the moment they appear.  `lib/` is committed on
+yet. The `.gitignore` names `ss/`, `cap/` and `prof/` up front, so they
+stay local from the moment they appear. `lib/` is committed on
 purpose: a config folder that carries its own parts resolves its `dev/`
 references on any machine (see [Devices](devices.md)).
 
@@ -76,19 +77,22 @@ a fallback default so the same config works on every checkout:
 }
 ```
 
-Each developer sets `MAIN_PORT` on their machine. The `|COM4` fallback
-is used when the variable is not set. The checked-in config keeps the
-raw template -- expansion happens in memory at load time, so the file
-in your repo always has `$(env.MAIN_PORT|COM4)`. The fallback is optional
-and really only useful on machines that might have a default port.
-If you don't need a fallback, just use `$(env.MAIN_PORT)`.
+Each developer sets `MAIN_PORT` on their machine. When the variable is
+not set, termapy uses the `|COM4` fallback. The checked-in config keeps
+the raw template. Expansion happens in memory at load time, so the file
+in your repo always has `$(env.MAIN_PORT|COM4)`. The fallback is
+optional, and really only useful on machines that might have a default
+port. If you don't need a fallback, use `$(env.MAIN_PORT)`.
 
-Use any variable name that fits your project. Multiple boards? Use
-descriptive names like `MAIN_PORT`, `DEBUG_PORT`, `AUX_PORT`, etc.
+Use any variable name that fits your project. If you have multiple
+boards, use descriptive names like `MAIN_PORT`, `DEBUG_PORT`, `AUX_PORT`,
+etc.
 
-The above also shows setting the default UI mode with an environment variable
-defaulting to the `tui`. You can use this technique for any config value -- paths, flags, whatever. Just make sure to document the expected variables for your team, and
-consider providing a `.env` file or setup script to make it easy to get started.
+The example above also sets the default UI mode from an environment
+variable, with `tui` as the fallback. This technique works for any config
+value, such as paths or flags. Document the expected variables for your
+team. Consider providing a `.env` file or setup script to make it easy to
+get started.
 
 ### Setting the variable
 
@@ -98,7 +102,8 @@ consider providing a `.env` file or setup script to make it easy to get started.
 setx MAIN_PORT COM7
 ```
 
-Restart your terminal after `setx` -- it does not affect the current session.
+After `setx`, restart your terminal. `setx` does not affect the current
+session.
 
 **Windows (current session only):**
 

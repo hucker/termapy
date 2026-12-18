@@ -1,24 +1,24 @@
 # Authoring device profiles
 
-A device profile is a JSON file that tells termapy what commands a
-serial device understands and how to interpret its responses.  The
-MCP bridge consumes profiles to give LLMs structured device control:
-typed JSON in, typed JSON out, with safety gating.
+A device profile is a JSON file that tells termapy what commands a serial
+device understands, and how to interpret its responses. The MCP bridge
+consumes profiles to give LLMs structured device control: typed JSON in,
+typed JSON out, with safety gating.
 
-This page is for **anyone authoring a profile** — engineers writing
-one by hand, and LLMs drafting one from a help dump.  For the
-normative format specification (matching rules, timing semantics,
-and the forward-compatibility policy), see `docs/profile-spec.md`
-in the repository; this page is the practical guide.
+This page is for **anyone authoring a profile**: engineers writing one by
+hand, and LLMs drafting one from a help dump. This page is the practical
+guide. For the normative format specification, see `docs/profile-spec.md`
+in the repository. The specification covers the matching rules, the timing
+semantics and the forward-compatibility policy.
 
-An AI client such as Claude Code can drive a device reasonably well with
-no profile at all, working from whatever help text or sample responses
-you give it.  For ongoing use a profile is worth the investment: it
-removes the trial and error, and gives the model typed commands and
-responses, so control is more robust and errors are handled better.
+An AI client such as Claude Code can drive a device reasonably well with no
+profile at all. It works from whatever help text or sample responses you
+give it. For ongoing use, a profile is worth the investment. It removes the
+trial and error, and gives the model typed commands and responses. So
+control is more robust, and errors are handled better.
 
 If you control the device firmware, add a command that returns the JSON
-profile directly; users of your device are then up and running with AI
+profile directly. Users of your device are then up and running with AI
 control in minutes.
 
 ## File layout
@@ -39,13 +39,13 @@ A profile is a JSON object with these top-level keys:
 
 Only `commands` is strictly required.  Everything else is optional.
 
-**Wire-level settings live in cfg, not the profile.**  Baud rate,
-byte size, parity, stop bits, flow control, encoding, and line
-ending are session properties — they depend on the user's USB
-adapter and hardware setup, not on the device contract.  Set them
-in your `termapy_cfg/<name>/<name>.cfg` file.  See
-[Configuration](config.md) for the field reference.  For NDJSON devices, set `cfg.protocol`
-to `"ndjson"`; the default `"text"` covers most devices.
+**Wire-level settings live in the config, not the profile.** Baud rate,
+byte size, parity, stop bits, flow control, encoding and line ending are
+session properties. They depend on the user's USB adapter and hardware
+setup, not on the device contract. Set them in your
+`termapy_cfg/<name>/<name>.cfg` file. See [Configuration](config.md) for the
+field reference. For NDJSON devices, set `cfg.protocol` to `"ndjson"`. The
+default, `"text"`, covers most devices.
 
 ## Per-command schema
 
@@ -72,20 +72,20 @@ Each entry in `commands` describes one device command:
 The kill switch.  `false` means "this entry exists in the profile but
 is hidden from the MCP catalog and not dispatched by the executor."
 A bare invocation of a disabled command falls through to literal
-`/term.send` (the same behavior you get without any profile at all).
+`/term.send`. That is the same behavior you get without any profile at all.
 
-**When drafting a profile for a legacy device** — for example after
-pasting a device's `help` output into Claude — every entry MUST start
-with `enabled: false`.  The engineer reviews each command and flips
-the flag to `true` only after auditing safety, args, and (ideally)
-testing one or two sample responses.  The default of `true` exists
-to keep curated profiles working unchanged; it is **not** the default
-you should emit when generating a draft.
+**When drafting a profile for a legacy device**, every entry MUST start with
+`enabled: false`. An example is a draft made after pasting a device's `help`
+output into Claude. The engineer reviews each command. They flip the flag to
+`true` only after auditing safety and args, and ideally after testing one or
+two sample responses. The default of `true` exists to keep curated profiles
+working unchanged. It is **not** the default you should emit when generating
+a draft.
 
 ### `help` (string, required)
 
-One-line description.  Shown by `/help <cmd>`.  Copy verbatim from
-the device's own help table when authoring from a help dump.
+One-line description, shown by `/help <cmd>`. When authoring from a help
+dump, copy it verbatim from the device's own help table.
 
 ### `args` (string, optional)
 
@@ -108,24 +108,23 @@ Four tiers, in order of increasing caution:
 | `mutable`     | Changes device state but reversible              | `set_led on`, `baud 9600`          |
 | `destructive` | Irreversible / data-loss / requires confirmation | `reset`, `factory_clear`, `erase`  |
 
-**Only `destructive` triggers the MCP confirmation gate.**  The
-LLM cannot run a destructive command without explicit `confirm=true`
-on the tool call (which a well-behaved client elicits from the user).
-The other tiers are documentation that helps the LLM and the
-engineer reason about the device.
+**Only `destructive` triggers the MCP confirmation gate.** The LLM cannot
+run a destructive command without explicit `confirm=true` on the tool call.
+A well-behaved client elicits that from the user. The other tiers are
+documentation that helps the LLM and the engineer reason about the device.
 
-A tier name termapy doesn't recognize is treated as `destructive`
-(confirmation required): if a future spec revision adds a stronger
-tier, older hosts gate it instead of silently running it.
+termapy treats a tier name it doesn't recognize as `destructive`
+(confirmation required). So if a future spec revision adds a stronger tier,
+older hosts gate it instead of silently running it.
 
-Because unknown fields and values load with warnings rather than
-errors, a typo (`"saftey"`) won't stop a load — the warning carries a
-did-you-mean suggestion, and `termapy --validate-profile <path>
---strict` turns warnings into a failing exit code for CI and
-pre-commit hooks. Run it on every profile you edit.
+Unknown fields and values load with warnings rather than errors. So a typo
+(`"saftey"`) won't stop a load, and the warning carries a did-you-mean
+suggestion. `termapy --validate-profile <path> --strict` turns warnings into
+a failing exit code for CI and pre-commit hooks. Run it on every profile you
+edit.
 
-When in doubt between `mutable` and `destructive`: **err on the side
-of `destructive`**.  Friction is recoverable; data loss isn't.
+When in doubt between `mutable` and `destructive`, **err on the side of
+`destructive`**. Friction is recoverable; data loss isn't.
 
 ### `response` (object, optional)
 
@@ -140,10 +139,10 @@ Describes how to parse the device's reply.  Six formats:
 | `lines`   | Collect lines until `terminator` regex matches or idle gap                | `["line1", "line2", ...]`      |
 | `json`    | Parse the full response as one JSON document                              | the parsed value               |
 
-A format name termapy doesn't recognize degrades to `text` — the
-call still returns the raw response instead of failing, so profiles
-written for a newer spec stay usable.  Prefer `text` over the old
-catch-all `regex` pattern `(?s)(?P<text>.*)`.
+A format name termapy doesn't recognize degrades to `text`. The call still
+returns the raw response instead of failing, so profiles written for a newer
+spec stay usable. Prefer `text` over the old catch-all `regex` pattern
+`(?s)(?P<text>.*)`.
 
 Common patterns:
 
@@ -152,42 +151,40 @@ Common patterns:
 - **Multi-line dump ending with `OK`:** `lines` with `terminator: "^OK$"`.
 - **Multi-line with no terminator:** `lines` (idle-gap collection).
 - **NDJSON device:** `json`.
-- **Side-effect command, no reply:** `none`.  The executor waits a
-  short window (default 100 ms, override with `timeout_ms`) and fails
-  the call if the device replies anyway — catching stale profiles and
-  firmware regressions instead of silently dropping the unexpected
-  bytes.  Whitespace-only replies are ignored.  Set `timeout_ms: 0`
-  to opt out of the silence check entirely (true fire-and-forget).
+- **Side-effect command, no reply:** `none`. The executor waits a short
+  window (default 100 ms, override with `timeout_ms`). It fails the call if
+  the device replies anyway. This catches stale profiles and firmware
+  regressions, instead of silently dropping the unexpected bytes. The
+  executor ignores whitespace-only replies. To opt out of the silence check
+  entirely (true fire-and-forget), set `timeout_ms: 0`.
 
 ### `response.timeout_ms` (integer)
 
-How long to wait for the response before timing out.  Defaults to
-`cfg.default_response_timeout_ms` (which itself defaults to 1000
-ms).  Bump for slow operations like resets, self-tests, or flash
-erases.
+How long to wait for the response before timing out. Defaults to
+`cfg.default_response_timeout_ms`, which itself defaults to 1000 ms. For
+slow operations like resets, self-tests or flash erases, raise it.
 
 ### `response.types` (object, optional)
 
-Maps regex named-group names to type coercions.  Recognized type
-strings: `int`, `float`, `bool`, `hex` (parses base-16), `str`
-(default).  Failed coercions silently fall back to the raw string —
-the LLM gets *something* even on bad data.  Unrecognized coercion
-names behave as `str`.
+Maps regex named-group names to type coercions. Recognized type strings:
+`int`, `float`, `bool`, `hex` (parses base-16), `str` (default). A failed
+coercion silently falls back to the raw string, so the LLM gets *something*
+even on bad data. An unrecognized coercion name behaves as `str`.
 
 ### `response.units` / `typed_args[].unit` (optional)
 
 Unit-of-measure metadata: `"units": {"mv": "mV"}` on a response,
-`"unit": "ms"` on an argument.  Purely descriptive — no conversion
-happens — but it is exactly what an LLM needs to interpret a bare
-number like `-287` (centi-degrees? volts?).  Declare it whenever a
-value's unit isn't obvious from the name.
+`"unit": "ms"` on an argument. It is purely descriptive, and no conversion
+happens. But it is exactly what an LLM needs to interpret a bare number like
+`-287` (centi-degrees? volts?). When a value's unit isn't obvious from the
+name, declare it.
 
 ### `send_template` (string, optional)
 
-For commands that take a single inline argument.  Use Python-format
-syntax: `"AT+LED {state}"` (note the space — the wire syntax matches
-the device, not necessarily termapy convention).  The LLM types
-`AT+LED on`; termapy matches against the template, sends it through.
+For commands that take a single inline argument. Use Python-format syntax:
+`"AT+LED {state}"`. Note the space: the wire syntax matches the device, not
+necessarily termapy convention. The LLM types `AT+LED on`. termapy matches it
+against the template, and sends it through.
 
 If omitted, the command is sent verbatim.
 
@@ -197,24 +194,23 @@ Structured argument schema used by codegen tools.  Each entry:
 `{"name": "...", "type": "<builtin or custom name>", "required": true,
 "help": "...", "enum": [...], "min": ..., "max": ...}`.
 
-`type` accepts either a **builtin** (`int`, `float`, `bool`, `hex`,
-`str`) or a **custom name declared in the profile's top-level `types`
-block** (see below).  When the MCP dispatcher binds a `typed_args`
-entry, the validator runs before the request hits the wire — bad
-values short-circuit to a structured failure naming the rejected
-value, the violated constraint, and the canonical command name.
+`type` accepts either a **builtin** (`int`, `float`, `bool`, `hex`, `str`)
+or a **custom name declared in the profile's top-level `types` block** (see
+below). When the MCP dispatcher binds a `typed_args` entry, the validator
+runs before the request hits the wire. A bad value short-circuits to a
+structured failure. The failure names the rejected value, the violated
+constraint and the canonical command name.
 
 ## Profile-local types
 
-A v2 profile may declare a top-level `types` block — a map of named
-user-defined types referenced by `typed_args[i].type`.  This is how a
-device declares its own argument vocabulary (e.g. one device's
-lenient bool of `on/off/true/false/yes/no/1/0/high/low` vs. another's
-strict `0/1`) without forking the schema.
+A v2 profile may declare a top-level `types` block: a map of named
+user-defined types referenced by `typed_args[i].type`. This is how a device
+declares its own argument vocabulary without forking the schema. For
+example, one device has a lenient bool of
+`on/off/true/false/yes/no/1/0/high/low`, and another a strict `0/1`.
 
-The five builtins always resolve directly; custom names cannot
-shadow them (`bool`, `int`, etc. are reserved).  Six `kind` values
-are recognized:
+The five builtins always resolve directly. Custom names cannot shadow them
+(`bool`, `int`, etc. are reserved). termapy recognizes six `kind` values:
 
 | `kind`        | Required fields            | Behavior                                                                             |
 | ------------- | -------------------------- | ------------------------------------------------------------------------------------ |
@@ -248,28 +244,28 @@ Example:
 
 Notes:
 
-- **`format_spec` is a wired-up stub.**  The schema accepts it and the
-  registry parses the `spec` string via the same format-spec parser
-  used by `/proto.*` (see the protocol-testing guide).  The validator
-  is currently a pass-through — calls succeed without checking
-  individual bytes — so authors can declare binary-field types today
-  and the byte-level enforcement lands when needed.
-- **Case is significant.**  Enum members match exactly.  If a device
-  accepts both `ON` and `on`, list both explicitly.
-- **No `types` block ⇒ no behavior change.**  Existing profiles using
-  only builtin `typed_args.type` values keep working identically.
-- The catalog emits the `types` block verbatim and inlines a
-  `type_info` field on each `typed_args` entry so an LLM reading the
-  catalog sees the full contract per arg without cross-referencing.
+- **`format_spec` is a wired-up stub.** The schema accepts it. The registry
+  parses the `spec` string via the same format-spec parser used by
+  `/proto.*` (see the protocol-testing guide). The validator is currently a
+  pass-through: calls succeed without checking individual bytes. So authors
+  can declare binary-field types today, and the byte-level enforcement lands
+  when needed.
+- **Case is significant.** Enum members match exactly. If a device accepts
+  both `ON` and `on`, list both explicitly.
+- **No `types` block ⇒ no behavior change.** Existing profiles using only
+  builtin `typed_args.type` values keep working identically.
+- The catalog emits the `types` block verbatim. It also inlines a
+  `type_info` field on each `typed_args` entry. So an LLM reading the catalog
+  sees the full contract per arg, without cross-referencing.
 
 ## Top-level blocks
 
 ### `error_detection`
 
-Server-side error pattern, applied across all responses.  When the
-device returns text matching `pattern`, the executor fails the call
-with the captured `message` group as the error string.  Wins over
-`response.pattern` if both could match.
+Server-side error pattern, applied across all responses. When the device
+returns text matching `pattern`, the executor fails the call. The captured
+`message` group is the error string. If both could match, `error_detection`
+wins over `response.pattern`.
 
 ```json
 "error_detection": {
@@ -284,14 +280,14 @@ string, optional `startup_banner` regex.
 
 ### `memory`
 
-How `/mem.*` talks to the device's memory.  `dialect` names the wire
-grammar (`termapy` = the `MEM.R` / `MEM.W` / `MEM.INFO` spec in
-[Memory](memory.md)); `max_block`, `address_bits` and `endian` pin the
-facts a device without `MEM.INFO` cannot report.  Explicit values win
-over `MEM.INFO`, which wins over the defaults (64 / 32 / `le`).  A
-device with its own peek/poke grammar uses `"dialect": "template"` with
-a `read` template, an optional `write` template and `ack` / `error`
-regexes -- the field table is in [Memory](memory.md).
+How `/mem.*` talks to the device's memory. `dialect` names the wire grammar
+(`termapy` = the `MEM.R` / `MEM.W` / `MEM.INFO` spec in [Memory](memory.md)).
+`max_block`, `address_bits` and `endian` pin the facts a device without
+`MEM.INFO` cannot report. Explicit values win over `MEM.INFO`, which wins
+over the defaults (64 / 32 / `le`). A device with its own peek/poke grammar
+uses `"dialect": "template"`. The `memory` block then gives a `read`
+template, an optional `write` template and `ack` / `error` regexes. The field
+table is in [Memory](memory.md).
 
 ```json
 "memory": {"dialect": "termapy", "max_block": 64, "address_bits": 32, "endian": "le"}
@@ -315,8 +311,8 @@ When a user pastes a device help table and asks for a profile draft:
    safe and useful even without sample responses.
 
 5. **Bump `response.timeout_ms`** for commands whose names or help
-   text suggest slow operations: `reset`, `mfg`, `standby`, anything
-   involving `flash`, `wait`, `erase`, `cal`.
+   text suggest slow operations. Examples are `reset`, `mfg`, `standby`, and
+   anything involving `flash`, `wait`, `erase` or `cal`.
 
 6. **Don't invent `response.pattern` or `response.types` without
    sample responses.**  A wrong regex is worse than `format: lines`.
@@ -325,8 +321,8 @@ When a user pastes a device help table and asks for a profile draft:
    `response` block, NOT the top-level `types` block — see rule 10.)
 
 7. **Mark hazardous commands** even when not strictly destructive.
-   GPIO writes, motor controls, RF transmits, fee-based API calls —
-   set `safety: destructive` so the gate fires and add a note.
+   Examples are GPIO writes, motor controls, RF transmits and fee-based API
+   calls. Set `safety: destructive` so the gate fires. Add a note.
 
 8. **Add a top-level `_notes` block** summarizing what was inferred
    and what needs human review:
@@ -346,29 +342,31 @@ When a user pastes a device help table and asks for a profile draft:
    Underscore-prefixed keys are accepted by the schema as metadata.
 
 9. **Never set `enabled: true` in a draft**, even for commands that
-   look obviously safe like `version`.  The user toggles each one
-   themselves — that's the audit signature.
+   look obviously safe like `version`. The user toggles each one
+   themselves: that's the audit signature.
 
 10. **Promote repeated argument vocabularies into the top-level
-    `types` block.**  When you see the same vocabulary repeated across
-    commands — every toggle accepting on/off, several commands sharing
-    a `["1","2","tot"]` enum, multiple args matching `<digits>(us|ms|s)`
-    — declare the contract once at the top level and reference it by
-    name from each `typed_args` entry.  This gives the LLM a precise,
-    reusable vocabulary instead of forcing it to read every command's
-    inline enum.
+    `types` block.** When you see the same vocabulary repeated across
+    commands, declare the contract once at the top level. Reference it by
+    name from each `typed_args` entry. Examples of repeated vocabularies:
 
-    Only declare values you can see in the help output — don't extend
-    the vocabulary speculatively.  Pick from the six kinds (`enum`,
-    `int_range`, `float_range`, `str_length`, `pattern`, `format_spec`;
-    see the "Profile-local types" section above).  Custom type names
-    must NOT collide with the five builtins (`int`, `float`, `bool`,
-    `hex`, `str`); pick a domain name like `on_off`, `channel`,
-    `duration`.
+    - every toggle accepting on/off
+    - several commands sharing a `["1","2","tot"]` enum
+    - multiple args matching `<digits>(us|ms|s)`
 
-    Skip dual-mode args — commands whose help text says "accepts a
-    bool OR a duration" must stay as builtin `str` (or `bool`) until
-    a union kind exists, or the validator will reject the second mode.
+    This gives the LLM a precise, reusable vocabulary, instead of forcing it
+    to read every command's inline enum.
+
+    Only declare values you can see in the help output: don't extend the
+    vocabulary speculatively. Pick from the six kinds (`enum`, `int_range`,
+    `float_range`, `str_length`, `pattern`, `format_spec`; see the
+    "Profile-local types" section above). Custom type names must NOT collide
+    with the five builtins (`int`, `float`, `bool`, `hex`, `str`). Pick a
+    domain name like `on_off`, `channel`, `duration`.
+
+    Skip dual-mode args. A command whose help text says "accepts a bool OR a
+    duration" must stay as builtin `str` (or `bool`) until a union kind
+    exists. Otherwise, the validator will reject the second mode.
 
 ## Drafting a profile with an AI
 
@@ -381,14 +379,13 @@ adds critical drafting rules.  In Claude Desktop / VS Code MCP:
 
 1. Invoke the `draft_profile` prompt (the client UI lists available
    prompts; pick this one).
-2. Paste your device help dump in the `help_output` field.  Optionally
-   add a startup banner, sample responses for a few high-value
-   commands, and any engineer notes ("RF transmits are billable, mark
-   destructive").
+2. Paste your device help dump in the `help_output` field. Optionally, add a
+   startup banner and sample responses for a few high-value commands. You can
+   also add engineer notes ("RF transmits are billable, mark destructive").
 3. The LLM reads this guide + your inputs and returns one JSON object
    with `enabled: false` on every command.
-4. Save the draft to `<cfg>/<device>.profile.json` and proceed to the
-   engineer workflow below.
+4. Save the draft to `<cfg>/<device>.profile.json`. Then follow the engineer
+   workflow below.
 
 ### Without MCP (chat-only)
 
@@ -461,9 +458,9 @@ If you have the firmware source (C, Rust, Python — anything), point
 the LLM at it instead of (or in addition to) a help dump.  Useful
 extras to ask the LLM to extract:
 
-- **Command dispatch table** for the canonical command list (look for
+- **Command dispatch table** for the canonical command list. Look for
   arrays of `{name, handler}` structs, sub-command routers, or a
-  central `if/else if (strcmp(arg, "x") == 0)` ladder).
+  central `if/else if (strcmp(arg, "x") == 0)` ladder.
 - **Argument parsers** for vocabulary — `parseBool`, `parseChannel`,
   enum string tables.  These define the exact `types` block entries.
 - **`printf`/`puts` calls in command handlers** for response shape —
@@ -471,11 +468,11 @@ extras to ask the LLM to extract:
 - **Constants for timing** — `#define WDT_RESET_TIME_MS 5000` tells
   you a precise `response.timeout_ms` for the reset command.
 
-Source-code drafts are typically more precise than help-dump drafts
-(you can see the actual parsers, not just the help string), but
-they're also longer to produce — the LLM has more to read.  For a
-device you already have a help dump from, prefer the help-dump flow;
-fall back to source when the help text is terse or ambiguous.
+Source-code drafts are typically more precise than help-dump drafts,
+because you can see the actual parsers, not just the help string. But
+they're also longer to produce, because the LLM has more to read. For a
+device you already have a help dump from, prefer the help-dump flow. When
+the help text is terse or ambiguous, fall back to source.
 
 ## Workflow for the engineer
 
@@ -502,6 +499,6 @@ The profile is just a JSON file; edit it freely.
 - `/profile.info` — inspect the active profile.
 - `/mcp.info` — see destructive count, enabled-vs-draft split.
 - `/profile.load cmd=<command>` — for devices that publish their own
-  profile via a wire command like `AT+HELP.JSON`.  Same destination
-  as the file path -- the active profile namespace -- so the rest of
-  the system is agnostic to where the JSON came from.
+  profile via a wire command like `AT+HELP.JSON`. Its destination is the
+  same as the file path's: the active profile namespace. So the rest of the
+  system is agnostic to where the JSON came from.

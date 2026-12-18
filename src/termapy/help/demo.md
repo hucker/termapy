@@ -14,7 +14,7 @@ Or from within termapy:
 - `/demo`: switch to the demo config (creates it if needed)
 - `/demo.force`: reset demo to defaults and switch to it
 
-`--demo` and `/demo` keep the demo as you left it: a setting you saved, or a
+`--demo` and `/demo` keep the demo as you left it. A setting you saved, or a
 script you edited, is still there next time. A file the demo ships and you
 removed comes back. `/demo.force` puts every shipped file back as it was.
 
@@ -24,8 +24,8 @@ removed comes back. `/demo.force` puts every shipped file back as it was.
 termapy --vt100 --demo
 ```
 
-Paired with `--vt100`, `--demo` connects to a different simulated device (the
-reserved `DEMO_VT100` port): instead of the line-oriented AT device above, it
+With `--vt100`, `--demo` connects to a different simulated device, on the
+reserved `DEMO_VT100` port. It is not the line-oriented AT device above. It
 draws a colored, cursor-addressed **menu** (arrow keys / `j`/`k` to move, Enter
 to open) and a live **status dashboard** (`q` returns). It exists to show what
 VT100 passthrough renders that plain line output can't. Quit with Ctrl-]. See
@@ -44,9 +44,9 @@ The demo creates a complete project at `termapy_cfg/demo/` with:
 - **Protocol test files**: at_test, bitfield_inline, modbus_inline
 - **Plugins**: cmd (custom shortcut), probe (device query), temp_plot (sparkline), traffic (RX/TX byte tap)
 - **Symbol table**: sym/demo.symbols.json, names for the `mem` addresses (try `/sym main`, `/sym 0x2010`, `/sym.search g*`), with two constants the build holds (`/sym kBaud`, `/sym CONSOLE`)
-- **Device file**: dev/console.device.json, the UART block as a part; the `CONSOLE` pointer constant points at it, so the block's registers also answer to the firmware's name (try `/sym CONSOLE_MODE`, `/mem.read CONSOLE_MODE.ON`, `/sym.info`)
+- **Device file**: dev/console.device.json, the UART block as a part. The `CONSOLE` pointer constant points at it, so the block's registers also answer to the firmware's name (try `/sym CONSOLE_MODE`, `/mem.read CONSOLE_MODE.ON`, `/sym.info`)
 - **Profile**: demo.profile.json, the device's commands, which the config's `profile_path` loads at connect, so the welcome lists them (try `/help.target`, `/profile.info`)
-- **Memory**: 16 KB of RAM behind the full `MEM.R` / `MEM.W` / `MEM.M` / `MEM.INFO` spec (try `/mem.dump gTemp 16`, `/mem.read U1MODE`, `/mem.write U1MODE.ON 0`, `/mem.str sBanner`, `/mem.or gFlags 0x10`); the same bytes through the legacy `mem <addr> [count]` / `mem <addr> =<hex>` grammar after `/profile.load demo_legacy.profile.json`
+- **Memory**: 16 KB of RAM behind the full `MEM.R` / `MEM.W` / `MEM.M` / `MEM.INFO` spec (try `/mem.dump gTemp 16`, `/mem.read U1MODE`, `/mem.write U1MODE.ON 0`, `/mem.str sBanner`, `/mem.or gFlags 0x10`). After `/profile.load demo_legacy.profile.json`, the legacy `mem <addr> [count]` / `mem <addr> =<hex>` grammar reaches the same bytes
 
 ## Device commands
 
@@ -97,8 +97,8 @@ Use `/proto.send` with hex bytes (CRC included):
 /proto.send 01 03 00 05 00 01 94 0B       # read back register 5
 ```
 
-Supports function codes 0x03 (read holding registers) and 0x06
-(write single register) with CRC16 enforced.
+The device supports function codes 0x03 (read holding registers) and 0x06
+(write single register), and enforces CRC16.
 
 ## Data capture commands
 
@@ -130,10 +130,10 @@ Supports function codes 0x03 (read holding registers) and 0x06
 | traffic.py   | `/traffic.*`  | RX/TX byte tap: count, hex-dump, rate, snoop (passive observer pattern)     |
 
 `probe.py` is the best starting template for plugins that send and parse a single
-device response.  `traffic.py` is the template for plugins that need to *watch*
-the byte stream without disrupting normal operation -- it demonstrates the
-``ctx.serial.rx_observer()`` / ``ctx.serial.tx_observer()`` context managers (see
-[Writing Plugins](writing-plugins.md) for the full pattern).
+device response. `traffic.py` is the template for plugins that need to *watch*
+the byte stream without disrupting normal operation. It demonstrates the
+``ctx.serial.rx_observer()`` / ``ctx.serial.tx_observer()`` context managers.
+See [Writing Plugins](writing-plugins.md) for the full pattern.
 
 ### `/traffic.*` subcommands
 
@@ -153,15 +153,15 @@ demo> AT+RAMP
   TX: 8  RX: 5  bytes
 ```
 
-`AT+RAMP\r` is the 8 bytes sent and `0.0\r\n` the 5 received.  A device that
-takes longer than 50ms to start answering needs a bigger gap,
-`/traffic.count wait_gap=200ms AT+INFO`; with `wait_gap=0ms` the reply arrives
+`AT+RAMP\r` is the 8 bytes sent, and `0.0\r\n` the 5 received. A device that
+takes longer than 50ms to start answering needs a bigger gap:
+`/traffic.count wait_gap=200ms AT+INFO`. With `wait_gap=0ms`, the reply arrives
 after the count and lands in whatever is measuring next.
 
-`/traffic.rate 3s` counts whatever moves during the window, so on the idle
-demo it reports zero; run it while something streams.
+`/traffic.rate 3s` counts whatever moves during the window. So on the idle
+demo it reports zero. Run it while something streams.
 `/traffic.hexdump capture.log 10s` writes ten seconds of both directions to
-`cap/capture.log`.  `/traffic.snoop 4F 4B timeout=2s` waits for `OK` in the
-received bytes; it blocks, so it runs only in a `.run` script.
+`cap/capture.log`. `/traffic.snoop 4F 4B timeout=2s` waits for `OK` in the
+received bytes. It blocks, so it runs only in a `.run` script.
 
 ---

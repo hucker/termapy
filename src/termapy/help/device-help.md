@@ -1,9 +1,9 @@
 # Device help integration
 
 If your target device can publish a v2 profile JSON over the wire,
-termapy will load it and make every declared command available to the
-LLM (via MCP), to `/help`, and to the CLI/TUI completer.  The device
-feels integrated into the terminal because its full typed contract is
+termapy loads it. termapy then makes every declared command available to
+the LLM (via MCP), to `/help`, and to the CLI/TUI completer. The device
+feels integrated into the terminal, because its full typed contract is
 right there alongside termapy's own commands.
 
 ## How it works
@@ -14,26 +14,30 @@ right there alongside termapy's own commands.
    one of the per-mode variants `mcp_on_connect_cmd`,
    `tui_on_connect_cmd`, `cli_on_connect_cmd`).
 
-`/profile.load` installs the JSON as the active profile.  Everything
-that consults the active profile -- the MCP catalog, the dispatch
-executor's typed-arg validation, transport rules, error detection,
-`/help`, autocompletion -- sees the device's full contract.
+`/profile.load` installs the JSON as the active profile. Everything
+that consults the active profile sees the device's full contract. That
+includes:
+
+- the MCP catalog
+- the dispatch executor's typed-arg validation
+- error detection
+- `/help`
+- autocompletion
 
 ![Device target commands in /help.target](img/doc_09_target_help.svg)
 
-Once loaded, the active profile can be saved to disk with
-`/profile.save`; the default path is `<cfg_dir>/<cfg_name>.profile.json`
-so the next connect picks it up automatically via the `profile_path`
-cfg key (see [config.md](config.md)) -- that key resolves to the
-default path when unset, so the saved file is found without any
-extra configuration.  Promotes a device-fetched profile to a
-checked-in file you can hand-edit.
+To save the loaded profile to disk, use `/profile.save`. The default
+path is `<cfg_dir>/<cfg_name>.profile.json`. To load it at every connect,
+set the `profile_path` config key to its name (see [config.md](config.md)).
+The TUI, the CLI and MCP then all load it. When `profile_path` is empty,
+only MCP loads a profile, `<cfg_name>.profile.json` beside the config by
+convention. The TUI and CLI then load nothing. `/profile.save` promotes a
+device-fetched profile to a checked-in file you can hand-edit.
 
 ## JSON format
 
-The device must return a v2 profile JSON object.  See
-[authoring-profiles.md](authoring-profiles.md) for the full schema;
-the minimum is:
+The device must return a v2 profile JSON object. For the full schema,
+see [authoring-profiles.md](authoring-profiles.md). The minimum is:
 
 ```json
 {
@@ -52,29 +56,29 @@ Each command entry can carry:
 - `long_help` (optional) -- multi-line prose for `/help <command>`.
 - `flags` (optional) -- flag map (canonical + alias entries).
 - `safety` (optional) -- `readonly` / `safe` / `mutable` / `destructive`, in increasing order of caution (see [Authoring profiles](authoring-profiles.md)).
-- `enabled` (optional, default true) -- audit gate.  Drafts emit false.
+- `enabled` (optional, default true) -- audit gate. Drafts emit false.
 - `send_template`, `typed_args`, `response` -- profile-aware
-  dispatch fields.  See the authoring guide for details.
+  dispatch fields. See the authoring guide for details.
 
 A device that publishes the full v2 contract gets typed-arg
 validation, structured response parsing, and the destructive-command
-confirmation gate for free.  A device that publishes only `help` +
-`args` still works -- termapy treats the profile as documentation
+confirmation gate for free. A device that publishes only `help` +
+`args` still works. termapy treats that profile as documentation,
 without the executor's structured features.
 
 Optional top-level blocks the device may publish:
 
 - `profile_version`, `profile_revision`, `profile_date` -- metadata.
-- `transport` -- baud rate, line endings, encoding, default timeouts.
-  Applied to the live cfg on load (with a per-field divergence
-  warning if cfg and profile disagreed).
 - `error_detection` -- regex pattern that flags device-reported
   errors in responses.
 - `types` -- profile-local type vocabulary (enum / int_range /
-  float_range / str_length / pattern / format_spec).  Referenced by
-  name from `typed_args[i].type`.
+  float_range / str_length / pattern / format_spec).
+  `typed_args[i].type` refers to these types by name.
 
-The JSON can be a single line or pretty-printed.  Termapy scans the
+termapy refuses a profile that has a `transport` block. Wire-level
+settings, such as baud rate, line ending and encoding, live in the config.
+
+The JSON can be a single line or pretty-printed. Termapy scans the
 response for the first `{` and parses from there, so preamble text
 (echo, status messages) before the JSON is fine.
 
@@ -94,8 +98,8 @@ response for the first `{` and parses from there, so preamble text
 
 ## Implementing on your device
 
-The simplest implementation: have a command that prints a JSON string
-to the serial port.  For an AT command set, something like:
+The simplest implementation is a command that prints a JSON string to
+the serial port. For an AT command set, something like:
 
 ```c
 if (strcmp(cmd, "AT+HELP.JSON") == 0) {
@@ -111,9 +115,9 @@ Or build it from your command table at runtime so it stays in sync.
 
 ## Auto-load on connect
 
-If you want the profile to load automatically every time termapy
-connects, put the `/profile.load cmd=...` step in your cfg's
-`on_connect_cmd` (or the MCP-specific variant):
+To load the profile automatically on every connect, put the
+`/profile.load cmd=...` step in your config's `on_connect_cmd`, or its
+MCP-specific variant:
 
 ```json
 {
@@ -128,8 +132,8 @@ Per-mode variants (`tui_on_connect_cmd`, `cli_on_connect_cmd`,
 ## Demo
 
 The bundled demo device publishes a v2 profile via `AT+HELP.JSON`.
-Run the demo, then `/profile.load cmd=AT+HELP.JSON` -- the device
-commands appear in `/help`, autocomplete, and (in MCP) the catalog
-with their full typed contract.
+Run the demo. Then run `/profile.load cmd=AT+HELP.JSON`. The device
+commands appear in `/help`, in autocomplete, and (in MCP) in the
+catalog with their full typed contract.
 
 ---

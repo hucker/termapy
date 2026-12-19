@@ -28,7 +28,7 @@ from termapy.cli_flags import (
     oneshot_json,
     terminal_confirm,
 )
-from termapy.cli_modes import Switch
+from termapy.cli_modes import EXEC_MAX_WAIT_S, EXEC_WAIT_S, Switch
 from termapy.config import (
     CONFIG_LOAD_ERRORS,
     cfg_dir,
@@ -83,6 +83,7 @@ class CLITerminal(TerminalHost):
         run_script: str | None = None,
         exec_cmd: str | None = None,
         exec_json: bool = False,
+        exec_wait: float = EXEC_WAIT_S,
         term_width: int | None = None,
         zero_config: bool = False,
         output_level: str | None = None,
@@ -100,6 +101,9 @@ class CLITerminal(TerminalHost):
             exec_cmd: Optional single command string; if given, dispatches
                 it once and exits with status 0/1.  Mutually exclusive
                 with ``run_script`` (entry.py enforces).
+            exec_json: Answer ``exec_cmd`` with its JSON envelope.
+            exec_wait: ``--wait``: the quiet, in seconds, that ends the
+                device's reply to ``exec_cmd``.
             term_width: Optional terminal width override.
             zero_config: True when the app started without a config file.
                 Triggers the welcome banner + port list on ``run()`` and
@@ -117,6 +121,7 @@ class CLITerminal(TerminalHost):
         self.run_script = run_script
         self.exec_cmd = exec_cmd
         self._exec_json = exec_json
+        self._exec_wait_s = exec_wait
         self.term_width = term_width
         self.zero_config = zero_config
         self.output_level = output_level
@@ -608,13 +613,13 @@ class CLITerminal(TerminalHost):
             else:
                 self._raw(line if color_on else plain)
 
+    def _on_rx_lines(self, lines: list[str]) -> None:
+        """Received lines: shown, then fed to the expect watcher and text capture, as in every frontend."""
+        self._show_rx(lines)
+        self._feed_rx_consumers(lines)
+
     def _start_reader(self) -> None:
         """Start the background serial reader thread."""
-
-        def on_lines(lines: list[str]) -> None:
-            self._show_rx(lines)
-            # Expect watcher and text capture, the same as every frontend.
-            self._feed_rx_consumers(lines)
 
         def on_hex(rows: list[str], lines: list[str]) -> None:
             for row in rows:
@@ -629,7 +634,7 @@ class CLITerminal(TerminalHost):
         # used to start one here and drop the handle, leaving teardown
         # nothing to wait on.
         self.engine.start_reader(
-            on_lines=on_lines,
+            on_lines=self._on_rx_lines,
             on_clear=lambda: self._raw("\x1b[2J\x1b[H", end=""),
             on_capture_done=self._capture_done,
             on_error=lambda detail: self._err(f"Serial error: {detail}"),
@@ -734,8 +739,8 @@ class CLITerminal(TerminalHost):
         arrives later via the background reader thread.  We watch the
         reader directly via ``ctx.serial.rx_observer``: every chunk of
         received bytes resets a "last arrival" clock, and we exit
-        once the rx stream has been quiet for ``_EXEC_IDLE_GAP_S``
-        (default 500ms).  Capped at ``_EXEC_MAX_WAIT_S`` (60s) so a
+        once the rx stream has been quiet for ``--wait`` (``EXEC_WAIT_S``,
+        500 ms, when not given).  Capped at ``EXEC_MAX_WAIT_S`` (60 s) so a
         runaway device can't hang the pipeline indefinitely.
 
         Why an observer instead of ``serial_port.wait_for_idle()``:
@@ -772,10 +777,10 @@ class CLITerminal(TerminalHost):
                 result = self.ctx.dispatch(command)
                 # A one-shot that opened no port has no reply to wait for.
                 deadline = _time.monotonic() + (
-                    self._EXEC_MAX_WAIT_S if self.engine.is_connected else 0.0
+                    EXEC_MAX_WAIT_S if self.engine.is_connected else 0.0
                 )
                 while _time.monotonic() < deadline and not self._exit_requested:
-                    if (_time.monotonic() - last_arrival[0]) >= self._EXEC_IDLE_GAP_S:
+                    if (_time.monotonic() - last_arrival[0]) >= self._exec_wait_s:
                         break
                     _time.sleep(0.01)
         except KeyboardInterrupt:
@@ -785,6 +790,12 @@ class CLITerminal(TerminalHost):
             self._exec_exit_code = 130  # SIGINT convention
             self.engine.disconnect()
             return
+        # The reply ended at --wait: a line the reader still holds (one with
+        # no ending yet, or a CR kept for its LF) prints now, since the
+        # reader's own flush waits for 200 ms of quiet.
+        held = self.engine.held_lines()
+        if held:
+            self._on_rx_lines(held)
         if (
             self._open_failure
             and not result.success
@@ -804,12 +815,6 @@ class CLITerminal(TerminalHost):
         )
         self._exec_exit_code = 0 if result.success or sent else 1
         self.engine.disconnect()
-
-    # Tuning knobs for _run_exec_mode.  Class constants so they're
-    # easy to find / override in a subclass or test, and so the docstring
-    # references stay accurate without magic numbers in the body.
-    _EXEC_IDLE_GAP_S = 0.5  # quiet period that signals "device done"
-    _EXEC_MAX_WAIT_S = 60.0  # hard cap so runaway streams can't hang us
 
     def _run_interactive(self) -> None:
         """Run the interactive input loop.
@@ -1080,6 +1085,7 @@ def _run_cli_mode(session: SessionArgs) -> Switch | None:
                 run_script=run_script,
                 exec_cmd=exec_cmd,
                 exec_json=exec_json,
+                exec_wait=session.wait,
                 term_width=session.term_width,
                 zero_config=True,
                 output_level=session.output_level,
@@ -1104,6 +1110,7 @@ def _run_cli_mode(session: SessionArgs) -> Switch | None:
         run_script=run_script,
         exec_cmd=exec_cmd,
         exec_json=exec_json,
+        exec_wait=session.wait,
         term_width=session.term_width,
         output_level=session.output_level,
         assume_yes=session.yes,

@@ -8,7 +8,6 @@ from crcglot import Crc
 from termapy.protocol import (
     CRC_CATALOGUE,
     CrcAlgorithm,
-    FrameCollector,
     apply_format,
     builtins_crc_dir,
     builtins_viz_dir,
@@ -16,7 +15,6 @@ from termapy.protocol import (
     diff_columns,
     extract_fmt_title,
     format_diff_markup,
-    format_hex,
     format_hex_dump,
     get_crc_registry,
     load_crc_plugins,
@@ -41,6 +39,7 @@ from termapy.protocol.core import (
     inject_column_value,
 )
 from termapy.protocol.crc import _generic_crc  # private; explicit submodule
+from termapy.serial_port import format_hex
 
 # ── parse_hex ──────────────────────────────────────────────────────────────
 
@@ -402,64 +401,6 @@ class TestPatternMatching:
         data, mask = parse_pattern("01 ** 03")
         assert mask == b"\xff\x00\xff", "wildcard byte should have 0x00 mask"
         assert data == b"\x01\x00\x03", "wildcard byte should have 0x00 data"
-
-
-# ── FrameCollector ─────────────────────────────────────────────────────────
-
-
-class TestFrameCollector:
-    def test_single_frame_via_flush(self):
-        """Data fed, then flushed after timeout."""
-        fc = FrameCollector(timeout_ms=50)
-        # Assign
-        result_feed = fc.feed(b"\x01\x02\x03", now=0.0)
-        result_flush_early = fc.flush(now=0.030)
-        result_flush_after = fc.flush(now=0.060)
-        # Assert
-        assert result_feed is None, "no frame yet on first feed"
-        assert result_flush_early is None, "not enough silence"
-        assert result_flush_after == b"\x01\x02\x03", "frame complete"
-
-    def test_accumulated_frame(self):
-        """Multiple feeds within timeout combine into one frame."""
-        fc = FrameCollector(timeout_ms=50)
-        fc.feed(b"\x01\x02", now=0.0)
-        fc.feed(b"\x03\x04", now=0.020)  # within timeout
-        result = fc.flush(now=0.080)
-        assert result == b"\x01\x02\x03\x04", "feeds within timeout should combine"
-
-    def test_two_frames(self):
-        """Gap between feeds produces two separate frames."""
-        fc = FrameCollector(timeout_ms=50)
-        # Assign
-        fc.feed(b"\x01\x02", now=0.0)
-        # Second feed after timeout gap - triggers emit of first frame
-        frame1 = fc.feed(b"\x03\x04", now=0.100)
-        frame2 = fc.flush(now=0.200)
-        # Assert
-        assert frame1 == b"\x01\x02", "first frame emitted on gap detection"
-        assert frame2 == b"\x03\x04", "second frame emitted on flush"
-
-    def test_reset_clears_buffer(self):
-        """reset() discards buffered bytes so a later flush emits no stale frame."""
-        fc = FrameCollector(timeout_ms=50)
-        fc.feed(b"\x01\x02", now=0.0)
-        assert fc.pending == 2, "pending should reflect buffered bytes"
-        fc.reset()
-        assert fc.pending == 0, "reset should clear pending count"
-        assert fc.flush(now=1.0) is None, "flush after reset should return None"
-
-    def test_flush_no_data(self):
-        """Flushing an idle collector returns None, not an empty frame."""
-        fc = FrameCollector(timeout_ms=50)
-        assert fc.flush(now=1.0) is None, "flush with no data should return None"
-
-    def test_pending_property(self):
-        """pending counts buffered bytes, starting from zero."""
-        fc = FrameCollector(timeout_ms=50)
-        assert fc.pending == 0, "initial pending should be 0"
-        fc.feed(b"\x01\x02\x03", now=0.0)
-        assert fc.pending == 3, "pending should be 3 after feeding 3 bytes"
 
 
 # ── parse_proto_script ─────────────────────────────────────────────────────

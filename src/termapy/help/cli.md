@@ -497,7 +497,8 @@ termapy: error: use rig or --demo to name the config, not both
 
 | Flag              | What it does                                                  |
 | ----------------- | ------------------------------------------------------------- |
-| `-e`, `--exec CMD...` | Run one command and exit (CLI mode).  The command is the rest of the line, quotes optional, so `-e` goes last.  Implies `--cli` and `--no-color`.  See [One-shot exec](#one-shot-exec--e----exec) below. |
+| `-e`, `--exec CMD...` | Run one command and exit (CLI mode).  The command is the rest of the line, quotes optional, so `-e` goes last.  Implies `--cli` and `--no-color`.  See [One-shot exec](#one-shot-exec--e----exec) below. After a port, text without the prefix goes to the device raw (see [A port and text](#a-port-and-text-sent-raw)). |
+| `--wait DURATION` | With `-e`: how long the device must be quiet to end its reply, `500ms` when not given. `0` sends and exits without reading. Goes before `-e` (see [`--wait`](#how-long-it-waits---wait)). |
 | `-r`, `--run SCRIPT` | Run a `.run` script headlessly, then exit.                    |
 | `--proto NAME`    | Run a `.pro` protocol test headlessly and write JSON results (see [Protocol testing](protocol-testing.md)). |
 | `-y`, `--yes`     | Answer yes to the command line's questions: `--stop`, `--new`'s overwrite, a CLI session's. Without it or `--no` they are asked at a terminal, else answered no; a pipe never answers. Not the TUI's dialogs; never under `--mcp`. |
@@ -618,6 +619,49 @@ Uptime: 0h 0m 0s
 Free memory: 29135 bytes
 ```
 
+### A port and text: sent raw
+
+Name a port instead of a config, and give text that does not start with the
+prefix. termapy then sends the text to the device and prints the reply:
+
+```sh
+termapy COM7 -e AT+VER             # with the port's saved settings
+termapy COM7 9600 crlf -e AT+VER   # new settings, saved for next time
+termapy COM7 --wait 0 -e reset     # send, and exit without reading
+```
+
+This path loads none of the command system, so it starts fast.
+
+- The port opens with its scratch config, as `termapy COM7` does. termapy
+  saves the settings after the port in that config.
+- The text goes out as typed, with the config's line ending (`eol`), CR unless
+  you saved another. termapy expands no `$(...)` in it.
+- No on-connect command runs.
+- Each line ending that the config's `eol_rx` finds prints as your system's
+  newline. The bytes between the endings print as the device sent them, color
+  codes included.
+- A port that does not open prints `termapy: Cannot open COM7: <why>` on
+  stderr, and the exit code is `1`. stdout holds only the reply.
+
+Text that starts with the prefix runs as a command: `termapy COM7 -e
+/port.info`. A config name or `--json` also takes the full path. There, the
+config's transforms and variables apply.
+
+### How long it waits: `--wait`
+
+A one-shot that sends text to the device waits for the reply. The reply ends
+when the device has been quiet for 500 ms, counted from the send. It never
+waits longer than 60 seconds. To change the quiet, put `--wait` before `-e`:
+
+```sh
+termapy COM7 --wait 100ms -e AT+VER    # a fast device
+termapy COM7 --wait 2s -e calibrate    # a device that thinks before it answers
+termapy my_device --wait 0 -e reboot   # send, and exit without reading
+```
+
+`--wait` takes a duration, as `/delay` does (`500us`, `25ms`, `1.5s`). A bare
+number other than `0` is refused, because it has no unit.
+
 ### Exit code contract
 
 The exit code is `0` if termapy successfully dispatched the command, and `1`
@@ -681,6 +725,9 @@ only the command's output:
 - connect-time autorun (`on_connect_cmd`, the help banner)
 - the "`Connected: ...`" banner
 - the input-echo prefix (`> AT+VER`)
+- the `termapy: Using <config>` line for a scratch or `--board` config that
+  termapy reuses as it stands. A `Created` or `Updated` line still shows on
+  stderr, because termapy wrote the file.
 
 `--exec` also implies `--no-color`, so ANSI escapes never reach captured
 stdout. `-e` runs exactly one command. If your one-shot needs init steps,

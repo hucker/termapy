@@ -1637,6 +1637,118 @@ def test_metadata_guard_fires_on_a_probe():
     )
 
 
+# ── The serial layer imports no feature ─────────────────────────────────────
+# Sending a line and reading its answer is the serial layer's job, so a
+# one-shot that does only that (registry port-text-sends-raw) must not pay
+# for the protocol package, capture or the plugin system.  Found 2026-12-18:
+# the reply framing lived in protocol.core, and SerialEngine imported capture,
+# which imports protocol and with it crcglot.
+_SERIAL_LAYER = ("serial_port.py", "serial_engine.py")
+_FEATURE_PACKAGES = ("termapy.protocol", "termapy.capture", "termapy.plugins")
+
+
+def _is_type_checking(test: ast.expr) -> bool:
+    """Whether an ``if`` tests ``TYPE_CHECKING`` or ``typing.TYPE_CHECKING``."""
+    return (isinstance(test, ast.Name) and test.id == "TYPE_CHECKING") or (
+        isinstance(test, ast.Attribute) and test.attr == "TYPE_CHECKING"
+    )
+
+
+def _import_time_imports(statements: Iterable[ast.AST]) -> list[ast.Import | ast.ImportFrom]:
+    """The imports among ``statements`` that run at import: none in a function or under ``if TYPE_CHECKING``.
+
+    A class body runs at import, so its imports count; an ``else`` beside
+    ``TYPE_CHECKING`` runs too.
+    """
+    found: list[ast.Import | ast.ImportFrom] = []
+    for node in statements:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+            continue
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            found.append(node)
+        elif isinstance(node, ast.If) and _is_type_checking(node.test):
+            found.extend(_import_time_imports(node.orelse))
+        else:
+            found.extend(_import_time_imports(ast.iter_child_nodes(node)))
+    return found
+
+
+def _feature_imports(tree: ast.Module, rel: str) -> list[str]:
+    """Each import in ``rel`` of a ``_FEATURE_PACKAGES`` module that runs when ``rel`` is imported."""
+    found: list[str] = []
+    for node in _import_time_imports(tree.body):
+        if isinstance(node, ast.Import):
+            names = [alias.name for alias in node.names]
+        else:
+            module = node.module or ""
+            names = [module, *(f"{module}.{alias.name}" for alias in node.names)]
+        if any(
+            name == package or name.startswith(package + ".")
+            for name in names
+            for package in _FEATURE_PACKAGES
+        ):
+            found.append(f"{rel}:{node.lineno}  {ast.unparse(node)}")
+    return found
+
+
+@pytest.mark.rule("serial-layer-imports-no-feature")
+def test_serial_layer_imports_no_feature():
+    """serial_port and serial_engine import no protocol, capture or plugins module when they load."""
+    # Act
+    violations = [
+        line
+        for name in _SERIAL_LAYER
+        for line in _feature_imports(
+            ast.parse((SRC / name).read_text(encoding="utf-8")), f"termapy/{name}"
+        )
+    ]
+
+    # Assert
+    assert violations == [], (
+        "the serial layer imports a feature package when it loads:\n  "
+        + "\n  ".join(violations)
+        + "\n\nImport it in the function that uses it, or move what the serial layer"
+        " needs into it (registry serial-layer-imports-no-feature)."
+    )
+
+
+@pytest.mark.rule("serial-layer-imports-no-feature")
+def test_serial_layer_guard_fires_on_a_probe():
+    """The guard flags a feature import at top level, in a class body and beside TYPE_CHECKING, and passes the rest."""
+    # Arrange
+    probe = textwrap.dedent(
+        """
+        import termapy.protocol
+        from termapy.capture import CaptureEngine
+        from termapy import plugins
+        from typing import TYPE_CHECKING
+        from termapy.defaults import cfg_value
+        import termapy.protocols
+        if TYPE_CHECKING:
+            from termapy.capture import CaptureEngine
+        else:
+            from termapy.plugins import BoundaryException
+        class Holder:
+            from termapy.protocol.core import read_frame
+        def later():
+            from termapy.protocol import read_frame
+        """
+    )
+
+    # Act
+    actual = [line.split("  ", 1)[1] for line in _feature_imports(ast.parse(probe), "probe")]
+
+    # Assert
+    expected = [
+        "import termapy.protocol",
+        "from termapy.capture import CaptureEngine",
+        "from termapy import plugins",
+        "from termapy.plugins import BoundaryException",
+        "from termapy.protocol.core import read_frame",
+    ]
+    assert actual == expected, "a TYPE_CHECKING body, a function body and a near name pass"
+
+
 # ── Whether a path stays in a folder has one check ──────────────────────────
 #
 # ``folders.inside`` (a name under a folder) and ``folders.is_inside`` (a path
@@ -1693,8 +1805,9 @@ def test_containment_guard_fires_on_a_probe():
 
 # ── A text line goes out one way ──────────────────────────────────────────────
 #
-# A device line goes through ``ctx.serial.send``, which adds the line ending,
-# encodes it and paces it (tx_char_delay_ms / tx_line_delay_ms).  Encoding a
+# A device line goes through ``serial_port.send_line`` (``ctx.serial.send`` to
+# a plugin), which adds the line ending, encodes it and paces it
+# (tx_char_delay_ms / tx_line_delay_ms).  Encoding a
 # line by hand and writing the bytes skips the pacing: until 2026-10-31 ten
 # places did, /term.send among them.  Binary is the other path, ``write``
 # with bytes as given.  These files write encoded text on purpose.
@@ -1702,8 +1815,8 @@ def test_containment_guard_fires_on_a_probe():
 # A function named "*" allows the whole module; it only ever narrows.
 ENCODED_WRITE_ALLOWED: dict[tuple[str, str], str] = {
     (
-        "termapy/plugins/handles/serial.py",
-        "send",
+        "termapy/serial_port.py",
+        "send_line",
     ): "the owner: the line ending, the encoding, the pacing",
     (
         "termapy/builtins/commands/term.py",

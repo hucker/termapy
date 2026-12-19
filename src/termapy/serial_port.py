@@ -1,7 +1,10 @@
 """Serial port I/O wrapper and reader data processor.
 
 ``SerialPort`` wraps a serial port with logging, frame reading, idle
-detection, and queue draining. ``SerialReader`` processes raw bytes into
+detection, and queue draining; ``read_frame`` reads one reply by its
+silence gap, the loop ``SerialPort.read_raw`` and the protocol runner
+share; ``send_line`` sends one text line, ending, encoding and pacing it.
+``SerialReader`` processes raw bytes into
 display lines, handling encoding, line splitting, EOL markers, ANSI
 partial-escape buffering, and clear-screen detection, plus the hex view's
 rows of the bytes as received.
@@ -15,13 +18,12 @@ import codecs
 import queue
 import re
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Protocol
 
-from termapy.defaults import RX_NEWLINE_MODES
+from termapy.defaults import RX_NEWLINE_MODES, cfg_value
 from termapy.markup import escape_markup
-from termapy.protocol.core import format_hex
 
 # How a write longer than this reaches the driver when the config's
 # ``tx_chunking`` is on: in pieces this size, back to back.  Measured
@@ -32,6 +34,206 @@ from termapy.protocol.core import format_hex
 # FT232R's 384-byte FIFO.  A pause between the pieces changed nothing, so
 # there is none.
 TX_CHUNK_BYTES = 192
+
+
+# Reading a device: its bytes as hex for the hex view, and a reply ended by
+# its silence gap.  They live here, not in the protocol package, so the
+# serial layer loads none of it (registry serial-layer-imports-no-feature).
+
+
+def format_hex(data: bytes) -> str:
+    """Format bytes as a single-line hex string.
+
+    Example: ``b'\\x01\\x03\\x00\\x0a'`` -> ``'01 03 00 0A'``.
+    """
+    return " ".join(f"{byte:02X}" for byte in data)
+
+
+class FrameCollector:
+    """Accumulate raw bytes and emit complete frames based on timeout gap.
+
+    A silence gap (default 50ms) after receiving data marks the end of a
+    frame. This is the framing method used by Modbus RTU and many simple
+    embedded protocols.
+
+    Args:
+        timeout_ms: Silence gap in milliseconds to consider a frame complete.
+    """
+
+    def __init__(self, timeout_ms: int = 50) -> None:
+        self._timeout_s = timeout_ms / 1000.0
+        self._buf = bytearray()
+        self._last_feed: float | None = None
+
+    def feed(self, data: bytes, now: float | None = None) -> bytes | None:
+        """Feed received bytes into the collector.
+
+        Args:
+            data: Raw bytes received from the serial port.
+            now: Current timestamp (seconds). Defaults to ``time.monotonic()``.
+
+        Returns:
+            Complete frame bytes if a timeout gap was detected before this
+            new data (meaning the previous data was a complete frame),
+            or None if still accumulating.
+        """
+        if now is None:
+            now = time.monotonic()
+
+        completed = None
+        # If we had data buffered and enough silence elapsed, emit it
+        if self._buf and self._last_feed is not None:
+            gap = now - self._last_feed
+            if gap >= self._timeout_s:
+                completed = bytes(self._buf)
+                self._buf.clear()
+
+        self._buf.extend(data)
+        self._last_feed = now
+        return completed
+
+    def flush(self, now: float | None = None) -> bytes | None:
+        """Flush any buffered data as a complete frame if timeout has elapsed.
+
+        Call this periodically (or after waiting) to emit frames that ended
+        with silence.
+
+        Args:
+            now: Current timestamp (seconds). Defaults to ``time.monotonic()``.
+
+        Returns:
+            Complete frame bytes, or None if no data or timeout not yet reached.
+        """
+        if now is None:
+            now = time.monotonic()
+
+        if self._buf and self._last_feed is not None:
+            gap = now - self._last_feed
+            if gap >= self._timeout_s:
+                completed = bytes(self._buf)
+                self._buf.clear()
+                self._last_feed = None
+                return completed
+        return None
+
+    def reset(self) -> None:
+        """Discard any buffered data and reset state."""
+        self._buf.clear()
+        self._last_feed = None
+
+    @property
+    def pending(self) -> int:
+        """Number of bytes currently buffered."""
+        return len(self._buf)
+
+    def take(self) -> bytes:
+        """The bytes buffered so far, removed, whether or not a gap has ended them."""
+        data = bytes(self._buf)
+        self.reset()
+        return data
+
+
+def read_frame(
+    next_chunk: Callable[[], bytes], carry: bytes, timeout_ms: int, frame_gap_ms: int
+) -> tuple[bytes, bytes]:
+    """One frame by its silence gap, and the bytes that begin the next.
+
+    The one framing loop: ``SerialPort.read_raw`` feeds it from the RX
+    queue and the protocol runner from a port it reads itself.  A chunk
+    that arrives after the gap ends the frame and comes back as the
+    carry, the next read's first bytes, so a reply that comes in two
+    frames loses neither (review 2026-11-26, D8: the runner's own copy
+    dropped that chunk).
+
+    Args:
+        next_chunk: The next bytes received, waiting about 10 ms at most;
+            ``b""`` when none came.
+        carry: The previous read's carry, the start of this frame.
+        timeout_ms: How long to wait for a frame.
+        frame_gap_ms: The silence that ends one.
+
+    Returns:
+        ``(frame, carry)``: the frame, and the bytes the next read begins
+        with.  When the timeout comes before a gap, the frame is what
+        arrived, ``b""`` if nothing did: a reply cut by the timeout is
+        returned, never dropped, and never held as a carry, which a device
+        that never pauses would grow without end (review 2026-11-26, N8).
+    """
+    collector = FrameCollector(timeout_ms=frame_gap_ms)
+    deadline = time.monotonic() + timeout_ms / 1000.0
+    if carry:
+        collector.feed(carry, time.monotonic())
+    while time.monotonic() < deadline:
+        chunk = next_chunk()
+        now = time.monotonic()
+        # Silence or not, a frame whose gap has passed is complete; a
+        # chunk that came after it starts the next one.
+        frame = collector.flush(now)
+        if frame is not None:
+            return frame, chunk
+        if chunk:
+            collector.feed(chunk, now)
+    return collector.take(), b""
+
+
+class _Writer(Protocol):
+    """What ``send_line`` writes to: an open port, or a plugin's serial handle."""
+
+    def write(self, data: bytes, /) -> object:
+        """Write ``data`` as given."""
+
+
+def send_line(port: _Writer, text: str, cfg: Mapping[str, Any]) -> None:
+    """Send ``text`` as one device line: the line ending added, encoded, paced.
+
+    The one way a text line goes out (registry ``tx-text-one-path``): a
+    plugin reaches it as ``ctx.serial.send``, and the raw port send
+    (``termapy PORT -e TEXT``) calls it with the open port.  Binary -- a
+    transfer, the protocol subsystem's packets and setup lines,
+    ``/term.raw`` -- goes straight to ``write`` and is never paced.
+
+    Pacing is TeraTerm's transmit delay, both off by default: with
+    ``tx_char_delay_ms`` each character is written on its own and
+    followed by that wait, and ``tx_line_delay_ms`` waits after the line
+    ending.  For a device that drops bytes arriving back to back.  The
+    wait blocks the calling thread, a worker wherever a command runs.
+
+    The whole line is encoded first, so a character the encoding cannot
+    take fails the send before any of it goes out.
+
+    Args:
+        port: What the bytes are written to.
+        text: The line without its ending (``""`` sends the ending alone).
+        cfg: The config whose ``eol``, ``encoding``, ``tx_char_delay_ms``
+            and ``tx_line_delay_ms`` apply.
+
+    Raises:
+        OSError: What ``port.write`` raises; pyserial's ``SerialException``
+            is one.
+        UnicodeError: The configured encoding cannot take the text.
+        LookupError: The configured encoding does not exist.
+    """
+    line = text + cfg_value(cfg, "eol")
+    encoding = cfg_value(cfg, "encoding")
+    data = line.encode(encoding)
+    char_delay_s = cfg_value(cfg, "tx_char_delay_ms") / 1000
+    line_delay_s = cfg_value(cfg, "tx_line_delay_ms") / 1000
+    if char_delay_s <= 0:
+        port.write(data)
+    else:
+        # Incremental, so a multi-byte character goes out whole and a
+        # stateful encoding writes its preamble once, not per character.
+        encoder = codecs.getincrementalencoder(encoding)()
+        for char in line:
+            chunk = encoder.encode(char)
+            if chunk:
+                port.write(chunk)
+                time.sleep(char_delay_s)
+        tail = encoder.encode("", final=True)
+        if tail:
+            port.write(tail)
+    if line_delay_s > 0:
+        time.sleep(line_delay_s)
 
 
 class SerialPort:
@@ -140,8 +342,6 @@ class SerialPort:
             Complete frame bytes; at the timeout, what arrived, empty bytes
             when nothing did.
         """
-        from termapy.protocol import read_frame
-
         frame, self._carry = read_frame(self._next_chunk, self._carry, timeout_ms, frame_gap_ms)
         return frame
 
@@ -603,6 +803,16 @@ class SerialReader:
                 self._flush_pending(result)
 
         return result
+
+    def held_lines(self) -> list[str]:
+        """Take what is held mid-line now, as the lines ``process`` flushes after 200 ms of quiet.
+
+        For a reply known to have ended: a one-shot whose ``--wait`` is
+        shorter than that quiet ends first, and asks here instead.
+        """
+        result = ReaderResult()
+        self._flush_pending(result)
+        return result.lines
 
     def _flush_pending(self, result: ReaderResult) -> None:
         """Move what is held mid-line into *result*: no more bytes belong to it.

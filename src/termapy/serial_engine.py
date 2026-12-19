@@ -17,12 +17,12 @@ from threading import Event
 from typing import TYPE_CHECKING, Any
 
 from termapy import diag_log
-from termapy.capture import CaptureEngine
 from termapy.defaults import DEFAULT_CMD_PREFIX, cfg_value, cmd_prefix
-from termapy.plugins import BoundaryException
+from termapy.diag_log import BoundaryException
 from termapy.serial_port import SerialPort, SerialReader
 
 if TYPE_CHECKING:
+    from termapy.capture import CaptureEngine
     from termapy.port_control import PortSource
 
 # Upper bound on ``disconnect``'s join.  Teardown is a real
@@ -371,6 +371,16 @@ def classify_serial_error(
     return msg
 
 
+def open_failure_text(port: str, detail: str) -> str:
+    """What a failed open says, in every frontend: ``Cannot open PORT: why``.
+
+    Args:
+        port: The port as the config or the command named it.
+        detail: Why, the engine's ``last_error``; empty when it gave none.
+    """
+    return f"Cannot open {port}: {detail}" if detail else f"Cannot open {port}"
+
+
 class SerialEngine:
     """Serial connection manager.
 
@@ -380,7 +390,9 @@ class SerialEngine:
 
     Args:
         cfg: Config dict (read for encoding, line endings, etc.).
-        capture: CaptureEngine instance for data capture.
+        capture: CaptureEngine instance for data capture; None for a run
+            that never captures (the raw port send, registry
+            ``port-text-sends-raw``), which then loads no capture module.
         open_fn: Callable that takes cfg and returns a serial port object.
         log: Log callback - log(direction, text).
     """
@@ -388,7 +400,7 @@ class SerialEngine:
     def __init__(
         self,
         cfg: dict,
-        capture: CaptureEngine,
+        capture: CaptureEngine | None,
         open_fn: Callable[[dict], Any],
         log: Callable[[str, str], None] | None = None,
     ) -> None:
@@ -508,7 +520,7 @@ class SerialEngine:
         nothing: its claim is that it runs (registry
         ``capture-owns-claim``).
         """
-        return self._serial_claimed or self._capture.mode == "bin"
+        return self._serial_claimed or (self._capture is not None and self._capture.mode == "bin")
 
     @serial_claimed.setter
     def serial_claimed(self, value: bool) -> None:
@@ -733,6 +745,18 @@ class SerialEngine:
             diag_log.warning(self.last_error)
         return not alive
 
+    def held_lines(self) -> list[str]:
+        """Stop the reader, then take the line it held mid-arrival (``SerialReader.held_lines``).
+
+        For a reply known to have ended, as a one-shot's does at ``--wait``:
+        the reader's own flush waits for 200 ms of quiet, which a shorter
+        wait ends before.  Empty when no reader was made, or one is still
+        running (its join expired).
+        """
+        if not self.stop_reader() or self._reader is None:
+            return []
+        return self._reader.held_lines()
+
     def disconnect(self) -> None:
         """Stop the reader, end a capture still running, then close the port.
 
@@ -749,7 +773,8 @@ class SerialEngine:
         # Read before stop_reader: the reader closes and disowns its port on the way out.
         device = self.open_device
         self.stop_reader()
-        self._capture.stop()
+        if self._capture is not None:
+            self._capture.stop()
         if device:
             diag_log.info("port close: %s", device)
         if self._port_obj:
@@ -833,7 +858,7 @@ class SerialEngine:
                                 )
 
                     # Before this pass's data is delivered: it came after the end.
-                    if on_capture_done and self._capture.time_is_up():
+                    if on_capture_done and self._capture is not None and self._capture.time_is_up():
                         on_capture_done()
 
                     # Resync the receive-newline mode from the (shared) cfg

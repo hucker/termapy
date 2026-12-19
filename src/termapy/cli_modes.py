@@ -38,6 +38,12 @@ CONFIG_ONLY: Final = "config"
 # A config, or a port, which opens with its own scratch config (made at first use).
 CONFIG_OR_PORT: Final = "config_or_port"
 
+# How long -e waits for the device's reply, counted from the send: until the
+# device has been quiet this long (--wait), and never past the cap, so a
+# device that never pauses cannot hold the run.
+EXEC_WAIT_S: Final = 0.5
+EXEC_MAX_WAIT_S: Final = 60.0
+
 
 # ── What each mode's runner is given ─────────────────────────────────────────
 # One record per mode, holding exactly what its runner reads, under the
@@ -142,9 +148,14 @@ class McpArgs(NamedTuple):
 
 
 class ExecArgs(NamedTuple):
-    """``-e COMMAND``: the one command, the config it runs on, and how the CLI talks."""
+    """``-e COMMAND``: the one command, the config it runs on, how long it waits, and how the CLI talks.
+
+    ``wait`` is ``--wait``, the quiet that ends the device's reply, in
+    seconds; None when not given, which is ``EXEC_WAIT_S``.
+    """
 
     exec_cmd: str
+    wait: float | None = None
     config: str | None = None
     demo: bool = False
     output_level: str | None = None
@@ -206,6 +217,7 @@ class SessionArgs(NamedTuple):
     yes: bool = False
     no: bool = False
     exec_cmd: str | None = None
+    wait: float = EXEC_WAIT_S
     run: str | None = None
     json: bool = False
 

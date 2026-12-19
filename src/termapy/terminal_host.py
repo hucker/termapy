@@ -39,6 +39,7 @@ from termapy.plugins import CmdResult, InternalHandle, PluginContext
 from termapy.plugins.capabilities import DISCONNECTED, STATE_MESSAGES, state_message
 from termapy.plugins.output_levels import OUTPUT_LEVEL_RANK, OUTPUT_MIN_RANK
 from termapy.scripting import strip_ansi
+from termapy.serial_engine import open_failure_text
 from termapy.serial_port import eol_label_markup, strip_eol_markers
 from termapy.session_log import (
     LOG_STARTED,
@@ -474,9 +475,7 @@ class TerminalHost:
         Args:
             port: The name that was tried; None for the cfg's port.
         """
-        port_name = port or self.cfg["serial"]["port"] or "?"
-        detail = self.engine.last_error
-        return f"Cannot open {port_name}: {detail}" if detail else f"Cannot open {port_name}"
+        return open_failure_text(port or self.cfg["serial"]["port"] or "?", self.engine.last_error)
 
     def _connect_for_command(self, port: str | None = None) -> None:
         """``ctx.serial.connect``: open the port or raise why it did not open.

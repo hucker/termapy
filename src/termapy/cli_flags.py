@@ -22,6 +22,7 @@ Available flags:
     --watch sessions   the same for running termapys, and their logs' lines
     --check            validate config, print JSON status
     --new NAME PORT .. create a config, then hand it back to main()
+    PORT -e TEXT       send TEXT to the device and print its reply, raw
 
 Signatures are intentionally uniform: ``run_*(opts) -> None`` where
 ``opts`` is the mode's record from ``cli_modes`` (``PortsArgs``), holding
@@ -53,7 +54,7 @@ if TYPE_CHECKING:
     import argparse
     from collections.abc import Callable, Iterable, Sequence
     from pathlib import Path
-    from typing import NoReturn
+    from typing import Any, NoReturn
 
     from rich.console import Console
 
@@ -1206,6 +1207,7 @@ def run_scratch(
     *,
     usage_error: Callable[[str], NoReturn],
     source: PortSource | None = None,
+    say_reuse: bool = True,
 ) -> Path:
     """Open ``termapy PORT [SETTING ...]``: the port's scratch config, made or updated; return its path.
 
@@ -1225,6 +1227,9 @@ def run_scratch(
         settings: The words after it.
         usage_error: Reports a bad setting and exits 2 (``parser.error``).
         source: A substitute port list, as ``resolve_port`` takes it.
+        say_reuse: Print the ``Using`` line for a config reused as it
+            stands.  False for an ``-e`` run, which says only what it wrote
+            (registry ``oneshot-status-names-writes``).
 
     Returns:
         The scratch config's ``.cfg`` path.
@@ -1244,11 +1249,112 @@ def run_scratch(
         usage_error(str(e))
     except (RuntimeError, OSError) as e:
         fail_startup(str(e))
-    print(f"termapy: {verb} {path}", file=sys.stderr)
+    if say_reuse or verb != "Using":
+        print(f"termapy: {verb} {path}", file=sys.stderr)
     return path
 
 
-def run_board(name: str, *, usage_error: Callable[[str], NoReturn]) -> Path:
+def run_port_send(config_path: str, text: str, wait: float) -> None:
+    """``termapy PORT -e TEXT``: send text to the device and print its reply, with no command system.
+
+    The fast path for a port and text without the prefix (registry
+    ``port-text-sends-raw``).  The port's scratch config, which
+    ``run_scratch`` settled, gives the port settings, the line ending
+    (``eol``) and the receive-newline mode (``eol_rx``).  The text goes out
+    as typed: no ``$(...)`` is expanded and no on-connect command runs.  The
+    port opens through ``SerialEngine``, as every session's does, so the
+    allow-list, the exclusive open and a failure's words are the same.
+
+    Returns only when ``text`` begins with the config's prefix: a command,
+    which the full path runs.  Otherwise it exits: 0 once the text went
+    out, 1 when the port did not open or the write failed.
+
+    Args:
+        config_path: The port's scratch config.
+        text: The ``-e`` text.
+        wait: ``--wait``: the quiet, in seconds, that ends the reply; 0
+            sends and exits without reading.
+    """
+    from termapy.config import CONFIG_LOAD_ERRORS, cap_folder_of, load_config, open_serial
+    from termapy.defaults import cfg_value, cmd_prefix
+    from termapy.serial_engine import SerialEngine, open_failure_text
+    from termapy.serial_port import send_line
+
+    try:
+        # Unchecked: nothing here shows what the check finds.
+        cfg = load_config(config_path, check=False)
+    except CONFIG_LOAD_ERRORS as e:
+        fail_startup(f"failed to load config: {e}")
+    if text.lstrip().startswith(cmd_prefix(cfg)):
+        return
+    folder = cap_folder_of(config_path)
+    engine = SerialEngine(cfg, capture=None, open_fn=lambda c: open_serial(c, cap_folder=folder))
+    if not engine.connect():
+        fail_startup(open_failure_text(cfg["serial"]["port"], engine.last_error))
+    import serial
+
+    try:
+        port = engine.serial_port
+        if port is None:
+            fail_startup(open_failure_text(cfg["serial"]["port"], engine.last_error))
+        device: Any = port.port
+        try:
+            send_line(port, text, cfg)
+            # Out of the driver before the port closes, which can drop
+            # what it still holds.
+            device.flush()
+        except (OSError, serial.SerialException) as e:
+            fail_startup(f"Send error: {e}")
+        if wait:
+            try:
+                _print_reply(device, wait, cfg_value(cfg, "eol_rx"))
+            except (OSError, serial.SerialException) as e:
+                print(f"termapy: Read error: {e}", file=sys.stderr)
+    finally:
+        engine.disconnect()
+    sys.exit(0)
+
+
+def _print_reply(port: Any, wait: float, rx_newline: str) -> None:
+    """Print what ``port`` receives until it has been quiet for ``wait`` seconds, counted from now.
+
+    Read on this thread, since no reader runs, and never past
+    ``EXEC_MAX_WAIT_S``, so a device that never pauses cannot hold the run.
+    The bytes are split into lines by ``rx_newline`` as Latin-1 text, which
+    maps each byte to one character and back: what lies between the line
+    endings prints as the device sent it, each ending prints as this
+    platform's newline, and a reply that ends mid-line gets one.  A reader
+    that closes stdout (``| head -1``) ends the reply.
+    """
+    from termapy.cli_modes import EXEC_MAX_WAIT_S
+    from termapy.serial_engine import RX_READ_MAX_BYTES
+    from termapy.serial_port import split_rx_lines
+
+    out = sys.stdout.buffer
+    newline = os.linesep.encode()
+    held = ""
+    started = last = time.monotonic()
+    try:
+        while (now := time.monotonic()) - last < wait and now - started < EXEC_MAX_WAIT_S:
+            waiting = getattr(port, "in_waiting", 0) or 1
+            data = port.read(min(waiting, RX_READ_MAX_BYTES))
+            if not data:
+                time.sleep(0.01)
+                continue
+            last = time.monotonic()
+            lines, held = split_rx_lines(held + data.decode("latin-1"), rx_newline)
+            out.write(b"".join(content.encode("latin-1") + newline for content, _ in lines))
+            out.flush()
+        if held:
+            # A CR held in case its LF was still coming ends the line itself.
+            out.write(held.removesuffix("\r").encode("latin-1") + newline)
+            out.flush()
+    except BrokenPipeError:
+        # Pointed at the null device, so the exit's own flush is quiet too.
+        os.dup2(os.open(os.devnull, os.O_WRONLY), out.fileno())
+
+
+def run_board(name: str, *, usage_error: Callable[[str], NoReturn], say_reuse: bool = True) -> Path:
     """Find or create the starter config ``--board BOARD`` names; return its path.
 
     Like ``--new``, it does not exit on success: ``main()`` loads the config
@@ -1264,6 +1370,9 @@ def run_board(name: str, *, usage_error: Callable[[str], NoReturn]) -> Path:
     Args:
         name: The board, as ``boards.BOARDS`` names it.
         usage_error: Reports a bad argument and exits 2 (``parser.error``).
+        say_reuse: Print the ``Using`` line for a config reused as it
+            stands.  False for an ``-e`` run (registry
+            ``oneshot-status-names-writes``).
 
     Returns:
         The ``.cfg`` path.
@@ -1278,12 +1387,14 @@ def run_board(name: str, *, usage_error: Callable[[str], NoReturn]) -> Path:
     root = new_cfg_root()
     path = root / board.name / f"{board.name}.cfg"
     if path.is_file():
-        print(f"termapy: Using {path}", file=sys.stderr)
+        if say_reuse:
+            print(f"termapy: Using {path}", file=sys.stderr)
         return path
     try:
         created = create_board_config(board, root)
     except AlreadyConfigured as e:
-        print(f"termapy: Using {e.path}: {e}", file=sys.stderr)
+        if say_reuse:
+            print(f"termapy: Using {e.path}: {e}", file=sys.stderr)
         return e.path
     except (LookupError, ValueError, RuntimeError, OSError) as e:
         fail_startup(str(e))

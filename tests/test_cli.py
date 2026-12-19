@@ -2802,6 +2802,22 @@ _HANDLER_ONLY = (
     "socket",
 )
 
+# What a raw port send (registry port-text-sends-raw) must not load: it reads
+# a config, opens the port, sends one line and prints the answer, so the
+# command system, the protocol package and every UI are dead weight.
+_RAW_SEND_FORBIDDEN = (
+    "termapy.plugins",
+    "termapy.repl",
+    "termapy.capture",
+    "termapy.protocol",
+    "textual",
+    "prompt_toolkit",
+    "pygments",
+    "rich",
+    "crcglot",
+    "importlib.metadata",
+)
+
 
 # A stdout that says it is a terminal, as the probe's own pipe cannot: Windows
 # has no pty, so this is how a test reaches the path a person at a terminal takes.
@@ -3026,6 +3042,24 @@ class TestPathsStayLight:
 
         # Assert
         assert actual == set(), f"--version loaded {sorted(actual)}"
+
+    @pytest.mark.sw_loopback
+    @pytest.mark.rule("port-text-sends-raw")
+    def test_a_raw_port_send_loads_none_of_the_command_system(self, tmp_path):
+        """termapy loop:// -e hello sends and reads with no plugin system, REPL, capture, protocol package, UI or crcglot loaded."""
+        # Act
+        actual = _loaded_after(
+            "--cfg-dir",
+            str(tmp_path),
+            "loop://",
+            "-e",
+            "hello",
+            cwd=tmp_path,
+            families=_RAW_SEND_FORBIDDEN,
+        )
+
+        # Assert
+        assert actual == set(), f"a raw port send loaded {sorted(actual)}"
 
     @pytest.mark.rule("flag-paths-light")
     def test_protocol_loads_no_code_generator(self):

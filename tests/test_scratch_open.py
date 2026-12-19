@@ -251,6 +251,45 @@ class TestScratchConfig:
         assert (again, verb) == (path, "Using")
         assert path.read_bytes() == before, "an open with no settings must not rewrite the config"
 
+    @pytest.mark.rule("oneshot-status-names-writes")
+    def test_a_setting_the_config_already_holds_changes_nothing(self, cfg_root):
+        """COM3 9600 twice: the second open is 'Using' and the file stays byte for byte as it was."""
+        # Arrange
+        path, _ = scratch_config("COM3", "9600")
+        before = path.read_bytes()
+
+        # Act
+        again, verb = scratch_config("COM3", "9600")
+
+        # Assert
+        assert (again, verb) == (path, "Using")
+        assert path.read_bytes() == before, "a setting already saved must not rewrite the config"
+
+    @pytest.mark.rule("oneshot-status-names-writes")
+    def test_settings_typed_another_way_change_nothing(self, cfg_root):
+        """9600 8N1 crlf, then 8N1 CRLF 9600: the same values in another order and case are a reuse."""
+        # Arrange
+        path, _ = scratch_config("COM3", "9600 8N1 crlf")
+        before = path.read_bytes()
+
+        # Act
+        _, verb = scratch_config("COM3", "8N1 CRLF 9600")
+
+        # Assert
+        assert verb == "Using" and path.read_bytes() == before, "the same settings are no change"
+
+    @pytest.mark.rule("oneshot-status-names-writes")
+    def test_one_changed_setting_is_an_update(self, cfg_root):
+        """9600 crlf, then 9600 lf: the line ending differs, so the open says 'Updated' and saves it."""
+        # Arrange
+        path, _ = scratch_config("COM3", "9600 crlf")
+
+        # Act
+        _, verb = scratch_config("COM3", "9600 lf")
+
+        # Assert
+        assert (verb, _saved(path)["eol"]) == ("Updated", "\n")
+
     @pytest.mark.rule("scratch-config-port-is-name")
     def test_a_reopen_puts_the_port_back(self, cfg_root):
         """A scratch config whose file names another port (a saved title-bar pick) opens on its own port again."""

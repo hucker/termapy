@@ -49,7 +49,6 @@ from termapy.protocol import (
     ProtoScript,
     build_results,
     build_test_result,
-    format_hex,
     format_hex_dump,
     format_smart,
     format_spaced,
@@ -74,6 +73,7 @@ from termapy.scripting import (
     parse_bool_setting,
     value_text,
 )
+from termapy.serial_port import format_hex
 from termapy.symbols import parse_number
 
 if TYPE_CHECKING:

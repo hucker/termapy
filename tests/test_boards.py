@@ -1846,8 +1846,9 @@ class TestBoardFlag:
             timeout=30,
         )
 
+    @pytest.mark.rule("oneshot-status-names-writes")
     def test_an_existing_board_config_is_reused(self, tmp_path):
-        """With the board's config already there, --board starts it untouched."""
+        """With the board's config already there, --board starts it untouched, and an -e run says nothing of it."""
         # Arrange
         created = create_board_config(PICO, tmp_path / "termapy_cfg", source=ports(PICO_PORT))
         before = created.path.read_text(encoding="utf-8")
@@ -1861,7 +1862,7 @@ class TestBoardFlag:
         assert result.stdout.strip().startswith("termapy v"), (
             "the one-shot ran on the reused config"
         )
-        assert "Using" in result.stderr
+        assert "Using" not in result.stderr, "a reused config goes unsaid under -e"
         assert created.path.read_text(encoding="utf-8") == before, "the config is untouched"
 
     def test_no_board_attached_exits_1_and_creates_nothing(self, tmp_path):

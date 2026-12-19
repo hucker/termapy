@@ -10,9 +10,11 @@ from termapy.demo import FakeSerial
 from termapy.serial_port import (
     HEX_ROW_BYTES,
     RX_LINE_MAX_CHARS,
+    FrameCollector,
     SerialPort,
     SerialReader,
     apply_backspace,
+    read_frame,
     split_rx_lines,
 )
 
@@ -1329,8 +1331,6 @@ class TestUnterminatedStreamIsBounded:
 def test_a_reply_cut_by_the_timeout_is_returned_and_nothing_is_held():
     """A device that never pauses for the gap: the timeout returns every byte that came, and carries none."""
     # Arrange -- a chunk every 5 ms, well inside the 50 ms gap
-    from termapy.protocol import read_frame
-
     sent: list[bytes] = []
 
     def next_chunk() -> bytes:
@@ -1346,3 +1346,61 @@ def test_a_reply_cut_by_the_timeout_is_returned_and_nothing_is_held():
     assert carry == b"", (
         "nothing held for the next read, so a stream that never pauses cannot grow it"
     )
+
+
+# ── FrameCollector ─────────────────────────────────────────────────────────
+
+
+class TestFrameCollector:
+    def test_single_frame_via_flush(self):
+        """Data fed, then flushed after timeout."""
+        fc = FrameCollector(timeout_ms=50)
+        # Assign
+        result_feed = fc.feed(b"\x01\x02\x03", now=0.0)
+        result_flush_early = fc.flush(now=0.030)
+        result_flush_after = fc.flush(now=0.060)
+        # Assert
+        assert result_feed is None, "no frame yet on first feed"
+        assert result_flush_early is None, "not enough silence"
+        assert result_flush_after == b"\x01\x02\x03", "frame complete"
+
+    def test_accumulated_frame(self):
+        """Multiple feeds within timeout combine into one frame."""
+        fc = FrameCollector(timeout_ms=50)
+        fc.feed(b"\x01\x02", now=0.0)
+        fc.feed(b"\x03\x04", now=0.020)  # within timeout
+        result = fc.flush(now=0.080)
+        assert result == b"\x01\x02\x03\x04", "feeds within timeout should combine"
+
+    def test_two_frames(self):
+        """Gap between feeds produces two separate frames."""
+        fc = FrameCollector(timeout_ms=50)
+        # Assign
+        fc.feed(b"\x01\x02", now=0.0)
+        # Second feed after timeout gap - triggers emit of first frame
+        frame1 = fc.feed(b"\x03\x04", now=0.100)
+        frame2 = fc.flush(now=0.200)
+        # Assert
+        assert frame1 == b"\x01\x02", "first frame emitted on gap detection"
+        assert frame2 == b"\x03\x04", "second frame emitted on flush"
+
+    def test_reset_clears_buffer(self):
+        """reset() discards buffered bytes so a later flush emits no stale frame."""
+        fc = FrameCollector(timeout_ms=50)
+        fc.feed(b"\x01\x02", now=0.0)
+        assert fc.pending == 2, "pending should reflect buffered bytes"
+        fc.reset()
+        assert fc.pending == 0, "reset should clear pending count"
+        assert fc.flush(now=1.0) is None, "flush after reset should return None"
+
+    def test_flush_no_data(self):
+        """Flushing an idle collector returns None, not an empty frame."""
+        fc = FrameCollector(timeout_ms=50)
+        assert fc.flush(now=1.0) is None, "flush with no data should return None"
+
+    def test_pending_property(self):
+        """pending counts buffered bytes, starting from zero."""
+        fc = FrameCollector(timeout_ms=50)
+        assert fc.pending == 0, "initial pending should be 0"
+        fc.feed(b"\x01\x02\x03", now=0.0)
+        assert fc.pending == 3, "pending should be 3 after feeding 3 bytes"

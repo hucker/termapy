@@ -624,7 +624,8 @@ def scratch_config(port: str, settings: str) -> tuple[Path, str]:
     ``new-config-one-rule``) with one difference: the Proto button is off
     (a session is a terminal; the rest waits until asked for).  A later open with
     settings lays them over it and saves it, so they are what the port
-    opens with next time; one without settings leaves it as it is.  The
+    opens with next time; one whose settings the file already holds, or
+    one without settings, leaves it as it is.  The
     settings are ``/port.connect``'s, read by its reader.  The port is the
     config's name, so every open puts it back should the file name another
     (a port picked in the title bar and saved; registry
@@ -676,14 +677,17 @@ def scratch_config(port: str, settings: str) -> tuple[Path, str]:
     # $(env.X) values expanded, which saving would bake into the file.
     cfg = read_config_file(path)
     cfg.setdefault("serial", {})
-    changed = bool(settings.split())
-    if changed:
+    # Compared after the settings are laid over: a setting the file already
+    # holds is no change, so the file is not rewritten and the open says
+    # "Using", which an -e run leaves unsaid (registry
+    # oneshot-status-names-writes).
+    saved = json.dumps(cfg, sort_keys=True)
+    if settings.split():
         apply_open_settings(cfg, baud=baud, custom_baud=custom, mode=mode, eol=eol, echo=echo)
     stored = str(cfg_value(cfg, "serial.port"))
     if "$(" not in stored and not same_port(stored, port):
         cfg["serial"]["port"] = port
-        changed = True
-    if not changed:
+    if json.dumps(cfg, sort_keys=True) == saved:
         return path, "Using"
     write_config_file(path, cfg)
     return path, "Updated"
@@ -1973,7 +1977,7 @@ def check_config(path: str | Path) -> list[str]:
     return list(migration_warnings) + expand_warnings + validate_config(cfg)
 
 
-def load_config(path: str) -> dict:
+def load_config(path: str, *, check: bool = True) -> dict:
     """Load and validate JSON config, applying defaults for missing fields.
 
     Raises FileNotFoundError if the file doesn't exist. Config creation
@@ -1981,6 +1985,10 @@ def load_config(path: str) -> dict:
 
     Args:
         path: Path to the JSON config file.
+        check: Check each value (``validate_config``) and keep what it
+            finds in ``_config_warnings``.  False for a caller that never
+            shows them, the raw port send (registry ``port-text-sends-raw``),
+            which then loads no Rich to parse the markup keys.
 
     Returns:
         Config dict with migrations applied and all defaults present.
@@ -2016,7 +2024,7 @@ def load_config(path: str) -> dict:
         cfg["_migrated_from"] = old_version
     expand_warnings: list[str] = []
     cfg = expand_env_cfg(cfg, expand_warnings)
-    config_warnings = validate_config(cfg)
+    config_warnings = validate_config(cfg) if check else []
     all_warnings = list(mig_warnings) + expand_warnings + config_warnings
     if all_warnings:
         cfg["_config_warnings"] = all_warnings

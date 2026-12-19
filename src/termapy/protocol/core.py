@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import re
 import struct
-import time
 import tomllib
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -314,14 +313,6 @@ def parse_data_segments(text: str) -> list[bytes | float]:
     return segments
 
 
-def format_hex(data: bytes) -> str:
-    """Format bytes as a single-line hex string.
-
-    Example: ``b'\\x01\\x03\\x00\\x0a'`` -> ``'01 03 00 0A'``.
-    """
-    return " ".join(f"{byte:02X}" for byte in data)
-
-
 _DISPLAY_ESCAPES = {ord("\r"): "\\r", ord("\n"): "\\n", ord("\t"): "\\t", 0: "\\0"}
 
 
@@ -491,138 +482,6 @@ def match_response(expected: bytes, actual: bytes, mask: bytes) -> bool:
     if len(actual) != len(expected):
         return False
     return all((a & m) == (e & m) for a, e, m in zip(actual, expected, mask))
-
-
-# ---------------------------------------------------------------------------
-# Frame collector
-# ---------------------------------------------------------------------------
-
-
-class FrameCollector:
-    """Accumulate raw bytes and emit complete frames based on timeout gap.
-
-    A silence gap (default 50ms) after receiving data marks the end of a
-    frame. This is the framing method used by Modbus RTU and many simple
-    embedded protocols.
-
-    Args:
-        timeout_ms: Silence gap in milliseconds to consider a frame complete.
-    """
-
-    def __init__(self, timeout_ms: int = 50) -> None:
-        self._timeout_s = timeout_ms / 1000.0
-        self._buf = bytearray()
-        self._last_feed: float | None = None
-
-    def feed(self, data: bytes, now: float | None = None) -> bytes | None:
-        """Feed received bytes into the collector.
-
-        Args:
-            data: Raw bytes received from the serial port.
-            now: Current timestamp (seconds). Defaults to ``time.monotonic()``.
-
-        Returns:
-            Complete frame bytes if a timeout gap was detected before this
-            new data (meaning the previous data was a complete frame),
-            or None if still accumulating.
-        """
-        if now is None:
-            now = time.monotonic()
-
-        completed = None
-        # If we had data buffered and enough silence elapsed, emit it
-        if self._buf and self._last_feed is not None:
-            gap = now - self._last_feed
-            if gap >= self._timeout_s:
-                completed = bytes(self._buf)
-                self._buf.clear()
-
-        self._buf.extend(data)
-        self._last_feed = now
-        return completed
-
-    def flush(self, now: float | None = None) -> bytes | None:
-        """Flush any buffered data as a complete frame if timeout has elapsed.
-
-        Call this periodically (or after waiting) to emit frames that ended
-        with silence.
-
-        Args:
-            now: Current timestamp (seconds). Defaults to ``time.monotonic()``.
-
-        Returns:
-            Complete frame bytes, or None if no data or timeout not yet reached.
-        """
-        if now is None:
-            now = time.monotonic()
-
-        if self._buf and self._last_feed is not None:
-            gap = now - self._last_feed
-            if gap >= self._timeout_s:
-                completed = bytes(self._buf)
-                self._buf.clear()
-                self._last_feed = None
-                return completed
-        return None
-
-    def reset(self) -> None:
-        """Discard any buffered data and reset state."""
-        self._buf.clear()
-        self._last_feed = None
-
-    @property
-    def pending(self) -> int:
-        """Number of bytes currently buffered."""
-        return len(self._buf)
-
-    def take(self) -> bytes:
-        """The bytes buffered so far, removed, whether or not a gap has ended them."""
-        data = bytes(self._buf)
-        self.reset()
-        return data
-
-
-def read_frame(
-    next_chunk: Callable[[], bytes], carry: bytes, timeout_ms: int, frame_gap_ms: int
-) -> tuple[bytes, bytes]:
-    """One frame by its silence gap, and the bytes that begin the next.
-
-    The one framing loop: ``SerialPort.read_raw`` feeds it from the RX
-    queue and the protocol runner from a port it reads itself.  A chunk
-    that arrives after the gap ends the frame and comes back as the
-    carry, the next read's first bytes, so a reply that comes in two
-    frames loses neither (review 2026-11-26, D8: the runner's own copy
-    dropped that chunk).
-
-    Args:
-        next_chunk: The next bytes received, waiting about 10 ms at most;
-            ``b""`` when none came.
-        carry: The previous read's carry, the start of this frame.
-        timeout_ms: How long to wait for a frame.
-        frame_gap_ms: The silence that ends one.
-
-    Returns:
-        ``(frame, carry)``: the frame, and the bytes the next read begins
-        with.  When the timeout comes before a gap, the frame is what
-        arrived, ``b""`` if nothing did: a reply cut by the timeout is
-        returned, never dropped, and never held as a carry, which a device
-        that never pauses would grow without end (review 2026-11-26, N8).
-    """
-    collector = FrameCollector(timeout_ms=frame_gap_ms)
-    deadline = time.monotonic() + timeout_ms / 1000.0
-    if carry:
-        collector.feed(carry, time.monotonic())
-    while time.monotonic() < deadline:
-        chunk = next_chunk()
-        now = time.monotonic()
-        # Silence or not, a frame whose gap has passed is complete; a
-        # chunk that came after it starts the next one.
-        frame = collector.flush(now)
-        if frame is not None:
-            return frame, chunk
-        if chunk:
-            collector.feed(chunk, now)
-    return collector.take(), b""
 
 
 # ---------------------------------------------------------------------------

@@ -13,8 +13,6 @@ for any program that needs to:
     See :func:`get_crc_registry` and :data:`CRC_CATALOGUE`.
   - **Generate CRC code** for embedded targets: crcglot's generators,
     one per ``crcglot.LANGUAGES`` entry (``/proto.crc.<lang>``).
-  - **Collect frames** from a noisy stream with framing delimiters
-    and inter-frame gap detection.  See :class:`FrameCollector`.
   - **Run protocol regression tests** from a ``.pro`` file (TOML
     test cases: send bytes, await response, diff against expected).
     See :func:`run_proto_tests`.
@@ -36,7 +34,7 @@ Library use (no termapy-engine deps, no Textual)::
 Files in this package:
 
   - ``core.py``         -- format-spec parser, apply/diff_format,
-                           FrameCollector, parse_hex, response matching,
+                           parse_hex, response matching,
                            ColumnSpec, parse_proto_script, TestCase
   - ``crc.py``          -- CRC catalog, registry, generic_crc
   - ``crcgen/``        -- Python / C / Rust / VHDL CRC code generators
@@ -69,7 +67,6 @@ from __future__ import annotations
 from termapy.protocol.core import (
     DIFF_STYLES,
     ColumnSpec,
-    FrameCollector,
     ProtoScript,
     Step,
     TestCase,
@@ -78,7 +75,6 @@ from termapy.protocol.core import (
     diff_columns,
     extract_fmt_title,
     format_diff_markup,
-    format_hex,
     format_hex_dump,
     format_smart,
     format_spaced,
@@ -94,7 +90,6 @@ from termapy.protocol.core import (
     parse_toml_script,
     quoted_bytes,
     quoted_text,
-    read_frame,
     script_name,
     strip_ansi,
 )
@@ -124,7 +119,6 @@ __all__ = [
     # core: format spec + parse/apply
     "DIFF_STYLES",
     "ColumnSpec",
-    "FrameCollector",
     "ProtoScript",
     "Step",
     "TestCase",
@@ -133,7 +127,6 @@ __all__ = [
     "diff_columns",
     "extract_fmt_title",
     "format_diff_markup",
-    "format_hex",
     "format_hex_dump",
     "format_smart",
     "format_spaced",
@@ -149,7 +142,6 @@ __all__ = [
     "parse_toml_script",
     "quoted_bytes",
     "quoted_text",
-    "read_frame",
     "script_name",
     "strip_ansi",
     # crc

@@ -1123,6 +1123,61 @@ def test_json_read_guard_fires_on_a_probe():
     assert actual == ["probe.py:2", "probe.py:3", "probe.py:4"], "the three reads, and nothing else"
 
 
+def _is_mounted_reads(tree: ast.AST, rel: str) -> list[str]:
+    """Every ``.is_mounted`` in ``rel`` outside a function named ``still_open``."""
+    allowed = {
+        id(node)
+        for function in ast.walk(tree)
+        if isinstance(function, ast.FunctionDef) and function.name == "still_open"
+        for node in ast.walk(function)
+    }
+    return [
+        f"{rel}:{node.lineno}"
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Attribute) and node.attr == "is_mounted" and id(node) not in allowed
+    ]
+
+
+@pytest.mark.rule("dialog-result-checks-still-open")
+def test_is_mounted_is_read_only_by_still_open():
+    """A dialog asks ``dialogs._common.still_open`` whether it is up, never ``is_mounted``.
+
+    A screen's ``is_mounted`` stays True while Textual removes its widgets
+    and after, so a worker's result checked by it found them gone and
+    raised (the py312 sweep, 2026-12-18).
+    """
+    # Arrange / Act
+    violations = []
+    for path in _package_python_files():
+        rel = path.relative_to(SRC.parent).as_posix()
+        violations += _is_mounted_reads(ast.parse(path.read_text(encoding="utf-8")), rel)
+
+    # Assert
+    assert violations == [], (
+        "ask dialogs._common.still_open whether a dialog is up; is_mounted stays True "
+        "as it closes:\n  " + "\n  ".join(violations)
+    )
+
+
+@pytest.mark.rule("dialog-result-checks-still-open")
+def test_is_mounted_guard_fires_on_a_probe():
+    """The guard flags is_mounted in any function but still_open, and passes it there."""
+    # Arrange
+    source = (
+        "def still_open(node):\n"
+        "    return node.is_mounted\n"
+        "def _refresh(self):\n"
+        "    if not self.is_mounted:\n"
+        "        return\n"
+    )
+
+    # Act
+    actual = _is_mounted_reads(ast.parse(source), "probe.py")
+
+    # Assert
+    assert actual == ["probe.py:4"], "the read in _refresh, and not the one in still_open"
+
+
 # Files that type a folder glob for a folder FOLDERS does not hold, with why.
 # Only shrinks: a data folder's glob is read from FOLDER_PATTERNS.
 ALLOWED_TYPED_GLOBS: dict[str, str] = {

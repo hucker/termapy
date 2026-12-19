@@ -17,6 +17,7 @@ from rich.text import Text
 from textual import events, on, work
 from textual.binding import Binding, BindingType
 from textual.containers import Horizontal, Vertical
+from textual.dom import NoScreen
 from textual.widgets import Button, Input, Label, OptionList, Static, TextArea
 from textual.widgets.option_list import Option
 from textual.widgets.text_area import Selection, TextAreaTheme
@@ -26,10 +27,29 @@ from termapy.highlighting import highlights
 
 if TYPE_CHECKING:
     from textual.app import ComposeResult
+    from textual.widget import Widget
 
     from termapy.plugins import CmdResult
     from termapy.plugins.views import Piece
     from termapy.port_control import ChipFacts
+
+
+def still_open(node: Widget) -> bool:
+    """Whether ``node``'s dialog is still up, so a result a worker sends may change it.
+
+    A dialog closes in steps.  Its screen leaves the app's screen stack
+    first, or the app stops running as it shuts down; only then are its
+    widgets removed, one at a time.  A screen's ``is_mounted`` stays True
+    through all of it and after (probe, 2026-12-18), so a result checked
+    by that alone found widgets gone and raised (the py312 sweep).
+    """
+    if not node.is_mounted:
+        return False
+    try:
+        screen = node.screen
+    except NoScreen:
+        return False
+    return node.app.is_running and screen in node.app.screen_stack
 
 
 # The editors' theme, one palette with the output pane: a config reads the same
@@ -579,8 +599,8 @@ class NetworkPortBox(Vertical):
         self.query_one("#net-url", Input).focus()
 
     def say(self, text: str, color: str) -> None:
-        """Show ``text`` under the field in ``color``; nothing once the box has gone."""
-        if self.is_mounted:
+        """Show ``text`` under the field in ``color``; nothing once the box has gone or is going."""
+        if still_open(self):
             self.query_one("#net-note", Static).update(Text(text, style=color))
 
     def checked_url(self) -> str | None:

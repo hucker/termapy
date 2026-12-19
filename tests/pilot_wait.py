@@ -16,6 +16,7 @@ read their values, so a test dispatching on main then was refused with
 
 from __future__ import annotations
 
+import asyncio
 import threading
 import time
 from collections.abc import Callable
@@ -51,6 +52,30 @@ async def steady(pilot: Any, read: Callable[[], object], polls: int = 3, seconds
         previous = value
         await pilot.pause(0.02)
     return read()
+
+
+async def call_while_closing(screen: Any, call: Callable[[], object], seconds: float = 5.0) -> int:
+    """Dismiss ``screen`` and run ``call`` at every event-loop turn until its widgets are gone, and once after.
+
+    A worker's result can land at any step of a dialog's close (Escape, or
+    the app shutting down) or after it.  Textual removes the widgets one
+    at a time, and a screen's ``is_mounted`` stays True throughout and
+    after (probe, 2026-12-18), so the loop watches the widgets instead.
+    After ``seconds`` it stops, and the caller's assert that they are gone
+    decides.
+
+    Returns:
+        How many times ``call`` ran.
+    """
+    screen.dismiss(None)
+    landed = 0
+    deadline = time.monotonic() + seconds
+    while screen.query("*") and time.monotonic() < deadline:
+        call()
+        landed += 1
+        await asyncio.sleep(0)
+    call()  # a result that lands once the dialog has gone
+    return landed + 1
 
 
 def has_link(app: Any, command: str) -> bool:

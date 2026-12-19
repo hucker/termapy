@@ -14,13 +14,13 @@ import os
 import socket
 
 import pytest
-from pilot_wait import until
+from pilot_wait import call_while_closing, until
 from textual.app import App
 from textual.widgets import Input, Static
 
 from termapy import breadcrumbs
 from termapy.dialogs import PortPicker
-from termapy.dialogs._common import NETWORK_PORT_FORM
+from termapy.dialogs._common import NETWORK_PORT_FORM, NetworkPortBox
 from termapy.dialogs.quick_setup import QuickSetup
 from termapy.plugins import CmdResult
 from termapy.port_allow import PortAllowlist, PortPolicy
@@ -249,6 +249,29 @@ class TestThePickersNetworkField:
 
                 # Assert
                 assert not app.screen.query("#net-test"), "no Test button"
+
+        _run(scenario)
+
+    @pytest.mark.rule("dialog-result-checks-still-open")
+    def test_an_answer_while_the_dialog_closes_does_nothing(self):
+        """A Test answer that lands at any step of the dialog's close is dropped, never an error (2026-12-18)."""
+
+        async def scenario():
+            app = _Host()
+            async with app.run_test(size=_SIZE) as pilot:
+                # Arrange
+                app.push_screen(PortPicker(test_port=_Answers()))
+                await pilot.pause()
+                await pilot.click("#port-network")
+                screen = app.screen
+                box = screen.query_one(NetworkPortBox)
+
+                # Act
+                landed = await call_while_closing(screen, lambda: box.say("late", "green"))
+
+                # Assert
+                assert landed > 1, "answers landed while the dialog closed, not only after"
+                assert not screen.query("*"), "the dialog closed"
 
         _run(scenario)
 

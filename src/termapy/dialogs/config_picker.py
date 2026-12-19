@@ -39,6 +39,7 @@ from termapy.dialogs._common import (
     _path_link_tooltip,
     _title_row_width,
     box_css,
+    still_open,
 )
 from termapy.folders import list_entries
 
@@ -342,8 +343,8 @@ class ConfigPicker(ModalScreen[tuple | None]):
         the new name, or on none, and no row's PORT is the device it had
         open, so each resolves as written.
         """
-        # The command ran on a worker; the picker may have closed meanwhile.
-        if not self.is_mounted:
+        # The command ran on a worker; the picker may have closed, or be closing.
+        if not still_open(self):
             return
         acted, self._acting = self._acting, None
         if acted is not None and acted == self.current_path and not Path(acted).exists():

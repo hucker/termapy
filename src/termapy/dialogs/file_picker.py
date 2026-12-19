@@ -34,6 +34,7 @@ from termapy.dialogs._common import (
     _path_link_tooltip,
     _title_row_width,
     box_css,
+    still_open,
 )
 from termapy.folders import FOLDER_PATTERNS, list_entries
 
@@ -282,8 +283,8 @@ class FilePicker(ModalScreen[tuple | None]):
 
     def _refresh(self, select: str | None) -> None:
         """Re-list the folder after a rename or delete, keeping the place in the list."""
-        # The command ran on a worker; the picker may have closed meanwhile.
-        if not self.is_mounted:
+        # The command ran on a worker; the picker may have closed, or be closing.
+        if not still_open(self):
             return
         options = self.query_one(f"#{self._part_id('list')}", FileOptionList)
         files = self._files()

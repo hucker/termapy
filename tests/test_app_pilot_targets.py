@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 from cfg_on_disk import write_config
-from pilot_wait import dispatch_on_worker, has_link, steady, until
+from pilot_wait import call_while_closing, dispatch_on_worker, has_link, steady, until
 from textual.widgets import Button, Input, OptionList, RichLog, Static
 
 from termapy.cli_modes import ProtoArgs
@@ -803,6 +803,54 @@ class TestConfigPickerActsInPlace:
                 assert unloaded, f"the folder is gone ({_seen(app)})"
                 assert app.config_path == "", "no config is loaded"
                 assert isinstance(app.screen, ConfigPicker), "the picker stays open to load another"
+
+        _run(scenario)
+
+
+class TestARefreshAfterThePickerCloses:
+    """A rename's or delete's refresh runs when its worker finishes, which can be as
+    the picker closes (Escape, or the app shutting down): it then does nothing."""
+
+    @pytest.mark.rule("dialog-result-checks-still-open")
+    def test_the_config_pickers_refresh_while_it_closes_does_nothing(self, app_factory):
+        """Each step of the Cfg picker's close takes a late refresh, and none raises (py312 sweep, 2026-12-18)."""
+
+        async def scenario():
+            app, _, _ = app_factory()
+            async with app.run_test(size=(120, 40)) as pilot:
+                await pilot.pause()
+                picker, _ = _picker_on(app, "proj")
+                await until(pilot, lambda: bool(picker.query("#picker-list")))
+
+                # Act
+                landed = await call_while_closing(picker, lambda: picker._refresh(None))
+
+                # Assert
+                assert landed > 1, "refreshes landed while the picker closed, not only after"
+                assert not picker.query("*"), "the picker closed"
+
+        _run(scenario)
+
+    @pytest.mark.rule("dialog-result-checks-still-open")
+    def test_the_run_pickers_refresh_while_it_closes_does_nothing(self, app_factory):
+        """Each step of the Run picker's close takes a late refresh, and none raises: the Proto picker's is the same."""
+
+        async def scenario():
+            app, _, path = app_factory()
+            _write_scripts(path, x="/print hi\n")
+            async with app.run_test(size=(140, 40)) as pilot:
+                await pilot.pause()
+                app._btn_scripts()
+                await until(pilot, lambda: isinstance(app.screen, ScriptPicker))
+                picker = app.screen
+                await until(pilot, lambda: bool(picker.query("#script-list")))
+
+                # Act
+                landed = await call_while_closing(picker, lambda: picker._refresh(None))
+
+                # Assert
+                assert landed > 1, "refreshes landed while the picker closed, not only after"
+                assert not picker.query("*"), "the picker closed"
 
         _run(scenario)
 

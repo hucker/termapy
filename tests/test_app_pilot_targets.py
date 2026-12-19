@@ -625,13 +625,21 @@ class TestTitleTooltipsOnHover:
                     pilot, lambda: "no USB chip info available" in str(port_button.tooltip)
                 )
                 assert started, f"nothing attached at start: {port_button.tooltip}"
+                # The tooltip is set before layout; a hover aims at the button's
+                # region, and one before layout misses (py311 sweep, 2026-12-18).
+                title_buttons = (port_button, app.query_one("#title-center", Button), conn_button)
+                laid_out = await until(
+                    pilot, lambda: all(button.region.width > 0 for button in title_buttons)
+                )
+                assert laid_out, "the title bar is laid out before the mouse moves"
 
                 # Act: the board arrives, then the mouse enters the port button
                 attached.append(board)
-                await pilot.hover("#title-left")
+                entered = await pilot.hover("#title-left")
                 arrived = await until(pilot, lambda: "Espressif" in str(port_button.tooltip))
 
                 # Assert
+                assert entered, "the hover landed on the port button"
                 assert arrived, f"the hover shows the board's chip: {port_button.tooltip}"
                 assert "58E6C5716A84" in str(conn_button.tooltip), (
                     "the connection tooltip follows the port too"
@@ -639,13 +647,14 @@ class TestTitleTooltipsOnHover:
 
                 # Act: the board leaves, and the mouse leaves and enters again
                 attached.clear()
-                await pilot.hover("#title-center")
-                await pilot.hover("#title-left")
+                left = await pilot.hover("#title-center")
+                entered_again = await pilot.hover("#title-left")
                 gone = await until(
                     pilot, lambda: "no USB chip info available" in str(port_button.tooltip)
                 )
 
                 # Assert
+                assert left and entered_again, "the mouse left the port button and entered it again"
                 assert gone, f"the next hover shows the board gone: {port_button.tooltip}"
 
         _run(scenario)

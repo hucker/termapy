@@ -3028,6 +3028,13 @@ def get_set_hw_line(ser: Any | None, line: str, args: str) -> Result:
     try:
         state = action if isinstance(action, bool) else not getattr(ser, line)
         setattr(ser, line, state)
+        if line == "rts":
+            # Windows' usbser.sys tells a USB CDC device the lines only when
+            # DTR is written, so RTS alone never reaches it: the ESP32-S3 on
+            # its own USB ignored RTS until DTR was written after it
+            # (2026-12-19).  esptool does the same (esp-pylib set_rts).
+            # Writing DTR's own level again changes nothing anywhere else.
+            ser.dtr = ser.dtr
         return _result([_msg(f"{int(state)}")])
     except OSError as e:
         return _result([_msg(f"{label} error: {e}", "red")])

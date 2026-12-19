@@ -48,6 +48,7 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from termapy import diag_log
+from termapy.diag_log import BoundaryException
 from termapy.folders import FOLDER_NAMES
 from termapy.plugins.capabilities import CapabilitySet
 from termapy.plugins.params import (
@@ -101,25 +102,6 @@ PICKERS: Mapping[str, str] = MappingProxyType(
         "setup": "",
     }
 )
-
-
-# Alias for ``Exception``, used at call sites where we deliberately
-# invoke code we don't own -- plugin handlers, lifecycle hooks, script
-# bodies, RX/TX observers, dynamic ``long_help`` callables, and plugin
-# module loads.  Catching broadly is the right call at a trust
-# boundary: the callee can raise anything, and we need to report the
-# failure without letting one misbehaving plugin crash the host.
-#
-# Rules for using this alias:
-#   - every site MUST report the exception somewhere the user or
-#     plugin author will see it (log, CmdResult.fail, status line);
-#     never a silent ``pass``.
-#   - use ONLY at a trust boundary.  For code we own (our own
-#     functions, stdlib calls, well-known libraries) narrow the
-#     except to the specific exception types that can realistically
-#     raise.  ``BoundaryException`` exists to flag that THIS broad
-#     catch has been reviewed for intent.
-BoundaryException = Exception
 
 
 class UsageError(Exception):

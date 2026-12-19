@@ -52,6 +52,7 @@ termapy COM3                     # the same port, with the settings it had last
 termapy 58E6C5716A840000 115200  # a board by its USB serial number
 termapy ttyUSB0                  # Linux and macOS: /dev/ttyUSB0 by its short name
 termapy --vt100 COM5 115200      # a U-Boot or Linux console
+termapy COM3 -e AT+VER           # send one line, print the reply, exit
 ```
 
 - The first open makes a scratch config for the port, named for its short
@@ -78,6 +79,9 @@ termapy --vt100 COM5 115200      # a U-Boot or Linux console
 - To name the config when you save it, run `/cfg.save pico`. Or type the name
   in the name field when termapy asks about unsaved settings.
 - Its Proto button is off: a scratch session is a terminal.
+- With `-e` and text, termapy sends the text to the device, prints the reply
+  and exits. It loads none of the command system, so it starts fast (see
+  [A port and text](cli.md#a-port-and-text-sent-raw)).
 - Before 2026-12-17, termapy named these configs `quick-COM3`. termapy renames
   such a config `scratch-COM3` once, with its settings, log and history. If
   the rename fails, termapy says so and tries again at the next start.

@@ -160,6 +160,16 @@ def _named(text: str) -> str:
     return text
 
 
+def _duration(text: str) -> float:
+    """Read ``--wait``: a duration in seconds, as ``scripting.parse_duration`` reads one (``100ms``, ``2s``, ``0``)."""
+    from termapy.scripting import parse_duration
+
+    try:
+        return parse_duration(text)
+    except ValueError as e:
+        raise argparse.ArgumentTypeError(str(e)) from None
+
+
 def _columns(text: str) -> int:
     """Read ``--term-width``: a positive number of columns (``0`` once printed no table at all)."""
     if not text.isdigit() or int(text) == 0:
@@ -375,6 +385,16 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         metavar="SCRIPT",
         help="Run a .run script and exit (CLI mode, implies --cli)",
+    )
+    oneshot.add_argument(
+        "--wait",
+        type=_duration,
+        default=None,
+        metavar="DURATION",
+        help=(
+            "With -e: how long the device must be quiet to end its reply "
+            "(default 500ms; 0 sends and exits).  Goes before -e"
+        ),
     )
     oneshot.add_argument(
         "-e",
@@ -650,7 +670,9 @@ def _flag_confirm(args: argparse.Namespace) -> Callable[[str], bool]:
     return terminal_confirm(can_ask_at_terminal(), yes=args.yes, no=args.no)
 
 
-def _resolve_port_positional(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
+def _resolve_port_positional(
+    args: argparse.Namespace, parser: argparse.ArgumentParser, *, say_reuse: bool
+) -> bool:
     """Turn a positional that names a port into its scratch config's path (``cli_flags.run_scratch``).
 
     A ``.cfg``, ``.run`` or ``.pro`` name, or one ``resolve_config`` finds,
@@ -658,6 +680,16 @@ def _resolve_port_positional(args: argparse.Namespace, parser: argparse.Argument
     (``cli_modes.CONFIG_OR_PORT``): ``--check`` and ``--mcp`` read a config
     by name and never make one.  Settings are refused after anything but a
     port.
+
+    Args:
+        args: The parsed command line; ``config`` becomes the scratch path.
+        parser: Reports a usage error.
+        say_reuse: Print the ``Using`` line for a scratch config reused as
+            it stands (``cli_flags.run_scratch``).
+
+    Returns:
+        True when the positional named a port, which is now its scratch
+        config.
     """
     from termapy.folders import FOLDER_EXTS, PROTO, RUN
 
@@ -669,10 +701,13 @@ def _resolve_port_positional(args: argparse.Namespace, parser: argparse.Argument
         if resolve_config(target) is None:
             from termapy.cli_flags import run_scratch
 
-            args.config = str(run_scratch(target, args.settings, usage_error=parser.error))
-            return
+            args.config = str(
+                run_scratch(target, args.settings, usage_error=parser.error, say_reuse=say_reuse)
+            )
+            return True
     if args.settings:
         parser.error(f"settings follow a port, not a config: {' '.join(args.settings)}")
+    return False
 
 
 def main() -> None:
@@ -733,12 +768,11 @@ def _main(args: argparse.Namespace) -> None:
         fail_startup(error)
 
     mode = choose_mode(args, parser)
-    if mode.positional != NO_POSITIONAL:
-        _prepare_config(args, parser, mode)
-    _run_mode(mode, args, parser)
+    port_form = mode.positional != NO_POSITIONAL and _prepare_config(args, parser, mode)
+    _run_mode(mode, args, parser, port_form=port_form)
 
 
-def _prepare_config(args: argparse.Namespace, parser: argparse.ArgumentParser, mode: Mode) -> None:
+def _prepare_config(args: argparse.Namespace, parser: argparse.ArgumentParser, mode: Mode) -> bool:
     """Settle the config a mode that takes one starts from, before it runs.
 
     ``--cfg-dir`` first, since every lookup after it reads the folder; then
@@ -748,10 +782,18 @@ def _prepare_config(args: argparse.Namespace, parser: argparse.ArgumentParser, m
     positional ``.run`` or ``.pro`` is read by its suffix: a ``.pro`` is the
     protocol script, and a ``.run`` the script where the mode is ``run``,
     else the file that locates the config.
+
+    Returns:
+        True when the positional named a port, which is now its scratch
+        config.
     """
     from termapy.cli_flags import fail_startup
     from termapy.cli_modes import CONFIG_OR_PORT
 
+    # An -e run says only what it wrote: a config reused as it stands goes
+    # unsaid, so a terminal shows the command's output and nothing else
+    # (registry oneshot-status-names-writes).
+    say_reuse = mode.name != "exec"
     if args.cfg_dir:
         import termapy.config as _cfg_mod
 
@@ -766,7 +808,7 @@ def _prepare_config(args: argparse.Namespace, parser: argparse.ArgumentParser, m
     if args.board is not None:
         from termapy.cli_flags import run_board
 
-        args.config = str(run_board(args.board, usage_error=parser.error))
+        args.config = str(run_board(args.board, usage_error=parser.error, say_reuse=say_reuse))
 
     # A positional that names no config names a port: `termapy COM3 9600 8N1`
     # opens that port's scratch config, made at first use and kept.  A config
@@ -781,18 +823,19 @@ def _prepare_config(args: argparse.Namespace, parser: argparse.ArgumentParser, m
 
             for line in migrate_quick_configs():
                 print(f"termapy: {line}", file=sys.stderr)
-        _resolve_port_positional(args, parser)
+        if _resolve_port_positional(args, parser, say_reuse=say_reuse):
+            return True
 
     if not args.config:
-        return
+        return False
     from termapy.folders import FOLDER_EXTS, PROTO, RUN
 
     ext = Path(args.config).suffix.lower()
     if ext not in (FOLDER_EXTS[RUN], FOLDER_EXTS[PROTO]):
-        return
+        return False
     if ext == FOLDER_EXTS[RUN] and mode.name == "run":
         args.run, args.config = args.config, None
-        return
+        return False
     from termapy.config_resolve import infer_config_from_run_file
 
     script = args.config
@@ -802,9 +845,12 @@ def _prepare_config(args: argparse.Namespace, parser: argparse.ArgumentParser, m
     args.config = inferred
     if ext == FOLDER_EXTS[PROTO]:
         args.proto = script
+    return False
 
 
-def _run_mode(mode: Mode, args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
+def _run_mode(
+    mode: Mode, args: argparse.Namespace, parser: argparse.ArgumentParser, *, port_form: bool
+) -> None:
     """Run the mode ``choose_mode`` chose, giving its runner its record and nothing else.
 
     The record is built from the parsed line by the row's record type, and
@@ -813,9 +859,14 @@ def _run_mode(mode: Mode, args: argparse.Namespace, parser: argparse.ArgumentPar
     A print-and-exit mode exits inside its runner.  The rest import what
     they run here, so a flag that only prints never loads a frontend
     (registry ``flag-paths-light``).
+
+    ``port_form`` says the positional named a port: ``-e`` text for the
+    device then goes out with no command system (registry
+    ``port-text-sends-raw``).
     """
     from termapy import cli_flags
     from termapy.cli_modes import (
+        EXEC_WAIT_S,
         AliveArgs,
         CheckArgs,
         CliArgs,
@@ -880,9 +931,16 @@ def _run_mode(mode: Mode, args: argparse.Namespace, parser: argparse.ArgumentPar
 
             run_mcp_stdio(record)
         case ExecArgs():
+            wait = EXEC_WAIT_S if record.wait is None else record.wait
+            json = cli_flags.oneshot_json(record.exec_cmd, record.json)
+            if port_form and not json and record.config:
+                # A port and text for the device: sent raw, with no command
+                # system (registry port-text-sends-raw).  It exits, unless the
+                # text is a command, which runs in full below.
+                cli_flags.run_port_send(record.config, record.exec_cmd, wait)
             # --exec is for piping and scripting, where ANSI escapes pollute
             # captured stdout and break grep/awk/jq: it runs without color.
-            session = SessionArgs(**record._asdict())._replace(no_color=True)
+            session = SessionArgs(**record._asdict())._replace(no_color=True, wait=wait)
             _run_session(session, start="cli")
         case RunArgs():
             _run_session(SessionArgs(**record._asdict()), start="cli")

@@ -589,12 +589,15 @@ The rules the layers rely on are listed in [docs/rules.md](docs/rules.md), the r
 │  • App start, config switch, session reset       │
 ├──────────────────────────────────────────────────┤
 │  serial_engine.py - SerialEngine                 │
-│  • Owns SerialPort, SerialReader, CaptureEngine  │
+│  • Owns SerialPort, SerialReader, and a          │
+│    CaptureEngine unless a run never captures     │
 │  • connect() / disconnect() / read_loop()        │
 │  • Callback-driven - no Textual dependency       │
 ├──────────────────────────────────────────────────┤
 │  serial_port.py - SerialPort + SerialReader      │
 │  • SerialPort: write, read_raw, drain, idle wait │
+│  • read_frame: one reply, by its silence gap     │
+│  • send_line: line ending, encoding, pacing      │
 │  • SerialReader: bytes → lines, EOL, ANSI, clear │
 │  • Works with real serial.Serial or FakeSerial   │
 ├──────────────────────────────────────────────────┤
@@ -625,7 +628,7 @@ The rules the layers rely on are listed in [docs/rules.md](docs/rules.md), the r
 ├──────────────────────────────────────────────────┤
 │  protocol/ - Protocol Engine (package)           │
 │  • core.py: format-spec language (H, U, I, S,    │
-│    F, B, CRC), apply_format, FrameCollector      │
+│    F, B, CRC), apply_format                      │
 │  • crc.py: crcglot catalog + plugin loading      │
 │  • runner.py: .pro test-script execution         │
 │  • viz.py: visualizer plugin loader              │
@@ -684,6 +687,20 @@ command system, so it reaches listening without `termapy.plugins`,
 for the breadcrumb only once its ports listen. That is why `port_control` imports `STATE_MESSAGES`
 and `TextLine` (the whole plugin framework) and `config` imports `shutil`
 (three compression libraries) inside the functions that use them.
+
+A port and text is a path too. `termapy COM7 -e AT+VER`
+(`cli_flags.run_port_send`, registry `port-text-sends-raw`) needs the
+config, the opener and the serial layer, and none of the command system.
+It loads no `termapy.plugins`, `termapy.repl`, `termapy.capture`,
+`termapy.protocol`, Rich or crcglot. That is why the serial layer imports
+no feature package (registry `serial-layer-imports-no-feature`):
+
+- Reading a reply by its silence gap (`read_frame`) and sending a line
+  (`send_line`) live in `serial_port`, not in `protocol`.
+- `serial_engine` names `CaptureEngine` only for type checking, and the raw
+  path gives it no capture.
+- The raw path reads its config with `load_config(check=False)`. The check
+  parses `echo_fmt` with Rich, and nothing on this path shows what it finds.
 
 The usual trap is a package `__init__`. Importing
 `termapy.plugins.capabilities` runs `termapy/plugins/__init__.py` first,
@@ -1196,6 +1213,7 @@ carries the current count).  Every test module and what it covers, from its docs
 | test_port_connect_cli.py            | End-to-end tests for the extended /port.connect command                                                                                            |
 | test_port_control.py                | Tests for port_control.py - pure serial port control functions                                                                                     |
 | test_port_noninvasive.py            | K1 regression: resolution and plain enumeration must never open a port                                                                             |
+| test_port_raw_send.py               | A port with plain text sends it raw (registry `port-text-sends-raw`)                                                                               |
 | test_port_serial_resolution.py      | End-to-end tests for USB serial-number resolution in port specs                                                                                    |
 | test_port_server.py                 | termapy --serve's core: its entries, a bridge over RFC 2217, one client at a time, a lost port reopened, every thread joined                       |
 | test_port_state.py                  | A port's state color: green held by this termapy session, yellow by another termapy session                                                        |

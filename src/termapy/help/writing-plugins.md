@@ -907,7 +907,6 @@ from termapy.profile import (
 from termapy.protocol import (
     parse_format_spec,
     apply_format,
-    FrameCollector,
     get_crc_registry,
 )
 

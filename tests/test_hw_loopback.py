@@ -30,6 +30,8 @@ into a jumper and unacceptable into a real device.
 from __future__ import annotations
 
 import os
+import subprocess
+import sys
 import threading
 import time
 from typing import NoReturn
@@ -571,3 +573,35 @@ class TestServedOverRfc2217:
         assert received[115200] == payload, "every byte, through the bridge and the jumper and back"
         assert received[9600] == payload[:512], "intact after the client changed the baud rate"
         assert served_baud == 9600, "the client's baud rate is the adapter's"
+
+
+class TestRawSendThroughTheAdapter:
+    """``termapy PORT -e TEXT`` through a real driver and bridge chip (registry port-text-sends-raw)."""
+
+    @pytest.mark.rule("port-text-sends-raw")
+    def test_plain_text_comes_back_as_a_line_on_each_run(self, loopback_device, tmp_path):
+        """termapy <adapter> -e hello, run twice, prints the jumper's echo as one line each time."""
+        # Arrange
+        argv = [
+            sys.executable,
+            "-c",
+            "import sys; sys.argv = ['termapy', *sys.argv[1:]]; "
+            "from termapy.entry import main; main()",
+            "--cfg-dir",
+            str(tmp_path),
+            loopback_device,
+            "-e",
+            "hello",
+        ]
+        env = {key: value for key, value in os.environ.items() if key != "TERMAPY_CFG_DIR"}
+
+        # Act
+        runs = [
+            subprocess.run(argv, cwd=tmp_path, env=env, input=b"", capture_output=True, timeout=60)
+            for _ in range(2)
+        ]
+
+        # Assert
+        actual = [(run.returncode, run.stdout) for run in runs]
+        expected = [(0, b"hello" + os.linesep.encode())] * 2
+        assert actual == expected, [run.stderr for run in runs]

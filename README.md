@@ -76,6 +76,7 @@ The `+` line is the port that just arrived.
 termapy COM7                   # connected, at 115200 8N1
 termapy COM7 9600 7E1 crlf     # settings after the port, when yours differ
 termapy BG03U7VTA              # by serial number, whatever COM number Windows gives it
+termapy COM7 -e AT+VER         # send one line, print the reply, exit
 ```
 
 On Linux and macOS, a port shows by its short name, `ttyUSB0` or `usbserial-A50285BI`. Type the short name or the full path. termapy keeps the settings for next time, in a config of the port's own, beside your other configs. Beside the output, the EOL, Echo and Color buttons show those three settings. A click on a button steps its setting.
@@ -929,6 +930,7 @@ termapy --cli my_device              # interactive REPL
 termapy --cli --demo                 # demo device, no hardware needed
 termapy --cli smoke_test.run         # run a .run script and exit
 termapy my_device -e "AT+VER"  # one-shot: run command, print stdout, exit
+termapy COM7 -e AT+VER         # a port and text: sent raw, the reply printed
 termapy --cli my_device --no-color   # strip ANSI color codes (REPL piping)
 ```
 
@@ -936,6 +938,7 @@ termapy --cli my_device --no-color   # strip ANSI color codes (REPL piping)
 
 - **Interactive REPL** (the default): it blocks on stdin and dispatches each line. It exits on `/exit` or EOF.
 - **One-shot**: `--run <script>` runs a `.run` file and exits. `-e "<command>"` runs one command and exits. Each of them implies `--cli`. The exit status shows success (`0`) or failure (`1`). termapy suppresses the config's connect-time autorun (`on_connect_cmd`), so piped or captured stdout holds only your output.
+- **A port and text**: `termapy COM7 -e AT+VER` sends the text to the device as typed, prints the reply and exits. It loads none of the command system, so it starts fast. `--wait 100ms` sets how long the device must be quiet to end the reply. The default is 500 ms, and `0` sends and exits.
 
 If you pass a `.run` file to `--cli`, termapy finds the config from the file's location and runs the script. A config name or path opens an interactive session.
 

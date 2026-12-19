@@ -3923,3 +3923,79 @@ Chuck put this change first. The 3.15 floor and lazy imports follow on their
 own branches. **Where:** `release.py` (renamed from `release_date.py`),
 `release_prep.bump_release`; registries `version-one-constant` and
 `flag-paths-light`; `tests/test_release.py`, `tests/test_architecture.py`.
+
+## 2026-12-18 — A port and text go to the device raw, with no command system
+
+`termapy PORT -e TEXT` sends TEXT to the device and prints the reply without
+loading the command system. It does so when PORT names a port, not a config,
+and TEXT does not start with the prefix. A config name, a prefixed command or
+`--json` takes the full path, as before. **Why:** Chuck expects people to run
+a few commands back to back from a shell. A one-shot paid for every plugin,
+the REPL and crcglot before it sent one line.
+
+The raw path keeps the scratch config: the settings typed after the port are
+saved, and the port opens with them next time. It differs from the full path
+in four ways:
+
+- The text goes out as typed: no `$(...)` is expanded.
+- No on-connect command runs.
+- Each line ending that `eol_rx` finds prints as the platform newline, and the
+  bytes between the endings print as received.
+- A port that does not open is reported on stderr, so stdout holds only the
+  reply.
+
+Chuck chose this detection over a separate `-o` flag, so the user learns
+nothing new. Printing the exact bytes was approved first, then dropped before
+any code: a device that ends its lines with CR alone prints each line over the
+last one at a terminal.
+
+`--wait DURATION` sets the quiet that ends the reply, on both paths. It
+replaces the full path's fixed 500 ms. `0` sends and exits without reading.
+
+Reading a reply by its silence gap moved from `protocol.core` to
+`serial_port`. "Send a command, get a response" is what a terminal does, so
+it is not the protocol package's. The serial engine imported the capture
+engine, which imported `protocol`, which imported crcglot. Now the serial
+layer imports no feature package. The raw path reads its config with
+`load_config(check=False)`: the check parses `echo_fmt` with Rich (about 35
+ms and 40 modules), and nothing on that path shows its findings.
+
+A `--wait` under 200 ms showed a loss on the full path. The reader holds a
+line that ends in a lone CR for 200 ms of quiet, in case its LF is still
+coming, so the one-shot left first and dropped it. Now the one-shot takes that
+line from the stopped reader (`SerialEngine.held_lines`).
+
+Measured on Windows with Python 3.15 against `loop://`, each command in a
+fresh process, the median of seven runs:
+
+| One-shot | ms before | ms after | Modules before | Modules after |
+| --- | ---: | ---: | ---: | ---: |
+| `termapy loop:// -e hello` | 1071 | 745 | 438 | 196 |
+| `termapy loop:// --wait 0 -e hello` | — | 236 | — | 196 |
+| `termapy loop:// -e /app.ver` | 529 | 502 | 433 | 433 |
+
+Of the 745 ms, 500 is the wait for the device to go quiet.
+
+An `-e` run also stopped saying `termapy: Using <config>` on stderr. Chuck:
+"I don't want the noise". It still says `Created` or `Updated`, because those
+name a write. A setting that the scratch config already holds is no longer an
+update: termapy compares the file before it writes, so a script that repeats
+`termapy COM7 115200 crlf -e ...` prints only the replies. **Where:**
+`cli_flags.run_port_send`, `entry._run_mode`, `config.scratch_config`;
+registries `port-text-sends-raw`, `serial-layer-imports-no-feature` and
+`oneshot-status-names-writes`; `tests/test_port_raw_send.py`,
+`tests/test_cli.py::TestPathsStayLight`.
+
+## 2026-12-18 — No 3.15 floor or lazy imports for now
+
+This reverses the last paragraph of 2026-12-17, "The version is a constant":
+the 3.15 floor and lazy imports do not follow. **Why:** their main reason was
+`--serve` on a small machine such as a Raspberry Pi. termapy does not run
+there: a Linux machine beside the device forwards the port with an existing
+tool, and termapy is the client. The TUI and the MCP server run long
+sessions, so their startup time is not worth engineering. The one exception
+is the raw port send of the entry above.
+
+Loading the built-in commands on first use was measured and parked with
+them: it saves about 90 ms and 3 MB of a TUI that starts in under two
+seconds. **Where:** review only; revisit when termapy requires 3.15.

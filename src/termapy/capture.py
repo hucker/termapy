@@ -16,7 +16,6 @@ from pathlib import Path
 from typing import IO, Any
 
 from termapy.folders import ensure_folder
-from termapy.protocol import apply_format, parse_hex
 from termapy.scripting import format_duration, format_size
 
 # Hex mode buffers text up to a newline; a stream that never sends one is
@@ -441,6 +440,10 @@ class CaptureEngine:
         Returns:
             False when the line was refused and the capture must stop.
         """
+        # Imported here, as apply_format is below: a session that never
+        # captures hex or records loads no protocol package for it.
+        from termapy.protocol import parse_hex
+
         line = line.strip()
         if not line:
             return True
@@ -460,6 +463,8 @@ class CaptureEngine:
         ``ValueError`` on a real file object rather than ``AttributeError``
         on a reset ``None``.
         """
+        from termapy.protocol import apply_format
+
         with self._lock:
             fh = self._fh
             if fh is None or not self._buf:

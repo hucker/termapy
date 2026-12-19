@@ -44,7 +44,6 @@ from termapy.protocol import (
     build_test_result,
     diff_columns as proto_diff_columns,
     extract_fmt_title,
-    format_hex,
     match_response,
     parse_format_spec,
     result_path,
@@ -52,6 +51,7 @@ from termapy.protocol import (
     write_results,
 )
 from termapy.scripting import format_duration
+from termapy.serial_port import format_hex
 from termapy.widgets import SelectableRichLog, StrongSelectionList
 
 if TYPE_CHECKING:

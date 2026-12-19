@@ -25,9 +25,9 @@ from termapy.protocol.core import (
     TestCase,
     load_proto_script,
     match_response,
-    read_frame,
     strip_ansi,
 )
+from termapy.serial_port import read_frame
 
 
 def _bytes_to_hex(data: bytes) -> str:
@@ -47,7 +47,7 @@ def _bytes_to_text(data: bytes) -> str:
 class _PortReader:
     """Frames from a port the runner reads itself, with no reader thread, keeping what begins the next.
 
-    The framing is ``protocol.read_frame``, the loop ``SerialPort.read_raw``
+    The framing is ``serial_port.read_frame``, the loop ``SerialPort.read_raw``
     reads by, so a chunk that ends a frame is the next read's first bytes
     here too.
 

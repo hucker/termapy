@@ -625,13 +625,18 @@ class TestTitleTooltipsOnHover:
                     pilot, lambda: "no USB chip info available" in str(port_button.tooltip)
                 )
                 assert started, f"nothing attached at start: {port_button.tooltip}"
-                # The tooltip is set before layout; a hover aims at the button's
-                # region, and one before layout misses (py311 sweep, 2026-12-18).
+                # A hover aims at the button's region as it stands.  The first
+                # layout is not the last: fit_title_center then shrinks the title
+                # and the port button moves left (x 62 -> 43 at 80 columns), so
+                # an early hover lands on the connection button (py311 sweeps,
+                # 2026-12-18 and 2026-12-19).
                 title_buttons = (port_button, app.query_one("#title-center", Button), conn_button)
-                laid_out = await until(
-                    pilot, lambda: all(button.region.width > 0 for button in title_buttons)
+                settled = await steady(
+                    pilot, lambda: tuple(button.region for button in title_buttons)
                 )
-                assert laid_out, "the title bar is laid out before the mouse moves"
+                assert all(region.width > 0 for region in settled), (
+                    f"the title bar is laid out before the mouse moves: {settled}"
+                )
 
                 # Act: the board arrives, then the mouse enters the port button
                 attached.append(board)

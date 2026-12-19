@@ -298,6 +298,72 @@ class TestReadAtomic:
         with pytest.raises(FileNotFoundError):
             read_atomic(tmp_path / "missing.json")
 
+    @pytest.mark.skipif(sys.platform != "win32", reason="an open that shares nothing is Windows'")
+    def test_a_refusal_longer_than_a_rename_is_waited_out(self, tmp_path):
+        """A file held a moment, as by a writer paused mid-rename on a loaded machine, reads once it is let go.
+
+        The 0.86.0 sweep lost a live breadcrumb on py313 (1 read in 2000)
+        after 75 ms of tries: a rename on an idle machine holds the file
+        10 ms at most (probe, 2026-12-18), one paused by the scheduler as
+        long as the pause.
+        """
+        # Arrange -- the file held with no sharing, let go after _HELD_S
+        target = tmp_path / "state.json"
+        write_atomic(target, '{"n": 1}')
+        handle = _hold_unshared(target)
+        release = threading.Timer(_HELD_S, _let_go, args=(handle,))
+        release.start()
+
+        # Act
+        try:
+            actual = read_atomic(target)
+        finally:
+            release.join()
+
+        # Assert
+        assert actual == b'{"n": 1}', "the read waited for the holder to let go"
+
+
+# How long the test holds a file: past the 75 ms a write's tries span, well
+# inside a read's.
+_HELD_S = 0.2
+
+
+def _hold_unshared(path: Path) -> int:
+    """Open ``path`` sharing nothing, as a rename in progress holds it: any other open is refused."""
+    if sys.platform != "win32":
+        raise OSError("an open that shares nothing is Windows'")
+    import ctypes
+    from ctypes import wintypes
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.CreateFileW.restype = wintypes.HANDLE
+    kernel32.CreateFileW.argtypes = [
+        wintypes.LPCWSTR,
+        wintypes.DWORD,
+        wintypes.DWORD,
+        wintypes.LPVOID,
+        wintypes.DWORD,
+        wintypes.DWORD,
+        wintypes.HANDLE,
+    ]
+    generic_read, share_none, open_existing, normal = 0x80000000, 0, 3, 0x80
+    handle = kernel32.CreateFileW(
+        str(path), generic_read, share_none, None, open_existing, normal, None
+    )
+    if handle in (None, wintypes.HANDLE(-1).value):
+        raise ctypes.WinError(ctypes.get_last_error())
+    return handle
+
+
+def _let_go(handle: int) -> None:
+    """Close a handle ``_hold_unshared`` opened."""
+    if sys.platform != "win32":
+        return
+    import ctypes
+
+    ctypes.WinDLL("kernel32").CloseHandle(handle)
+
 
 class TestDefaultFileName:
     """A typed name may leave off its known extension; the helper probes, never guesses."""

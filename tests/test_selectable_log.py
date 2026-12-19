@@ -397,13 +397,24 @@ class TestFollowHold:
                 log = app.query_one(SelectableRichLog)
                 _write_lines(log, 30)
                 await pilot.pause()
+                # scroll_end lands after a refresh; one landing later would move the view.
                 log.scroll_end(animate=False)
+                at_end = await until(
+                    pilot,
+                    lambda: (
+                        log.max_scroll_y > 0
+                        and round(log.scroll_offset.y) == round(log.max_scroll_y)
+                    ),
+                )
+                assert at_end, "the view reached the end before the selection"
                 log.select_newest_row()
-                await pilot.pause()
+                # Textual reports a selection through an async watcher, a turn later.
+                assert await until(pilot, lambda: log.auto_scroll is False), "the hold took effect"
                 held = round(log.scroll_offset.y)
                 # Act: output keeps arriving while the selection stands
                 _write_lines(log, 5, first=30)
-                await pilot.pause()
+                laid_out = await until(pilot, lambda: round(log.max_scroll_y) > held)
+                assert laid_out, "the new lines were laid out"
                 # Assert
                 assert round(log.scroll_offset.y) == held, "the view held still under the selection"
                 log.deselect()

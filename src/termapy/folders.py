@@ -31,6 +31,7 @@ from termapy.matching import closest, did_you_mean
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
+    from importlib.resources.abc import Traversable
 
 
 @dataclass(frozen=True)
@@ -400,9 +401,32 @@ def read_script_text(path: Path) -> str:
         ) from None
 
 
-# The waits between tries of a replace Windows refuses because a reader has
-# the file open a moment (a breadcrumb is read at 10 Hz); about 75 ms in all.
+# The waits between tries while Windows refuses a file a moment: a replace
+# while a reader has it open (a breadcrumb is read at 10 Hz), or an open
+# while a replace renames over it; about 75 ms in all.
 _REPLACE_WAITS_S = (0.005, 0.01, 0.02, 0.04)
+
+
+def read_atomic(path: Path | str | Traversable) -> bytes:
+    """The bytes of a file ``write_atomic`` writes, read whole: the one way termapy reads a JSON file.
+
+    Another process may rename a new version over the file as it is read.
+    The read then gets the old version or the new one; on Windows it can
+    also be refused for an instant, and is tried again for a moment.
+    ``json.loads`` takes the bytes as they are and skips a byte-order mark.
+    A file shipped in the package (an ``importlib.resources`` path) reads
+    the same way, so the rule has no exceptions (``json-files-written-whole``).
+
+    Raises:
+        OSError: The file could not be read (``FileNotFoundError`` included).
+    """
+    target = Path(path) if isinstance(path, str) else path
+    for wait in _REPLACE_WAITS_S:
+        try:
+            return target.read_bytes()
+        except PermissionError:
+            time.sleep(wait)
+    return target.read_bytes()
 
 
 def write_atomic(path: Path | str, text: str) -> None:
@@ -415,7 +439,8 @@ def write_atomic(path: Path | str, text: str) -> None:
     2026-11-26, D9).  The partial is named for this process, so two writers
     never share one, and a reader globbing the folder never sees it.  While
     Windows refuses the rename because a reader holds ``path`` open, it is
-    tried again for a moment (review 2026-11-26, N11).
+    tried again for a moment (review 2026-11-26, N11).  A reader uses
+    ``read_atomic``.
 
     Raises:
         OSError: The file could not be written or renamed; the partial is removed.

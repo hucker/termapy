@@ -19,6 +19,11 @@ from termapy.cli_modes import AliveArgs, StopArgs
 from termapy.defaults import default_cfg
 from termapy.release import VERSION
 
+# Reads against a breadcrumb another thread rewrites without a pause.  On
+# Windows about 3 in 100 unretried reads hit a rename (probe, 2026-12-18), so
+# this many fail on the old code every run and take a second or two.
+_REWRITE_READS = 2000
+
 
 @pytest.fixture
 def state_dir(tmp_path, monkeypatch):
@@ -385,6 +390,45 @@ class TestReadRunning:
         # Assert
         remaining = sorted(path.name for path in (state_dir / "running").glob("*.json"))
         assert (pruned, remaining) == (1, [f"{os.getpid()}.json"]), "only the live one stays"
+
+    @contextmanager
+    def _rewritten(self):
+        """This process's breadcrumb, rewritten without a pause by a second thread while the block runs."""
+        own = Breadcrumb()
+        own.write("help")
+        stop = threading.Event()
+
+        def rewrite() -> None:
+            while not stop.is_set():
+                own.write("help")
+
+        writer = threading.Thread(target=rewrite, name="crumb-rewriter")
+        writer.start()
+        try:
+            yield
+        finally:
+            stop.set()
+            writer.join()
+
+    @pytest.mark.rule("json-files-written-whole")
+    def test_a_session_rewriting_its_breadcrumb_is_still_listed(self, state_dir):
+        """A live session stays listed while it rewrites its breadcrumb: no read lands between versions."""
+        # Arrange / Act
+        with self._rewritten():
+            misses = sum(1 for _ in range(_REWRITE_READS) if not breadcrumbs.read_running())
+
+        # Assert
+        assert misses == 0, f"{misses} of {_REWRITE_READS} reads lost the session mid-rewrite"
+
+    @pytest.mark.rule("json-files-written-whole")
+    def test_prune_stale_keeps_a_breadcrumb_being_rewritten(self, state_dir):
+        """prune_stale never deletes a live session's breadcrumb because a rewrite held it for an instant."""
+        # Arrange / Act
+        with self._rewritten():
+            pruned = sum(breadcrumbs.prune_stale() for _ in range(_REWRITE_READS))
+
+        # Assert
+        assert pruned == 0, f"a live breadcrumb was deleted {pruned} times mid-rewrite"
 
     def test_prune_stale_removes_a_partial_its_dead_writer_left(self, state_dir):
         """A running/*.tmp whose writing process is gone is removed; one a live process is writing stays."""

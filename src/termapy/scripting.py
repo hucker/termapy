@@ -1023,6 +1023,7 @@ _SEQ_RE = re.compile(r"\$\(n(0+)\)")
 from termapy.folders import (  # noqa: E402 -- with the seq-filename code below
     SEQ_FILE as _SEQ_FILE,
     ensure_folder,
+    read_atomic,
     write_atomic,
 )
 
@@ -1062,7 +1063,7 @@ def resolve_seq_filename(filename: str, directory: Path) -> str:
     seq_path = directory / _SEQ_FILE
     counters: dict[str, int] = {}
     try:
-        counters = json.loads(seq_path.read_text(encoding="utf-8"))
+        counters = json.loads(read_atomic(seq_path))
     except (OSError, json.JSONDecodeError, ValueError):
         pass
 

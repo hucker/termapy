@@ -687,7 +687,7 @@ class SymbolTable:
                 an invalid shape.
         """
         file = Path(path)
-        return cls.from_dict(json.loads(file.read_text(encoding="utf-8")), path=file)
+        return cls.from_dict(json.loads(folders.read_atomic(file)), path=file)
 
     def save(self, path: str | Path) -> None:
         """Write the table as indented JSON with a trailing newline.

@@ -38,7 +38,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from termapy.folders import write_atomic
+from termapy.folders import read_atomic, write_atomic
 from termapy.matching import closest, did_you_mean
 
 # Schema location, exported so callers (validators, REPL plugins,
@@ -60,7 +60,7 @@ def load_profile(path: str | Path) -> dict:
         ValueError: file is neither valid JSON nor valid TOML.
     """
     p = Path(path)
-    raw = p.read_bytes()
+    raw = read_atomic(p)
     suffix = p.suffix.lower()
     # utf-8-sig: a byte-order mark an editor saved is skipped (json.loads
     # of bytes already skips one).
@@ -162,7 +162,7 @@ def validate_profile(profile: dict) -> ValidationResult:
 
 def _jsonschema_validate(profile: dict, jsonschema: Any) -> ValidationResult:
     """Full schema validation via the optional ``jsonschema`` package."""
-    schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+    schema = json.loads(read_atomic(SCHEMA_PATH))
     validator = jsonschema.Draft202012Validator(schema)
     errors = sorted(validator.iter_errors(profile), key=lambda e: list(e.absolute_path))
     if not errors:
@@ -240,7 +240,7 @@ def _known_keys() -> dict[str, frozenset[str]]:
     if _known_keys_cache is not None:
         return _known_keys_cache
     try:
-        schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+        schema = json.loads(read_atomic(SCHEMA_PATH))
         props = schema.get("properties", {})
         defs = schema.get("$defs", {})
 

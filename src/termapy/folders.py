@@ -401,10 +401,18 @@ def read_script_text(path: Path) -> str:
         ) from None
 
 
-# The waits between tries while Windows refuses a file a moment: a replace
-# while a reader has it open (a breadcrumb is read at 10 Hz), or an open
-# while a replace renames over it; about 75 ms in all.
+# The waits between tries of a replace Windows refuses because a reader has
+# the file open a moment (a breadcrumb is read at 10 Hz); about 75 ms in all.
+# A write that still cannot land raises, and its caller keeps the old file.
 _REPLACE_WAITS_S = (0.005, 0.01, 0.02, 0.04)
+
+# The waits between tries of an open Windows refuses while a replace renames
+# over the file; about 1 s in all.  A rename holds the file 10 ms at most on
+# an idle machine (probe, 2026-12-18), and as long as its writer is paused on
+# a loaded one: 75 ms lost a live breadcrumb in the 0.86.0 sweep.  A read
+# that gives up loses a session or fails a load, so it waits longer than a
+# write; it waits only while refused.
+_READ_WAITS_S = (0.005, 0.01, 0.02, 0.04, 0.08, 0.16, 0.32, 0.4)
 
 
 def read_atomic(path: Path | str | Traversable) -> bytes:
@@ -412,16 +420,17 @@ def read_atomic(path: Path | str | Traversable) -> bytes:
 
     Another process may rename a new version over the file as it is read.
     The read then gets the old version or the new one; on Windows it can
-    also be refused for an instant, and is tried again for a moment.
-    ``json.loads`` takes the bytes as they are and skips a byte-order mark.
-    A file shipped in the package (an ``importlib.resources`` path) reads
-    the same way, so the rule has no exceptions (``json-files-written-whole``).
+    also be refused while the rename holds the file, and is tried again for
+    up to a second.  ``json.loads`` takes the bytes as they are and skips a
+    byte-order mark.  A file shipped in the package (an
+    ``importlib.resources`` path) reads the same way, so the rule has no
+    exceptions (``json-files-written-whole``).
 
     Raises:
         OSError: The file could not be read (``FileNotFoundError`` included).
     """
     target = Path(path) if isinstance(path, str) else path
-    for wait in _REPLACE_WAITS_S:
+    for wait in _READ_WAITS_S:
         try:
             return target.read_bytes()
         except PermissionError:

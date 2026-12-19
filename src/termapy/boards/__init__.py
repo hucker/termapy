@@ -54,7 +54,7 @@ from termapy.config import (
 )
 from termapy.defaults import cfg_value
 from termapy.firmware import copy_files
-from termapy.folders import FIRMWARE, PROFILE_SUFFIX, data_folder, ensure_folder
+from termapy.folders import FIRMWARE, PROFILE_SUFFIX, data_folder, ensure_folder, read_atomic
 
 # The port list and the package's files are read where a command asks for
 # them: ``/board`` loads at every start, and a one-shot that never lists
@@ -365,7 +365,7 @@ def board_config(board: Board, name: str, port: str) -> dict:
     loads the board's commands at connect.
     """
     cfg = new_config(name, port=port)
-    cfg.update(json.loads((_package(board) / "config.json").read_text(encoding="utf-8")))
+    cfg.update(json.loads(read_atomic(_package(board) / "config.json")))
     cfg["profile_path"] = profile_name(name)
     return cfg
 
@@ -526,7 +526,7 @@ def replace_stale(stale: Sequence[Stale]) -> None:
 def profile_revision(path: Path) -> str:
     """A profile file's ``profile_revision``, or ``""`` when it has none or cannot be read."""
     try:
-        revision = json.loads(path.read_text(encoding="utf-8")).get("profile_revision", "")
+        revision = json.loads(read_atomic(path)).get("profile_revision", "")
     except (OSError, ValueError, AttributeError):
         return ""
     return revision if isinstance(revision, str) else ""
@@ -554,7 +554,7 @@ def missing_settings(board: Board, config_path: Path) -> dict[str, Any]:
     settings: dict[str, Any] = {}
     if not cfg_value(cfg, "profile_path"):
         settings["profile_path"] = profile_name(config_path.stem)
-    starter = json.loads((_package(board) / "config.json").read_text(encoding="utf-8"))
+    starter = json.loads(read_atomic(_package(board) / "config.json"))
     for key in BOARD_KEYS:
         if cfg_value(cfg, key) != starter[key]:
             settings[key] = starter[key]

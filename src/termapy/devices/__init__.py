@@ -527,7 +527,7 @@ def load_device(path: Path, layer: str = "", library: LibrarySource = None) -> D
         OSError: The file could not be read.
         ValueError: Invalid JSON, an invalid shape, or an unresolvable ref.
     """
-    data = json.loads(path.read_text(encoding="utf-8"))
+    data = json.loads(folders.read_atomic(path))
     if isinstance(data, dict) and "ref" in data:
         part = resolve_ref(data, library)
         return replace(parse_device(part, path=path, layer=layer), ref=data["ref"])
@@ -591,7 +591,7 @@ def resolve_ref(data: dict[str, Any], library: LibrarySource) -> dict[str, Any]:
     if match is None:
         raise ValueError(f"ref: no library part named {ref!r}")
     try:
-        target = json.loads(match.path.read_text(encoding="utf-8"))
+        target = json.loads(folders.read_atomic(match.path))
     except (OSError, ValueError) as e:
         raise ValueError(f"ref: {ref}: {e}") from e
     if not isinstance(target, dict):
@@ -988,7 +988,7 @@ def scan_library(root: Path, layer: str = "") -> tuple[list[LibraryPart], list[s
     for path in sorted(root.rglob(f"*{SUFFIX}")):
         label = path.relative_to(root).as_posix()
         try:
-            data = json.loads(path.read_text(encoding="utf-8"))
+            data = json.loads(folders.read_atomic(path))
         except (OSError, ValueError) as e:
             errors.append(f"{label}: {e}")
             continue

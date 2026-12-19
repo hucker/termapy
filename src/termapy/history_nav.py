@@ -25,7 +25,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from pathlib import Path
 
-from termapy.folders import ensure_folder, write_atomic
+from termapy.folders import ensure_folder, read_atomic, write_atomic
 
 HISTORY_LIMIT = 200
 """How many distinct lines a config's history keeps.
@@ -51,7 +51,7 @@ def read_history(path: str | Path) -> list[str]:
     as one this module wrote: blanks dropped, repeats kept at their newest.
     """
     try:
-        text = Path(path).read_text(encoding="utf-8")
+        text = read_atomic(path).decode("utf-8")
     except (OSError, UnicodeDecodeError):
         return []
     return _newest_distinct([line.strip() for line in text.splitlines() if line.strip()])

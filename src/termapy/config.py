@@ -60,6 +60,7 @@ from termapy.folders import (
     is_inside,
     is_reserved_name,
     prune_empty_folders,
+    read_atomic,
     sidecar_path,
     validate_file_stem,
     write_atomic,
@@ -1902,11 +1903,10 @@ def read_config_file(path: str | Path) -> dict:
     """
     if Path(path).suffix.lower() != ".cfg":
         raise ValueError(f"Not a termapy config: {path} (a config is a .cfg file)")
-    with open(path, encoding="utf-8-sig") as f:
-        try:
-            cfg = json.load(f)
-        except json.JSONDecodeError as e:
-            raise ValueError(f"Invalid JSON at line {e.lineno}, column {e.colno}: {e.msg}") from e
+    try:
+        cfg = json.loads(read_atomic(path))
+    except json.JSONDecodeError as e:
+        raise ValueError(f"Invalid JSON at line {e.lineno}, column {e.colno}: {e.msg}") from e
     if not isinstance(cfg, dict):
         raise ValueError(f"Not a JSON object: {path}")
     if config_version(cfg) is None:

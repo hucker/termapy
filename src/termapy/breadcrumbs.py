@@ -570,8 +570,10 @@ def _crumb_files() -> list[Path]:
 
 def _load(path: Path) -> Crumb | None:
     """The breadcrumb in ``path``, or None when it cannot be read or is not one."""
+    from termapy.folders import read_atomic
+
     try:
-        record = json.loads(path.read_text(encoding="utf-8"))
+        record = json.loads(read_atomic(path))
         return Crumb(
             pid=int(record["pid"]),
             token=str(record["token"]),
@@ -821,8 +823,10 @@ def _read_request(pid: int, token: str) -> int | None:
     path = _stop_path(pid)
     if not token or not path.exists():
         return None
+    from termapy.folders import read_atomic
+
     try:
-        record = json.loads(path.read_text(encoding="utf-8"))
+        record = json.loads(read_atomic(path))
         if str(record["token"]) != token:
             return None
         return int(record.get("by") or 0)

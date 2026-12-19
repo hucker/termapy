@@ -97,9 +97,10 @@ def load_app_state() -> dict:
     an empty dict so callers get a clean slate rather than having
     to guard against I/O.
     """
+    from termapy.folders import read_atomic
+
     try:
-        with app_state_file().open("r", encoding="utf-8") as f:
-            data = json.load(f)
+        data = json.loads(read_atomic(app_state_file()))
         return data if isinstance(data, dict) else {}
     except (OSError, json.JSONDecodeError, ValueError):
         return {}
@@ -133,9 +134,10 @@ def load_app_config() -> dict:
         OSError: The file is there and cannot be read.
         ValueError: It is not a JSON object in UTF-8.
     """
+    from termapy.folders import read_atomic
+
     try:
-        with app_config_file().open(encoding="utf-8-sig") as f:
-            data = json.load(f)
+        data = json.loads(read_atomic(app_config_file()))
     except FileNotFoundError:
         return {}
     if not isinstance(data, dict):

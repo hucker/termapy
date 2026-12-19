@@ -1049,6 +1049,80 @@ def test_json_write_guard_fires_on_a_probe():
     assert actual == ["probe.py:2", "probe.py:3"], "both in-place writes, and nothing else"
 
 
+def _reads_a_file(node: ast.AST) -> bool:
+    """Whether ``node`` holds a ``.read_text(...)`` or ``.read_bytes(...)`` call."""
+    return any(
+        isinstance(part, ast.Call)
+        and isinstance(part.func, ast.Attribute)
+        and part.func.attr in ("read_text", "read_bytes")
+        for part in ast.walk(node)
+    )
+
+
+def _json_file_reads(tree: ast.AST, rel: str) -> list[str]:
+    """Every JSON file read in ``rel`` that skips ``folders.read_atomic``.
+
+    A ``json.load(...)`` of a file handle, or a ``json.loads(...)`` that
+    reads the file itself: on Windows either is refused for an instant
+    while another process renames a new version over the file.
+    """
+    return [
+        f"{rel}:{node.lineno}  {ast.unparse(node)}"
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and isinstance(node.func.value, ast.Name)
+        and node.func.value.id.endswith("json")
+        and (
+            node.func.attr == "load"
+            or (node.func.attr == "loads" and any(_reads_a_file(arg) for arg in node.args))
+        )
+    ]
+
+
+@pytest.mark.rule("json-files-written-whole")
+def test_json_files_are_read_by_one_reader():
+    """No JSON file is read but through ``folders.read_atomic``, which waits out a rename in progress.
+
+    ``write_atomic`` renames a new version over the file, and on Windows a
+    read that opens it at that instant is refused.  ``read_atomic`` tries
+    again for a moment; a ``json.load`` or a ``json.loads(path.read_text())``
+    takes the refusal for a missing file (a live session dropped from
+    ``--alive``, found 2026-12-18).
+    """
+    # Arrange / Act
+    violations = []
+    for path in _package_python_files():
+        rel = path.relative_to(SRC.parent).as_posix()
+        violations += _json_file_reads(ast.parse(path.read_text(encoding="utf-8")), rel)
+
+    # Assert
+    assert violations == [], (
+        "a JSON file is read by folders.read_atomic, never json.load or "
+        "json.loads(path.read_text()):\n  " + "\n  ".join(violations)
+    )
+
+
+@pytest.mark.rule("json-files-written-whole")
+def test_json_read_guard_fires_on_a_probe():
+    """The guard flags a json.load and a json.loads of a file it reads itself, and passes read_atomic and text."""
+    # Arrange
+    source = (
+        "import json\n"
+        "json.load(handle)\n"
+        "json.loads(path.read_text(encoding='utf-8'))\n"
+        "json.loads(path.read_bytes())\n"
+        "json.loads(read_atomic(path))\n"
+        "json.loads(text)\n"
+    )
+
+    # Act
+    actual = [line.split()[0] for line in _json_file_reads(ast.parse(source), "probe.py")]
+
+    # Assert
+    assert actual == ["probe.py:2", "probe.py:3", "probe.py:4"], "the three reads, and nothing else"
+
+
 # Files that type a folder glob for a folder FOLDERS does not hold, with why.
 # Only shrinks: a data folder's glob is read from FOLDER_PATTERNS.
 ALLOWED_TYPED_GLOBS: dict[str, str] = {

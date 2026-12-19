@@ -1,7 +1,9 @@
 """Tests for termapy.folders -- folder/file constants."""
 
 import contextlib
+import itertools
 import sys
+import threading
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -30,6 +32,7 @@ from termapy.folders import (
     inside,
     is_inside,
     new_file_name,
+    read_atomic,
     sidecar_path,
     write_atomic,
 )
@@ -248,6 +251,52 @@ class TestWriteAtomic:
         with pytest.raises(OSError):
             write_atomic(target, "{}")
         assert [path.name for path in tmp_path.iterdir()] == ["state.json"], "no partial left"
+
+
+# Reads against a file another thread replaces without a pause.  On Windows
+# about 3 in 100 unretried reads hit a rename (probe, 2026-12-18), so this many
+# fail on a plain read every run and take a second or two.
+_REWRITE_READS = 2000
+
+
+@pytest.mark.rule("json-files-written-whole")
+class TestReadAtomic:
+    """A file write_atomic writes reads whole, even while another writer renames a new version over it."""
+
+    def test_a_read_during_rewrites_gets_one_whole_version(self, tmp_path):
+        """Each read returns one of the versions written: never a refusal, never a mix."""
+        # Arrange
+        target = tmp_path / "state.json"
+        versions = ('{"n": 1}', '{"n": 2}')
+        write_atomic(target, versions[0])
+        stop = threading.Event()
+
+        def rewrite() -> None:
+            for text in itertools.cycle(versions):
+                if stop.is_set():
+                    return
+                with contextlib.suppress(OSError):  # a write the reader keeps out; the next lands
+                    write_atomic(target, text)
+
+        writer = threading.Thread(target=rewrite, name="rewriter")
+        writer.start()
+
+        # Act
+        try:
+            reads = {read_atomic(target) for _ in range(_REWRITE_READS)}
+        finally:
+            stop.set()
+            writer.join()
+
+        # Assert
+        expected = {text.encode() for text in versions}
+        assert reads <= expected, "every read is one whole version"
+
+    def test_a_missing_file_raises(self, tmp_path):
+        """A file that is not there is an error at once, not a wait."""
+        # Act / Assert
+        with pytest.raises(FileNotFoundError):
+            read_atomic(tmp_path / "missing.json")
 
 
 class TestDefaultFileName:

@@ -310,6 +310,55 @@ class TestGetSetHwLine:
             "should warn not connected"
         )
 
+    def test_rts_reaches_a_device_behind_usbser(self):
+        """Each RTS level reaches a USB CDC device on Windows' usbser.sys, which sends the lines only on a DTR write."""
+        # Arrange
+        ser = _UsbserPort()
+
+        # Act
+        get_set_hw_line(ser, "rts", "off")
+        after_off = ser.device_sees
+        get_set_hw_line(ser, "rts", "on")
+        after_on = ser.device_sees
+
+        # Assert
+        actual = (after_off, after_on)
+        expected = ((True, False), (True, True))
+        assert actual == expected, "the device sees each RTS level, and DTR where it was"
+
+
+class _UsbserPort:
+    """A port as Windows' usbser.sys drives a USB CDC device: the device learns the lines on a DTR write.
+
+    An RTS write alone stays on the host.  esp-pylib's
+    ``serial_reset.set_rts`` documents this, and the ESP32-S3 on the bench
+    showed it (2026-12-19): RTS alone left the chip running, and RTS with
+    DTR written after it reset the chip.  A port opens with both lines
+    asserted, as pyserial opens one on Windows.
+    """
+
+    def __init__(self) -> None:
+        self._dtr = True
+        self._rts = True
+        self.device_sees = (True, True)  # (DTR, RTS) as the device last heard them
+
+    @property
+    def dtr(self) -> bool:
+        return self._dtr
+
+    @dtr.setter
+    def dtr(self, state: bool) -> None:
+        self._dtr = state
+        self.device_sees = (self._dtr, self._rts)
+
+    @property
+    def rts(self) -> bool:
+        return self._rts
+
+    @rts.setter
+    def rts(self, state: bool) -> None:
+        self._rts = state
+
 
 # ── read_signal ──────────────────────────────────────────────────────────────
 

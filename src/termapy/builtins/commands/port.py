@@ -24,9 +24,10 @@ from termapy.plugins import (
     PieceLine,
     TextLine,
     UsageError,
+    state_message,
 )
 from termapy.plugins.params import ParamSpec
-from termapy.plugins.waiting import wait
+from termapy.plugins.waiting import keeps_timing, stopped, wait
 from termapy.port_format import PORT_TABLE_COLUMNS, find_chips
 from termapy.scripting import SETTING_CYCLE, format_duration, parse_duration
 from termapy.usb import SPEED_NAMES
@@ -266,9 +267,7 @@ def _handler_connect(ctx: PluginContext, args: str) -> CmdResult:
     if outcome == "met":
         return CmdResult.ok(value=port or "")
     if outcome == "stopped":
-        if ctx.internal.in_script():
-            return CmdResult.fail(msg="Script stopped.")
-        return CmdResult.fail(msg="Connect canceled.")
+        return stopped(ctx, "Connect")
     return CmdResult.fail(msg=f"{opener.error} (waited {format_duration(timeout)})")
 
 
@@ -547,11 +546,24 @@ def _handler_baud_rate(ctx: PluginContext, args: str) -> CmdResult:
 
 def _make_hw_handler(line: str) -> Callable[[PluginContext, str], CmdResult]:
     def _handler(ctx: PluginContext, args: str) -> CmdResult:
-        result = port_control.get_set_hw_line(ctx.internal.port(), line, args)
+        # A wait is a timing the device must see; across a network it
+        # stretches or vanishes, so refuse it there, as /proto.send does.
+        if any(token.startswith("~") for token in args.split()) and not keeps_timing(ctx):
+            return CmdResult.fail(msg=state_message("local_timing", ctx.prefix))
+        result = port_control.get_set_hw_line(
+            ctx.internal.port(), line, args, pause=lambda seconds: wait(ctx, seconds) != "stopped"
+        )
+        _, effects = result
+        if effects.get("stopped"):
+            # The line is at the last value already: a stop never leaves it held.
+            return stopped(ctx, f"{line.upper()} {' '.join(args.split())}")
         return _answer(ctx, result, _level(result))
 
     # The /help.dev text of each command built here (registry handler-docstring).
-    _handler.__doc__ = f"Query (bare) or set the {line.upper()} output line of the open port."
+    _handler.__doc__ = (
+        f"Query (bare) or set the {line.upper()} output line of the open port; "
+        "values with ~waits between them are set in order."
+    )
     return _handler
 
 
@@ -863,15 +875,19 @@ COMMAND = Command(
             needs=CapabilitySet.PORT_SETTINGS,
         ),
         "dtr": Command(
-            args="{on|off|toggle}",
-            help="Show or set DTR line (hardware only).",
+            args="{on|off|toggle|~delay}...",
+            help="Show or set DTR line (hardware only); on ~200ms off sets values in order.",
             handler=_make_hw_handler("dtr"),
+            # Bare reads the level; the synopsis no longer ends toggle} (registry state-declared).
+            state=True,
             needs=CapabilitySet.SERIAL_LINES,
         ),
         "rts": Command(
-            args="{on|off|toggle}",
-            help="Show or set RTS line (hardware only).",
+            args="{on|off|toggle|~delay}...",
+            help="Show or set RTS line (hardware only); on ~200ms off sets values in order.",
             handler=_make_hw_handler("rts"),
+            # Bare reads the level; the synopsis no longer ends toggle} (registry state-declared).
+            state=True,
             needs=CapabilitySet.SERIAL_LINES,
         ),
         "cts": Command(

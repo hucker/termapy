@@ -20,6 +20,7 @@ import functools
 import os
 import re
 import sys
+import time
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, NamedTuple
@@ -52,11 +53,12 @@ from termapy.port_allow import (
 )
 from termapy.scripting import (
     SETTING_CYCLE,
-    SETTING_QUERY,
     format_duration,
     next_in_cycle,
     parse_bool,
     parse_bool_setting,
+    run_with_waits,
+    split_waits,
 )
 from termapy.usb import SPEED_NAMES, chip as _usb_chip, vendor_for as _usb_vendor_for
 
@@ -3005,39 +3007,89 @@ def get_set_flow(ser: Any | None, cfg: Mapping[str, Any], args: str) -> Result:
         return _result([_msg(f"Flow control error: {e}", "red")])
 
 
-def get_set_hw_line(ser: Any | None, line: str, args: str) -> Result:
+def get_set_hw_line(
+    ser: Any | None,
+    line: str,
+    args: str,
+    pause: Callable[[float], bool] | None = None,
+) -> Result:
     """Read, set or toggle a hardware line (DTR or RTS), answering its level as 0 or 1.
+
+    Several values with waits between them (``on ~200ms off``, the
+    ``scripting.split_waits`` form) are set in order by
+    ``scripting.run_with_waits``.  Every value is checked before the first
+    is set.  A stop that cuts a wait short still leaves the line at the
+    level the whole line gives, so a reset line is never left held: the
+    answer is that level, with ``stopped=True``.
 
     Args:
         ser: Serial-like object, or None if disconnected.
         line: Line name ("dtr" or "rts").
-        args: Empty to read, ``toggle`` to flip, or a boolean token to set.
+        args: Empty to read; otherwise values (a boolean token or
+            ``toggle``) with ``~<duration>`` waits between them.
+        pause: Waits the seconds given; False when a stop cut it short.
+            None sleeps.
     """
     label = line.upper()
     if ser is None:
         return _not_connected()
     try:
-        action = parse_bool_setting(args, what=f"{label} value")
+        steps = split_waits(args)
+        actions = [
+            parse_bool_setting(step, what=f"{label} value") if isinstance(step, str) else step
+            for step in steps
+        ]
     except ValueError as e:
         return _result([_msg(str(e), "red")])
-    if action == SETTING_QUERY:
+    if not steps:
         try:
             return _result([_msg(f"{int(getattr(ser, line))}")])
         except OSError as e:
             return _result([_msg(f"{label} read error: {e}", "red")])
+    if not any(isinstance(step, str) for step in steps):
+        # Waits and no value: the same refusal as any other non-value.
+        try:
+            parse_bool_setting(args.strip(), what=f"{label} value")
+        except ValueError as e:
+            return _result([_msg(str(e), "red")])
     try:
-        state = action if isinstance(action, bool) else not getattr(ser, line)
-        setattr(ser, line, state)
-        if line == "rts":
-            # Windows' usbser.sys tells a USB CDC device the lines only when
-            # DTR is written, so RTS alone never reaches it: the ESP32-S3 on
-            # its own USB ignored RTS until DTR was written after it
-            # (2026-12-19).  esptool does the same (esp-pylib set_rts).
-            # Writing DTR's own level again changes nothing anywhere else.
-            ser.dtr = ser.dtr
-        return _result([_msg(f"{int(state)}")])
+        # Each value becomes the level it sets, a toggle counted from the
+        # one before, so the last call is where the whole line ends.
+        level = bool(getattr(ser, line))
+        steps: list[Callable[[], bool] | float] = []
+        for action in actions:
+            if isinstance(action, float):
+                steps.append(action)
+                continue
+            level = action if isinstance(action, bool) else not level
+            steps.append(functools.partial(_write_line, ser, line, level))
+        level, stopped = run_with_waits(steps, pause or _sleep)
+        if stopped:
+            return _result([_msg(f"{int(level)}")], stopped=True)
+        return _result([_msg(f"{int(level)}")])
     except OSError as e:
         return _result([_msg(f"{label} error: {e}", "red")])
+
+
+def _sleep(seconds: float) -> bool:
+    """Wait ``seconds``; a plain sleep is never stopped."""
+    time.sleep(seconds)
+    return True
+
+
+def _write_line(ser: Any, line: str, state: bool) -> bool:
+    """Set DTR or RTS so the device sees it; the level set.
+
+    Windows' usbser.sys tells a USB CDC device the lines only when DTR is
+    written, so RTS alone never reaches it: the ESP32-S3 on its own USB
+    ignored RTS until DTR was written after it (2026-12-19).  esptool does
+    the same (esp-pylib set_rts).  Writing DTR's own level again changes
+    nothing anywhere else.
+    """
+    setattr(ser, line, state)
+    if line == "rts":
+        ser.dtr = ser.dtr
+    return state
 
 
 def read_signal(ser: Any | None, signal: str, args: str) -> Result:

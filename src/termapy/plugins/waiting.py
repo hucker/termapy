@@ -2,6 +2,8 @@
 
 Beside it, ``print_lines``: a file's text printed a person can stop, behind
 ``/cfg.file`` and the ``.dump`` family, since a big file prints for seconds.
+``stopped`` is the one answer for a stopped wait, and ``keeps_timing`` the
+one check that a wait between writes reaches the device as written.
 
 It ticks the frontend's progress display (``ctx.internal.delay_progress``:
 the TUI's bar or script overlay, the CLI's bar, nothing over MCP) and ends
@@ -21,6 +23,8 @@ from __future__ import annotations
 import time
 from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING, Literal
+
+from termapy.plugins.command import CmdResult
 
 if TYPE_CHECKING:
     import threading
@@ -109,6 +113,29 @@ def wait(
     finally:
         if progress is not None:
             progress(seconds, seconds, True, label)
+
+
+def stopped(ctx: PluginContext, what: str) -> CmdResult:
+    """The failure for a command a stop ended: the script's words inside one, ``<what> canceled.`` at the prompt.
+
+    Args:
+        ctx: The command's context.
+        what: What was canceled, in sentence case (``Delay 3s``).
+    """
+    if ctx.internal.in_script():
+        return CmdResult.fail(msg="Script stopped.")
+    return CmdResult.fail(msg=f"{what} canceled.")
+
+
+def keeps_timing(ctx: PluginContext) -> bool:
+    """True unless the open port is across a network, where a wait between writes cannot hold (``local_timing``).
+
+    The network stretches or drops a gap, so a command that times its
+    writes (``/proto.send 01 ~10ms 02``, ``/port.rts on ~200ms off``)
+    refuses there with ``state_message("local_timing", ...)``.
+    """
+    effective = ctx.internal.effective_capabilities
+    return effective is None or effective().local_timing
 
 
 def print_lines(ctx: PluginContext, lines: Sequence[str], color: str = "dim") -> int:

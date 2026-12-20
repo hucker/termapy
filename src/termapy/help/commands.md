@@ -210,7 +210,7 @@ In the TUI, each suggestion is a link:
 | `/mem.or <target> <mask>` | OR a mask into one word (atomic via MEM.M when available)                   |
 | `/mem.read <target> {type}` | One typed value: scalar, char, register field, bit or slice               |
 | `/mem.str <target> {max}` | Read a NUL-terminated string                                                |
-| `/mem.write <target> <value>` | Write a value to a named symbol, register or field, or hex bytes at an address (audited) |
+| `/mem.write <target> <value>` | Write a value to a named symbol, register or field, or hex bytes at an address (audited); `0 ~10ms 1` writes values in order |
 | `/mem.xor <target> <mask>` | XOR a mask into one word (always read + write-back)                        |
 | `/os <cmd>`               | Run a shell command (requires `TERMAPY_OS_CMD_ENABLED=1` in env); a nonzero exit or the 10s timeout is an error and stops a script |
 | `/port`                   | TUI: open Port picker. CLI: list ports. `/port.connect <name>` opens one.   |
@@ -222,7 +222,7 @@ In the TUI, each suggestion is a link:
 | `/port.cts`               | Show CTS state (read-only)                                                  |
 | `/port.disconnect`        | Disconnect from the serial port                                             |
 | `/port.dsr`               | Show DSR state (read-only)                                                  |
-| `/port.dtr {on\|off\|toggle}` | Show or set DTR line                                                    |
+| `/port.dtr {on\|off\|toggle\|~delay}...` | Show or set DTR line; `on ~200ms off` sets values in order |
 | `/port.flow_control {none\|rtscts\|xonxoff\|manual\|cycle}` | Show or set flow control                     |
 | `/port.help`              | Show `/port` help (alias for `/help port`)                                  |
 | `/port.info`              | Show port status, serial parameters, hardware lines, and xfer root          |
@@ -230,7 +230,7 @@ In the TUI, each suggestion is a link:
 | `/port.mode {baud} {mode} {custom=<bool>}` | Show or set serial mode (e.g. /port.mode 9600 N81); a non-standard rate needs `custom=true` |
 | `/port.parity {N\|E\|O\|M\|S\|cycle}` | Show or set parity (hardware only)                                |
 | `/port.ri`                | Show RI state (read-only)                                                   |
-| `/port.rts {on\|off\|toggle}` | Show or set RTS line                                                    |
+| `/port.rts {on\|off\|toggle\|~delay}...` | Show or set RTS line; `on ~200ms off` sets values in order |
 | `/port.stop_bits {1\|1.5\|2\|cycle}` | Show or set stop bits (hardware only)                               |
 | `/port.test <port>`       | Open a port and close it again, to see that it opens (a typed network URL above all) |
 | `/print <text>`           | Print a message to the terminal                                             |

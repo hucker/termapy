@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 
 from termapy.plugins import CmdResult, Command
 from termapy.plugins.params import ParamSpec
-from termapy.plugins.waiting import wait
+from termapy.plugins.waiting import stopped, wait
 
 if TYPE_CHECKING:
     from termapy.plugins import PluginContext
@@ -35,10 +35,7 @@ def _handler(ctx: PluginContext, args: str) -> CmdResult:
     if msg:
         ctx.io.output(msg)
     if wait(ctx, seconds) == "stopped":
-        # Inside a script the stop belongs to the script, as /expect says too.
-        if ctx.internal.in_script():
-            return CmdResult.fail(msg="Script stopped.")
-        return CmdResult.fail(msg=f"Delay {label} canceled.")
+        return stopped(ctx, f"Delay {label}")
     ctx.io.output(f"Delay {label} done.")
     return CmdResult.ok(value=seconds)
 

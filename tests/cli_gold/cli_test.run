@@ -203,6 +203,10 @@ $(BUTTONS) <- /cfg custom_buttons
 /port.rts
 /port.rts toggle
 /port.rts toggle
+# Values with ~waits between them are set in order; a wait needs a unit
+/port.rts on ~10ms off
+/port.rts
+/port.rts on ~200 off
 
 # ── REPL: port control - test a port without switching to it ────────────────
 /print === section: port test ===
@@ -333,6 +337,10 @@ AT+PKT.CUSTOM.REVEAL
 /mem.str sBanner
 /mem.write U1MODE.ON 0
 /mem.read U1MODE.ON
+# A pulse: values with ~waits between them, written in order
+/mem.write U1MODE.ON 1 ~10ms 0
+/mem.read U1MODE.ON
+/mem.write U1MODE.ON 1 ~fast 0
 /mem.or gFlags 0x10
 /mem.xor gFlags 0x01
 /mem.clear gFlags 0x02

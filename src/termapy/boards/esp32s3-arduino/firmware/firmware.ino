@@ -8,9 +8,10 @@
 //
 // The commands are the rows of kCommands below, each a name, a one-line
 // help and a handler; a new command is a handler and a row.  The monitor
-// (termapy_monitor.c) answers two of its own: help lists every command with
-// its help line, and json {on|off} switches the reply framing.  The MEM
-// rows give termapy's /mem.* the chip's data RAM, kRegions.
+// (termapy_monitor.c) answers three of its own: help lists every command
+// with its help line, json {on|off} switches the reply framing, and reset
+// soft|hard restarts the board through ResetSoft and ResetHard below.  The
+// MEM rows give termapy's /mem.* the chip's data RAM, kRegions.
 //
 // termapy_monitor.c is the C twin of the monitor termapy's MicroPython
 // starters run, on the same wire: in text framing a reply is the value and a
@@ -28,6 +29,10 @@
 
 // led on sets the red, green and blue LEDs all to this level: a dim white.
 static const uint8_t ON_LEVEL = 32;
+
+// How long reset hard waits, in milliseconds, for its reply to reach the host
+// before the restart cuts the link off.
+static const uint32_t RESET_DRAIN_MS = 50;
 
 // The DevKitC-1's addressable RGB LED on GPIO48, the core's RGB_BUILTIN; it
 // cannot be read back, so the levels last written are kept here.
@@ -154,6 +159,26 @@ static void MemNative(const char *lineP)
 	TermapyMem_Cmd(lineP);
 }
 
+// -- reset soft|hard ---------------------------------------------------------
+
+// reset soft: Arduino has no interpreter to restart, so the sketch's own
+// state and the monitor start again, and the chip keeps running.
+static void ResetSoft(void)
+{
+	levels[0] = levels[1] = levels[2] = 0;
+	ShowLevels();
+	TermapyMonitor_Restart();
+}
+
+// reset hard: the chip starts again, once the reply has left.  flush() empties
+// the sketch's buffer; the wait gives the host time to read the reply.
+static void ResetHard(void)
+{
+	Serial.flush();
+	delay(RESET_DRAIN_MS);
+	ESP.restart();
+}
+
 // -- The table -----------------------------------------------------------------
 
 static const TermapyMonitor_Command kCommands[] = {
@@ -185,6 +210,9 @@ void setup()
 	TermapyJson_Init(&jsonOps);
 	TermapyMem_Init(&memOps);
 	TermapyMonitor_Init(kCommands, sizeof kCommands / sizeof kCommands[0]);
+	TermapyMonitor_SetResets(ResetSoft, ResetHard);
+	// The line termapy waits for after a reset, to know the board is up.
+	TermapyMonitor_Ready("ESP32-S3 DevKitC-1");
 }
 
 void loop()

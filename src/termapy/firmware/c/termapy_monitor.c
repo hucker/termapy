@@ -19,12 +19,16 @@
 #define MESSAGE_MAX 128u
 
 /** The monitor's own commands, answered before the table is looked at. */
-#define BUILTIN_COUNT 2u
-static const char *const sBuiltinNames[BUILTIN_COUNT] = { "help", "json" };
+#define BUILTIN_COUNT 3u
+static const char *const sBuiltinNames[BUILTIN_COUNT] = { "help", "json", "reset" };
 static const char *const sBuiltinHelp[BUILTIN_COUNT] = {
 	"list the commands; help <command> for one",
 	"the reply framing: on for JSON-RPC, off for text",
+	"restart the board: reset soft restarts the program, reset hard the chip",
 };
+
+/** The first words of the ready line, before the board's name. */
+#define READY_TEXT "termapy monitor ready: "
 
 static const TermapyMonitor_Command *sTableP; /* the device's commands      */
 static size_t sCount;                         /* how many                   */
@@ -34,6 +38,10 @@ static size_t sLength;                               /* its length so far       
 static bool sTooLong;                                /* ran past LINE_MAX       */
 static char sRequest[TERMAPY_MONITOR_LINE_MAX + 1u]; /* a JSON request's line   */
 static char sMessage[MESSAGE_MAX];                   /* a refusal being built   */
+static TermapyMonitor_Reset sSoftP;                  /* reset soft's restart    */
+static TermapyMonitor_Reset sHardP;                  /* reset hard's restart    */
+static TermapyMonitor_Reset sPendingP;               /* to run once replied     */
+static const char *sNameP;                           /* the ready line's name   */
 
 /* -- Text helpers -------------------------------------------------------- */
 
@@ -251,6 +259,37 @@ static void Framing(const char *argsP)
 	TermapyJson_Reply(TermapyJson_GetMode() == TERMAPY_JSON_JSON ? "on" : "off");
 }
 
+/** ``reset soft|hard``: answer ``resetting``; Respond restarts once the reply is out. */
+static void Reset(const char *argsP)
+{
+	char kind[8];
+	char extra[2];
+	const char *restP = TermapyMonitor_NextWord(argsP, kind, sizeof kind);
+	TermapyMonitor_Reset resetP;
+	if (restP == NULL || TermapyMonitor_NextWord(restP, extra, sizeof extra) != NULL) {
+		TermapyMonitor_Fail("usage: reset soft|hard", TERMAPY_MONITOR_BAD_ARGS);
+		return;
+	}
+	if (strcmp(kind, "soft") == 0) {
+		resetP = sSoftP;
+	} else if (strcmp(kind, "hard") == 0) {
+		resetP = sHardP;
+	} else {
+		TermapyMonitor_Fail("usage: reset soft|hard", TERMAPY_MONITOR_BAD_ARGS);
+		return;
+	}
+	if (resetP == NULL) {
+		sMessage[0] = '\0';
+		Append("no ");
+		Append(kind);
+		Append(" reset on this board");
+		TermapyMonitor_Fail(sMessage, TERMAPY_MONITOR_BAD_ARGS);
+		return;
+	}
+	TermapyJson_Reply("resetting");
+	sPendingP = resetP;
+}
+
 /* -- Answering a line ---------------------------------------------------- */
 
 /** Answer the line in ``lineP``, which may be trimmed in place. */
@@ -301,6 +340,8 @@ static void Respond(char *lineP)
 		Help(argsP);
 	} else if (index == 1u) {
 		Framing(argsP);
+	} else if (index == 2u) {
+		Reset(argsP);
 	} else {
 		const TermapyMonitor_Command *commandP = &sTableP[index - BUILTIN_COUNT];
 		if (!commandP->native) {
@@ -318,6 +359,12 @@ static void Respond(char *lineP)
 	}
 	/* Closes an envelope a handler's passthrough output opened; else nothing. */
 	TermapyJson_PassthroughEnd();
+	/* reset restarts only now, with its reply out. */
+	if (sPendingP != NULL) {
+		TermapyMonitor_Reset resetP = sPendingP;
+		sPendingP = NULL;
+		resetP();
+	}
 }
 
 void TermapyMonitor_Answer(const char *lineP)
@@ -366,6 +413,38 @@ bool TermapyMonitor_Feed(int c)
 	}
 	sLine[sLength++] = (char)c;
 	return false;
+}
+
+/* -- Starting and restarting --------------------------------------------- */
+
+void TermapyMonitor_SetResets(TermapyMonitor_Reset softP, TermapyMonitor_Reset hardP)
+{
+	sSoftP = softP;
+	sHardP = hardP;
+}
+
+void TermapyMonitor_Ready(const char *nameP)
+{
+	/* Text whatever the framing: a line for a person and a profile's regex. */
+	TermapyJson_Mode framing = TermapyJson_GetMode();
+	sNameP = nameP;
+	TermapyJson_SetMode(TERMAPY_JSON_TEXT);
+	Text(READY_TEXT);
+	Text(nameP != NULL ? nameP : "");
+	Text(TERMAPY_JSON_TEXT_EOL);
+	TermapyJson_SetMode(framing);
+}
+
+void TermapyMonitor_Restart(void)
+{
+	TermapyJson_SetMode(TERMAPY_JSON_TEXT);
+	TermapyJson_ClearId();
+	sLength = 0u;
+	sTooLong = false;
+	sPendingP = NULL;
+	if (sNameP != NULL) {
+		TermapyMonitor_Ready(sNameP);
+	}
 }
 
 /* -- For handlers -------------------------------------------------------- */

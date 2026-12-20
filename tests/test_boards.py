@@ -102,6 +102,8 @@ BOARD_FORMS = {
         "help led": "help",
         "json": "json",
         "json on": "json",
+        "reset soft": "reset",
+        "reset hard": "reset",
         "led": "led",
         "led off": "led",
         "led 1": "led",
@@ -123,6 +125,8 @@ BOARD_FORMS = {
         "help led_rgb": "help",
         "json": "json",
         "json off": "json",
+        "reset soft": "reset",
+        "reset hard": "reset",
         "led": "led",
         "led on": "led",
         "led 0": "led",
@@ -149,6 +153,8 @@ BOARD_FORMS = {
         "help led": "help",
         "json": "json",
         "json on": "json",
+        "reset soft": "reset",
+        "reset hard": "reset",
         "led": "led",
         "led off": "led",
         "led 1": "led",
@@ -165,6 +171,8 @@ BOARD_FORMS = {
         "help led_rgb": "help",
         "json": "json",
         "json off": "json",
+        "reset soft": "reset",
+        "reset hard": "reset",
         "led": "led",
         "led on": "led",
         "led 0": "led",
@@ -1070,9 +1078,7 @@ class TestMicroPythonJson:
         link = Link()
         link.ask("json on")
         expected = {name: line for name, (line, _) in link.commands.items()}
-        expected["help"] = link.monitor.builtins["help"][0]
-        expected["json"] = link.monitor.builtins["json"][0]
-        expected["xmodem"] = link.monitor.builtins["xmodem"][0]
+        expected |= {name: line for name, (line, _) in link.monitor.builtins.items()}
 
         # Act
         reply = link.ask('{"jsonrpc":"2.0","method":"help","id":3}')
@@ -1101,15 +1107,16 @@ class TestMicroPythonJson:
     def test_help_in_text_is_sorted_and_aligned(self):
         """Text help is one line per command, sorted by name, every help line starting in one column."""
         # Act
-        lines = Link().ask("help")
+        link = Link()
+        lines = link.ask("help")
 
         # Assert
         names = [line.split()[0] for line in lines]
         assert names == sorted(names), "the table is built in name order"
         assert "json" in names and "help" in names, "the monitor's own commands are listed"
-        # help, json and xmodem are the real builtins; their help does not follow
-        # the synthetic "the <name> command" shape this checks alignment with.
-        builtins = ("help", "json", "xmodem")
+        # The monitor's own commands' help does not follow the synthetic
+        # "the <name> command" shape this checks alignment with.
+        builtins = set(link.monitor.builtins)
         columns = {line.index("the ") for line in lines if line.split()[0] not in builtins}
         assert len(columns) == 1, "the help lines are aligned"
         # The column is two past the longest name; xmodem (6) is now the longest,

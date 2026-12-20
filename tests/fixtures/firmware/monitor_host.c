@@ -17,6 +17,11 @@
  *   #answer <text>     -> TermapyMonitor_Answer(text)
  *   #reserved          -> TermapyMonitor_Init with a table that reuses "help";
  *                         prints "refused" or "installed"
+ *   #ready <name>      -> TermapyMonitor_Ready(name)
+ *   #noresets          -> TermapyMonitor_SetResets(NULL, NULL)
+ *
+ * reset soft is TermapyMonitor_Restart, as an Arduino sketch's is; reset hard
+ * writes "[hard reset]" where a board would restart its chip.
  *
  * The table is a device's: led (a switch), level (a number from 0 to 255),
  * pair (two words), rgb (an array), temp (a float) and MEM.R, a native
@@ -130,6 +135,11 @@ static const TermapyMonitor_Command sBadTable[] = {
 	{ "help", "a name the monitor answers itself", CmdLed, false },
 };
 
+static void HardReset(void)
+{
+	fputs("[hard reset]\r\n", stdout);
+}
+
 static void FeedText(const char *textP)
 {
 	while (*textP != '\0') {
@@ -141,12 +151,14 @@ int main(void)
 {
 	static const TermapyJson_Ops jsonOps = { Put, FmtFloat };
 	char line[4096];
+	static char name[64];
 
 #ifdef _WIN32
 	_setmode(_fileno(stdout), _O_BINARY);
 #endif
 	TermapyJson_Init(&jsonOps);
 	(void)TermapyMonitor_Init(sCommands, sizeof sCommands / sizeof sCommands[0]);
+	TermapyMonitor_SetResets(TermapyMonitor_Restart, HardReset);
 
 	while (fgets(line, sizeof line, stdin) != NULL) {
 		line[strcspn(line, "\r\n")] = '\0';
@@ -170,6 +182,12 @@ int main(void)
 			(void)TermapyMonitor_Feed('\n');
 		} else if (strncmp(line, "#answer ", 8) == 0) {
 			TermapyMonitor_Answer(line + 8);
+		} else if (strncmp(line, "#ready ", 7) == 0) {
+			/* Ready keeps the pointer, so the name outlives this line. */
+			strncpy(name, line + 7, sizeof name - 1u);
+			TermapyMonitor_Ready(name);
+		} else if (strcmp(line, "#noresets") == 0) {
+			TermapyMonitor_SetResets(NULL, NULL);
 		} else if (strcmp(line, "#reserved") == 0) {
 			bool installed = TermapyMonitor_Init(sBadTable, sizeof sBadTable / sizeof sBadTable[0]);
 			fputs(installed ? "installed\n" : "refused\n", stdout);

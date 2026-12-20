@@ -1,11 +1,12 @@
 {
   "profile_version": 2,
-  "profile_revision": "1.5.0",
-  "profile_date": "2026-11-15",
+  "profile_revision": "1.6.0",
+  "profile_date": "2026-12-19",
   "device": {
     "name": "Raspberry Pi Pico (termapy starter, MicroPython)",
     "vendor": "Raspberry Pi",
-    "model": "Pico"
+    "model": "Pico",
+    "startup_banner": "^termapy monitor ready"
   },
   "types": {
     "on_off": {
@@ -46,6 +47,14 @@
       "kind": "pattern",
       "regex": "[0-9A-Fa-f]{1,8}",
       "help": "A mask in hex, no prefix; its digit count is the width: 2, 4 or 8."
+    },
+    "reset_kind": {
+      "kind": "enum",
+      "values": [
+        "soft",
+        "hard"
+      ],
+      "help": "soft restarts the program, hard the chip."
     }
   },
   "error_detection": {
@@ -88,6 +97,25 @@
         }
       ],
       "safety": "mutable",
+      "response": {
+        "format": "json",
+        "timeout_ms": 500
+      }
+    },
+    "reset": {
+      "help": "Restart the board: reset soft restarts the program, reset hard the chip.  The reply, resetting, comes before the restart.",
+      "args": "<soft|hard>",
+      "long_help": "reset soft restarts MicroPython and main.py; the port stays open, and MPY: soft reboot comes before the ready line.  reset hard restarts the chip; the board's USB port drops for about a second and comes back.  The board says termapy monitor ready when it is up, and answers in text framing until json on.",
+      "send_template": "reset {kind}",
+      "typed_args": [
+        {
+          "name": "kind",
+          "type": "reset_kind",
+          "required": true,
+          "help": "soft or hard."
+        }
+      ],
+      "safety": "destructive",
       "response": {
         "format": "json",
         "timeout_ms": 500

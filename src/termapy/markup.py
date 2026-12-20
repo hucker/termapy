@@ -28,20 +28,36 @@ import re
 # (``cli_flags``' contract), and only these functions ever need it.
 
 
+# A ``[`` and the backslashes before it; a ``[`` Rich's parser reads as a
+# tag (its RE_TAGS, less the backslashes).
+_BRACKET = re.compile(r"(\\*)\[")
+_TAG_START = re.compile(r"\[[a-z#/@][^[]*?]")
+
+
+def _escape_bracket(match: re.Match[str]) -> str:
+    """One ``[`` of ``escape_markup``'s value and its backslashes, as markup that renders as them."""
+    backslashes = match[1]
+    if _TAG_START.match(match.string, match.end(1)):
+        return backslashes * 2 + "\\["
+    return backslashes + "\\["
+
+
 def escape_markup(value: object) -> str:
     """Return ``value`` as markup that renders as exactly its text.
 
     Accepts any value and converts it with ``str()`` first, so a number
     needs no special case.
 
-    Rich's ``escape`` alone is right only where a tag follows: Rich reads
-    backslashes specially only before a ``[``, so the trailing backslash it
-    doubles (to keep a Windows path from escaping the close tag after it)
-    renders as two at the end of a line, and a trailing pair it leaves
-    alone collapses to one before a tag.  Trailing backslashes are
-    therefore doubled here and followed by an empty no-op span
-    (``[none][/none]``), which makes them render as themselves wherever
-    the value lands.
+    Rich reads backslashes before a ``[`` two ways (``_escape_bracket``).
+    Before a ``[`` that starts a tag they pair up, and an odd one escapes
+    the tag, so they are doubled and one more added, as Rich's ``escape``
+    does.  Before any other ``[`` one backslash is dropped, which Rich's
+    ``escape`` ignores, so ``^\\[Boot`` lost its backslash (2026-12-19);
+    one more goes in front of each such ``[``.  A trailing backslash would
+    escape what follows the value, such as a close tag, so trailing
+    backslashes are doubled and followed by an empty no-op span
+    (``[none][/none]``), which makes them render as themselves wherever the
+    value lands.
 
     Args:
         value: The text (or any value) to embed in a markup string.
@@ -49,12 +65,10 @@ def escape_markup(value: object) -> str:
     Returns:
         The escaped markup.
     """
-    from rich.markup import escape
-
     text = str(value)
     body = text.rstrip("\\")
     trailing = len(text) - len(body)
-    escaped = escape(body)
+    escaped = _BRACKET.sub(_escape_bracket, body)
     if trailing:
         escaped += "\\" * (2 * trailing) + "[none][/none]"
     return escaped

@@ -87,6 +87,24 @@ The simulated device supports three protocols:
 | `$GPGSA` | DOP and active satellites                     |
 | `$GPGSV` | Satellites in view                            |
 
+### Control lines and reset
+
+DTR and RTS reach the demo device as they reach an ESP32 dev board through its
+auto-reset circuit. While RTS is on and DTR is off, the chip is held in reset
+and reads nothing. When that ends, the chip boots and prints
+`[ROM] Chip reset (RTS)` before its boot lines. The port opens with both lines
+on, which does not reset the chip.
+
+The demo config sets both reset keys. `/port.reset.soft` sends `AT+RESET`, and
+`/port.reset.hard` runs `run/demo-hard-reset.run`:
+
+```text
+/port.dtr off
+/port.rts on ~100ms off
+```
+
+See [Resetting the device](ports.md#resetting-the-device).
+
 ### Modbus RTU (binary)
 
 Use `/proto.send` with hex bytes (CRC included):

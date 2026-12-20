@@ -83,6 +83,9 @@ _RX_BYTES_RE = re.compile(r"^(\s*rx_bytes\s*: )\d+$")
 # A capture's completion line ends with how long it ran; mask that alone.
 _CAPTURE_TIME_RE = re.compile(r"^(\s*Capture complete: .* in )[^()]+\)$")
 
+# A reset's summary says how long the board took; mask that alone.
+_RESET_TIME_RE = re.compile(r"^(\s*Reset (?:soft|hard): .* after )\S+(, \d+ lines?)$")
+
 # /help capability's usb_tree row names the frontends that have the USB tree,
 # and that is every one on Windows and Linux and none on macOS (registry
 # usb-tree-capability); mask the list so the gold reads the same on each.
@@ -134,6 +137,7 @@ def _normalize(text: str) -> list[str]:
         line = _ELAPSED_RE.sub('"elapsed_s": 0', line)
         line = _RX_BYTES_RE.sub(r"\1<N>", line)
         line = _CAPTURE_TIME_RE.sub(r"\1<TIME>)", line)
+        line = _RESET_TIME_RE.sub(r"\1<TIME>\2", line)
         line = _USB_TREE_ROW_RE.sub(r"\1[<OS>]", line)
         line = _SIZE_RE.sub("  <SIZE>", line)
         line = _collapse_listing_header(line)

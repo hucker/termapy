@@ -1361,6 +1361,30 @@ class TestSerialRxHandoff:
 
         _run(scenario)
 
+    def test_a_drop_inside_a_reset_is_its_note_and_starts_no_reconnect(self, app_factory):
+        """A port lost during /port.reset.* shows the reset's note, no read error, and no auto-reconnect."""
+
+        async def scenario():
+            app, _, _ = app_factory(auto_reconnect=True)
+            async with app.run_test() as pilot:
+                await pilot.pause()
+                # Arrange
+                assert app._connect() is True, "DEMO port should connect"
+
+                # Act -- what the reader leaves when a reset drops the port
+                app._engine.disconnect()
+                app._rx_enqueue(("error", "ClearCommError failed", "hard"))
+                app._rx_enqueue(("disconnect", "hard"))
+                await until(pilot, lambda: "port dropped" in app._get_screen_text())
+
+                # Assert
+                text = app._get_screen_text()
+                assert "Reset hard: port dropped, reopening..." in text
+                assert "Serial read error" not in text, "the drop is the reset's, not an error"
+                assert not app._reconnecting, "the reset reopens the port itself"
+
+        _run(scenario)
+
     def test_device_output_reaches_the_screen_through_the_real_reader(self, app_factory):
         """End-to-end: read_loop -> on_lines -> _rx_enqueue -> handler -> RichLog.
 

@@ -110,7 +110,7 @@ from termapy.repl import SETTING_CHANGED, SETTING_NO_VALUE, SETTING_VALUE, ReplE
 from termapy.serial_engine import SerialEngine
 from termapy.serial_port import eol_label_markup
 from termapy.session_log import SessionLog
-from termapy.terminal_host import TerminalHost
+from termapy.terminal_host import TerminalHost, reset_drop_note
 from termapy.widgets import (
     LINK_META,
     CommandSuggester,
@@ -1307,7 +1307,12 @@ class SerialTerminal(TerminalHost, App):
         self._on_main(self._show_connected, message)
 
     def _show_connected(self, message: str) -> None:
-        """Main thread: the body of ``_on_connected``."""
+        """Main thread: the body of ``_on_connected``.
+
+        A reset's reopen starts no connect commands: the reset runs
+        ``on_connect_cmd`` once the board is back.  ``_on_main`` holds the
+        reset's thread until this has run, so the flag is still its own.
+        """
         self.notify(message, timeout=_PORT_TOAST_S, markup=False)
         self._set_conn_status("Connected")
         self._update_title()
@@ -1316,9 +1321,23 @@ class SerialTerminal(TerminalHost, App):
         inp.placeholder = f"{prefix} for REPL, {PALETTE_HOTKEY} for palette"
         inp.focus()
         self._refresh_setting_buttons()
+        if not self._resetting:
+            self._start_on_connect()
+
+    def _rerun_on_connect(self) -> None:
+        """After a ``/port.reset.*``: ``on_connect_cmd`` again, started as a connect starts its commands."""
+        self._on_main(self._start_on_connect, reset=True)
+
+    def _start_on_connect(self, *, reset: bool = False) -> None:
+        """Main thread: start the config's on-connect commands, or hand them to the running script.
+
+        Args:
+            reset: After a ``/port.reset.*``: ``on_connect_cmd`` alone, without
+                the profile load and ``tui_on_connect_cmd`` a connect adds.
+        """
+        mode_key = None if reset else "tui_on_connect_cmd"
         connect_cmds = [
-            command
-            for _, command in on_connect_commands(self.cfg, "tui_on_connect_cmd", profile=True)
+            command for _, command in on_connect_commands(self.cfg, mode_key, profile=not reset)
         ]
         if connect_cmds:
             with self._on_connect_lock:
@@ -2969,7 +2988,8 @@ class SerialTerminal(TerminalHost, App):
         Args:
             event: ``("lines", [...])``, ``("hex", rows, lines)``,
                 ``("clear",)``, ``("capdone",)``, ``("echo", line)``,
-                ``("error", detail)`` or ``("disconnect",)``.
+                ``("error", detail, resetting)`` or ``("disconnect", resetting)``,
+                ``resetting`` the reset running when the reader saw it.
         """
         post = False
         with self._rx_lock:
@@ -3032,9 +3052,9 @@ class SerialTerminal(TerminalHost, App):
             elif event[0] == "echo":
                 self._status(event[1], "dim")
             elif event[0] == "error":
-                self._on_rx_error(event[1])
+                self._on_rx_error(*event[1:])
             elif event[0] == "disconnect":
-                self._on_rx_disconnect()
+                self._on_rx_disconnect(*event[1:])
         if pending or pending_rows:
             self._write_batch(pending, pending_rows)
 
@@ -3052,27 +3072,34 @@ class SerialTerminal(TerminalHost, App):
             on_lines=lambda lines: self._rx_enqueue(("lines", lines)),
             on_clear=lambda: self._rx_enqueue(("clear",)),
             on_capture_done=lambda: self._rx_enqueue(("capdone",)),
-            on_error=lambda detail: self._rx_enqueue(("error", detail)),
-            on_disconnect=lambda: self._rx_enqueue(("disconnect",)),
+            # The reset running now goes with the event: main handles it later.
+            on_error=lambda detail: self._rx_enqueue(("error", detail, self._resetting)),
+            on_disconnect=lambda: self._rx_enqueue(("disconnect", self._resetting)),
             on_hex=lambda rows, lines: self._rx_enqueue(("hex", rows, lines)),
             hex_view=self._hex_view,
         )
 
-    def _on_rx_error(self, detail: str) -> None:
-        """Main thread: report a serial read error."""
-        self._status(f"Serial read error: {detail}", "red")
+    def _on_rx_error(self, detail: str, resetting: str = "") -> None:
+        """Main thread: report a serial read error; none during a reset, whose drop note says it."""
+        if not resetting:
+            self._status(f"Serial read error: {detail}", "red")
 
-    def _on_rx_disconnect(self) -> None:
+    def _on_rx_disconnect(self, resetting: str = "") -> None:
         """Main thread: the reader lost the port -- tear down, then maybe reconnect.
 
         ``_port_lost`` stops an active capture (and its claim) and runs
         ``_on_disconnected`` for the toast, status, title, prompt and DTR/RTS
         labels; this used to set only the status, leaving the rest stale and
         a binary capture suppressing the display after an auto-reconnect.
+        A drop during ``/port.reset.*`` is the reset's: it says so and starts
+        no auto-reconnect, since the reset reopens the port itself.
         """
         if self._shutting_down:
             return
         self._port_lost()
+        if resetting:
+            self._status(reset_drop_note(resetting), "dim")
+            return
         if cfg_value(self.cfg, "auto_reconnect"):
             self._auto_reconnect()
 

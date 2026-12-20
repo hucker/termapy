@@ -2271,3 +2271,209 @@ class TestListPortRecords:
 
         # Assert
         assert actual == [], "no ports -> empty list, not an error"
+
+
+# ── ResetCapture: a reset's transcript ──────────────────────────────────────
+
+
+class _ResettingBoard:
+    """What a reset's capture sees: the lines a board sends, its port, and a clock set by the test."""
+
+    def __init__(self) -> None:
+        self.now = 0.0
+        self.pending: list[str] = []
+        self.connected = True
+        # When a dropped port opens again; None never.
+        self.opens_at: float | None = None
+        self.reopen_tries: list[float] = []
+
+    def take_lines(self, until=None):
+        """ReplEngine.take_recent_lines: through the first match, the match kept."""
+        taken = []
+        while self.pending:
+            line = self.pending.pop(0)
+            taken.append(line)
+            if until is not None and until.search(line):
+                return taken, True
+        return taken, False
+
+    def is_connected(self) -> bool:
+        return self.connected
+
+    def reopen(self) -> bool:
+        self.reopen_tries.append(self.now)
+        if self.opens_at is not None and self.now >= self.opens_at:
+            self.connected = True
+        return self.connected
+
+    def capture(self, banner: str = "", quiet: float = 0.5):
+        import re
+
+        from termapy.port_control import ResetCapture
+
+        return ResetCapture(
+            self.take_lines,
+            self.is_connected,
+            self.reopen,
+            started=self.now,
+            banner=re.compile(banner) if banner else None,
+            quiet=quiet,
+            clock=lambda: self.now,
+        )
+
+    def first_over(self, capture, times) -> float | None:
+        """The first of ``times`` at which a step says the capture is over."""
+        for when in times:
+            self.now = when
+            if capture.step():
+                return when
+        return None
+
+
+class TestResetCapture:
+    def test_the_ready_line_ends_the_capture_and_is_kept(self):
+        """A line matching the banner ends the capture as its last line; a line after it stays buffered."""
+        # Arrange
+        board = _ResettingBoard()
+        board.pending = ["ESP-ROM:esp32s3", "termapy monitor ready: S3", "led off"]
+        capture = board.capture(banner="^termapy monitor ready")
+
+        # Act
+        over = capture.step()
+
+        # Assert
+        transcript = capture.transcript()
+        actual = (over, transcript.lines, transcript.ready, transcript.port_dropped)
+        expected = (True, ("ESP-ROM:esp32s3", "termapy monitor ready: S3"), True, False)
+        assert actual == expected
+        assert board.pending == ["led off"], "the line after the ready line is not the reset's"
+
+    def test_quiet_counts_only_once_a_line_has_come(self):
+        """No line yet never ends the capture; after one, quiet seconds of silence do."""
+        # Arrange
+        board = _ResettingBoard()
+        capture = board.capture(quiet=0.5)
+
+        # Act
+        before_any = board.first_over(capture, [0.0, 1.0, 10.0])
+        board.pending = ["boot"]
+        after_one = board.first_over(capture, [10.0, 10.25, 10.5])
+
+        # Assert
+        assert before_any is None, (
+            "a board still booting is not cut off: the timeout ends that wait"
+        )
+        assert after_one == 10.5, "half a second after the last line"
+        assert capture.transcript().lines == ("boot",)
+        assert not capture.transcript().ready, "no banner, so never ready"
+
+    def test_a_dropped_port_is_tried_every_100ms_and_quiet_counts_from_its_return(self):
+        """A port that drops is reopened at most every 100 ms; once back, the quiet gap counts from then."""
+        # Arrange
+        board = _ResettingBoard()
+        board.pending = ["resetting"]
+        capture = board.capture(quiet=0.5)
+        board.now = 0.0
+        capture.step()
+        board.connected = False
+        board.opens_at = 0.75
+        steps = [i / 16 for i in range(1, 32)]
+
+        # Act
+        over = board.first_over(capture, steps)
+
+        # Assert
+        assert board.reopen_tries == [0.0625, 0.1875, 0.3125, 0.4375, 0.5625, 0.6875, 0.8125], (
+            "one try per 100 ms or more, not one per step"
+        )
+        assert over == 1.3125, "half a second after the port came back at 0.8125"
+        transcript = capture.transcript()
+        actual = (transcript.lines, transcript.port_dropped, transcript.back, transcript.ready)
+        assert actual == (("resetting",), True, True, False)
+
+    def test_a_banner_is_waited_for_past_the_quiet_gap_on_a_kept_port(self):
+        """With a banner, a board that kept its port is waited for past the quiet gap, as a Pico's soft reset needs."""
+        # Arrange -- MicroPython's ready line came 0.56 s after its first line
+        board = _ResettingBoard()
+        board.pending = ["resetting", "MPY: soft reboot"]
+        capture = board.capture(banner="^termapy monitor ready", quiet=0.5)
+
+        # Act
+        early = board.first_over(capture, [0.0, 0.3, 0.6])
+        board.pending = ["termapy monitor ready: Raspberry Pi Pico"]
+        over = board.first_over(capture, [0.66])
+
+        # Assert
+        assert early is None, "the quiet gap does not cut off a ready line still to come"
+        assert over == 0.66, "the ready line ends it"
+        transcript = capture.transcript()
+        actual = (transcript.lines[-1], transcript.ready)
+        assert actual == ("termapy monitor ready: Raspberry Pi Pico", True)
+
+    def test_a_banner_lost_with_a_dropped_port_ends_on_quiet(self):
+        """A port that dropped lost what the board printed while it was gone: quiet after its return ends the capture."""
+        # Arrange
+        board = _ResettingBoard()
+        board.pending = ["resetting"]
+        capture = board.capture(banner="^termapy monitor ready", quiet=0.5)
+        board.now = 0.0
+        capture.step()
+        board.connected = False
+        board.opens_at = 0.75
+        steps = [i / 16 for i in range(1, 32)]
+
+        # Act
+        over = board.first_over(capture, steps)
+
+        # Assert
+        assert over == 1.3125, "half a second after the port came back at 0.8125"
+        assert not capture.transcript().ready, "the ready line went with the drop"
+
+    def test_a_port_that_never_returns_is_not_back(self):
+        """A port that stays away never ends the capture; the transcript says it is not back."""
+        # Arrange
+        board = _ResettingBoard()
+        board.connected = False
+        capture = board.capture()
+
+        # Act
+        over = board.first_over(capture, [i / 4 for i in range(21)])
+
+        # Assert
+        assert over is None, "only the timeout ends it"
+        transcript = capture.transcript()
+        assert (transcript.port_dropped, transcript.back) == (True, False)
+
+    def test_two_resets_in_a_row_each_get_their_own_lines(self):
+        """A second capture on the same board starts empty: it holds only what came after it began."""
+        # Arrange
+        board = _ResettingBoard()
+        board.pending = ["boot 1", "ready 1", "late"]
+        first = board.capture(banner="^ready")
+        first.step()
+
+        # Act
+        board.pending.append("ready 2")
+        second = board.capture(banner="^ready")
+        second.step()
+
+        # Assert
+        actual = (first.transcript().lines, second.transcript().lines)
+        assert actual == (("boot 1", "ready 1"), ("late", "ready 2"))
+
+    def test_a_long_boot_keeps_every_line_in_order(self):
+        """Thousands of lines before the ready line all reach the transcript, in order."""
+        # Arrange
+        board = _ResettingBoard()
+        expected = [f"boot line {i}" for i in range(5000)] + ["termapy monitor ready: big"]
+        capture = board.capture(banner="^termapy monitor ready")
+
+        # Act
+        over = False
+        for start in range(0, len(expected), 7):
+            board.pending.extend(expected[start : start + 7])
+            over = capture.step()
+
+        # Assert
+        assert over, "the ready line ended it"
+        assert list(capture.transcript().lines) == expected

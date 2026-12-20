@@ -60,6 +60,11 @@ if TYPE_CHECKING:
 _ALREADY_CONNECTED = "Already connected."
 
 
+def reset_drop_note(kind: str) -> str:
+    """What a frontend shows when ``/port.reset.<kind>`` drops the port, in place of the lost-port error."""
+    return f"Reset {kind}: port dropped, reopening..."
+
+
 def _format_resolved_line(spec: str, actual: str) -> str:
     """Build the 'Resolved X -> Y' status line shown on connect.
 
@@ -150,6 +155,9 @@ class TerminalHost:
     _engine: SerialEngine
     _capture: CaptureEngine
     session_log: SessionLog
+    # The /port.reset.* running now ("soft" or "hard"), "" for none: set on
+    # the command's thread, read on the reader's and on main.
+    _resetting: str = ""
 
     @property
     def engine(self) -> SerialEngine:
@@ -546,6 +554,32 @@ class TerminalHost:
     def _on_connected(self, message: str) -> None:
         """Called after a successful connection.  Override for UI updates."""
 
+    def _rerun_on_connect(self) -> None:
+        """Run ``on_connect_cmd`` again after a ``/port.reset.*`` (``internal.run_on_connect``).
+
+        A board that restarted has lost what it set up, such as its JSON
+        framing.  Only ``on_connect_cmd`` runs: the profile is still loaded
+        and a frontend's own key greets a person, so neither runs again.
+        Each frontend runs it as it runs its connect commands; the base
+        runs none.
+        """
+
+    @contextmanager
+    def _reset_running(self, kind: str) -> Generator[None, None, None]:
+        """While ``/port.reset.<kind>`` runs (``internal.reset_running``).
+
+        The port drop a hard reset causes is part of the reset, so the
+        frontends say so (``reset_drop_note``) instead of reporting a lost
+        port, and start no auto-reconnect: the reset reopens the port
+        itself.  That reopen runs none of the connect commands; the reset
+        runs ``on_connect_cmd`` once the board is back.
+        """
+        self._resetting = kind
+        try:
+            yield
+        finally:
+            self._resetting = ""
+
     def _on_connect_failed(self) -> None:
         """Called after a failed connection.  Override for UI updates."""
 
@@ -684,6 +718,9 @@ class TerminalHost:
             stop_capture=lambda: self._stop_capture(announce=False),
             load_config=lambda name: self._load_config(name),
             open_scratch_config=self.open_scratch_config,
+            run_on_connect=self._rerun_on_connect,
+            reset_running=self._reset_running,
+            take_lines=self.repl.take_recent_lines,
             unload_config=self.unload_config,
             xfer_cancel=getattr(self, "_xfer_cancel", None),
             script_stop_event=self.repl.script_stop_event,

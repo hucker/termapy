@@ -1,0 +1,7 @@
+# Demo Hard Reset Through DTR And RTS
+# The demo device is wired like an ESP32 dev board: RTS on with DTR off
+# holds the chip in reset, and it boots when RTS goes off.  The port opens
+# with both on, so DTR goes off first.  The ESP32-S3 board's script is the
+# same two lines.
+/port.dtr off
+/port.rts on ~100ms off

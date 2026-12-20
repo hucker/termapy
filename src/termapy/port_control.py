@@ -3134,3 +3134,115 @@ def send_break(ser: Any | None, args: str) -> Result:
         return _result([_msg(f"Break sent ({format_duration(duration)})")])
     except OSError as e:
         return _result([_msg(f"Break error: {e}", "red")])
+
+
+# How often a reset's capture tries a port that dropped during the reset, as
+# /port.connect timeout= does.
+_RESET_REOPEN_S = 0.1
+
+
+@dataclass(frozen=True)
+class ResetTranscript:
+    """What a board said after a reset, and how the capture ended.
+
+    Attributes:
+        lines: The lines received after the reset began, the ready line
+            last when it came.
+        ready: A line matched the profile's startup banner.
+        port_dropped: The port went away during the reset.
+        back: The port is open at the end: it never dropped, or it came back.
+        elapsed_s: Seconds from the reset's start to the capture's end.
+    """
+
+    lines: tuple[str, ...]
+    ready: bool
+    port_dropped: bool
+    back: bool
+    elapsed_s: float
+
+
+class ResetCapture:
+    """A reset's lines, collected one step at a time until the board is ready or goes quiet.
+
+    ``step`` is a ``waiting.wait`` condition: the wait's own time limit is
+    the reset's timeout, and its stop ends the capture early.  The capture
+    is over at a line matching ``banner`` (kept as the last line).  Without
+    a banner, or once the port has dropped, it is also over after ``quiet``
+    seconds with no new line: what a board prints while its port is gone is
+    lost, its banner with it (a Pico's ``reset hard``).  With a banner and
+    the port kept, quiet never ends it: MicroPython's ready line comes over
+    half a second after ``MPY: soft reboot``.  The quiet gap counts only
+    once a line has come or a dropped port is back, so a board still
+    booting is not cut off.  A port that drops is tried again every 100 ms.
+    """
+
+    def __init__(
+        self,
+        take_lines: Callable[[re.Pattern[str] | None], tuple[list[str], bool]],
+        is_connected: Callable[[], bool],
+        reopen: Callable[[], bool],
+        *,
+        started: float,
+        banner: re.Pattern[str] | None,
+        quiet: float,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        """Begin a capture.
+
+        Args:
+            take_lines: ``ReplEngine.take_recent_lines``: the lines received
+                so far, through the first matching its argument.
+            is_connected: Whether the port is open.
+            reopen: One try at opening the port again; True when it is open.
+            started: ``clock()`` just before the reset command was sent.
+            banner: The profile's startup banner, or None.
+            quiet: Seconds of no new line that end the capture.
+            clock: The monotonic clock.
+        """
+        self._take_lines = take_lines
+        self._is_connected = is_connected
+        self._reopen = reopen
+        self._started = started
+        self._banner = banner
+        self._quiet = quiet
+        self._clock = clock
+        self._lines: list[str] = []
+        self._ready = False
+        self._dropped = False
+        # When the quiet gap starts counting: the last line, or the port's return.
+        self._last: float | None = None
+        self._last_reopen = -_RESET_REOPEN_S
+
+    def step(self) -> bool:
+        """Take the lines that came; True when the capture is over."""
+        new, matched = self._take_lines(self._banner)
+        now = self._clock()
+        if new:
+            self._lines.extend(new)
+            self._last = now
+        if matched:
+            self._ready = True
+            return True
+        if not self._is_connected():
+            if not self._dropped:
+                self._dropped = True
+                self._last = None
+            if now - self._last_reopen < _RESET_REOPEN_S:
+                return False
+            self._last_reopen = now
+            if not self._reopen():
+                return False
+            self._last = now
+        if self._banner is not None and not self._dropped:
+            return False
+        return self._last is not None and now - self._last >= self._quiet
+
+    def transcript(self) -> ResetTranscript:
+        """What the capture has collected so far."""
+        return ResetTranscript(
+            tuple(self._lines),
+            self._ready,
+            self._dropped,
+            self._is_connected(),
+            self._clock() - self._started,
+        )

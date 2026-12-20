@@ -1,0 +1,7 @@
+# ESP32-S3 Hard Reset Over USB-Serial/JTAG
+# The chip's USB-Serial/JTAG acts like the two-line auto-reset circuit of
+# Espressif's dev boards: the chip is held in reset while RTS is on and DTR
+# is off.  termapy opens the port with both on, so DTR goes off first; the
+# chip restarts when RTS goes off with DTR off, and boots its program.
+/port.dtr off
+/port.rts on ~200ms off

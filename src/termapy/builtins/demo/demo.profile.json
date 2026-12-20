@@ -1,12 +1,13 @@
 {
   "profile_version": 2,
-  "profile_revision": "1.2.0",
-  "profile_date": "2026-12-03",
+  "profile_revision": "1.3.0",
+  "profile_date": "2026-12-19",
 
   "device": {
     "name": "Bassomatic v77 (text simulator)",
     "vendor": "termapy",
-    "model": "DEMO"
+    "model": "DEMO",
+    "startup_banner": "^\\[Boot\\] Ready"
   },
 
   "types": {

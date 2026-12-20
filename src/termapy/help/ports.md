@@ -548,6 +548,60 @@ them in a `.run` file:
 The chip restarts when RTS goes off with DTR off, so it boots its program. If
 DTR is on at that moment, the chip starts its download mode instead.
 
+## Resetting the device
+
+A config can say how to restart its device in two config keys. Each holds one
+command. A value without the `/` prefix goes to the device as a line.
+
+```json
+"reset_soft": "reset soft",
+"reset_hard": "/run esp32s3-hard-reset"
+```
+
+`/port.reset.soft` runs `reset_soft`, which restarts the device's program.
+`/port.reset.hard` runs `reset_hard`, which restarts its chip. Use a hard reset
+that works through a control line, such as `/port.rts on ~200ms off`, when the
+program may not answer. A bare `/port.reset` shows both commands, the lines
+of a `.run` file under its name, and the banner a reset waits for. The demo
+config sets both keys, so you can try a reset with no hardware.
+
+The answer is what the device printed while it started. The lines show as they
+arrive, then one summary line follows:
+
+```text
+/port.reset.hard
+Reset hard: waiting for the board...
+ESP-ROM:esp32s3-20210327
+...
+termapy monitor ready: ESP32-S3 DevKitC-1
+Reset hard: ready after 235ms, 11 lines
+```
+
+The reset ends at the first of these:
+
+- A line matches the profile's `startup_banner`. That line is kept.
+- `timeout=` runs out, 5 s by default.
+- The device is silent for `quiet=`, 0.5 s by default. Silence ends the reset
+  only when the profile has no banner, or after the port dropped. It counts
+  only after the first line, or after a dropped port is back.
+
+A board on its own USB, such as a Raspberry Pi Pico, drops its port when its
+chip restarts. termapy says `Reset hard: port dropped, reopening...` and opens
+the port again by the config's port name. What the board prints while its port
+is gone is lost, its banner too, so silence ends that reset. If the port does
+not come back before `timeout=`, the reset fails.
+
+After the reset, `on_connect_cmd` runs again, so a JSON framing the board lost
+comes back. The profile stays loaded. The frontend's own on-connect key, such
+as `tui_on_connect_cmd`, does not run again.
+
+A reset with no key set fails and names the key:
+`No hard reset in this config: set reset_hard.` Under `--json` and MCP the
+answer is data: the lines, whether the banner matched (`ready`), whether the
+port dropped, and the time it took. An MCP client confirms a reset first, as
+it does any destructive command. It cannot change the two keys, because a
+person's session runs them.
+
 ## Advanced: URL-style ports
 
 termapy supports every port format pyserial accepts, including:

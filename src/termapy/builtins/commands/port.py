@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import textwrap
+import time
 from typing import TYPE_CHECKING
 
 from termapy import port_control
@@ -15,6 +16,7 @@ from termapy.defaults import (
     VALID_STOP_BITS,
     cfg_value,
 )
+from termapy.folders import FOLDER_EXTS, RUN, default_file_name
 from termapy.help_dynamic import compose, port_status
 from termapy.plugins import (
     CapabilitySet,
@@ -567,6 +569,152 @@ def _make_hw_handler(line: str) -> Callable[[PluginContext, str], CmdResult]:
     return _handler
 
 
+def _handler_reset(ctx: PluginContext, args: str) -> CmdResult:
+    """Show the commands /port.reset.soft and /port.reset.hard run, and the banner that ends a reset.
+
+    A key that runs a .run file shows the file's commands under it, so
+    what a reset does is on one page.  Reads the config only: no port is
+    needed.
+    """
+    if args.strip():
+        raise UsageError()
+    soft = str(cfg_value(ctx.cfg, "reset_soft") or "").strip()
+    hard = str(cfg_value(ctx.cfg, "reset_hard") or "").strip()
+    banner = _reset_banner(ctx)
+    rows: list = []
+    for label, command in (("Soft", soft), ("Hard", hard)):
+        rows.append((label, command or "(not set)"))
+        rows.extend(("", f"  {line}") for line in _run_file_lines(ctx, command))
+    if banner:
+        rows.append(("Banner", f"{banner}  (profile)"))
+    else:
+        rows.append(("Banner", "(not set)" if ctx.ns("active_profile") else "(no profile)"))
+    data = {"reset_soft": soft, "reset_hard": hard, "startup_banner": banner}
+    return CmdResult.record(data, rows, value=sum(1 for command in (soft, hard) if command))
+
+
+def _reset_banner(ctx: PluginContext) -> str:
+    """The active profile's ``device.startup_banner``, ``""`` when it has none."""
+    active = ctx.ns("active_profile")
+    device = active.get("device") if isinstance(active, dict) else None
+    banner = device.get("startup_banner") if isinstance(device, dict) else None
+    return banner if isinstance(banner, str) else ""
+
+
+def _run_file_lines(ctx: PluginContext, command: str) -> list[str]:
+    """The commands of the .run file ``command`` runs, comments and blank lines left out; [] for any other command."""
+    words = command.split()
+    if len(words) < 2 or words[0] != f"{ctx.prefix}run":
+        return []
+    path = default_file_name(ctx.fs.folder(RUN) / words[1], FOLDER_EXTS[RUN])
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return []
+    return [
+        line.strip()
+        for line in text.splitlines()
+        if line.strip() and not line.lstrip().startswith("#")
+    ]
+
+
+def _make_reset_handler(kind: str) -> Callable[[PluginContext, str], CmdResult]:
+    key = f"reset_{kind}"
+
+    def _handler(ctx: PluginContext, args: str) -> CmdResult:
+        command = str(cfg_value(ctx.cfg, key) or "").strip()
+        if not command:
+            return CmdResult.fail(msg=f"No {kind} reset in this config: set {key}.")
+        pattern = _reset_banner(ctx)
+        try:
+            banner = re.compile(pattern) if pattern else None
+        except re.error:
+            # The profile's own check names a bad pattern; the reset still runs.
+            banner = None
+        timeout = ctx.arg("timeout")
+        # Said before the reset goes out, so it comes before what the board
+        # prints: an RTS script's board boots while the script still runs.
+        ctx.io.output(f"Reset {kind}: waiting for the board...")
+        with ctx.internal.reset_running(kind):
+            # What came before the reset is not its transcript.
+            ctx.internal.take_lines()
+            started = time.monotonic()
+            refused = _send_reset(ctx, command)
+            if refused is not None:
+                return refused
+            capture = port_control.ResetCapture(
+                ctx.internal.take_lines,
+                ctx.serial.is_connected,
+                _Opener(ctx, None),
+                started=started,
+                banner=banner,
+                quiet=ctx.arg("quiet"),
+            )
+            outcome = wait(ctx, timeout, capture.step, interval=0.01)
+        if outcome == "stopped":
+            return stopped(ctx, f"Reset {kind}")
+        transcript = capture.transcript()
+        if not transcript.back:
+            port = cfg_value(ctx.cfg, "serial.port")
+            return CmdResult.fail(
+                msg=f"Port not back after the reset: {port} (waited {format_duration(timeout)})"
+            )
+        # The board lost what on_connect_cmd set up, its framing above all;
+        # a reopened port ran none of the connect commands.
+        ctx.internal.run_on_connect()
+        count = len(transcript.lines)
+        if transcript.ready:
+            how = "ready"
+        else:
+            how = "no ready line" if banner else "no banner to wait for; quiet"
+        back = "port came back, " if transcript.port_dropped else ""
+        summary = (
+            f"Reset {kind}: {back}{how} after {format_duration(transcript.elapsed_s)}, "
+            f"{count} line{'' if count == 1 else 's'}"
+        )
+        data = {
+            "reset": kind,
+            "command": command,
+            "ready": transcript.ready,
+            "port_dropped": transcript.port_dropped,
+            "elapsed_ms": round(transcript.elapsed_s * 1000),
+            "lines": list(transcript.lines),
+        }
+        return CmdResult.record(data, [TextLine(summary)], value=count)
+
+    # The /help.dev text of each command built here (registry handler-docstring).
+    _handler.__doc__ = (
+        f"Restart the device with the config's {key} command and answer with what it printed "
+        "until its profile's startup banner or the timeout, a quiet gap ending it with no "
+        "banner or after a drop; a port that drops is opened again, then on_connect_cmd runs."
+    )
+    return _handler
+
+
+def _send_reset(ctx: PluginContext, command: str) -> CmdResult | None:
+    """Run a reset key's command: a termapy command, or a line to the device; the failure, or None.
+
+    A device line goes out as typed, not as a JSON-mode request: a request's
+    reader would keep a boot line that came with the reply, and the
+    transcript would lose it.
+    """
+    if command.startswith(ctx.prefix):
+        # Its own replies (a line's new level) are not the reset's answer, the
+        # transcript is; a failure comes back to be the reset's.
+        run = ctx.internal.dispatch_to
+        result = (
+            run(command, lambda _line: None, level="quiet")
+            if run is not None
+            else ctx.internal.dispatch(command[len(ctx.prefix) :])
+        )
+        return None if result.success else result
+    try:
+        ctx.serial.send(command)
+    except (OSError, ValueError, LookupError) as e:
+        return CmdResult.fail(msg=f"Send error: {e}")
+    return None
+
+
 def _make_signal_handler(signal: str) -> Callable[[PluginContext, str], CmdResult]:
     def _handler(ctx: PluginContext, args: str) -> CmdResult:
         # Signals are always read-only; extract value from the single msg
@@ -616,6 +764,22 @@ _CHIP_FIELD_HELP = {
     "permissions": "Show read/write permission status for the device.",
     "in_use": "Show whether another process has the port open.",
 }
+
+# How a reset's transcript ends: a quiet gap after the last line, or the time limit.
+_RESET_PARAMS = [
+    ParamSpec(
+        "quiet",
+        "duration",
+        default=0.5,
+        help="how long the device is silent before the reset is over, e.g. 1s (default 0.5s)",
+    ),
+    ParamSpec(
+        "timeout",
+        "duration",
+        default=5.0,
+        help="the longest a reset waits for the device, e.g. 10s (default 5s)",
+    ),
+]
 
 # ── COMMAND (must be at end of file) ──────────────────────────────────────────
 
@@ -919,6 +1083,37 @@ COMMAND = Command(
             help="Send a break signal (default 250ms).",
             handler=_handler_break,
             needs=CapabilitySet.SERIAL_LINES,
+        ),
+        "reset": Command(
+            help="Show the commands that reset the device, and the line that says it is ready.",
+            intro=(
+                "Restart the device with the command the config gives for it, and see what "
+                "it prints while it starts: reset_soft restarts its program, reset_hard its chip."
+            ),
+            handler=_handler_reset,
+            state=True,
+            cfg={
+                "reset_soft": "the command a soft reset runs",
+                "reset_hard": "the command a hard reset runs",
+            },
+            sub_commands={
+                "soft": Command(
+                    help="Restart the device's program with reset_soft; answer with what it printed.",
+                    handler=_make_reset_handler("soft"),
+                    params=_RESET_PARAMS,
+                    needs=CapabilitySet.DEVICE_WRITES,
+                    safety="destructive",
+                    cfg={"reset_soft": "the command it runs"},
+                ),
+                "hard": Command(
+                    help="Restart the device's chip with reset_hard; answer with what it printed.",
+                    handler=_make_reset_handler("hard"),
+                    params=_RESET_PARAMS,
+                    needs=CapabilitySet.DEVICE_WRITES,
+                    safety="destructive",
+                    cfg={"reset_hard": "the command it runs"},
+                ),
+            },
         ),
         "chip": Command(
             args="{name|*}",

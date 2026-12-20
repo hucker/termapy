@@ -682,13 +682,16 @@ class ReplEngine:
             return self._expect_matched_line
         return None
 
-    def _take_recent_lines(self, stop: re.Pattern[str] | None = None) -> tuple[list[str], bool]:
+    def _take_recent_lines(
+        self, stop: re.Pattern[str] | None = None, *, keep_stop: bool = False
+    ) -> tuple[list[str], bool]:
         """Remove and return buffered lines, up to a line matching ``stop``.
 
         One step under ``_expect_lock``: a line the reader appends meanwhile
         is either taken or left in place, never lost between a snapshot and
-        a clear.  The ``stop`` line itself is consumed but not returned, and
-        the lines after it stay buffered for the next reader.
+        a clear.  The ``stop`` line itself is consumed, and returned last
+        only with ``keep_stop``; the lines after it stay buffered for the
+        next reader.
 
         Returns:
             ``(lines, stopped)`` -- ``stopped`` is True when a ``stop`` line
@@ -699,9 +702,24 @@ class ReplEngine:
             while self._recent_lines:
                 line = self._recent_lines.popleft()
                 if stop is not None and stop.search(line):
+                    if keep_stop:
+                        taken.append(line)
                     return taken, True
                 taken.append(line)
         return taken, False
+
+    def take_recent_lines(self, until: re.Pattern[str] | None = None) -> tuple[list[str], bool]:
+        """Remove and return the lines received so far, through the first that matches ``until``.
+
+        For a caller that collects lines as they arrive and keeps the one
+        that ends them (``/port.reset.*`` and its ready line).  The lines
+        after the match stay buffered.
+
+        Returns:
+            ``(lines, matched)`` -- ``matched`` is True when a line matched
+            ``until``; that line is the last of ``lines``.
+        """
+        return self._take_recent_lines(until, keep_stop=True)
 
     def next_request_id(self) -> int:
         """A new id for a JSON-mode request, one more than the session's last (registry ``json-mode-ids``)."""

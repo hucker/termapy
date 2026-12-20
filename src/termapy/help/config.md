@@ -208,6 +208,8 @@ Here is an example config for a device called `iot_device`:
     "tui_on_connect_cmd": "",
     "cli_on_connect_cmd": "",
     "mcp_on_connect_cmd": "",
+    "reset_soft": "",
+    "reset_hard": "",
     "encoding": "utf-8",
     "eol": "\r",
     "tx_char_delay_ms": 0,
@@ -304,10 +306,12 @@ It reports one as a type warning.
 | `serial.flow_control`         | `none`                        | now                 | `none`, `rtscts`, `xonxoff`, or `manual` (shows DTR/RTS/Break buttons) |
 | `auto_connect`                | `false`                       | at the next load    | Connect automatically when the app starts |
 | `auto_reconnect`              | `false`                       | now                 | Retry connection every 2.5s if the port drops or fails to open |
-| `on_connect_cmd`              | `""`                          | at the next connect | One command to run after connecting (all frontends); for several, `/run <name>` and a `.run` file |
+| `on_connect_cmd`              | `""`                          | at the next connect | One command to run after connecting and after `/port.reset.*` (all frontends); for several, `/run <name>` and a `.run` file |
 | `tui_on_connect_cmd`          | `""`                          | at the next connect | Extra command to run after connecting in TUI mode (after `on_connect_cmd`) |
 | `cli_on_connect_cmd`          | `""`                          | at the next connect | Extra command to run after connecting in CLI mode (after `on_connect_cmd`) |
 | `mcp_on_connect_cmd`          | `""`                          | at the next connect | Extra command to run after connecting in MCP mode. Common: `echo off` / `color off` to silence device at the source (MCP already strips ANSI; `/term.color on` re-enables) |
+| `reset_soft`                  | `""`                          | now                 | One command that restarts the device's program, run by `/port.reset.soft`. Without the `/` prefix it is sent to the device, such as `reset soft`. See [Ports](ports.md#resetting-the-device) |
+| `reset_hard`                  | `""`                          | now                 | One command that restarts the device's chip, run by `/port.reset.hard`: a device command, a line command such as `/port.rts on ~200ms off`, or `/run <name>` for several |
 | `encoding`                    | `utf-8`                       | now                 | Character encoding (utf-8, latin-1, ascii, cp437) |
 | `eol`                         | `"\r"`                        | now                 | Appended to each sent command: `\r`, `\r\n`, or `\n` |
 | `tx_char_delay_ms`            | `0`                           | now                 | Delay in ms after each character of a line sent to the device (TeraTerm's transmit delay, msec/char), for a device that drops bytes sent back to back; `0` = off. File transfers, `/proto` and `/term.raw` are never paced |

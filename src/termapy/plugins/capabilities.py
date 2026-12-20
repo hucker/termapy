@@ -335,12 +335,13 @@ class CapabilitySet:
     )
 
     # What:  Leave a command a person's session runs at connect with no
-    #        one asking: a config key that declares it (``on_connect_cmd``)
-    #        or a config file written whole (``ctx.fs.guard_file_write``).
+    #        one asking, or on a reset the person asks for: a config key that
+    #        declares it (``on_connect_cmd``, ``reset_hard``) or a config file
+    #        written whole (``ctx.fs.guard_file_write``).
     # Where: TUI, CLI.  Not MCP, which has ``mcp_on_connect_cmd`` for its
     #        own sessions (registry mcp-no-auto-run).
     on_connect_commands: bool = _restricted(
-        "setting a command a person's session runs at connect "
+        "setting a command a person's session runs at connect or on a reset "
         "(never under MCP, which has mcp_on_connect_cmd)",
     )
 
@@ -591,10 +592,11 @@ class CapabilitySet:
     one with none loaded, declares ``edit_files`` alone."""
 
     DEVICE_WRITES: ClassVar[CapabilitySet]
-    """Changes the connected device's memory.
+    """Changes the connected device: its memory, or its state by a reset.
 
     ``serial_connected=True, device_writes=True`` -- ``/mem.write`` and the
-    other ``/mem`` commands that write."""
+    other ``/mem`` commands that write, and ``/port.reset.soft`` and
+    ``/port.reset.hard``."""
 
     def satisfied_by(self, provided: CapabilitySet) -> bool:
         """True iff every capability set in ``self`` is also set in ``provided``."""

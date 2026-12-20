@@ -279,7 +279,7 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         "",
         "command",
         needs=("on_connect_commands",),
-        help="Command run after every connect, in every frontend.",
+        help="Command run after every connect and reset, in every frontend.",
         hint="One command; for several, a .run file. Example: {prefix}run welcome",
         applies="connect",
     ),
@@ -308,6 +308,25 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         help="Extra command after connecting under MCP, after on_connect_cmd.",
         hint="One command; for several, a .run file. Common: device echo off.",
         applies="connect",
+    ),
+    # Resetting
+    CfgKey(
+        "reset_soft",
+        "",
+        "command",
+        needs=("on_connect_commands",),
+        help="Command {prefix}port.reset.soft runs to restart the device's program.",
+        hint="One command; no prefix sends it to the device. Example: reset soft",
+        applies="now",
+    ),
+    CfgKey(
+        "reset_hard",
+        "",
+        "command",
+        needs=("on_connect_commands",),
+        help="Command {prefix}port.reset.hard runs to restart the device's chip.",
+        hint="One command; for several, a .run file. Example: {prefix}run hard-reset",
+        applies="now",
     ),
     # Line text: what goes out, how it comes back
     CfgKey(

@@ -193,20 +193,29 @@ $(BUTTONS) <- /cfg custom_buttons
 
 # ── REPL: port control - modify properties ──────────────────────────────────
 /print === section: port modify ===
+# RTS first: the DEMO is held in reset while RTS is on and DTR is off
+/port.rts 0
+/port.rts
+/port.rts toggle
+/port.rts toggle
 /port.dtr 0
 /port.dtr
 /port.dtr 1
 /port.dtr
 /port.dtr toggle
 /port.dtr toggle
-/port.rts 0
-/port.rts
-/port.rts toggle
-/port.rts toggle
 # Values with ~waits between them are set in order; a wait needs a unit
 /port.rts on ~10ms off
 /port.rts
 /port.rts on ~200 off
+
+# ── REPL: port control - reset the device ───────────────────────────────────
+# The DEMO is wired like an ESP32 dev board.  --quiet keeps out a wait's
+# label, which races the boot lines; the harness masks the summary's time.
+/print === section: port reset ===
+/port.reset
+/port.reset.soft --quiet
+/port.reset.hard --quiet
 
 # ── REPL: port control - test a port without switching to it ────────────────
 /print === section: port test ===

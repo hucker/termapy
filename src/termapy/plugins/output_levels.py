@@ -81,7 +81,9 @@ def format_kv_lines(
     backslash renders as itself (registry ``markup-escape``).  A row
     that wants its value colored names the color as a third element,
     ``("Permissions", "denied", "red")``; the label is always
-    ``label_color``.
+    ``label_color``.  A row with an empty label continues the one above:
+    no colon, its value under the values (``/port.reset`` lists a .run
+    file's commands that way).
 
     Args:
         rows: ``(label, value)`` or ``(label, value, color)`` tuples.
@@ -102,5 +104,8 @@ def format_kv_lines(
         value_markup = escape_markup(value)
         if color:
             value_markup = f"[{color[0]}]{value_markup}[/]"
+        if not label:
+            lines.append(indent + " " * (width + 2) + value_markup)
+            continue
         lines.append(indent + f"[{label_color}]{label_markup}[/]: {value_markup}")
     return lines

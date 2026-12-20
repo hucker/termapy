@@ -657,6 +657,8 @@ To get DTR, RTS and Break buttons in the toolbar, set `serial.flow_control` to `
     "tui_on_connect_cmd": "",
     "cli_on_connect_cmd": "",
     "mcp_on_connect_cmd": "",
+    "reset_soft": "",
+    "reset_hard": "",
     "encoding": "utf-8",
     "eol": "\r",
     "tx_char_delay_ms": 0,

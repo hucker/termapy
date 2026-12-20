@@ -608,7 +608,7 @@ The "Info" button of the demo project is a custom button that runs the `/cfg.inf
 {"enabled": true, "name": "Info", "command": "/cfg.info", "tooltip": "Project info"}
 ```
 
-![Custom Info button in the toolbar](https://raw.githubusercontent.com/hucker/termapy/main/img/custom_info_button.png)
+![The demo's Info button, in its column of custom buttons](https://raw.githubusercontent.com/hucker/termapy/main/img/custom_info_button.png)
 
 Add toolbar buttons that send commands or run scripts. A button runs one command. For several, put them in a `.run` file and have the button run it:
 

@@ -40,6 +40,7 @@ from typing import Any
 
 from termapy.folders import read_atomic, write_atomic
 from termapy.matching import closest, did_you_mean
+from termapy.scripting import whole_ms
 
 # Schema location, exported so callers (validators, REPL plugins,
 # external tools) can load it without hardcoding the path.
@@ -156,8 +157,51 @@ def validate_profile(profile: dict) -> ValidationResult:
     else:
         result = _jsonschema_validate(profile, jsonschema)
     if isinstance(profile, dict):
+        time_errors = _time_errors(profile)
+        if time_errors:
+            result = ValidationResult(ok=False, errors=[*result.errors, *time_errors])
         result.warnings.extend(collect_warnings(profile))
     return result
+
+
+def _time_errors(profile: dict) -> list[str]:
+    """Each time field that is no time, as an error naming where.
+
+    A time field names its unit (``timeout_ms``): it holds a number of ms
+    or text with its own unit (``"2s"``), read by ``scripting.whole_ms``.
+    The schema says only number or text; this is the check of the text,
+    with or without ``jsonschema``.
+    """
+    errors: list[str] = []
+
+    def check(value: object, loc: str) -> None:
+        if value is None:
+            return
+        try:
+            whole_ms(value)
+        except ValueError as e:
+            errors.append(f"{loc}: {e}")
+
+    def check_command(spec: object, loc: str) -> None:
+        if not isinstance(spec, dict):
+            return
+        check(spec.get("timeout_ms"), f"{loc}/timeout_ms")
+        response = spec.get("response")
+        if isinstance(response, dict):
+            check(response.get("timeout_ms"), f"{loc}/response/timeout_ms")
+        subcommands = spec.get("subcommands")
+        if isinstance(subcommands, dict):
+            for name, sub_spec in subcommands.items():
+                check_command(sub_spec, f"{loc}/subcommands/{name}")
+
+    commands = profile.get("commands")
+    if isinstance(commands, dict):
+        for name, spec in commands.items():
+            check_command(spec, f"commands/{name}")
+    memory = profile.get("memory")
+    if isinstance(memory, dict):
+        check(memory.get("settle_ms"), "memory/settle_ms")
+    return errors
 
 
 def _jsonschema_validate(profile: dict, jsonschema: Any) -> ValidationResult:

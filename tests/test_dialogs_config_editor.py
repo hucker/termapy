@@ -498,13 +498,14 @@ class TestValueValidation:
             ("custom_buttons_side", '"top"', "must be one of: bottom, left, right"),
             ("baud_rate", '"fast"', "must be a positive integer"),
             ("baud_rate", "0", "must be a positive integer"),
-            ("cmd_delay_ms", "-1", "must be a non-negative integer"),
-            ("cmd_delay_ms", '"soon"', "must be a non-negative integer"),
+            ("cmd_delay_ms", "-1", "must be a number of ms"),
+            ("cmd_delay_ms", '"soon"', "must be a number of ms"),
+            ("cmd_delay_ms", '"50"', "text needs its own unit"),
             ("eol", '"abc"', "must be CR/LF/NUL/ETX/EOT bytes only"),
         ],
     )
     def test_invalid_values_name_the_rule(self, tmp_path, key, raw, fragment):
-        """Each typed rule (bool, enum, baud, int, eol) reports the rule the value broke."""
+        """Each typed rule (bool, enum, baud, int, duration, eol) reports the rule the value broke."""
 
         async def scenario():
             cfg, path = _write_cfg(tmp_path)

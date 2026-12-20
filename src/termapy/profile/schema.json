@@ -93,7 +93,7 @@
         "ack": {"description": "template dialect: regex a successful write reply must contain.", "type": "string"},
         "error": {"description": "template dialect: regex flagging a failed command.", "type": "string"},
         "terminator": {"description": "template dialect: regex that ends a reply early (a prompt).", "type": "string"},
-        "settle_ms": {"description": "template dialect: idle gap in ms that ends a reply (default 100).", "type": "integer"}
+        "settle_ms": {"description": "template dialect: idle gap that ends a reply (default 100): a number of ms, or a time with its unit (\"50ms\", \"0.2s\").", "type": ["integer", "string"]}
       }
     },
     "types": {
@@ -152,8 +152,8 @@
           "minimum": 0
         },
         "timeout_ms": {
-          "description": "Reserved. Accepted and preserved, but not consumed by the reference bridge today -- use response.timeout_ms for the wait-for-response window. 0 = use config default.",
-          "type": "integer",
+          "description": "Reserved. Accepted and preserved, but not consumed by the reference bridge today -- use response.timeout_ms for the wait-for-response window. A number of ms, or a time with its unit (\"2s\"). 0 = use config default.",
+          "type": ["integer", "string"],
           "minimum": 0
         },
         "subcommands": {
@@ -271,8 +271,8 @@
           "additionalProperties": {"type": "string"}
         },
         "timeout_ms": {
-          "description": "Wait-for-response window in milliseconds (overrides the cfg's default_response_timeout_ms). For format=none this is the verify-silence window (default 100); 0 opts out of waiting entirely.",
-          "type": "integer",
+          "description": "Wait-for-response window: a number of ms, or a time with its unit (\"2s\"). Overrides the cfg's default_response_timeout_ms. For format=none this is the verify-silence window (default 100); 0 opts out of waiting entirely.",
+          "type": ["integer", "string"],
           "minimum": 0
         }
       }

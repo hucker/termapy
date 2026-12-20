@@ -316,7 +316,7 @@ The most common ones:
 | `/port.dsr`                          | Show DSR state (read-only)                                                    |
 | `/port.ri`                           | Show RI state (read-only)                                                     |
 | `/port.cd`                           | Show CD state (read-only)                                                     |
-| `/port.break {duration_ms}`          | Send break signal (default 250ms)                                             |
+| `/port.break {duration}`             | Send break signal (default 250ms)                                             |
 | `/cfg {key {value}}`                 | Open Cfg picker (bare TUI), list configs (bare CLI), or get/set with args     |
 | `/cfg.save`                          | Write the settings this session changed into the config file                  |
 | `/cfg.list`                          | List all config files                                                         |

@@ -242,7 +242,17 @@ $(BUTTONS) <- /cfg custom_buttons
 # ── REPL: port break ────────────────────────────────────────────────────────
 /print === section: port break ===
 /port.break
+/port.break 100ms
 /port.break 100
+
+# ── REPL: a time says its unit ──────────────────────────────────────────────
+/print === section: time units ===
+/cfg cmd_delay_ms 1.5m
+/cfg cmd_delay_ms
+/cfg cmd_delay_ms 50
+/cfg cmd_delay_ms 50x
+/cfg cmd_delay_ms 0
+/delay 0.0001m
 
 # ── REPL: port subcommand listing ───────────────────────────────────────────
 /print === section: port subcommands ===

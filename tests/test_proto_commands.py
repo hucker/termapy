@@ -44,8 +44,8 @@ def _proto_folder(cli: CLITerminal) -> Path:
 _FLAT_EVERY_DIRECTIVE = """\
 # every flat directive once
 @name Flat demo
-@timeout 1s
-@frame_gap 100ms
+@timeout_ms 1s
+@frame_gap_ms 100ms
 @strip_ansi on
 label: hello
 send: "AT\\r"
@@ -54,15 +54,15 @@ expect: "OK\\r\\n"
 cmd: AT
 @loud
 cmd: AT
-flush: 10ms
-delay: 10ms
+flush_ms: 10ms
+delay_ms: 10ms
 label: wrong answer
 send: "AT\\r"
 expect: "NOPE"
 label: wildcard
 send: "AT\\r"
 expect: 4F 4B ** **
-timeout: 50ms
+timeout_ms: 50ms
 expect: "never"
 """
 
@@ -70,7 +70,7 @@ expect: "never"
 # test that times out (AT without its line ending is never answered).
 _TOML_MIXED = """\
 name = "Mixed"
-frame_gap = "100ms"
+frame_gap_ms = "100ms"
 strip_ansi = true
 setup = ["AT"]
 teardown = ["AT"]
@@ -88,7 +88,7 @@ expect = '"NOPE"'
 
 [[test]]
 name = "silent"
-timeout = "50ms"
+timeout_ms = "50ms"
 send = '"AT"'
 expect = '"x"'
 """

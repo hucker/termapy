@@ -23,6 +23,7 @@ from termapy.plugins import MATURITY_MEANINGS, CapabilitySet, interpolate_help, 
 from termapy.plugins.capabilities import attainable
 from termapy.profile import TypeRegistry, typedef_to_catalog
 from termapy.release import VERSION
+from termapy.scripting import whole_ms
 
 if TYPE_CHECKING:
     from termapy.plugins import PluginContext, PluginInfo
@@ -381,13 +382,16 @@ def _device_descriptor_from_spec(
     response = spec.get("response")
     if response:
         out["response"] = dict(response)
+        if "timeout_ms" in response:
+            # A time exports as a number of ms, whatever unit the profile wrote.
+            out["response"]["timeout_ms"] = whole_ms(response["timeout_ms"])
     safety = spec.get("safety", "safe")
     if safety and safety != "safe":
         out["safety"] = safety
     rate_limit = spec.get("rate_limit_hz", 0.0) or 0.0
     if rate_limit:
         out["rate_limit_hz"] = rate_limit
-    timeout_ms = spec.get("timeout_ms", 0) or 0
+    timeout_ms = whole_ms(spec.get("timeout_ms", 0))
     if timeout_ms:
         out["timeout_ms"] = timeout_ms
     return out

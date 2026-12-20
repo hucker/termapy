@@ -20,7 +20,13 @@ from dataclasses import dataclass
 from typing import Any
 
 from termapy.matching import closest, did_you_mean
-from termapy.scripting import BOOL_TOKENS_HELP, parse_bool, parse_duration, parse_keywords
+from termapy.scripting import (
+    BOOL_TOKENS_HELP,
+    DURATION_UNITS_HELP,
+    parse_bool,
+    parse_duration,
+    parse_keywords,
+)
 
 # Resolves the inner text of one $(*NAME) reference ("NAME" or "NAME:fmt") to
 # its value, or None when the name is undefined.  Injected by the dispatcher so
@@ -155,7 +161,9 @@ def coerce_value(spec: ParamSpec, text: str) -> CoerceResult:
         try:
             return True, parse_duration(text)  # bare 0 accepted; a unit is required otherwise
         except ValueError:
-            return False, (f"invalid {spec.name}: {text!r} (expected duration, e.g. 500ms, 1.5s)")
+            return False, (
+                f"invalid {spec.name}: {text!r} (use a unit: {DURATION_UNITS_HELP}; e.g. 500ms, 1.5s)"
+            )
     low = text.lower()  # enum
     for enum_value in spec.values:
         aliases = {alias.lower() for alias in enum_value.aliases}

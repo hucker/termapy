@@ -12,18 +12,20 @@ from termapy.scripting import (
     SETTING_QUERY,
     SETTING_TOGGLE,
     coerce_to_type,
+    duration_seconds,
+    duration_value,
     expand_template,
     filename_timestamp,
     format_age,
     format_duration,
     format_size,
     format_timestamp,
+    name_unit,
     next_in_cycle,
     parse_bool,
     parse_bool_setting,
     parse_count_arg,
     parse_duration,
-    parse_duration_ms,
     parse_keywords,
     render_progress_bar,
     resolve_seq_filename,
@@ -34,6 +36,7 @@ from termapy.scripting import (
     strip_leading_echo,
     transcript_commands,
     value_text,
+    whole_ms,
 )
 
 # ── transcript_commands ──────────────────────────────────────────
@@ -345,20 +348,64 @@ class TestParseDuration:
         """The unitless-zero exception also covers 0.0."""
         assert parse_duration("0.0") == 0.0, "0.0 = 0 seconds"
 
-    def test_default_unit_reads_bare_number(self):
-        """With default_unit, a bare number is read in that unit instead of rejected."""
-        # Protocol/config grammar: a unitless number is read in default_unit.
-        assert parse_duration("50", default_unit="ms") == 0.05, "bare 50 = 50ms"
+    def test_minutes_and_units_are_case_blind(self):
+        """2M is two minutes: the units read in any case, as the rest of the grammar."""
+        assert parse_duration("2M") == 120.0, "2M = 2 minutes"
 
-    def test_default_unit_yields_to_explicit_unit(self):
-        """An explicit unit wins over default_unit."""
-        actual = parse_duration("2s", default_unit="ms")
-        assert actual == 2.0, "an explicit unit overrides default_unit"
 
-    def test_default_unit_still_rejects_non_numeric(self):
-        """default_unit relaxes only the unit; non-numeric text still raises."""
-        with pytest.raises(ValueError):  # a bad token is invalid in any mode
-            parse_duration("fast", default_unit="ms")
+# ── name_unit, duration_seconds, duration_value, whole_ms ───────
+
+
+class TestUnitNamedKeys:
+    @pytest.mark.parametrize(
+        ("name", "expected"),
+        [
+            ("cmd_delay_ms", "ms"),
+            ("settle_ms", "ms"),
+            ("hold_s", "s"),
+            ("timeout", None),
+            ("ms", None),
+            ("items", None),
+        ],
+    )
+    def test_name_unit_reads_the_suffix(self, name, expected):
+        """A name states a unit only as a suffix after an underscore."""
+        assert name_unit(name) == expected, name
+
+    @pytest.mark.parametrize(
+        ("value", "expected"),
+        [(50, 0.05), (0.5, 0.0005), ("2s", 2.0), ("1.5m", 90.0), (0, 0.0), ("0", 0.0)],
+    )
+    def test_duration_seconds_reads_both_forms(self, value, expected):
+        """A number is in the key's unit (ms here); text carries its own."""
+        assert duration_seconds(value, "ms") == expected, repr(value)
+
+    @pytest.mark.parametrize("value", ["50", -1, True, None, [50]])
+    def test_duration_seconds_refuses_what_is_no_time(self, value):
+        """Text without a unit, a negative number, a bool and other types are refused."""
+        with pytest.raises(ValueError, match="Invalid duration"):
+            duration_seconds(value, "ms")
+
+    @pytest.mark.parametrize(
+        ("text", "expected"),
+        [("50", 50), ("1.5", 1.5), ("-3", -3), ("2s", "2s"), (" 50 ", 50), ("50 ms", "50 ms")],
+    )
+    def test_duration_value_types_typed_text(self, text, expected):
+        """A plain number becomes a number; anything else stays text, stripped."""
+        actual = duration_value(text)
+        assert (actual, type(actual)) == (expected, type(expected)), repr(text)
+
+    @pytest.mark.parametrize(
+        ("value", "expected"), [(250, 250), ("2s", 2000), ("1500us", 2), (0, 0)]
+    )
+    def test_whole_ms_rounds_to_whole_milliseconds(self, value, expected):
+        """A time in whole milliseconds, rounded."""
+        assert whole_ms(value) == expected, repr(value)
+
+    def test_whole_ms_refuses_under_a_millisecond(self):
+        """500us is refused, never rounded to zero, which means no wait at all."""
+        with pytest.raises(ValueError, match="under 1ms"):
+            whole_ms("500us")
 
 
 # ── split_waits ──────────────────────────────────────────────────
@@ -445,31 +492,6 @@ class TestRunWithWaits:
         """Waits alone are a caller's mistake: nothing to run, nothing to end at."""
         with pytest.raises(ValueError, match="needs a call"):
             run_with_waits([0.1], lambda seconds: True)
-
-
-# ── parse_duration_ms ────────────────────────────────────────────
-
-
-class TestParseDurationMs:
-    def test_bare_is_milliseconds(self):
-        """In the ms reader a bare number means milliseconds."""
-        assert parse_duration_ms("50") == 50, "bare number = ms"
-
-    def test_seconds_unit(self):
-        """An s suffix converts to whole milliseconds."""
-        assert parse_duration_ms("1.5s") == 1500, "1.5s = 1500ms"
-
-    def test_milliseconds_unit(self):
-        """An ms suffix passes through as the same count."""
-        assert parse_duration_ms("500ms") == 500, "500ms = 500ms"
-
-    def test_microseconds_round_to_whole_ms(self):
-        """A us value converts to an integer millisecond count."""
-        assert parse_duration_ms("2000us") == 2, "2000us = 2ms"
-
-    def test_bare_zero(self):
-        """Bare 0 parses to 0 ms."""
-        assert parse_duration_ms("0") == 0, "bare 0 = 0ms"
 
 
 # ── format_duration ──────────────────────────────────────────────

@@ -15,8 +15,8 @@ one.
 ```toml
 # example.pro
 name = "Modbus smoke test"
-timeout = "1000ms"          # default expect timeout
-frame_gap = "50ms"          # silence that ends a frame
+timeout_ms = 1000           # default expect timeout
+frame_gap_ms = 50           # silence that ends a frame
 setup = ["/term.hex on"]    # commands run before the first test
 teardown = ["/term.hex off"]
 
@@ -29,7 +29,7 @@ expect = "01 03 14 ** ** ** ** ** ** ** ** ** ** ** ** ** ** ** ** ** ** ** **"
 name = "Write register"
 send = "01 06 00 01 00 03 98 0B"
 expect = "01 06 00 01 00 03 98 0B"
-timeout = "500ms"           # per-test override
+timeout_ms = "0.5s"         # per-test override, as a time with its unit
 
 # Text protocols work too: quote the text; \r \n \t \0 \" \\ and \xNN escapes are honored
 [[test]]
@@ -52,11 +52,19 @@ client receives that document too.
 
 ## Script keys
 
+A key that holds a time ends with its unit (`_ms`). It holds a number of
+milliseconds (`timeout_ms = 500`) or text with its own unit
+(`timeout_ms = "2s"`). Text with no unit (`"500"`) is refused. A file from
+before 2026-12-20 used `timeout` and `frame_gap`. When a config loads, termapy
+renames those keys in the `.pro` files of its `proto/` folder and keeps their
+values. A file elsewhere that uses an old name is refused, and the error names
+the new key.
+
 Header (defaults for every test):
 
 - `name`: script display name
-- `timeout`: default expect timeout (default 1000ms)
-- `frame_gap`: silence gap that ends a frame (default 50ms)
+- `timeout_ms`: default expect timeout (default 1000)
+- `frame_gap_ms`: silence gap that ends a frame (default 50)
 - `strip_ansi`: strip ANSI escape sequences from responses before matching
   (a TOML boolean, `true`/`false`; a quoted string is refused at load)
 - `quiet`: hide setup/teardown output (a TOML boolean too)
@@ -78,7 +86,7 @@ Per `[[test]]`:
 - `name`: test name
 - `send`: hex bytes (`01 03 ...`) or quoted text (`'"AT\r"'`); nothing is appended
 - `expect`: pattern to match (`**` = any byte); hex or quoted text
-- `timeout`: per-test override
+- `timeout_ms`: per-test override
 - `setup` / `teardown`: commands around this one test
 - `viz`: force one visualizer for this test in the debug screen
 - `send_fmt` / `expect_fmt`: inline format specs for this test
@@ -109,10 +117,14 @@ The demo config ships two scripts that exercise this: `modbus_inline.pro`
 
 Older scripts use a colon-keyed flat format:
 
-- header directives `@name <text>`, `@timeout <dur>`, `@frame_gap <dur>`,
-  `@strip_ansi {on|off}` (bare is on), `@quiet`, `@loud`
-- then `label:`, `send:`, `expect:`, `timeout:`, `delay:`, `flush:`, `cmd:`
-  steps
+- header directives `@name <text>`, `@timeout_ms <time>`,
+  `@frame_gap_ms <time>`, `@strip_ansi {on|off}` (bare is on), `@quiet`,
+  `@loud`
+- then `label:`, `send:`, `expect:`, `timeout_ms:`, `delay_ms:`, `flush_ms:`,
+  `cmd:` steps
+
+A time there is a number of milliseconds (`delay_ms: 10`) or a time with its
+unit (`delay_ms: 0.5s`).
 
 termapy still parses it when a file is not valid TOML. But JSON result output
 (`json_file`, `--json`, `--proto`) needs the TOML form.

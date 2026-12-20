@@ -1127,6 +1127,7 @@ carries the current count).  Every test module and what it covers, from its docs
 | test_dialogs_small.py               | The seven small dialogs: what each shows and what it dismisses with                                                                                |
 | test_did_you_mean.py                | Every name typed from memory answers a typo with the names it most likely meant                                                                    |
 | test_doc_shots.py                   | The documentation screenshots show the app that ships, not an older one                                                                            |
+| test_durations.py                   | A time always says its unit: in the key's name beside a number, or in the text (decision 2026-12-20)                                               |
 | test_engine.py                      | Tests for ReplEngine internals: start_script, run_script, properties                                                                               |
 | test_env_var.py                     | Tests for the env_var built-in transform and commands                                                                                              |
 | test_env_var_gates.py               | Tests for the env-var security gates                                                                                                               |

@@ -742,7 +742,7 @@ class TestWriteWithWaits:
             ("mem.write U1MODE.ON 0 ~10ms 2", "Invalid value: 2 (ON is 1 bit)"),
             (
                 "mem.write U1MODE.ON 0 ~fast 1",
-                "Invalid duration: 'fast'. Use e.g. 500us, 25ms, 1.5s",
+                "Invalid duration: 'fast'. Use a unit: us, ms, s, m, h, d or w (e.g. 25ms, 1.5s, 2h)",
             ),
             ("mem.write U1MODE.ON ~10ms", "Invalid value: ~10ms"),
         ],

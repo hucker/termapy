@@ -111,12 +111,17 @@ class CfgKey:
         default: The value a config without the key has; ``None`` for a
             section, whose default is its leaves.
         kind: Which of ``config.check_cfg_value``'s checks it gets:
-            ``bool``, ``int``, ``str``, ``enum``, ``path``, ``regex``,
-            ``encoding``, ``command``, ``port``, ``baud``, ``eol``, ``color``,
-            ``markup``, ``section`` or ``list``.  A ``color`` is text to core; the TUI,
-            which draws it, checks it (``title_bar.parse_color``).
+            ``bool``, ``int``, ``duration``, ``str``, ``enum``, ``path``,
+            ``regex``, ``encoding``, ``command``, ``port``, ``baud``, ``eol``,
+            ``color``, ``markup``, ``section`` or ``list``.  A ``color`` is
+            text to core; the TUI, which draws it, checks it
+            (``title_bar.parse_color``).  A ``duration`` is a time: its name
+            ends with its unit (``_ms``), and it holds a number in that unit
+            or text with its own unit (``"2s"``); read it with
+            :func:`cfg_seconds`.
         choices: An ``enum``'s values, spelled as the file holds them.
-        min: The least an ``int`` may be; ``None`` for no bound.
+        min: The least an ``int`` may be, or a ``duration`` in its name's
+            unit; ``None`` for no bound.
         help: One line on what it does, for the config editor and
             ``/help <key>``.  At most 70 characters, shown with ``{prefix}`` filled in.
         hint: Its valid values in one line, or a callable that lists them.
@@ -352,19 +357,19 @@ CFG_KEYS: tuple[CfgKey, ...] = (
     CfgKey(
         "tx_char_delay_ms",
         0,
-        "int",
+        "duration",
         min=0,
-        help="Pause in ms after each character of a line sent to the device.",
-        hint="0 = off. For a device that drops bytes sent back to back.",
+        help="Pause after each character of a line sent to the device.",
+        hint='ms, or a time ("500us"). 0 = off. For a device that drops bytes.',
         applies="now",
     ),
     CfgKey(
         "tx_line_delay_ms",
         0,
-        "int",
+        "duration",
         min=0,
-        help="Pause in ms after each line sent to the device.",
-        hint="0 = off. Lines only: binary sends are never paced.",
+        help="Pause after each line sent to the device.",
+        hint='ms, or a time ("1s"). 0 = off. Binary sends are never paced.',
         applies="now",
     ),
     # A write longer than serial_port.TX_CHUNK_BYTES (192) reaches the driver
@@ -410,10 +415,10 @@ CFG_KEYS: tuple[CfgKey, ...] = (
     CfgKey(
         "cmd_delay_ms",
         0,
-        "int",
+        "duration",
         min=0,
-        help="Pause in ms after each of the TUI's on-connect commands.",
-        hint="0 = no pause. Non-negative integer.",
+        help="Pause after each of the TUI's on-connect commands.",
+        hint='ms, or a time ("1s"). 0 = no pause.',
         applies="connect",
     ),
     # A paste of several lines into the prompt sends them all, one after
@@ -430,10 +435,10 @@ CFG_KEYS: tuple[CfgKey, ...] = (
     CfgKey(
         "multiline_paste_delay_ms",
         10,
-        "int",
+        "duration",
         min=0,
-        help="Pause in ms between the lines of a multi-line paste.",
-        hint="0 = no pause. Non-negative integer. Default: 10 (TeraTerm's).",
+        help="Pause between the lines of a multi-line paste.",
+        hint='ms, or a time ("50ms"). 0 = no pause. Default: 10 (TeraTerm\'s).',
         applies="now",
     ),
     # The TUI's Ctrl+C (nothing selected), Ctrl+D and Ctrl+Z (empty prompt)
@@ -652,10 +657,10 @@ CFG_KEYS: tuple[CfgKey, ...] = (
     CfgKey(
         "default_response_timeout_ms",
         1000,
-        "int",
+        "duration",
         min=1,
         help="Reply wait for a profile command that sets no response.timeout_ms.",
-        hint="Positive integer ms. Default: 1000. A command's own timeout wins.",
+        hint='ms, or a time ("2s"). Default: 1000. A command\'s own timeout wins.',
         applies="now",
     ),
     # Files
@@ -679,10 +684,10 @@ CFG_KEYS: tuple[CfgKey, ...] = (
     CfgKey(
         "proto_frame_gap_ms",
         50,
-        "int",
+        "duration",
         min=1,
-        help="Silence in ms that ends a binary frame in a protocol test.",
-        hint="Positive integer. Default: 50",
+        help="Silence that ends a binary frame in a protocol test.",
+        hint='ms, or a time ("20ms"). At least 1ms. Default: 50',
         applies="now",
     ),
     CfgKey(
@@ -1034,6 +1039,33 @@ def cfg_value(cfg: Mapping, path: str) -> Any:
     return node
 
 
+def cfg_seconds(cfg: Mapping, path: str) -> float:
+    """A ``duration`` key's value in seconds: the one reader of a time in a config.
+
+    The key's name ends with its unit, so a number is in that unit
+    (``"cmd_delay_ms": 50`` is 0.05) and text carries its own
+    (``"cmd_delay_ms": "2s"`` is 2.0).  A value the load warned about (no
+    unit in the text, below the row's ``min``) reads as the table's
+    default, so a bad file neither crashes a reader nor waits for a time
+    nobody wrote.
+
+    Raises:
+        KeyError: ``path`` is not a ``duration`` row: a typo in code.
+    """
+    from termapy.scripting import DURATION_UNITS, duration_seconds, name_unit
+
+    record = cfg_key(path)
+    unit = name_unit(path.rpartition(".")[2])
+    if record is None or record.kind != "duration" or unit is None:
+        raise KeyError(f"not a duration key: {path}")
+    least = (record.min or 0) * DURATION_UNITS[unit]
+    try:
+        seconds = duration_seconds(cfg_value(cfg, path), unit)
+    except ValueError:
+        seconds = -1.0
+    return seconds if seconds >= least else duration_seconds(record.default, unit)
+
+
 def cfg_slot(cfg: Mapping, name: str) -> tuple[Mapping, str] | None:
     """Where a typed key sits in ``cfg``: the dict that holds it and its name there.
 
@@ -1091,11 +1123,12 @@ PROTO_TEMPLATE = """\
 # Protocol Test Script
 # Rename this file to something meaningful, e.g. read_registers.pro
 #
-# Directives (optional):
-#   timeout = "1000ms"     # default expect timeout
-#   frame_gap = "50ms"     # silence gap to detect end of frame
+# Settings (optional, at the top, before the first [[test]]):
+#   timeout_ms = 1000      # default expect timeout
+#   frame_gap_ms = 50      # silence gap to detect end of frame
 #   strip_ansi = true      # strip ANSI escapes from responses
 #   json_file = "{name}-{proto_name}-{datetime}.json"  # JSON result filename
+# A time is a number of milliseconds, or text with its own unit ("2s").
 #
 # Each [[test]] section is one send/expect step:
 #
@@ -1111,11 +1144,10 @@ PROTO_TEMPLATE = """\
 #
 # Use ** for wildcard bytes (match anything).
 # Use "quoted strings" for text with optional \\r \\n \\t escapes.
-# Per-step overrides: timeout, delay, flush, cmd
+# Per-test settings: timeout_ms, setup, teardown, send_fmt, expect_fmt
 #
-[settings]
-timeout = "1000ms"
-frame_gap = "50ms"
+timeout_ms = 1000
+frame_gap_ms = 50
 
 [[test]]
 name = "Example step"

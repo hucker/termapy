@@ -61,6 +61,7 @@ from termapy.folders import (
     is_reserved_name,
     prune_empty_folders,
     read_atomic,
+    read_script_text,
     sidecar_path,
     validate_file_stem,
     write_atomic,
@@ -72,9 +73,18 @@ from termapy.migration import (
     VERSION_KEY,
     config_version,
     migrate_config,
+    migrate_pro_text,
 )
 from termapy.port_allow import PortPolicy, url_scheme
-from termapy.scripting import parse_bool, value_text
+from termapy.scripting import (
+    DURATION_UNITS,
+    DURATION_UNITS_HELP,
+    duration_seconds,
+    duration_value,
+    name_unit,
+    parse_bool,
+    value_text,
+)
 
 if TYPE_CHECKING:
     from importlib.resources.abc import Traversable
@@ -228,6 +238,25 @@ def cfg_data_dir(config_path: str) -> Path:
     return d
 
 
+def _migrate_pro_files(folder: Path) -> None:
+    """Rename the time keys in a config's ``.pro`` files to the names that state their unit (migration).
+
+    ``timeout`` became ``timeout_ms`` (decision 2026-12-20); the values
+    stay as written.  A file that is not UTF-8, or cannot be read or
+    written, is left alone: running it then names what is wrong.
+    """
+    if not folder.is_dir():
+        return
+    for path in sorted(folder.glob(FOLDER_PATTERNS[PROTO])):
+        try:
+            text = read_script_text(path)
+            new_text = migrate_pro_text(text)
+            if new_text != text:
+                write_atomic(path, new_text)
+        except (OSError, ValueError) as e:
+            diag_log.warning("pro key migration: %s not changed: %s", path, e)
+
+
 def prepare_cfg_folder(config_path: str) -> Path:
     """Set up a config's folder; the write half of ``cfg_data_dir``.
 
@@ -275,6 +304,7 @@ def prepare_cfg_folder(config_path: str) -> Path:
     if old_mcp_log.is_file() and not new_mcp_log.exists():
         old_mcp_log.rename(new_mcp_log)
         prune_empty_folders(d, (_OLD_MCP_DIR,))
+    _migrate_pro_files(d / PROTO)
     # Write .gitignore for transient data (only if it doesn't exist)
     gitignore = d / ".gitignore"
     if not gitignore.exists():
@@ -1560,6 +1590,28 @@ def _check_int(record: CfgKey, value: object, cfg: Mapping) -> CfgFinding | None
     return CfgFinding(f"must be {shape}")
 
 
+def _check_duration(record: CfgKey, value: object, cfg: Mapping) -> CfgFinding | None:
+    """A time: a number in the unit the key's name ends with, or text with its own unit; at least ``record.min``.
+
+    Text that is only a number is refused: in text the unit is written, so
+    ``"50"`` is a time nobody can read (decision 2026-12-20).
+    """
+    unit = name_unit(record.path.rpartition(".")[2]) or "ms"
+    try:
+        seconds = duration_seconds(value, unit)
+    except ValueError:
+        if isinstance(value, str) and not isinstance(duration_value(value), str):
+            return CfgFinding(
+                f'text needs its own unit: write {value.strip()} or "{value.strip()}{unit}"'
+            )
+        return CfgFinding(
+            f"must be a number of {unit}, or a time with one of the units {DURATION_UNITS_HELP}"
+        )
+    if record.min is not None and seconds < record.min * DURATION_UNITS[unit]:
+        return CfgFinding(f"must be at least {record.min}{unit}")
+    return None
+
+
 def _check_enum(record: CfgKey, value: object, cfg: Mapping) -> CfgFinding | None:
     """One of the row's choices, as the file spells it; ``true`` is not the number 1."""
     if not isinstance(value, (bool, list, dict)) and value in record.choices:
@@ -1711,6 +1763,7 @@ def _check_list(record: CfgKey, value: object, cfg: Mapping) -> CfgFinding | Non
 CFG_CHECKS = {
     "bool": _check_bool,
     "int": _check_int,
+    "duration": _check_duration,
     "enum": _check_enum,
     "str": _check_str,
     "path": _check_str,

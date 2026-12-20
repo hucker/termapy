@@ -396,7 +396,10 @@ class TestGetSetHwLine:
                 "on ~10ms maybe",
                 "Invalid RTS value: maybe (use on/off/true/false/yes/no/1/0/y/n/t/f or toggle)",
             ),
-            ("on ~fast off", "Invalid duration: 'fast'. Use e.g. 500us, 25ms, 1.5s"),
+            (
+                "on ~fast off",
+                "Invalid duration: 'fast'. Use a unit: us, ms, s, m, h, d or w (e.g. 25ms, 1.5s, 2h)",
+            ),
             (
                 "~10ms",
                 "Invalid RTS value: ~10ms (use on/off/true/false/yes/no/1/0/y/n/t/f or toggle)",
@@ -501,50 +504,39 @@ class TestSendBreak:
         ser = _mock_ser()
 
         # Act
-        msgs, _ = send_break(ser, "")
+        msgs, _ = send_break(ser)
 
         # Assert
         ser.send_break.assert_called_once_with(duration=0.25)
         assert any("250ms" in t for t, _ in msgs), "should report 250ms default duration"
 
     def test_custom_duration(self):
-        """A break duration is given in milliseconds and passed to pyserial in seconds."""
+        """A break duration in seconds passes to pyserial unchanged."""
         # Arrange
         ser = _mock_ser()
 
         # Act
-        msgs, _ = send_break(ser, "100")
+        msgs, _ = send_break(ser, 0.1)
 
         # Assert
         ser.send_break.assert_called_once_with(duration=0.1)
 
-    def test_invalid_duration(self):
-        """A non-numeric duration errors and never sends a break."""
-        # Arrange
-        ser = _mock_ser()
-
-        # Act
-        msgs, _ = send_break(ser, "abc")
-
-        # Assert
-        assert any("red" == c for _, c in msgs), "should show red error for invalid duration"
-        ser.send_break.assert_not_called()
-
     def test_zero_duration_invalid(self):
-        """A zero-length break is rejected as an invalid duration."""
+        """A zero-length break is refused, and no break is sent."""
         # Arrange
         ser = _mock_ser()
 
         # Act
-        msgs, _ = send_break(ser, "0")
+        msgs, _ = send_break(ser, 0.0)
 
         # Assert
-        assert any("red" == c for _, c in msgs), "should show red error for zero duration"
+        assert msgs == [("Invalid duration: 0s (a break lasts longer than zero)", "red")], msgs
+        ser.send_break.assert_not_called()
 
     def test_disconnected(self):
         """A break needs an open port; disconnected it warns instead."""
         # Act
-        msgs, _ = send_break(None, "")
+        msgs, _ = send_break(None)
 
         # Assert
         assert any(STATE_MESSAGES["serial_connected"] in t for t, _ in msgs), (

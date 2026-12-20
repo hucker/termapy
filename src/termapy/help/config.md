@@ -290,6 +290,13 @@ not resolve and has no fallback, the key falls back to the default with a
 warning. termapy never reads a bare JSON string in a boolean key as a token.
 It reports one as a type warning.
 
+A key that holds a time ends with its unit, as `cmd_delay_ms` does. It holds a
+number in that unit (`"cmd_delay_ms": 50`), or text with its own unit
+(`"default_response_timeout_ms": "2s"`). The units are `us`, `ms`, `s`, `m`,
+`h`, `d` and `w`. Text with no unit, such as `"50"`, gets a load warning, and
+the key then works at its default. `/cfg cmd_delay_ms 1.5m` keeps the text as
+typed, and `/cfg cmd_delay_ms 50` keeps the number.
+
 ## Config field reference
 
 <!-- config-reference:start (Field, Default and Takes effect columns and alignment are synced from CFG_KEYS by scripts/update_doc_configs.py; edit only the Description column) -->
@@ -314,15 +321,15 @@ It reports one as a type warning.
 | `reset_hard`                  | `""`                          | now                 | One command that restarts the device's chip, run by `/port.reset.hard`: a device command, a line command such as `/port.rts on ~200ms off`, or `/run <name>` for several |
 | `encoding`                    | `utf-8`                       | now                 | Character encoding (utf-8, latin-1, ascii, cp437) |
 | `eol`                         | `"\r"`                        | now                 | Appended to each sent command: `\r`, `\r\n`, or `\n` |
-| `tx_char_delay_ms`            | `0`                           | now                 | Delay in ms after each character of a line sent to the device (TeraTerm's transmit delay, msec/char), for a device that drops bytes sent back to back; `0` = off. File transfers, `/proto` and `/term.raw` are never paced |
-| `tx_line_delay_ms`            | `0`                           | now                 | Delay in ms after each line sent to the device (TeraTerm's msec/line); `0` = off |
+| `tx_char_delay_ms`            | `0`                           | now                 | Delay after each character of a line sent to the device (TeraTerm's transmit delay, msec/char), for a device that drops bytes sent back to back; `0` = off. File transfers, `/proto` and `/term.raw` are never paced |
+| `tx_line_delay_ms`            | `0`                           | now                 | Delay after each line sent to the device (TeraTerm's msec/line); `0` = off |
 | `tx_chunking`                 | `true`                        | now                 | Hand a large send to the driver in 192-byte pieces, so large, high-speed transfers arrive intact (measured on an FT232R: 4 KB writes lost lines at 750000 baud and up, 192-byte writes lost none; see [Serial ports](ports.md#large-sends-go-out-in-pieces)). `false` sends each write whole |
 | `eol_rx`                      | `auto`                        | now                 | Receive newline: split output into lines. `auto`/`cr`/`lf`/`crlf` (set: /term.eol.rx) |
 | `eol_markers`                 | `false`                       | now                 | Show dim `\r` `\n` markers in serial output for debugging |
 | `send_bare_enter`             | `false`                       | now                 | Send line ending on empty Enter (for "press enter to continue" prompts) |
-| `cmd_delay_ms`                | `0`                           | at the next connect | Milliseconds after each of the TUI's on-connect commands |
+| `cmd_delay_ms`                | `0`                           | at the next connect | Pause after each of the TUI's on-connect commands |
 | `multiline_paste`             | `true`                        | now                 | A paste of several lines into the prompt sends every line, as if typed (TeraTerm's paste); `false` pastes only the first line (see [Toolbar](toolbar.md)) |
-| `multiline_paste_delay_ms`    | `10`                          | now                 | Delay in ms between the lines of a multi-line paste (TeraTerm's default); `0` = none |
+| `multiline_paste_delay_ms`    | `10`                          | now                 | Delay between the lines of a multi-line paste (TeraTerm's default); `0` = none |
 | `control_keys`                | `true`                        | now                 | In the TUI, Ctrl+C with nothing selected, Ctrl+D and Ctrl+Z on an empty prompt, and Escape with nothing running on an empty prompt go to the device; `false` keeps them termapy's (copy, delete, clear) in every session (set for one session: /term.control_keys) |
 | `echo`                        | `false`                       | now                 | Echo device commands sent to the wire (bare + `/term.send`). Runtime: `/term.echo {on\|off\|toggle}` |
 | `echo_fmt`                    | `[purple]$(CFG)> {cmd}[/]`    | now                 | Rich markup format for echoed commands. A style Rich cannot draw, or markup that does not parse, is a config warning, and the echo uses the default |
@@ -342,10 +349,10 @@ It reports one as a type warning.
 | `json_fmt.indent`             | `2`                           | now                 | Spaces per level for JSON on screen: `0` (one line), `2` or `4`. A pipe or a file always gets one line per JSON value, for a program reading stdout line by line. Set: `/term.json_fmt.indent` |
 | `profile_path`                | `""`                          | at the next connect | Device profile loaded at every connect, in the TUI, the CLI and MCP; a bare name is beside the config.  Empty = only MCP loads one, `<name>.profile.json` by convention |
 | `validate_typed_args`         | `false`                       | now                 | Opt-in: validate bare-command `typed_args` against the active profile's type registry. Off = raw access; on = mirrors MCP (bad values fail before the wire). |
-| `default_response_timeout_ms` | `1000`                        | now                 | Fallback wait (ms) for a profile command lacking its own `response.timeout_ms` |
+| `default_response_timeout_ms` | `1000`                        | now                 | Fallback wait for a profile command lacking its own `response.timeout_ms` |
 | `log_file`                    | `""`                          | at the next load    | The TUI's session log path (defaults to `<name>.log` in config subfolder; a relative path is under the config's folder); MCP logs to `<name>.mcp.log` beside it, the CLI keeps none |
 | `file_xfer_root`              | `""`                          | now                 | Root directory for file transfer (empty = `cap/`). See [File Transfer](file-transfer.md). |
-| `proto_frame_gap_ms`          | `50`                          | now                 | Silence gap (ms) to detect end of a binary frame |
+| `proto_frame_gap_ms`          | `50`                          | now                 | Silence gap that ends a binary frame; at least 1 ms |
 | `proto_results_template`      | `{name}_results.json`         | now                 | Filename template for protocol test JSON results |
 | `default_ui`                  | `tui`                         | at the next start   | Default UI mode: `tui`, `cli`, or `vt100` |
 | `quiet_start`                 | `true`                        | at the next connect | Start quietly: the symbol table and device files by full path, `Connected: <port>` and any problem on screen; the load table, the full connect line and the resolved port go to the log (`/cfg.loaded` shows the table again). `false` shows them too |

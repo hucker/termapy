@@ -80,7 +80,7 @@ from termapy.plugins import (
 from termapy.plugins.capabilities import state_message
 from termapy.plugins.params import ParamSpec
 from termapy.plugins.waiting import print_lines
-from termapy.scripting import coerce_to_type
+from termapy.scripting import coerce_to_type, duration_value
 
 if TYPE_CHECKING:
     from termapy.plugins import PluginContext
@@ -207,14 +207,19 @@ def _typed_value(ctx: PluginContext, container: Mapping, key: str, value_str: st
         check_port_allowed(value_str)
     if key in CFG_CHOICES:
         return cfg_choice(key, value_str)
-    try:
-        value = coerce_to_type(value_str, record.default if record else container[key])
-    except json.JSONDecodeError as e:
-        raise ValueError(
-            f"Invalid {key}: {value_str} (not JSON: {e.msg} at column {e.colno})"
-        ) from e
-    except (ValueError, TypeError) as e:
-        raise ValueError(f"Type error: {e}") from e
+    if record is not None and record.kind == "duration":
+        # A time is kept as typed: digits are a number in the name's unit
+        # (50 is 50 ms), anything else is text with its own unit (1.5m).
+        value = duration_value(value_str)
+    else:
+        try:
+            value = coerce_to_type(value_str, record.default if record else container[key])
+        except json.JSONDecodeError as e:
+            raise ValueError(
+                f"Invalid {key}: {value_str} (not JSON: {e.msg} at column {e.colno})"
+            ) from e
+        except (ValueError, TypeError) as e:
+            raise ValueError(f"Type error: {e}") from e
     finding = check_cfg_value(key, value, ctx.cfg)
     if finding is not None:
         raise ValueError(f"Invalid {key}: {value_str} ({finding.reason})")

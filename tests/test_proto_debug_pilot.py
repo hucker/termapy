@@ -25,7 +25,7 @@ from termapy.widgets import SelectableRichLog, StrongSelectionList
 
 _ONE_AT_TEST = """\
 name = "One test"
-frame_gap = "50ms"
+frame_gap_ms = "50ms"
 
 [[test]]
 name = "AT basic"
@@ -34,7 +34,7 @@ expect = '"OK\\r\\n"'
 """
 
 # Five sends the demo never answers (a bare 00, no line ending), 2 s each.
-_SILENT_TESTS = 'frame_gap = "50ms"\ntimeout = "2s"\n' + "".join(
+_SILENT_TESTS = 'frame_gap_ms = "50ms"\ntimeout_ms = "2s"\n' + "".join(
     f'[[test]]\nname = "T{i}"\nsend = "00"\nexpect = "01"\n' for i in range(5)
 )
 

@@ -1,7 +1,7 @@
 # Demo AT Command Test
 # Deterministic responses only.
 name = "Demo AT Command Test"
-frame_gap = "50ms"
+frame_gap_ms = 50
 quiet = false
 
 [[test]]

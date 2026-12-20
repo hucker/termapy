@@ -16,9 +16,10 @@ from typing import Literal
 
 from termapy.folders import read_script_text
 from termapy.markup import escape_markup
+from termapy.migration import PRO_TIME_KEYS_RENAMED
 from termapy.protocol.crc import get_crc_registry
 from termapy.protocol.type_codes import BIT_CODES, BYTE_CODES
-from termapy.scripting import parse_bool, parse_duration, parse_duration_ms
+from termapy.scripting import duration_value, parse_bool, parse_duration, whole_ms
 
 # ---------------------------------------------------------------------------
 # Hex utilities
@@ -509,17 +510,56 @@ class Step:
     binary: bool = False
 
 
+def _pro_ms(key: str, value: object) -> int:
+    """A ``.pro`` time key's value in whole milliseconds: a number of ms, or text with its own unit.
+
+    Raises:
+        ValueError: ``key``, then why the value is no time a test can wait.
+    """
+    try:
+        return whole_ms(value)
+    except ValueError as e:
+        raise ValueError(f"{key}: {e}") from None
+
+
+def _line_ms(lineno: int, key: str, val: str) -> int:
+    """A flat ``.pro`` line's time in whole milliseconds; an error names the line."""
+    try:
+        return _pro_ms(key, duration_value(val))
+    except ValueError as e:
+        raise ValueError(f"Line {lineno}: {e}") from None
+
+
+def _renamed(key: str) -> str:
+    """The error for a time key under its old name, naming the new one."""
+    return f"renamed key: {key} (now {PRO_TIME_KEYS_RENAMED[key]})"
+
+
+def _refuse_renamed(table: dict, where: str) -> None:
+    """Refuse a TOML table that holds a time key under its old name.
+
+    Raises:
+        ValueError: ``where`` and the first old key, with its new name.
+    """
+    old = sorted(PRO_TIME_KEYS_RENAMED.keys() & table.keys())
+    if old:
+        raise ValueError(f"{where}: {_renamed(old[0])}" if where else _renamed(old[0]).capitalize())
+
+
 def parse_proto_script(text: str) -> tuple[dict, list[Step]]:
     """Parse a ``.pro`` script into settings and steps.
 
     Script format supports:
     - ``# comments``
-    - ``@timeout 1000ms`` / ``@frame_gap 50ms`` / ``@strip_ansi`` directives
+    - ``@timeout_ms 1000`` / ``@frame_gap_ms 50ms`` / ``@strip_ansi`` directives
     - ``label: <text>`` - name for the next step
     - ``send: <hex or "text">`` - bytes to transmit
     - ``expect: <pattern>`` - expected response (with ``**`` wildcards)
-    - ``timeout: <duration>`` - per-step timeout override
-    - ``delay: <duration>`` - pause between steps
+    - ``timeout_ms: <time>`` - per-step timeout override
+    - ``delay_ms: <time>`` - pause between steps
+
+    A time is a number of milliseconds or a duration with its own unit
+    (``timeout_ms: 500``, ``timeout_ms: 2s``).
 
     Args:
         text: Full script file content.
@@ -555,14 +595,12 @@ def parse_proto_script(text: str) -> tuple[dict, list[Step]]:
                 raise ValueError(f"Line {lineno}: invalid directive: {line}")
             key = parts[0]
             val = parts[1] if len(parts) > 1 else ""
-            if key == "timeout":
+            if key in ("timeout_ms", "frame_gap_ms"):
                 if not val:
                     raise ValueError(f"Line {lineno}: invalid directive: {line}")
-                settings["timeout_ms"] = parse_duration_ms(val)
-            elif key == "frame_gap":
-                if not val:
-                    raise ValueError(f"Line {lineno}: invalid directive: {line}")
-                settings["frame_gap_ms"] = parse_duration_ms(val)
+                settings[key] = _line_ms(lineno, f"@{key}", val)
+            elif key in PRO_TIME_KEYS_RENAMED:
+                raise ValueError(f"Line {lineno}: {_renamed(key)}")
             elif key == "strip_ansi":
                 # bool-one-vocabulary: a value is read with the vocabulary;
                 # bare keeps its historical meaning, on.
@@ -590,10 +628,12 @@ def parse_proto_script(text: str) -> tuple[dict, list[Step]]:
         key = line[:colon].strip().lower()
         val = line[colon + 1 :].strip()
 
+        if key in PRO_TIME_KEYS_RENAMED:
+            raise ValueError(f"Line {lineno}: {_renamed(key)}")
         if key == "label":
             current_label = val
-        elif key == "timeout":
-            current_timeout = parse_duration_ms(val)
+        elif key == "timeout_ms":
+            current_timeout = _line_ms(lineno, key, val)
         elif key == "send":
             data = parse_data(val)
             is_binary = not val.strip().startswith('"')
@@ -622,11 +662,11 @@ def parse_proto_script(text: str) -> tuple[dict, list[Step]]:
             )
             current_label = ""
             current_timeout = None
-        elif key == "delay":
+        elif key == "delay_ms":
             steps.append(
                 Step(
                     action="delay",
-                    timeout_ms=parse_duration_ms(val),
+                    timeout_ms=_line_ms(lineno, key, val),
                     label=current_label,
                 )
             )
@@ -640,11 +680,11 @@ def parse_proto_script(text: str) -> tuple[dict, list[Step]]:
                 )
             )
             current_label = ""
-        elif key == "flush":
+        elif key == "flush_ms":
             steps.append(
                 Step(
                     action="flush",
-                    timeout_ms=parse_duration_ms(val),
+                    timeout_ms=_line_ms(lineno, key, val),
                     label=current_label,
                 )
             )
@@ -763,12 +803,9 @@ def parse_toml_script(text: str) -> ProtoScript:
         raise ValueError("TOML script must contain at least one [[test]] section")
 
     # Parse settings
-    default_timeout = 1000
-    frame_gap_ms = 50
-    if "timeout" in doc:
-        default_timeout = parse_duration_ms(str(doc["timeout"]))
-    if "frame_gap" in doc:
-        frame_gap_ms = parse_duration_ms(str(doc["frame_gap"]))
+    _refuse_renamed(doc, "")
+    default_timeout = _pro_ms("timeout_ms", doc["timeout_ms"]) if "timeout_ms" in doc else 1000
+    frame_gap_ms = _pro_ms("frame_gap_ms", doc["frame_gap_ms"]) if "frame_gap_ms" in doc else 50
 
     script = ProtoScript(
         name=doc.get("name", ""),
@@ -799,9 +836,10 @@ def parse_toml_script(text: str) -> ProtoScript:
         expect_data, expect_mask = parse_pattern(expect_raw)
         is_binary = not send_raw.strip().startswith('"')
 
-        timeout = default_timeout
-        if "timeout" in entry:
-            timeout = parse_duration_ms(str(entry["timeout"]))
+        _refuse_renamed(entry, f"Test {i}")
+        timeout = (
+            _pro_ms("timeout_ms", entry["timeout_ms"]) if "timeout_ms" in entry else default_timeout
+        )
 
         test_setup: list[str] = entry.get("setup", [])
         test_teardown: list[str] = entry.get("teardown", [])

@@ -1,7 +1,7 @@
 # Demo Modbus Inline Format
 # Modbus RTU with inline format specs.
 name = "Demo Modbus Inline Format"
-frame_gap = "20ms"
+frame_gap_ms = 20
 quiet = false
 
 [[test]]

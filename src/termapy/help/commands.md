@@ -215,7 +215,7 @@ In the TUI, each suggestion is a link:
 | `/os <cmd>`               | Run a shell command (requires `TERMAPY_OS_CMD_ENABLED=1` in env); a nonzero exit or the 10s timeout is an error and stops a script |
 | `/port`                   | TUI: open Port picker. CLI: list ports. `/port.connect <name>` opens one.   |
 | `/port.baud_rate {value\|cycle} {custom=<bool>}` | Show or set baud rate (hardware only): a standard one, or any from 300 with `custom=true`; `cycle` steps to the next standard rate |
-| `/port.break {ms}`        | Send break signal (default 250ms)                                           |
+| `/port.break {duration}`  | Send break signal (default 250ms)                                           |
 | `/port.byte_size {5\|6\|7\|8\|cycle}` | Show or set data bits (hardware only)                             |
 | `/port.cd`                | Show CD state (read-only)                                                   |
 | `/port.connect {name} {baud} {mode} {cr\|lf\|crlf} {echo\|noecho} {custom=<bool>} {timeout=<dur>} {msg=<text>}` | Connect with optional baud and mode (e.g. /port.connect COM3 9600 N81); a non-standard rate needs `custom=true`; `timeout=` keeps trying until the port opens (a board plugged in or rebooting), `msg=` says what for; naming another port while one is open switches to it |

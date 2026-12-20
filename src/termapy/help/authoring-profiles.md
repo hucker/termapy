@@ -158,11 +158,17 @@ Common patterns:
   executor ignores whitespace-only replies. To opt out of the silence check
   entirely (true fire-and-forget), set `timeout_ms: 0`.
 
-### `response.timeout_ms` (integer)
+### `response.timeout_ms` (a time)
 
 How long to wait for the response before timing out. Defaults to
 `cfg.default_response_timeout_ms`, which itself defaults to 1000 ms. For
 slow operations like resets, self-tests or flash erases, raise it.
+
+The value is a number of milliseconds (`"timeout_ms": 2000`) or text with its
+own unit (`"timeout_ms": "2s"`). Text with no unit, such as `"2000"`, fails
+validation, and so does a time above zero and under 1 ms. The same holds for
+the command-level `timeout_ms` and the memory block's `settle_ms`. The MCP
+catalog exports each as a number of milliseconds.
 
 ### `response.types` (object, optional)
 

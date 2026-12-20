@@ -760,7 +760,7 @@ class TestKeyNeeds:
 
 
 _PROTO_TEST = """
-frame_gap = "50ms"
+frame_gap_ms = "50ms"
 
 [[test]]
 name = "t"

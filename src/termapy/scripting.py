@@ -322,44 +322,113 @@ def expand_template(
     return result, new_counters
 
 
-_DURATION_UNITS = {"us": 1e-6, "ms": 1e-3, "s": 1.0}
+# Seconds per unit: the units a duration is written in, the ones
+# ``format_duration`` prints plus the week.  A month and a year vary in
+# length, so the week is the largest: a duration always means the same time.
+DURATION_UNITS = {
+    "us": 1e-6,
+    "ms": 1e-3,
+    "s": 1.0,
+    "m": 60.0,
+    "h": 3600.0,
+    "d": 86400.0,
+    "w": 604800.0,
+}
+
+# The units as a refusal names them: "us, ms, s, m, h, d or w".
+DURATION_UNITS_HELP = f"{', '.join(list(DURATION_UNITS)[:-1])} or {list(DURATION_UNITS)[-1]}"
+
+_DURATION_RE = re.compile(r"^(\d+(?:\.\d+)?)\s*(us|ms|s|m|h|d|w)?$")
+_NUMBER_RE = re.compile(r"^-?\d+(?:\.\d+)?$")
 
 
-def parse_duration(text: str, *, default_unit: str | None = None) -> float:
-    """Parse a duration string to seconds.
+def parse_duration(text: str) -> float:
+    """Parse a duration to seconds: a number and its unit, ``500us`` to ``2w``.
 
-    This is the single duration parser for the whole app.  A bare ``0`` is
-    zero regardless of unit.  Any other unitless value is rejected in the
-    user-facing grammar (``default_unit=None``); protocol and config callers
-    pass ``default_unit="ms"`` so a bare number -- as it arrives from ``.pro``
-    directives and JSON profile fields -- is read as milliseconds.
-    ``parse_duration_ms`` wraps this for callers that want whole milliseconds.
+    The one duration parser.  A time always states its unit, so a number
+    without one is refused, never read in a unit someone assumed.  A bare
+    ``0`` is the one exception: zero is zero in every unit, so ``timeout=0``
+    and ``/delay 0`` need none.  A key whose name states the unit
+    (``cmd_delay_ms``) also takes a plain number: :func:`duration_seconds`.
 
     Args:
-        text: Duration like '500us', '25ms', '1.5s', or (with ``default_unit``
-            set) a bare number.
-        default_unit: 'us'/'ms'/'s' to apply to a unitless number, or None to
-            require an explicit unit.
+        text: A number and one of ``DURATION_UNITS``: ``500us``, ``25ms``,
+            ``1.5s``, ``2m``, ``1h``, ``3d``, ``1w``.
 
     Returns:
-        Duration in seconds as a float.
+        The duration in seconds.
 
     Raises:
-        ValueError: If the input doesn't match a valid duration format.
+        ValueError: The text is not a number with a unit, or the unit is
+            not one of ``DURATION_UNITS``.
     """
     text = text.strip().lower()
-    m = re.match(r"^(\d+(?:\.\d+)?)\s*(us|ms|s)?$", text)
-    if not m:
-        raise ValueError(f"Invalid duration: {text!r}. Use e.g. 500us, 25ms, 1.5s")
-    value = float(m.group(1))
-    unit = m.group(2)
-    if unit is None:
-        if value == 0.0:
-            return 0.0
-        if default_unit is None:
-            raise ValueError(f"Invalid duration: {text!r}. Use e.g. 500us, 25ms, 1.5s")
-        unit = default_unit
-    return value * _DURATION_UNITS[unit]
+    match = _DURATION_RE.match(text)
+    if match is not None and (match.group(2) is not None or float(match.group(1)) == 0.0):
+        return float(match.group(1)) * DURATION_UNITS[match.group(2) or "s"]
+    raise ValueError(
+        f"Invalid duration: {text!r}. Use a unit: {DURATION_UNITS_HELP} (e.g. 25ms, 1.5s, 2h)"
+    )
+
+
+def name_unit(name: str) -> str | None:
+    """The unit a key's name ends with (``cmd_delay_ms`` gives ``ms``), or None when it names none."""
+    suffix = name.rpartition("_")[2]
+    return suffix if "_" in name and suffix in DURATION_UNITS else None
+
+
+def duration_seconds(value: object, unit: str) -> float:
+    """A time held by a key that names its unit, in seconds.
+
+    A number is in the unit the key's name gives (``"cmd_delay_ms": 50``
+    is 50 ms); text is a duration with its own unit, through
+    :func:`parse_duration` (``"cmd_delay_ms": "2s"`` is 2 s).  So the unit
+    is always written: in the name beside a number, or in the text.
+
+    Args:
+        value: The key's value, as the file or :func:`duration_value` holds it.
+        unit: The unit the key's name ends with, one of ``DURATION_UNITS``.
+
+    Raises:
+        ValueError: A negative number, text that is no duration with a unit,
+            or any other type.
+    """
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        if value < 0:
+            raise ValueError(f"Invalid duration: {value} (must not be negative)")
+        return value * DURATION_UNITS[unit]
+    if isinstance(value, str):
+        return parse_duration(value)
+    raise ValueError(f"Invalid duration: {value!r} (a number or a duration with its unit)")
+
+
+def whole_ms(value: object) -> int:
+    """A time held by a key named ``_ms``, in whole milliseconds: a number of ms, or text with its own unit.
+
+    For a reader that waits in whole milliseconds (a protocol test, a
+    profile's reply window).  A time above zero and under 1 ms is refused,
+    never rounded to no wait at all.
+
+    Raises:
+        ValueError: As :func:`duration_seconds`, or the time is under 1 ms.
+    """
+    ms = duration_seconds(value, "ms") * 1000
+    if 0 < ms < 1:
+        raise ValueError(f"Invalid duration: {value} (under 1ms; this waits in whole milliseconds)")
+    return round(ms)
+
+
+def duration_value(text: str) -> int | float | str:
+    """Typed text for a key that names its unit, as the key holds it: a plain number as a number, other text as written.
+
+    What ``/cfg cmd_delay_ms 50`` and a ``.pro`` line ``timeout_ms: 500`` hold:
+    their text has no types, so a plain number is the number, read in the
+    key's unit by :func:`duration_seconds`, and ``2s`` stays text.
+    """
+    text = text.strip()
+    if _NUMBER_RE.match(text):
+        return float(text) if "." in text else int(text)
+    return text
 
 
 def split_waits(text: str) -> list[str | float]:
@@ -442,16 +511,6 @@ def run_with_waits(
             return answer, False
         answers.append(answer)
     return answers[-1], False
-
-
-def parse_duration_ms(text: str) -> int:
-    """Parse a duration to whole milliseconds (protocol/config grammar).
-
-    A bare number is read as milliseconds -- matching the values that come
-    from ``.pro`` directives and JSON profile fields.  Rounds to the nearest
-    millisecond.
-    """
-    return round(parse_duration(text, default_unit="ms") * 1000)
 
 
 # ── Human-readable sizes, ages, and durations ────────────────────────────────

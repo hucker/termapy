@@ -3111,24 +3111,19 @@ def read_signal(ser: Any | None, signal: str, args: str) -> Result:
         return _result([_msg(f"{label} read error: {e}", "red")])
 
 
-def send_break(ser: Any | None, args: str) -> Result:
+def send_break(ser: Any | None, duration: float = 0.25) -> Result:
     """Send a break signal on the serial line.
 
     Args:
         ser: Serial-like object, or None if disconnected.
-        args: Duration in milliseconds, or empty for default (250ms).
+        duration: How long to hold the break, in seconds; above zero.
     """
     if ser is None:
         return _not_connected()
-    val = args.strip()
-    duration = 0.25
-    if val:
-        try:
-            duration = int(val) / 1000.0
-            if duration <= 0:
-                raise ValueError
-        except ValueError:
-            return _result([_msg("Invalid duration (use milliseconds, e.g. 250)", "red")])
+    if duration <= 0:
+        return _result(
+            [_msg(f"Invalid duration: {duration:g}s (a break lasts longer than zero)", "red")]
+        )
     try:
         ser.send_break(duration=duration)
         return _result([_msg(f"Break sent ({format_duration(duration)})")])

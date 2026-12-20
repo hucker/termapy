@@ -167,10 +167,10 @@ class TestTheTable:
         assert actual == {}, "a key's help names a command that is not registered"
 
     def test_the_bounds_fit_the_kind(self):
-        """Only an enum has choices, and it must; only an int has a min."""
+        """Only an enum has choices, and it must; only an int or a duration has a min."""
         for record in CFG_KEYS:
             assert bool(record.choices) == (record.kind == "enum"), record.path
-            assert record.min is None or record.kind == "int", record.path
+            assert record.min is None or record.kind in ("int", "duration"), record.path
 
     def test_the_views_come_from_the_rows(self):
         """Choices, managed keys, bool paths and help rows are all read from the table."""

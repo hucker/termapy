@@ -17,12 +17,15 @@ command has no ``source=`` to inject.
 from __future__ import annotations
 
 import json
+import shutil
 import sys
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
 
 from termapy.cli import CLITerminal
+from termapy.config import load_config, setup_demo_config
 from termapy.demo import FakeSerial
 from termapy.plugins import CmdResult
 from termapy.plugins.capabilities import STATE_MESSAGES, refusal_text
@@ -1266,3 +1269,221 @@ class TestUsbTree:
         document = json.loads(capsys.readouterr().out.strip())
         assert document["data"] == result.data, "the one line printed is the JSON document"
         assert document["output_lines"] == [], "the drawing never rides beside the tree"
+
+
+# ── /port.reset ─────────────────────────────────────────────────────────────
+
+# The DEMO device's AT+RESET, what a soft reset on the rig prints.
+_DEMO_BOOT = ["Resetting...", "[Boot] Bassomatic v77 v1.0", "[Boot] Hardware OK", "[Boot] Ready"]
+
+
+def _set(cli: CLITerminal, key: str, value: str) -> None:
+    """Set a config key for the session, as a person would."""
+    result = cli.repl.dispatch_full(f"/cfg {key} {value}")
+    assert result.success, result.error
+
+
+class TestReset:
+    def test_bare_reset_with_nothing_set_says_so(self, cli, capsys):
+        """A bare /port.reset on a config with no reset keys and no profile says so, and its value is 0."""
+        capsys.readouterr()
+
+        result = cli.repl.dispatch_full("/port.reset")
+
+        assert result.success, result.error
+        expected = {"reset_soft": "", "reset_hard": "", "startup_banner": ""}
+        assert (result.value, result.data) == (0, expected)
+        out = capsys.readouterr().out
+        assert "(not set)" in out, "each unset key says so"
+        assert "(no profile)" in out, "no banner because no profile"
+
+    def test_bare_reset_shows_the_commands_of_a_run_file(self, cli, capsys):
+        """A key that runs a .run file shows the file's commands under it; comments and blank lines are left out."""
+        # Arrange
+        run_folder = cli.repl.ctx.fs.folder("run")
+        run_folder.mkdir(parents=True, exist_ok=True)
+        (run_folder / "hard-reset.run").write_text(
+            "# Hard Reset\n\n/port.dtr off\n/port.rts on ~200ms off\n", encoding="utf-8"
+        )
+        _set(cli, "reset_hard", "/run hard-reset")
+        capsys.readouterr()
+
+        # Act
+        result = cli.repl.dispatch_full("/port.reset")
+
+        # Assert
+        assert result.data["reset_hard"] == "/run hard-reset"
+        assert result.value == 1, "one reset is set"
+        lines = [line.rstrip() for line in capsys.readouterr().out.splitlines()]
+        start = lines.index("  Hard  : /run hard-reset")
+        expected = ["            /port.dtr off", "            /port.rts on ~200ms off"]
+        assert lines[start + 1 : start + 3] == expected, (
+            "the file's commands follow under the value, without its title comment"
+        )
+
+    def test_a_reset_with_no_key_names_the_key(self, cli):
+        """/port.reset.hard with reset_hard unset fails and names the key to set; nothing is sent."""
+        result = cli.repl.dispatch_full("/port.reset.hard")
+
+        assert not result.success, "no hard reset is configured"
+        assert result.error == "No hard reset in this config: set reset_hard."
+
+    def test_a_soft_reset_answers_with_the_boot_lines(self, cli):
+        """reset_soft goes to the device; the answer is what it printed, the same on a second reset."""
+        # Arrange
+        _set(cli, "reset_soft", "AT+RESET")
+
+        # Act
+        results = [cli.repl.dispatch_full("/port.reset.soft quiet=200ms") for _ in range(2)]
+
+        # Assert
+        for result in results:
+            assert result.success, result.error
+            data = result.data
+            actual = (result.value, data["lines"], data["ready"], data["port_dropped"])
+            assert actual == (4, _DEMO_BOOT, False, False), "every boot line, no banner to match"
+            assert (data["reset"], data["command"]) == ("soft", "AT+RESET")
+
+    def test_the_profile_banner_ends_the_reset(self, cli, tmp_path):
+        """With a profile's startup_banner, the reset ends at the matching line, kept as the last."""
+        # Arrange
+        profile = tmp_path / "boot.profile.json"
+        profile.write_text(
+            json.dumps(
+                {
+                    "profile_version": 2,
+                    "profile_revision": "1.0.0",
+                    "device": {"name": "Demo", "startup_banner": "Hardware OK"},
+                    "commands": {},
+                }
+            ),
+            encoding="utf-8",
+        )
+        loaded = cli.repl.dispatch_full(f"/profile.load {profile}")
+        assert loaded.success, loaded.error
+        _set(cli, "reset_soft", "AT+RESET")
+
+        # Act
+        result = cli.repl.dispatch_full("/port.reset.soft")
+
+        # Assert
+        assert result.success, result.error
+        actual = (result.data["lines"], result.data["ready"])
+        assert actual == (_DEMO_BOOT[:3], True), "the ready line ends the transcript"
+
+    def test_the_shipped_demo_resets_hard_through_its_script(self, tmp_path):
+        """The DEMO as shipped: reset_hard runs its script, the chip boots and the banner ends it, twice."""
+        # Arrange
+        path = setup_demo_config(tmp_path)
+        host = CLITerminal(load_config(str(path)), str(path), no_color=True, term_width=120)
+        host.repl.global_root = tmp_path  # keep the checkout's own plugins out
+        host._fire_app_start()
+        assert host._connect() is True, "the DEMO port opens"
+        loaded = host.repl.dispatch_full("/profile.load demo.profile.json")
+        assert loaded.success, loaded.error
+        expected = ["[ROM] Chip reset (RTS)", *_DEMO_BOOT[1:]]
+        try:
+            for _ in range(2):
+                # Act
+                result = host.repl.dispatch_full("/port.reset.hard")
+
+                # Assert
+                assert result.success, result.error
+                data = result.data
+                assert data["command"] == "/run demo-hard-reset"
+                assert (data["lines"], data["ready"], data["port_dropped"]) == (
+                    expected,
+                    True,
+                    False,
+                ), "a chip reset, ended by the profile's banner"
+        finally:
+            host._disconnect()
+
+    def test_after_a_reset_the_on_connect_setup_is_back(self, cli):
+        """A device that kept its port gets the config's on-connect commands again: the LED a reset turned off is on."""
+        # Arrange
+        _set(cli, "on_connect_cmd", "AT+LED on")
+        _set(cli, "reset_soft", "AT+RESET")
+        cli.repl.dispatch_full("AT+LED on")
+
+        # Act
+        result = cli.repl.dispatch_full("/port.reset.soft quiet=200ms")
+
+        # Assert
+        assert result.success, result.error
+        assert _demo_port(cli)._led_state, (
+            "AT+RESET turned the LED off; on_connect_cmd turned it on"
+        )
+
+    def test_a_reset_reruns_on_connect_cmd_alone(self, cli, capsys):
+        """After a reset, only on_connect_cmd runs again: not the frontend's own key, not the profile load."""
+        # Arrange
+        import termapy
+
+        shipped = Path(termapy.__file__).parent / "builtins" / "demo" / "demo.profile.json"
+        shutil.copy(shipped, Path(cli.config_path).parent / "demo.profile.json")
+        _set(cli, "profile_path", "demo.profile.json")
+        loaded = cli.repl.dispatch_full("/profile.load demo.profile.json")
+        assert loaded.success, loaded.error
+        _set(cli, "on_connect_cmd", "AT+LED on")
+        _set(cli, "cli_on_connect_cmd", "AT+LED off")
+        _set(cli, "reset_soft", "AT+RESET")
+        capsys.readouterr()
+
+        # Act
+        result = cli.repl.dispatch_full("/port.reset.soft")
+
+        # Assert
+        assert result.success, result.error
+        assert result.data["ready"], "the demo profile's banner ended the reset"
+        assert _demo_port(cli)._led_state, (
+            "on_connect_cmd turned the LED back on, and cli_on_connect_cmd (off) did not run"
+        )
+        assert "Loaded" not in capsys.readouterr().out, "the profile is not loaded again"
+
+    def test_a_reconnect_inside_a_reset_runs_no_connect_commands(self, cli):
+        """A port a reset reopens runs none of the connect commands; a connect outside a reset runs them."""
+        # Arrange
+        _set(cli, "on_connect_cmd", "AT+LED on")
+        cli.repl.dispatch_full("/port.disconnect")
+        assert cli._connect(), "a plain reconnect"
+        assert _demo_port(cli)._led_state, "a connect outside a reset runs on_connect_cmd"
+        cli.repl.dispatch_full("/port.disconnect")
+
+        # Act
+        with cli.repl.ctx.internal.reset_running("hard"):
+            connected = cli._connect()
+
+        # Assert
+        assert connected, "the reset's reopen"
+        assert not _demo_port(cli)._led_state, "the reset runs on_connect_cmd itself, once"
+
+    def test_a_drop_inside_a_reset_is_part_of_it(self, cli, capsys):
+        """The reader losing the port during a reset prints the reset's note on stdout, not a serial error."""
+        # Arrange
+        capsys.readouterr()
+
+        # Act
+        with cli.repl.ctx.internal.reset_running("hard"):
+            cli._on_reader_error("ClearCommError failed")
+            cli.engine.disconnect()
+            cli._on_reader_disconnect()
+
+        # Assert
+        captured = capsys.readouterr()
+        assert captured.err == "", "no Serial error, no Serial disconnected"
+        assert "Reset hard: port dropped, reopening..." in captured.out
+
+    def test_a_termapy_command_key_runs_as_a_command(self, cli):
+        """A key with the prefix runs that command rather than sending text: /port.dtr off drops DTR."""
+        # Arrange
+        _set(cli, "reset_hard", "/port.dtr off")
+        assert _demo_port(cli).dtr, "the rig opens with DTR on"
+
+        # Act
+        result = cli.repl.dispatch_full("/port.reset.hard timeout=200ms")
+
+        # Assert
+        assert result.success, result.error
+        assert not _demo_port(cli).dtr, "the command ran"
+        assert result.data["lines"] == [], "the line command prints nothing to the device's output"

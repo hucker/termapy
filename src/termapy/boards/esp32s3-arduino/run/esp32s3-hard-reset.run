@@ -1,0 +1,19 @@
+# ESP32-S3 Hard Reset Over USB-Serial/JTAG
+# The chip's USB-Serial/JTAG acts like the two-line auto-reset circuit of
+# Espressif's dev boards: the chip is held in reset while RTS is on and
+# DTR is off.  It boots its program when RTS goes off with DTR still off.
+#
+# How the steps were found, on an ESP32-S3 DevKitC-1 running the Arduino
+# monitor:
+# - DTR off first.  termapy opens the port with both lines on.  From there,
+#   turning RTS off and on did nothing, and turning DTR off and on reset
+#   the chip into download mode: DTR on at release selects the bootloader
+#   (bench probe, 2026-12-19).
+# - 200ms is esptool's hold for a chip on its own USB; its hard reset holds
+#   100ms on a USB-UART bridge (esptool's hard reset).  The length
+#   hardly matters here: the ROM's boot log, rst:0x15 (USB_UART_CHIP_RESET),
+#   arrived during the hold (2026-12-19).
+# - Through termapy, the ROM boot log and the monitor's ready line came
+#   216ms after the reset started, the port kept open (2026-12-20).
+/port.dtr off
+/port.rts on ~200ms off

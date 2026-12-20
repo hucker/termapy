@@ -2,6 +2,7 @@
 
 import contextlib
 import json
+import re
 import sys
 import threading
 from pathlib import Path
@@ -1314,6 +1315,36 @@ class TestFeedLines:
         # Assert
         actual = list(eng._recent_lines)
         assert actual == ["line1", "line2"], "buffered"
+
+
+class TestTakeRecentLines:
+    def test_the_matching_line_is_kept_and_the_rest_stays(self, engine):
+        """take_recent_lines returns the lines through the match, the match last; the lines after stay for the next take."""
+        # Arrange
+        eng, _ = engine
+        eng.feed_lines(["boot", "ready: board", "after"])
+
+        # Act
+        first = eng.take_recent_lines(re.compile("^ready"))
+        second = eng.take_recent_lines()
+
+        # Assert
+        assert first == (["boot", "ready: board"], True), "the ready line ends the take and is kept"
+        assert second == (["after"], False), "a line after the match is not lost"
+
+    def test_twice_without_a_match_takes_each_line_once(self, engine):
+        """A take with no match empties the buffer; the next take gets only what came since."""
+        # Arrange
+        eng, _ = engine
+        eng.feed_lines(["one", "two"])
+
+        # Act
+        first = eng.take_recent_lines(re.compile("never"))
+        eng.feed_lines(["three"])
+        second = eng.take_recent_lines(re.compile("never"))
+
+        # Assert
+        assert (first, second) == ((["one", "two"], False), (["three"], False))
 
 
 class TestParseFlags:

@@ -73,7 +73,7 @@ from termapy.repl import ReplEngine
 from termapy.scripting import format_duration, strip_ansi
 from termapy.serial_engine import SerialEngine
 from termapy.session_log import STATUS_MARKER, SessionLog
-from termapy.terminal_host import TerminalHost
+from termapy.terminal_host import TerminalHost, reset_drop_note
 
 if TYPE_CHECKING:
     from termapy.cli_modes import McpArgs
@@ -409,15 +409,26 @@ class MCPHost(TerminalHost):
             on_lines=self._on_lines,
             on_clear=lambda: None,
             on_capture_done=self._capture_done,
-            on_error=lambda detail: self._log_line("!", f"Serial error: {detail}"),
+            on_error=self._on_reader_error,
             on_disconnect=self._on_reader_disconnect,
             on_hex=self._on_hex,
             hex_view=self._hex_view,
         )
 
+    def _on_reader_error(self, detail: str) -> None:
+        """The reader's read error, logged; none while a reset runs, whose drop note says it."""
+        if not self._resetting:
+            self._log_line("!", f"Serial error: {detail}")
+
     def _on_reader_disconnect(self) -> None:
-        """The reader lost the port: log it, then the shared port-lost teardown."""
-        self._log_line("!", "Serial disconnected")
+        """The reader lost the port: log it, then the shared port-lost teardown.
+
+        A drop during ``/port.reset.*`` is the reset's, logged as its note.
+        """
+        if self._resetting:
+            self._log_line(STATUS_MARKER, reset_drop_note(self._resetting))
+        else:
+            self._log_line("!", "Serial disconnected")
         self._port_lost()
 
     def _on_lines(self, lines: list[str]) -> None:
@@ -532,15 +543,24 @@ class MCPHost(TerminalHost):
         ``/profile.load cmd=...`` for device-fetched profiles) need
         the reader pumping to read the device's reply, so they live
         here.  Banner watcher uses ctx.wait_for_match which also
-        needs the reader's feed_lines calls.
+        needs the reader's feed_lines calls.  A reset's reopen runs none
+        of them: the profile is still loaded, the reset reads the banner
+        itself and runs ``on_connect_cmd`` once the board is back.
         """
         super()._on_connected(message)
+        if self._resetting:
+            return
         self._on_connect_auto_load_profile(self.ctx)
         # What the config's own commands set is the config's (registry
         # on-connect-is-the-config).
         with self._config_owns_its_changes():
             self._on_connect_run_commands(self.ctx)
         self._on_connect_banner_watch(self.ctx)
+
+    def _rerun_on_connect(self) -> None:
+        """After a ``/port.reset.*``: ``on_connect_cmd`` again, without ``mcp_on_connect_cmd``."""
+        with self._config_owns_its_changes():
+            self._on_connect_run_commands(self.ctx, None)
 
     def _clear_device_state(self) -> None:
         """Extend base clear with MCP-specific per-device attributes.
@@ -628,7 +648,9 @@ class MCPHost(TerminalHost):
         diag_log.info("loaded %s", load_report.diag_line(record))
         self.repl.load_report.put(load_report.PROFILE, [record])
 
-    def _on_connect_run_commands(self, ctx: PluginContext) -> None:
+    def _on_connect_run_commands(
+        self, ctx: PluginContext, mode_key: str | None = "mcp_on_connect_cmd"
+    ) -> None:
         """Fire ``on_connect_cmd`` then ``mcp_on_connect_cmd`` after connect.
 
         Closes a latent bug: pre-v15 MCP never ran ``on_connect_cmd``
@@ -648,7 +670,7 @@ class MCPHost(TerminalHost):
         Errors are non-fatal: a misbehaving device-setup command logs
         a warning but doesn't block the connect.
         """
-        for label, cmd in on_connect_commands(ctx.cfg, "mcp_on_connect_cmd"):
+        for label, cmd in on_connect_commands(ctx.cfg, mode_key):
             self._log_line("$", f"{cmd}  ({label})")
             try:
                 result = self.repl.dispatch_full(

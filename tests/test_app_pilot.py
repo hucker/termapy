@@ -243,8 +243,50 @@ async def _press(app, pilot, button) -> None:
     await pilot.pause()
 
 
+class _PassingRecorder:
+    """The open port, every write kept on its way through; reads and the rest reach the port."""
+
+    def __init__(self, real) -> None:
+        self.real = real
+        self.written: list[bytes] = []
+
+    def write(self, data: bytes):
+        self.written.append(bytes(data))
+        return self.real.write(data)
+
+    def __getattr__(self, name: str):
+        return getattr(self.real, name)
+
+
 class TestCustomButtons:
     """Which configured custom buttons mount, where custom_buttons_side puts them, and what {value} shows."""
+
+    def test_a_button_runs_its_command_whole(self, app_factory):
+        """A button's command is one command: a payload's \\n is part of it, never a second command."""
+        button_cfg = {
+            "enabled": True,
+            "name": "Send",
+            "command": '/proto.send "AT\\r\\n"',
+            "tooltip": "",
+        }
+        app, _, _ = app_factory(custom_buttons=[button_cfg])
+
+        async def scenario():
+            async with app.run_test() as pilot:
+                # Arrange
+                await pilot.pause()
+                assert app._connect() is True, "DEMO port should connect"
+                port = _PassingRecorder(app._engine._serial_port)
+                app._engine._serial_port = port
+
+                # Act
+                await _press(app, pilot, app.query_one(".custom-btn", Button))
+
+                # Assert
+                assert port.written == [b"AT\r\n"], "the payload went whole, once"
+                app._disconnect()
+
+        _run(scenario)
 
     @pytest.mark.rule("setting-button-reads-its-command")
     def test_value_follows_clicks_and_a_typed_command(self, app_factory):
@@ -1361,6 +1403,30 @@ class TestSerialRxHandoff:
 
         _run(scenario)
 
+    def test_a_drop_inside_a_reset_is_its_note_and_starts_no_reconnect(self, app_factory):
+        """A port lost during /port.reset.* shows the reset's note, no read error, and no auto-reconnect."""
+
+        async def scenario():
+            app, _, _ = app_factory(auto_reconnect=True)
+            async with app.run_test() as pilot:
+                await pilot.pause()
+                # Arrange
+                assert app._connect() is True, "DEMO port should connect"
+
+                # Act -- what the reader leaves when a reset drops the port
+                app._engine.disconnect()
+                app._rx_enqueue(("error", "ClearCommError failed", "hard"))
+                app._rx_enqueue(("disconnect", "hard"))
+                await until(pilot, lambda: "port dropped" in app._get_screen_text())
+
+                # Assert
+                text = app._get_screen_text()
+                assert "Reset hard: port dropped, reopening..." in text
+                assert "Serial read error" not in text, "the drop is the reset's, not an error"
+                assert not app._reconnecting, "the reset reopens the port itself"
+
+        _run(scenario)
+
     def test_device_output_reaches_the_screen_through_the_real_reader(self, app_factory):
         """End-to-end: read_loop -> on_lines -> _rx_enqueue -> handler -> RichLog.
 
@@ -1867,28 +1933,6 @@ class TestMultilinePaste:
                 # Assert
                 assert "Paste stopped after 1 of 2 lines" in text, text
                 assert "> /print after" not in text, "the rest of the paste did not go"
-
-        _run(scenario)
-
-    @pytest.mark.rule("paste-waits-for-on-connect")
-    def test_a_buttons_sequence_waits_too(self, app_factory):
-        """Several commands from one button have the same shape as a paste and take the same wait."""
-
-        async def scenario():
-            # Arrange
-            app, _, _ = app_factory(tui_on_connect_cmd="/print hook")
-            async with app.run_test(size=(120, 40)) as pilot:
-                await pilot.pause()
-
-                # Act
-                worker = app._dispatch_sequence_on_thread(["/port.connect", "/print after"])
-                await worker.wait()
-                await pilot.pause()
-                text = app._get_screen_text()
-                app._disconnect()
-
-                # Assert
-                assert text.index("hook") < text.index("after"), f"interleaved:\n{text}"
 
         _run(scenario)
 

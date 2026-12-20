@@ -361,7 +361,7 @@ CAPABILITIES
   interactive           - a person at the screen (the TUI or the CLI; never MCP)  [TUI WEB CLI]
   manage_files          - renaming, deleting and replacing files (never under MCP)  [TUI WEB CLI]
   code_folder_writes    - writes into plugin/ and viz/, whose Python runs at the next load (never under MCP)  [TUI WEB CLI]
-  on_connect_commands   - setting a command a person's session runs at connect (never under MCP, which has mcp_on_connect_cmd)  [TUI WEB CLI]
+  on_connect_commands   - setting a command a person's session runs at connect or on a reset (never under MCP, which has mcp_on_connect_cmd)  [TUI WEB CLI]
   ui_settings           - changing the TUI's buttons, title bar and output pane (never under MCP)  [TUI WEB CLI]
   os_shell              - a shell for /os (TERMAPY_OS_CMD_ENABLED=1 at a terminal; never under MCP)  [none]
   env_access            - the process environment (TERMAPY_MCP_ENV_ENABLED=1 under MCP)  [TUI WEB CLI]
@@ -465,7 +465,7 @@ demo> /cfg eol_rx nope
 demo> /cfg termapy_cfg_ver 99
   Error: Managed key: termapy_cfg_ver (termapy writes it)
 demo> $(BUTTONS) <- /cfg custom_buttons
-  $(BUTTONS) = [{"enabled": true, "name": "Demo Help", "command": "{prefix}cls\\n{prefix}help", "tooltip": "Show all commands (termapy + device)"}, {"enabled": true, "name": "AT Demo", "command": "{prefix}cls\\n{prefix}run at_demo.run", "tooltip": "Run all AT commands with delays"}, {"enabled": true, "name": "Info", "command": "{prefix}cfg.info", "tooltip": "Project info"}, {"enabled": true, "name": "Probe", "command": "{prefix}probe", "tooltip": "Demo plugin: query the device"}, {"enabled": true, "name": "TempPlot", "command": "{prefix}temp_plot 30", "tooltip": "Demo plugin: temperature sparkline"}]
+  $(BUTTONS) = [{"enabled": true, "name": "Demo Help", "command": "{prefix}help", "tooltip": "Show all commands (termapy + device)"}, {"enabled": true, "name": "AT Demo", "command": "{prefix}run at_demo", "tooltip": "Run all AT commands with delays"}, {"enabled": true, "name": "Info", "command": "{prefix}cfg.info", "tooltip": "Project info"}, {"enabled": true, "name": "Probe", "command": "{prefix}probe", "tooltip": "Demo plugin: query the device"}, {"enabled": true, "name": "TempPlot", "command": "{prefix}temp_plot 30", "tooltip": "Demo plugin: temperature sparkline"}, {"enabled": true, "name": "Timestamps {value}", "command": "{prefix}term.timestamps toggle", "tooltip": "Turn timestamps on received lines on or off"}, {"enabled": true, "name": "Soft Reset", "command": "{prefix}port.reset.soft", "tooltip": "Restart the device's program (reset_soft: AT+RESET)"}, {"enabled": true, "name": "Hard Reset", "command": "{prefix}port.reset.hard", "tooltip": "Restart the chip through DTR and RTS (reset_hard)"}]
 demo> /cfg custom_buttons [{"enabled": true, "name": "Go", "command": "/print go", "tooltip": "Say go."}]
   [{"enabled": true, "name": "Go", "command": "/print go", "tooltip": "Say go."}]
 demo> /cfg custom_buttons
@@ -477,7 +477,7 @@ demo> /cfg custom_buttons [1, 2]
 demo> /cfg json_fmt {"indent": 4}
   Error: Section: json_fmt (set its keys one at a time: json_fmt.highlight, json_fmt.indent)
 demo> /cfg custom_buttons $(BUTTONS)
-  [{"enabled": true, "name": "Demo Help", "command": "{prefix}cls\\n{prefix}help", "tooltip": "Show all commands (termapy + device)"}, {"enabled": true, "name": "AT Demo", "command": "{prefix}cls\\n{prefix}run at_demo.run", "tooltip": "Run all AT commands with delays"}, {"enabled": true, "name": "Info", "command": "{prefix}cfg.info", "tooltip": "Project info"}, {"enabled": true, "name": "Probe", "command": "{prefix}probe", "tooltip": "Demo plugin: query the device"}, {"enabled": true, "name": "TempPlot", "command": "{prefix}temp_plot 30", "tooltip": "Demo plugin: temperature sparkline"}]
+  [{"enabled": true, "name": "Demo Help", "command": "{prefix}help", "tooltip": "Show all commands (termapy + device)"}, {"enabled": true, "name": "AT Demo", "command": "{prefix}run at_demo", "tooltip": "Run all AT commands with delays"}, {"enabled": true, "name": "Info", "command": "{prefix}cfg.info", "tooltip": "Project info"}, {"enabled": true, "name": "Probe", "command": "{prefix}probe", "tooltip": "Demo plugin: query the device"}, {"enabled": true, "name": "TempPlot", "command": "{prefix}temp_plot 30", "tooltip": "Demo plugin: temperature sparkline"}, {"enabled": true, "name": "Timestamps {value}", "command": "{prefix}term.timestamps toggle", "tooltip": "Turn timestamps on received lines on or off"}, {"enabled": true, "name": "Soft Reset", "command": "{prefix}port.reset.soft", "tooltip": "Restart the device's program (reset_soft: AT+RESET)"}, {"enabled": true, "name": "Hard Reset", "command": "{prefix}port.reset.hard", "tooltip": "Restart the chip through DTR and RTS (reset_hard)"}]
 demo> /var.clear
   Cleared 1 variable(s).
 demo> /print === section: config dump ===
@@ -502,6 +502,8 @@ demo> /cfg.dump
       "tui_on_connect_cmd": "/run welcome",
       "cli_on_connect_cmd": "/run welcome",
       "mcp_on_connect_cmd": "",
+      "reset_soft": "AT+RESET",
+      "reset_hard": "/run demo-hard-reset",
       "encoding": "utf-8",
       "eol": "\r",
       "tx_char_delay_ms": 0,
@@ -559,13 +561,13 @@ demo> /cfg.dump
           {
               "enabled": true,
               "name": "Demo Help",
-              "command": "{prefix}cls\\n{prefix}help",
+              "command": "{prefix}help",
               "tooltip": "Show all commands (termapy + device)"
           },
           {
               "enabled": true,
               "name": "AT Demo",
-              "command": "{prefix}cls\\n{prefix}run at_demo.run",
+              "command": "{prefix}run at_demo",
               "tooltip": "Run all AT commands with delays"
           },
           {
@@ -585,6 +587,24 @@ demo> /cfg.dump
               "name": "TempPlot",
               "command": "{prefix}temp_plot 30",
               "tooltip": "Demo plugin: temperature sparkline"
+          },
+          {
+              "enabled": true,
+              "name": "Timestamps {value}",
+              "command": "{prefix}term.timestamps toggle",
+              "tooltip": "Turn timestamps on received lines on or off"
+          },
+          {
+              "enabled": true,
+              "name": "Soft Reset",
+              "command": "{prefix}port.reset.soft",
+              "tooltip": "Restart the device's program (reset_soft: AT+RESET)"
+          },
+          {
+              "enabled": true,
+              "name": "Hard Reset",
+              "command": "{prefix}port.reset.hard",
+              "tooltip": "Restart the chip through DTR and RTS (reset_hard)"
           }
       ]
   }
@@ -648,12 +668,13 @@ demo> /cfg.delete nosuch
 demo> /print === section: config folders ===
   === section: config folders ===
 demo> /run.list
-  run/ - 11 scripts
+  run/ - 12 scripts
   NAME EDIT SIZE UPDATED TITLE
   -- -- -- -- --
   assert_demo.run      edit  <SIZE>  just now  Assert Demo
   at_demo.run          edit  <SIZE>  just now  AT Command Demo
   crc_tour.run         edit  <SIZE>  just now  CRC Tour
+  demo-hard-reset.run  edit  <SIZE>  just now  Demo Hard Reset Through DTR And RTS
   doc_screenshots.run  edit  <SIZE>  just now  Documentation Screenshots
   expect_test.run      edit  <SIZE>  just now  Expect Test
   gps_demo.run         edit  <SIZE>  just now  GPS Demo
@@ -749,6 +770,14 @@ demo> /port.info
   CD : 1
 demo> /print === section: port modify ===
   === section: port modify ===
+demo> /port.rts 0
+  0
+demo> /port.rts
+  0
+demo> /port.rts toggle
+  1
+demo> /port.rts toggle
+  0
 demo> /port.dtr 0
   0
 demo> /port.dtr
@@ -761,20 +790,34 @@ demo> /port.dtr toggle
   0
 demo> /port.dtr toggle
   1
-demo> /port.rts 0
-  0
-demo> /port.rts
-  0
-demo> /port.rts toggle
-  1
-demo> /port.rts toggle
-  0
 demo> /port.rts on ~10ms off
   0
 demo> /port.rts
   0
 demo> /port.rts on ~200 off
   Error: Invalid duration: '200'. Use e.g. 500us, 25ms, 1.5s
+demo> /print === section: port reset ===
+  === section: port reset ===
+demo> /port.reset
+  Soft  : AT+RESET
+  Hard  : /run demo-hard-reset
+            /port.dtr off
+            /port.rts on ~100ms off
+  Banner: (no profile)
+demo> /port.reset.soft --quiet
+Resetting...
+[Boot] Bassomatic v77 v1.0
+[Boot] Hardware OK
+[Boot] Ready
+  Reset soft: no banner to wait for; quiet after <TIME>, 4 lines
+demo> /port.reset.hard --quiet
+demo> /port.dtr off
+demo> /port.rts on ~100ms off
+[ROM] Chip reset (RTS)
+[Boot] Bassomatic v77 v1.0
+[Boot] Hardware OK
+[Boot] Ready
+  Reset hard: no banner to wait for; quiet after <TIME>, 4 lines
 demo> /print === section: port test ===
   === section: port test ===
 demo> /port.test loop://
@@ -848,6 +891,7 @@ SUBCOMMANDS
   /port.list            List available serial ports.
   /port.mode            Show or set serial mode (e.g. /port.mode 9600 N81).
   /port.parity          Show or set parity.
+  /port.reset           Show the commands that reset the device, and the line that says it is ready.
   /port.ri              Show Ring Indicator state (read-only).
   /port.rts             Show or set RTS line (hardware only); on ~200ms off sets values in order.
   /port.stop_bits       Show or set stop bits.
@@ -1219,6 +1263,7 @@ SUBCOMMANDS
   /port.list            List available serial ports.
   /port.mode            Show or set serial mode (e.g. /port.mode 9600 N81).
   /port.parity          Show or set parity.
+  /port.reset           Show the commands that reset the device, and the line that says it is ready.
   /port.ri              Show Ring Indicator state (read-only).
   /port.rts             Show or set RTS line (hardware only); on ~200ms off sets values in order.
   /port.stop_bits       Show or set stop bits.
@@ -1741,11 +1786,11 @@ SUBCOMMANDS
   /help run --verbose shows the rest: status, where it runs, see also.
 
 SCRIPTS
-  run/ - 11 scripts
+  run/ - 12 scripts
   NAME EDIT SIZE UPDATED TITLE
   -- -- -- -- --
   <10 rows>
-  ... 1 more: /run.list
+  ... 2 more: /run.list
 demo> /help grep
 NAME
   /grep - Search the scrollback for lines matching a pattern (case-insensitive regex).
@@ -1974,12 +2019,13 @@ demo> /profile.save
 demo> /print === section: help.run ===
   === section: help.run ===
 demo> /help.run
-  run/ - 11 scripts
+  run/ - 12 scripts
   NAME EDIT SIZE UPDATED TITLE
   -- -- -- -- --
   assert_demo.run      edit  <SIZE>  just now  Assert Demo
   at_demo.run          edit  <SIZE>  just now  AT Command Demo
   crc_tour.run         edit  <SIZE>  just now  CRC Tour
+  demo-hard-reset.run  edit  <SIZE>  just now  Demo Hard Reset Through DTR And RTS
   doc_screenshots.run  edit  <SIZE>  just now  Documentation Screenshots
   expect_test.run      edit  <SIZE>  just now  Expect Test
   gps_demo.run         edit  <SIZE>  just now  GPS Demo
@@ -2305,12 +2351,13 @@ demo> /run.help at_demo
   AT Command Demo
   Walks through all demo device commands.
 demo> /edit.run
-  run/ - 11 scripts
+  run/ - 12 scripts
   NAME EDIT SIZE UPDATED TITLE
   -- -- -- -- --
   assert_demo.run      edit  <SIZE>  just now  Assert Demo
   at_demo.run          edit  <SIZE>  just now  AT Command Demo
   crc_tour.run         edit  <SIZE>  just now  CRC Tour
+  demo-hard-reset.run  edit  <SIZE>  just now  Demo Hard Reset Through DTR And RTS
   doc_screenshots.run  edit  <SIZE>  just now  Documentation Screenshots
   expect_test.run      edit  <SIZE>  just now  Expect Test
   gps_demo.run         edit  <SIZE>  just now  GPS Demo
@@ -2732,7 +2779,7 @@ Disconnected: DEMO
   Error: Cannot open spy://NO-SUCH-PORT?file=../traffic.txt: Invalid spy file: ../traffic.txt (use a path relative to cap/)
 Connected: DEMO
   === section: port takes no name ===
-  Error: /port takes no argument; DEMO is not a subcommand (subcommands: list, usb, help, connect, mode, test, disconnect, info, baud_rate, byte_size, parity, stop_bits, flow_control, dtr, rts, cts, dsr, ri, cd, break, chip)
+  Error: /port takes no argument; DEMO is not a subcommand (subcommands: list, usb, help, connect, mode, test, disconnect, info, baud_rate, byte_size, parity, stop_bits, flow_control, dtr, rts, cts, dsr, ri, cd, break, reset, chip)
   Already connected.
   === section: missing port fails ===
   Error: No port matching 'COM99'

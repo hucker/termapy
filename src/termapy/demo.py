@@ -30,7 +30,9 @@ class FakeSerial(SimulatedPort):
     Duck-types ``serial.Serial`` so the app can use it transparently
     when port is set to ``"DEMO"``.  Serial properties (baud rate, parity,
     etc.) are accepted but cosmetic - they do not affect timing or framing.
-    Use real hardware for testing real projects.
+    DTR and RTS are wired as on an ESP32 dev board, so a line toggle can
+    reset the device (``_lines_changed``).  Use real hardware for testing
+    real projects.
 
     Args:
         baudrate: Baud rate (cosmetic, does not affect timing).
@@ -41,6 +43,7 @@ class FakeSerial(SimulatedPort):
         super().__init__(baudrate=baudrate, port=port)
 
         # Device state
+        self._held_since: float | None = None  # when RTS on with DTR off began
         self._led_state: bool = False
         self._start_time: float = time.time()
         self._connect_count: int = 1
@@ -99,6 +102,12 @@ class FakeSerial(SimulatedPort):
     # CR or LF, which a bare Enter sends alone and the device must see.
     _TERMINAL_KEYS = frozenset((*range(0x20), 0x7F)) - {0x0D, 0x0A}
 
+    # How long RTS must stay on, with DTR off, before the chip resets.  It
+    # simulates a real system's reset time: a real chip needs its reset line
+    # held for a minimum time, which its datasheet gives, and a shorter pulse
+    # may not reset it.  Here a shorter pulse never does.
+    RESET_HOLD_S = 0.05
+
     def _drops(self, data: bytes) -> bool:
         """A control key written alone into an empty buffer: a keystroke, which the device drops.
 
@@ -107,6 +116,8 @@ class FakeSerial(SimulatedPort):
         reply.  Not during XMODEM, YMODEM or ZMODEM, where a lone 04 is the
         sender's end of transmission.
         """
+        if self._chip_in_reset():
+            return True  # a chip held in reset reads nothing
         zmodem = self._zmodem_peer is not None and self._zmodem_peer.active
         transfer = self._xmodem_state is not None or self._ymodem_state is not None or zmodem
         return (
@@ -115,6 +126,41 @@ class FakeSerial(SimulatedPort):
             and not self._input_buf
             and not transfer
         )
+
+    def _chip_in_reset(self) -> bool:
+        """Whether RTS on with DTR off has lasted the chip's reset time."""
+        if self._held_since is None:
+            return False
+        return time.monotonic() - self._held_since >= self.RESET_HOLD_S
+
+    def _lines_changed(self) -> None:
+        """Run the two-line auto-reset circuit of an ESP32 dev board.
+
+        RTS on with DTR off holds the chip in reset once it has lasted
+        RESET_HOLD_S, and the chip boots when the hold ends.  A shorter pulse
+        does nothing.  Both on, as a port opens, is no reset.  The ESP32-S3's
+        own USB acts the same, so its board's reset script works here too.
+        """
+        held = self._rts and not self._dtr
+        if held == (self._held_since is not None):
+            return
+        if held:
+            self._held_since = time.monotonic()
+            return
+        reset = self._chip_in_reset()
+        self._held_since = None
+        if not reset:
+            return  # too short to reset the chip: it keeps running
+        self._input_buf.clear()
+        self._enqueue(self._apply_resp_eol(b"[ROM] Chip reset (RTS)\r\n" + self._restart()))
+
+    def _restart(self) -> bytes:
+        """Start the program again: LED off, uptime from zero, RAM seeded; return its boot lines."""
+        self._led_state = False
+        self._start_time = time.time()
+        self._connect_count += 1
+        self._ram = self._initial_ram()
+        return b"[Boot] Bassomatic v77 v1.0\r\n[Boot] Hardware OK\r\n[Boot] Ready\r\n"
 
     def close(self) -> None:
         """Close the simulated port, ending a ZMODEM transfer's engine first."""
@@ -297,17 +343,7 @@ class FakeSerial(SimulatedPort):
             ).encode()
 
         if upper == "AT+RESET":
-            self._led_state = False
-            self._start_time = time.time()
-            self._connect_count += 1
-            self._ram = self._initial_ram()
-            self._enqueue(b"")
-            return (
-                b"Resetting...\r\n"
-                b"[Boot] Bassomatic v77 v1.0\r\n"
-                b"[Boot] Hardware OK\r\n"
-                b"[Boot] Ready\r\n"
-            )
+            return b"Resetting...\r\n" + self._restart()
 
         # -- NMEA / GPS commands -----------------------------------------------
 

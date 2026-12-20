@@ -190,6 +190,8 @@ def _handler_new(ctx: PluginContext, args: str) -> CmdResult:
     )
     if created.firmware:
         ctx.io.output(f"Its device code is in {created.firmware[0].parent}")
+    if created.run:
+        ctx.io.output(f"Its scripts are in {created.run[0].parent}")
     data = {"config": str(created.path), "port": created.port, "device": created.device}
     return CmdResult.ok(value=str(created.path), data=data)
 

@@ -49,7 +49,7 @@ from termapy.scripting import (
 )
 from termapy.serial_engine import SerialEngine
 from termapy.session_log import SessionLog
-from termapy.terminal_host import TerminalHost
+from termapy.terminal_host import TerminalHost, reset_drop_note
 
 if TYPE_CHECKING:
     from prompt_toolkit import PromptSession
@@ -626,10 +626,6 @@ class CLITerminal(TerminalHost):
                 self._raw(row)
             self._feed_rx_consumers(lines)
 
-        def on_disconnect() -> None:
-            self._err("Serial disconnected")
-            self._port_lost()
-
         # The engine owns the thread so disconnect() can join it; the CLI
         # used to start one here and drop the handle, leaving teardown
         # nothing to wait on.
@@ -637,11 +633,28 @@ class CLITerminal(TerminalHost):
             on_lines=self._on_rx_lines,
             on_clear=lambda: self._raw("\x1b[2J\x1b[H", end=""),
             on_capture_done=self._capture_done,
-            on_error=lambda detail: self._err(f"Serial error: {detail}"),
-            on_disconnect=on_disconnect,
+            on_error=self._on_reader_error,
+            on_disconnect=self._on_reader_disconnect,
             on_hex=on_hex,
             hex_view=self._hex_view,
         )
+
+    def _on_reader_error(self, detail: str) -> None:
+        """The reader's read error, on stderr; none while a reset runs, whose drop note says it."""
+        if not self._resetting:
+            self._err(f"Serial error: {detail}")
+
+    def _on_reader_disconnect(self) -> None:
+        """The reader lost the port: say so, then the shared port-lost teardown.
+
+        A drop during ``/port.reset.*`` is the reset's, not a failure: its
+        note goes to stdout with the reset's other lines.
+        """
+        if self._resetting:
+            self.write(reset_drop_note(self._resetting), "dim")
+        else:
+            self._err("Serial disconnected")
+        self._port_lost()
 
     # -- Run modes ------------------------------------------------------------
 
@@ -954,14 +967,24 @@ class CLITerminal(TerminalHost):
         Until 2026-12-12 the CLI ran them once, at start, whether the port
         opened or not, and never after a ``/port.connect`` or a
         ``/cfg.load``.  A one-shot runs none, so its stdout holds only its
-        command's output.
+        command's output.  A reset's reopen runs none either: the reset runs
+        ``on_connect_cmd`` once the board is back (``_rerun_on_connect``).
         """
+        if not self._resetting:
+            self._run_connect_commands("cli_on_connect_cmd", profile=True)
+
+    def _rerun_on_connect(self) -> None:
+        """``on_connect_cmd`` again after a ``/port.reset.*``, run to idle; none in a one-shot."""
+        self._run_connect_commands(None, profile=False)
+
+    def _run_connect_commands(self, mode_key: str | None, *, profile: bool) -> None:
+        """The config's connect commands (``config.on_connect_commands``), each run to idle; none in a one-shot."""
         if self.is_oneshot:
             return
         # What the config's own commands set is the config's (registry
         # on-connect-is-the-config).
         with self._config_owns_its_changes():
-            for _, cmd in on_connect_commands(self.cfg, "cli_on_connect_cmd", profile=True):
+            for _, cmd in on_connect_commands(self.cfg, mode_key, profile=profile):
                 self._dispatch(cmd)
                 if self.engine.is_connected and self.engine.serial_port:
                     self.engine.serial_port.wait_for_idle()

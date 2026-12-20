@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import threading
 from collections.abc import Callable, Mapping, Sequence
+from contextlib import AbstractContextManager, nullcontext
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -154,6 +155,11 @@ class InternalHandle:
     # typed line that read them is not kept, so a replay never replays
     # itself.  [] where nothing is typed (MCP).
     typed_lines: Callable = lambda: []
+    # take_lines(until) -> (lines, matched): remove and return the device
+    # lines received so far, through the first matching the regex ``until``
+    # (ReplEngine.take_recent_lines), to collect a reply as it arrives.
+    # ``None`` takes them all.
+    take_lines: Callable = lambda until=None: ([], False)
 
     # Raw pyserial handle (serial.Serial | None), for what needs pyserial's
     # own API -- DTR/RTS/CTS/DSR, break, byte-size/parity/stop-bits,
@@ -184,6 +190,14 @@ class InternalHandle:
     # or updated with the settings and loaded with the port still closed;
     # None when the name is no port a scratch session opens.
     open_scratch_config: Callable = lambda port, settings: None
+    # run_on_connect(): run on_connect_cmd again, as this frontend runs its
+    # connect commands, for a board a /port.reset.* restarted.  Nothing in
+    # a one-shot.
+    run_on_connect: Callable[[], None] = lambda: None
+    # reset_running(kind): a context manager held while /port.reset.<kind>
+    # runs.  Its port drop is part of it, not a lost port, and its reopen
+    # runs none of the connect commands (TerminalHost._reset_running).
+    reset_running: Callable[[str], AbstractContextManager[None]] = lambda kind: nullcontext()
     # unload_config(ask) -> bool: back to the start with no config loaded,
     # nothing of the session held in a config's folder (port, capture,
     # session log, history), so /cfg.rename and /cfg.delete can move or

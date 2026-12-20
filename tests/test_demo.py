@@ -206,6 +206,92 @@ class TestAsciiCommands:
 # -- AT+EOL (device response line ending) ----------------------------------
 
 
+@pytest.mark.timing
+class TestResetCircuit:
+    """DTR and RTS reach the DEMO as on an ESP32 dev board's auto-reset circuit.
+
+    timing: the chip resets only when RTS stays on for its reset time.
+    """
+
+    # Past the DEMO's reset time, which a hold must reach to reset the chip.
+    _HOLD_S = 0.06
+
+    _CHIP_RESET = (
+        "[ROM] Chip reset (RTS)\r\n[Boot] Bassomatic v77 v1.0\r\n"
+        "[Boot] Hardware OK\r\n[Boot] Ready\r\n"
+    )
+
+    @staticmethod
+    def _drain(dev: FakeSerial) -> str:
+        """What the device has sent since the last read."""
+        return dev.read(4096).decode()
+
+    def test_rts_on_with_dtr_off_holds_the_chip_and_rts_off_boots_it(self, dev: FakeSerial) -> None:
+        """Held past its reset time the DEMO reads nothing; released, it boots; twice over, as the reset script runs."""
+        for _ in range(2):
+            # Arrange: the script's lines; the port opens with both on
+            dev.dtr = False
+            dev.rts = True
+            time.sleep(self._HOLD_S)
+
+            # Act
+            held_reply = _send_cmd(dev, "AT+STATUS")
+            dev.rts = False
+            boot = self._drain(dev)
+
+            # Assert
+            assert held_reply == "", "a chip held in reset reads nothing"
+            assert boot == self._CHIP_RESET
+            assert "LED:" in _send_cmd(dev, "AT+STATUS"), "running again"
+
+    def test_a_line_toggle_with_dtr_on_resets_nothing(self, dev: FakeSerial) -> None:
+        """RTS toggled with DTR on, and a line written at its own level, leave the program running."""
+        # Arrange
+        _send_cmd(dev, "AT+LED on")
+
+        # Act
+        dev.rts = False
+        dev.rts = True
+        dev.dtr = True
+        silence = self._drain(dev)
+
+        # Assert
+        assert silence == "", "no reset"
+        assert "LED: ON" in _send_cmd(dev, "AT+STATUS"), "state kept"
+
+    def test_a_chip_reset_starts_the_program_again(self, dev: FakeSerial) -> None:
+        """A chip reset clears what AT+RESET clears: the LED goes off."""
+        # Arrange
+        _send_cmd(dev, "AT+LED on")
+
+        # Act
+        dev.dtr = False
+        time.sleep(self._HOLD_S)
+        dev.rts = False
+        self._drain(dev)
+
+        # Assert
+        assert "LED: OFF" in _send_cmd(dev, "AT+STATUS")
+
+    def test_a_pulse_shorter_than_the_reset_time_resets_nothing(self, dev: FakeSerial) -> None:
+        """RTS on for 10 ms with DTR off is too short to reset the chip: the program keeps running."""
+        # Arrange: RTS off before DTR, so lowering DTR holds nothing
+        _send_cmd(dev, "AT+LED on")
+        dev.rts = False
+        dev.dtr = False
+        self._drain(dev)
+
+        # Act
+        dev.rts = True
+        time.sleep(0.01)
+        dev.rts = False
+        silence = self._drain(dev)
+
+        # Assert
+        assert silence == "", "no reset"
+        assert "LED: ON" in _send_cmd(dev, "AT+STATUS"), "state kept"
+
+
 class TestEolCommand:
     """AT+EOL switches the device's response line ending (rx_newline test aid)."""
 

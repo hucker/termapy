@@ -39,8 +39,9 @@ The demo creates a complete project at `termapy_cfg/demo/` with:
 
 - A simulated device called **[BASSOMATIC-77](https://en.wikipedia.org/wiki/Bass-O-Matic)** (the natural successor to Dan Aykroyd's '76) that responds to AT
   commands, GPS/NMEA queries, and binary Modbus RTU frames
-- **Toolbar buttons**: Demo Help, AT Demo, Info, Probe, TempPlot
-- **Scripts**: welcome, at_demo, gps_demo, smoke_test, status_check, var_demo, expect_test, assert_demo, crc_tour, zmodem_demo, doc_screenshots
+- **Buttons** in a column on the right: Demo Help, AT Demo, Info, Probe, TempPlot,
+  Timestamps (shows whether timestamps are on), Soft Reset and Hard Reset
+- **Scripts**: welcome, at_demo, gps_demo, smoke_test, status_check, var_demo, expect_test, assert_demo, crc_tour, zmodem_demo, doc_screenshots, demo-hard-reset
 - **Protocol test files**: at_test, bitfield_inline, modbus_inline
 - **Plugins**: cmd (custom shortcut), probe (device query), temp_plot (sparkline), traffic (RX/TX byte tap)
 - **Symbol table**: sym/demo.symbols.json, names for the `mem` addresses (try `/sym main`, `/sym 0x2010`, `/sym.search g*`), with two constants the build holds (`/sym kBaud`, `/sym CONSOLE`)
@@ -86,6 +87,29 @@ The simulated device supports three protocols:
 | `$GPRMC` | Recommended minimum nav (pos, speed, date)    |
 | `$GPGSA` | DOP and active satellites                     |
 | `$GPGSV` | Satellites in view                            |
+
+### Control lines and reset
+
+DTR and RTS reach the demo device as they reach an ESP32 dev board through its
+auto-reset circuit. RTS on with DTR off holds the chip in reset, where it reads
+nothing. When the hold ends, the chip boots and prints `[ROM] Chip reset (RTS)`
+before its boot lines. The port opens with both lines on, which does not reset
+the chip.
+
+The demo also simulates a real system's reset time. A real chip needs its reset
+line held for a minimum time, which its datasheet gives. The demo's minimum is
+50 ms. A shorter hold does not reset the chip, and it keeps reading. The reset
+script holds RTS for 100 ms, twice the minimum.
+
+The demo config sets both reset keys. `/port.reset.soft` sends `AT+RESET`, and
+`/port.reset.hard` runs `run/demo-hard-reset.run`:
+
+```text
+/port.dtr off
+/port.rts on ~100ms off
+```
+
+See [Resetting the device](ports.md#resetting-the-device).
 
 ### Modbus RTU (binary)
 

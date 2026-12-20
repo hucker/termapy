@@ -3,6 +3,8 @@
     "on_connect_cmd": "json on",
     "protocol": "ndjson",
     "tui_on_connect_cmd": "help",
+    "reset_soft": "reset soft",
+    "reset_hard": "/run esp32s3-hard-reset",
     "custom_buttons": [
         {"enabled": true, "name": "LED On", "command": "led on", "tooltip": "Turn the RGB LED on"},
         {"enabled": true, "name": "LED Off", "command": "led off", "tooltip": "Turn the RGB LED off"},

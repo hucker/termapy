@@ -54,7 +54,7 @@ from termapy.config import (
 )
 from termapy.defaults import cfg_value
 from termapy.firmware import copy_files
-from termapy.folders import FIRMWARE, PROFILE_SUFFIX, data_folder, ensure_folder, read_atomic
+from termapy.folders import FIRMWARE, PROFILE_SUFFIX, RUN, data_folder, ensure_folder, read_atomic
 
 # The port list and the package's files are read where a command asks for
 # them: ``/board`` loads at every start, and a one-shot that never lists
@@ -126,6 +126,9 @@ class Board:
         install: The shell command that puts copied firmware on a running
             board, with ``{port}``, and ``{files}`` or ``{folder}`` (the
             folder they were copied to), to fill in.
+        run: The ``.run`` files in ``<name>/run/`` that ``/board.new``
+            copies into the config's ``run/`` folder: a reset its
+            ``config.json`` names.
     """
 
     name: str
@@ -136,6 +139,7 @@ class Board:
     firmware: tuple[str, ...] = ()
     flash: str = ""
     install: str = ""
+    run: tuple[str, ...] = ()
 
 
 BOARDS: tuple[Board, ...] = (
@@ -212,6 +216,8 @@ BOARDS: tuple[Board, ...] = (
             "arduino-cli compile --upload --fqbn esp32:esp32:esp32s3:CDCOnBoot=cdc "
             "--port {port} {folder}"
         ),
+        # The hard reset its config names: RTS through the chip's USB-Serial/JTAG.
+        run=("esp32s3-hard-reset.run",),
     ),
 )
 
@@ -257,6 +263,7 @@ class Created:
         others: How many more running boards were attached and not chosen.
         firmware: The board's device code, copied into the config's
             ``firmware/`` folder.
+        run: The board's ``.run`` files, copied into the config's ``run/``.
     """
 
     path: Path
@@ -264,6 +271,7 @@ class Created:
     device: str
     others: int
     firmware: tuple[Path, ...] = ()
+    run: tuple[Path, ...] = ()
 
 
 def find_board(name: str, boards: Sequence[Board] = BOARDS) -> Board:
@@ -426,7 +434,16 @@ def create_board_config(
     (path.parent / profile_name(name)).write_bytes(profile_source(board).read_bytes())
     # Everything for the board lives in its config's folder, its code too.
     firmware = copy_firmware(board, ensure_folder(data_folder(path, FIRMWARE)))
-    return Created(path, serial, device, len(found.running) - 1, tuple(firmware))
+    scripts = []
+    if board.run:
+        sources = [(source, source.name) for source in run_paths(board)]
+        scripts = copy_files(sources, ensure_folder(data_folder(path, RUN)))
+    return Created(path, serial, device, len(found.running) - 1, tuple(firmware), tuple(scripts))
+
+
+def run_paths(board: Board) -> list[Path]:
+    """Where the board's ``.run`` files sit in the installed package."""
+    return [Path(str(_package(board) / "run" / name)) for name in board.run]
 
 
 def firmware_paths(board: Board) -> list[Path]:
@@ -475,10 +492,11 @@ class Stale:
 
 
 def stale_files(board: Board, config_path: Path) -> list[Stale]:
-    """The config's copies of the board's profile and device code that differ from what termapy ships.
+    """The config's copies of the board's profile, device code and scripts that differ from what termapy ships.
 
     The profile is the config's ``<name>.profile.json``, the device code the
-    copies in its ``firmware/``.  A missing copy counts; one identical byte
+    copies in its ``firmware/``, the scripts those in its ``run/``.  A
+    missing copy counts; one identical byte
     for byte does not, so a config that is up to date has none.  It reads
     and writes nothing else (registry ``reads-never-write``).
 
@@ -488,12 +506,14 @@ def stale_files(board: Board, config_path: Path) -> list[Stale]:
 
     Returns:
         The profile first if it differs, then the device code in
-        ``firmware_paths`` order.
+        ``firmware_paths`` order, then the scripts.
     """
     folder = config_path.parent
     pairs = [(profile_source(board), folder / profile_name(config_path.stem))]
     code = folder / FIRMWARE
     pairs += [(path, code / copy_name(path, code)) for path in firmware_paths(board)]
+    scripts = data_folder(config_path, RUN)
+    pairs += [(path, scripts / path.name) for path in run_paths(board)]
     return [
         Stale(source, destination)
         for source, destination in pairs
@@ -518,7 +538,7 @@ def replace_stale(stale: Sequence[Stale]) -> None:
         OSError: A file could not be written.
     """
     for item in stale:
-        if item.destination.parent.name == FIRMWARE:
+        if item.destination.parent.name in (FIRMWARE, RUN):
             ensure_folder(item.destination.parent)
         item.destination.write_bytes(item.source.read_bytes())
 
@@ -537,14 +557,19 @@ def profile_revision(path: Path) -> str:
 # (title, buttons, on-connect commands) are the user's to change.
 BOARD_KEYS = ("protocol",)
 
+# The settings a board's config.json gives that a config made before them
+# gets from /board.update only while it has none: the resets the device code
+# answers.  A reset the user set is the user's.
+BOARD_DEFAULTS = ("reset_soft", "reset_hard")
+
 
 def missing_settings(board: Board, config_path: Path) -> dict[str, Any]:
     """The settings the config file needs from its starter: what ``apply_settings`` would write.
 
-    An empty ``profile_path`` gets the profile beside it, and each of
+    An empty ``profile_path`` gets the profile beside it, each of
     ``BOARD_KEYS`` that differs from the board's ``config.json`` gets the
-    board's value.  Read from the file as written, which is what the next
-    load reads.
+    board's value, and each empty one of ``BOARD_DEFAULTS`` gets it too.
+    Read from the file as written, which is what the next load reads.
 
     Raises:
         OSError: The config could not be read.
@@ -557,6 +582,9 @@ def missing_settings(board: Board, config_path: Path) -> dict[str, Any]:
     starter = json.loads(read_atomic(_package(board) / "config.json"))
     for key in BOARD_KEYS:
         if cfg_value(cfg, key) != starter[key]:
+            settings[key] = starter[key]
+    for key in BOARD_DEFAULTS:
+        if not cfg_value(cfg, key) and starter.get(key):
             settings[key] = starter[key]
     return settings
 

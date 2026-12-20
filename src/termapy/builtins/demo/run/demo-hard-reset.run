@@ -1,0 +1,14 @@
+# Demo Hard Reset Through DTR And RTS
+# The demo device simulates an ESP32 dev board's auto-reset circuit: RTS on
+# with DTR off holds the chip in reset, and it boots when RTS goes off.
+# The port opens with both on, so DTR goes off first.
+#
+# The demo also simulates a real system's reset time.  A real chip needs
+# its reset line held for a minimum time, which its datasheet gives, and a
+# shorter pulse may not reset it.  The demo's minimum is 50ms: RTS on for
+# less does not reset it.  This script holds 100ms, twice the minimum, as a
+# margin.  100ms is also esptool's hold for a board with a USB-UART bridge.
+# The ESP32-S3 board's script has the same two lines, with the 200ms
+# esptool uses for a chip on its own USB.
+/port.dtr off
+/port.rts on ~100ms off

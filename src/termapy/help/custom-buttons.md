@@ -70,8 +70,10 @@ that follows. `/cfg.save` keeps it.
 - Commands starting with `/` run as REPL commands (e.g. `"/run test.run"`)
 - `{prefix}` at the start of a command stands for the config's `cmd_prefix`, so a button
   keeps working when the prefix is not `/`. The shipped Info button is `"{prefix}cfg.info"`
-- Use `\n` to chain multiple commands (e.g. `"ATZ\nAT+INFO"`)
-- Mixed serial and REPL commands work: `"ATZ\n/delay 500ms\nAT+INFO"`
+- A button runs one command, as written. For several, put them in a `.run` file
+  and have the button run it: `"/run setup"`. The file can mix device lines,
+  `/delay 500ms` and other commands. A command holding a line break does not
+  run, and the load warning names the button
 - A setting's `toggle` or `cycle` makes a one-click switch: `"/term.hex toggle"` flips
   hex display, and `"/term.output cycle"` steps through the output levels
 
@@ -113,7 +115,7 @@ wide as the longest name, up to 24 columns. `/cfg custom_buttons_side right`
 moves the buttons for the session. The config editor saves the setting.
 
 In the bottom bar, a small gap separates the custom buttons from the hardware
-buttons and the system buttons (Log, SS, Cap). The demo config's five buttons
-(Demo Help through TempPlot):
+buttons and the system buttons (Log, SS, Cap). The demo config puts its eight
+buttons in a column on the right:
 
-![Custom buttons in the demo toolbar](img/doc_16_toolbar.svg)
+![The demo's custom buttons in a column on the right](img/doc_16_toolbar.svg)

@@ -365,6 +365,14 @@ not answer needs a reset from outside: a control line wired to its reset
 pin, or its RESET button. The profile marks `reset` destructive, so an MCP
 agent confirms it with you first.
 
+Each board's config sets `reset_soft` and `reset_hard`, so
+[`/port.reset.soft` and `/port.reset.hard`](ports.md#resetting-the-device)
+restart it and answer with what it printed. Three boards use their own
+`reset soft` and `reset hard`. The ESP32-S3 Arduino config's `reset_hard`
+is `/run esp32s3-hard-reset`, a script `/board.new` puts in the config's
+`run/` folder. It resets the chip through RTS on the chip's own USB port,
+so it works when the program does not answer.
+
 Ctrl-C stops the monitor and leaves the MicroPython `>>>` prompt; Ctrl-D
 restarts it. In the TUI, press **Ctrl+C** with no text selected, and
 **Ctrl+D** on an empty prompt. From a script, the CLI or an MCP agent, send

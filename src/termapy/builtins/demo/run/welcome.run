@@ -16,7 +16,7 @@
 /print   Device commands:
 /help.target
 /print
-/print   Buttons in the toolbar run common actions.
+/print   The buttons on the right run common actions, a reset among them.
 /print   Press Ctrl+P for the command palette.
 /print ─────────────────────────────────────────────
 /print

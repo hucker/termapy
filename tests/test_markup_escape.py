@@ -43,6 +43,10 @@ TRICKY = [
     "x\\\\",
     "[bold]x[/]",
     "x\\[y]",
+    # A backslash before a bracket no tag starts with: a regex, such as a
+    # profile's startup_banner, lost it (2026-12-19).
+    "^\\[Boot\\] Ready",
+    "\\[Boot",
     42,
 ]
 
@@ -176,6 +180,21 @@ def test_kv_lines_escape_labels_and_values_and_color_by_row():
     assert [text.plain for text in rendered] == ["  Path : C:\\dir\\", "  State: [ok]"]
     value_styles = {str(span.style) for span in rendered[1].spans if span.start >= len("  State: ")}
     assert value_styles == {"red"}, "the third element colors the value only"
+
+
+def test_kv_lines_an_empty_label_continues_the_row_above():
+    """A row with an empty label has no colon; its value sits under the values above, still escaped."""
+    # Arrange
+    rows: list[tuple[str, str] | tuple[str, str, str]] = [
+        ("Hard", "/run reset"),
+        ("", "  /port.rts [on]"),
+    ]
+
+    # Act
+    rendered = [Text.from_markup(line).plain for line in format_kv_lines(rows)]
+
+    # Assert
+    assert rendered == ["  Hard: /run reset", "          /port.rts [on]"]
 
 
 def test_state_line_escapes_its_text_and_is_recognized():

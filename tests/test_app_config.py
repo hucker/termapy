@@ -1906,6 +1906,21 @@ class TestOnConnectCommands:
             warning.startswith("mcp_on_connect_cmd: one command per field") for warning in warnings
         ), "the load names the field and the fix"
 
+    def test_a_button_holding_a_line_break_is_named(self):
+        """A custom button is one command too: a line break in its command is a load warning."""
+        # Arrange
+        button = {"enabled": True, "name": "Two", "command": "/cls\n/help", "tooltip": ""}
+        cfg = _cfg_with(custom_buttons=[button])
+
+        # Act
+        warnings = validate_config(cfg)
+
+        # Assert
+        assert any(
+            warning.startswith("custom_buttons[0].command: one command per field")
+            for warning in warnings
+        ), "the load names the button and the fix"
+
     def test_an_old_config_is_not_warned(self):
         """--check reads an older config as it is on disk; its chain is the migration's job, not a warning."""
         # Arrange

@@ -1497,6 +1497,15 @@ def validate_config(cfg: dict) -> list[str]:
         finding = check_cfg_value(record.path, value, cfg)
         if finding is not None:
             warnings.append(_finding_text(record.path, value, finding))
+    # A button's fields have no path (the list holds them); its command is
+    # one command, as an on-connect field is.
+    buttons = cfg_value(cfg, "custom_buttons")
+    for index, button in enumerate(buttons if isinstance(buttons, list) else []):
+        if isinstance(button, dict) and "command" in button:
+            finding = check_cfg_value("command", button["command"], cfg)
+            if finding is not None:
+                path = f"custom_buttons[{index}].command"
+                warnings.append(_finding_text(path, button["command"], finding))
     return warnings
 
 
@@ -1785,7 +1794,7 @@ CONFIG_LOAD_ERRORS: tuple[type[BaseException], ...] = (OSError, ValueError)
 
 
 def on_connect_commands(
-    cfg: Mapping[str, Any], mode_key: str, *, profile: bool = False
+    cfg: Mapping[str, Any], mode_key: str | None, *, profile: bool = False
 ) -> list[tuple[str, str]]:
     """The ``(key, command)`` pairs to run on connect, in order.
 
@@ -1794,7 +1803,10 @@ def on_connect_commands(
     config's profile.  MCP passes no ``profile``; it finds the profile
     itself (``MCPHost._on_connect_auto_load_profile``), by convention too.
     Then ``on_connect_cmd`` (every frontend), then ``mode_key`` (the
-    frontend's own, e.g. ``cli_on_connect_cmd``).  A field is one command, dispatched
+    frontend's own, e.g. ``cli_on_connect_cmd``).  ``mode_key`` None and no
+    ``profile`` give ``on_connect_cmd`` alone: what a ``/port.reset.*``
+    runs again, the device's setup without the greeting or the profile load
+    a connect adds.  A field is one command, dispatched
     as written and never split; several commands belong in a .run file the
     field runs.  A field holding a line break is skipped, never sent:
     ``validate_config`` names it, and a line break must not reach a device
@@ -1810,6 +1822,8 @@ def on_connect_commands(
         commands.append(("profile_path", f"{cmd_prefix(cfg)}profile.load {path}"))
         diag_log.info("on connect: profile_path loads %s", path)
     for key in ("on_connect_cmd", mode_key):
+        if key is None:
+            continue
         command = str(cfg.get(key) or "").strip()
         if command and len(command.splitlines()) == 1:
             commands.append((key, command))

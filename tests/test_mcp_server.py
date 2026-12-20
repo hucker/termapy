@@ -1003,6 +1003,24 @@ class TestColorStripping:
         assert host.capture.active is False, "the capture stops with the port"
         assert host.engine.serial_claimed is False, "its claim is released"
 
+    def test_a_drop_inside_a_reset_logs_its_note(self, host):
+        """A port lost during /port.reset.* is logged as the reset's note, not as a serial error."""
+        # Act
+        with host.ctx.internal.reset_running("hard"):
+            host._on_reader_error("ClearCommError failed")
+            host._on_reader_disconnect()
+
+        # Assert
+        log_path = host.session_log_path()
+        assert log_path is not None, "the fixture's cfg gives the host a log"
+        entries = [
+            line.partition("] ")[2] for line in log_path.read_text(encoding="utf-8").splitlines()
+        ]
+        assert "# Reset hard: port dropped, reopening..." in entries
+        assert not [entry for entry in entries if entry.startswith("! ")], (
+            "nothing logged as an error"
+        )
+
 
 # ── Catalog parity (resource vs /mcp.catalog REPL) ──────────────────────────
 

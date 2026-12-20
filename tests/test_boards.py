@@ -36,6 +36,7 @@ from termapy.boards import (
     MICROPYTHON,
     AlreadyConfigured,
     Board,
+    apply_settings,
     attached,
     board_config,
     configs_for_serial,
@@ -44,7 +45,10 @@ from termapy.boards import (
     find_board,
     firmware_paths,
     install_command,
+    missing_settings,
     profile_source,
+    replace_stale,
+    run_paths,
     stale_files,
 )
 from termapy.config import ConfigExistsError
@@ -78,6 +82,9 @@ PICO_ARDUINO = find_board("pico-arduino")
 ESP32S3_ARDUINO = find_board("esp32s3-arduino")
 # The same Pico running the Arduino starter: the core gives USB the same serial number.
 PICO_ARDUINO_PORT = ChipFacts(device="COM5", serial_number="E66548545710822C", vid_pid="2E8A:000A")
+ESP32S3_ARDUINO = find_board("esp32s3-arduino")
+# The ESP32-S3's USB-Serial/JTAG, the port its Arduino starter connects by.
+ESP32S3_JTAG_PORT = ChipFacts(device="COM8", serial_number="58:E6:C5:71:6A:84", vid_pid="303A:1001")
 
 _MICROPYTHON_BOARDS = [board for board in BOARDS if board.runtime is MICROPYTHON]
 _ARDUINO_BOARDS = [board for board in BOARDS if board.runtime is ARDUINO]
@@ -504,6 +511,35 @@ class TestCreateConfig:
             "usable from any folder"
         )
 
+    @pytest.mark.parametrize("board", BOARDS, ids=lambda board: board.name)
+    def test_every_board_config_sets_both_resets(self, board):
+        """Each starter's config sets reset_soft to the monitor's reset soft, and a reset_hard that runs a script names one it ships."""
+        # Act
+        starter = json.loads((BOARDS_DIR / board.name / "config.json").read_text(encoding="utf-8"))
+
+        # Assert
+        assert starter["reset_soft"] == "reset soft", "the monitor's own command"
+        hard = starter["reset_hard"]
+        if hard.startswith("/run "):
+            script = f"{hard.split()[1]}.run"
+            assert script in board.run, f"{hard} names a script the starter ships"
+            assert (BOARDS_DIR / board.name / "run" / script).is_file()
+        else:
+            assert hard == "reset hard", "else the monitor's own command"
+
+    def test_a_reset_script_lands_in_the_config_run_folder(self, tmp_path):
+        """The ESP32-S3 Arduino starter copies its hard reset script into run/, and the config runs it."""
+        # Act
+        created = create_board_config(ESP32S3_ARDUINO, tmp_path, source=ports(ESP32S3_JTAG_PORT))
+
+        # Assert
+        script = created.path.parent / "run" / "esp32s3-hard-reset.run"
+        assert created.run == (script,)
+        assert script.read_bytes() == run_paths(ESP32S3_ARDUINO)[0].read_bytes()
+        data = json.loads(created.path.read_text(encoding="utf-8"))
+        assert data["reset_hard"] == "/run esp32s3-hard-reset"
+        assert stale_files(ESP32S3_ARDUINO, created.path) == [], "a new config is up to date"
+
     def test_two_boards_take_the_first_and_count_the_rest(self, tmp_path):
         """With two Picos attached the first in port order is chosen, and the other is reported."""
         second = ChipFacts(device="COM9", serial_number="0123456789ABCDEF", vid_pid="2E8A:0005")
@@ -732,6 +768,35 @@ class TestBoardUpdate:
         assert result.data["install"] == install_command(
             PICO, [folder / "firmware" / path.name for path in firmware_paths(PICO)], "PORT"
         ), "the whole set, for the board; no Pico is attached"
+
+    @pytest.mark.rule("writes-in-cfg-folder")
+    def test_a_missing_reset_script_is_stale_and_written_back(self, tmp_path):
+        """A config whose reset script is gone has it named stale, and the update writes it back."""
+        # Arrange
+        created = create_board_config(ESP32S3_ARDUINO, tmp_path, source=ports(ESP32S3_JTAG_PORT))
+        script = created.run[0]
+        script.unlink()
+        script.parent.rmdir()
+
+        # Act
+        stale = stale_files(ESP32S3_ARDUINO, created.path)
+        replace_stale(stale)
+
+        # Assert
+        assert [item.destination for item in stale] == [script], "the script alone is stale"
+        assert script.read_bytes() == run_paths(ESP32S3_ARDUINO)[0].read_bytes(), "written back"
+
+    def test_empty_reset_keys_are_filled_and_a_users_own_is_kept(self, tmp_path):
+        """An older config gets the starter's resets where it has none; a reset the user set stays."""
+        # Arrange
+        created = create_board_config(PICO, tmp_path, source=ports(PICO_PORT))
+        apply_settings(created.path, {"reset_soft": "", "reset_hard": "/port.rts on ~100ms off"})
+
+        # Act
+        actual = missing_settings(PICO, created.path)
+
+        # Assert
+        assert actual == {"reset_soft": "reset soft"}, "only the empty key is filled"
 
     @pytest.mark.rule("writes-in-cfg-folder")
     def test_a_relative_config_path_gets_full_paths(self, env: Env, tmp_path, monkeypatch):

@@ -57,6 +57,9 @@ class SimulatedPort:
     def _before_read(self) -> None:
         """Queue output due before a read (the NDJSON device's banner); called with the lock held."""
 
+    def _lines_changed(self) -> None:
+        """React to a DTR or RTS change, as a board wired to them would; called with the lock held."""
+
     # -- serial.Serial properties ------------------------------------------
 
     @property
@@ -116,21 +119,29 @@ class SimulatedPort:
 
     @property
     def dtr(self) -> bool:
-        """The DTR line, held but never seen by the device."""
+        """The DTR line; a change reaches the device through ``_lines_changed``."""
         return self._dtr
 
     @dtr.setter
     def dtr(self, value: bool) -> None:
-        self._dtr = value
+        self._set_line("_dtr", value)
 
     @property
     def rts(self) -> bool:
-        """The RTS line, held but never seen by the device."""
+        """The RTS line; a change reaches the device through ``_lines_changed``."""
         return self._rts
 
     @rts.setter
     def rts(self, value: bool) -> None:
-        self._rts = value
+        self._set_line("_rts", value)
+
+    def _set_line(self, attr: str, value: bool) -> None:
+        """Set a control line, telling the device only when its level changes."""
+        with self._lock:
+            if getattr(self, attr) == value:
+                return
+            setattr(self, attr, value)
+            self._lines_changed()
 
     @property
     def rtscts(self) -> bool:

@@ -10,10 +10,10 @@ hardware; the simulator is `/demo`.
 
 | Board             | Runs        | Device code                                                         | Board commands                                                                 |
 | ----------------- | ----------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `pico`            | MicroPython | `main.py`, `termapy_json.py`, `termapy_mem.py`, `termapy_xmodem.py` | `help`, `led`, `temp`, `id`, `machine`, `json`, `xmodem`, `MEM.*`              |
-| `esp32s3`         | MicroPython | `main.py`, `termapy_json.py`, `termapy_mem.py`, `termapy_xmodem.py` | `help`, `led`, `led_rgb`, `temp`, `id`, `machine`, `json`, `xmodem`, `MEM.*`   |
-| `pico-arduino`    | Arduino     | `firmware.ino`, `termapy_monitor.c`, `termapy_json.c`, `termapy_mem.c` and their `.h` | `help`, `led`, `temp`, `id`, `json`, `MEM.*`                 |
-| `esp32s3-arduino` | Arduino     | `firmware.ino`, `termapy_monitor.c`, `termapy_json.c`, `termapy_mem.c` and their `.h` | `help`, `led`, `led_rgb`, `temp`, `id`, `json`, `MEM.*`      |
+| `pico`            | MicroPython | `main.py`, `termapy_json.py`, `termapy_mem.py`, `termapy_xmodem.py` | `help`, `led`, `temp`, `id`, `machine`, `json`, `reset`, `xmodem`, `MEM.*`     |
+| `esp32s3`         | MicroPython | `main.py`, `termapy_json.py`, `termapy_mem.py`, `termapy_xmodem.py` | `help`, `led`, `led_rgb`, `temp`, `id`, `machine`, `json`, `reset`, `xmodem`, `MEM.*` |
+| `pico-arduino`    | Arduino     | `firmware.ino`, `termapy_monitor.c`, `termapy_json.c`, `termapy_mem.c` and their `.h` | `help`, `led`, `temp`, `id`, `json`, `reset`, `MEM.*`        |
+| `esp32s3-arduino` | Arduino     | `firmware.ino`, `termapy_monitor.c`, `termapy_json.c`, `termapy_mem.c` and their `.h` | `help`, `led`, `led_rgb`, `temp`, `id`, `json`, `reset`, `MEM.*` |
 
 The `xmodem recv` / `xmodem send` commands make a MicroPython board an XMODEM
 peer: pair them with the host's [`/xfer.xmodem.*`](file-transfer.md) to move a
@@ -154,8 +154,9 @@ static const TermapyMonitor_Command kCommands[] = {
 };
 ```
 
-The monitor answers `help` from the table and `json on|off` itself, and
-`MEM.*` reads and writes only inside the sketch's memory map (`kRegions`,
+The monitor answers `help` from the table, and `json on|off` and
+`reset soft|hard` itself. The sketch gives the monitor its two restarts with
+`TermapyMonitor_SetResets`, and its name with `TermapyMonitor_Ready`. `MEM.*` reads and writes only inside the sketch's memory map (`kRegions`,
 which `MEM.INFO` lists): the Pico's boot ROM and SRAM, the ESP32-S3's data
 RAM. Elsewhere it answers `ERR range`.
 
@@ -270,6 +271,7 @@ Each board answers one command per line:
 | `machine`        | the module's names, one per line    | `{"result":["ADC","I2C","Pin",...]}` |
 | `machine.<name> {values}` | the name's value, or its call's | `{"result":125000000}`          |
 | `json {on\|off}` | the framing, `on` or `off`          | `{"result":"on"}`                  |
+| `reset soft\|hard` | `resetting`, then the board restarts | `{"result":"resetting"}`        |
 | `MEM.R`, `MEM.W`, `MEM.M`, `MEM.INFO` | the [memory wire spec](memory.md)'s rows, `OK` or `ERR` | the same text: MEM keeps its own |
 
 The board speaks two framings. Text, the default, is for a person: a reply
@@ -330,10 +332,38 @@ board that only answers commands can call `serve(COMMANDS)`, which waits
 for each character.
 
 The board's profile describes every command in this table and every form
-of it, `help` and `json` included, so `/help` shows them all and an MCP
+of it, `help`, `json` and `reset` included, so `/help` shows them all and an MCP
 agent can call each one, its arguments checked before they are sent. A new
 command also gets its profile entry; the starter's tests fail until it has
 one.
+
+## Resetting the board
+
+`reset soft` and `reset hard` restart the board from its own command line,
+so a bench without a reset wire can still restart it. Both reply
+`resetting` first, then restart. A bare `reset` restarts nothing and
+answers `ERR usage: reset soft|hard`.
+
+| Board runs  | `reset soft`                                         | `reset hard`         |
+| ----------- | ---------------------------------------------------- | -------------------- |
+| MicroPython | restarts MicroPython and `main.py`; the port stays open | restarts the chip |
+| Arduino     | starts the monitor and the sketch's state again, LED off; the chip keeps running | restarts the chip |
+
+When the board is up again, it writes one line in text:
+`termapy monitor ready: Raspberry Pi Pico`. The profile's `startup_banner`
+matches that line. After a reset the board answers in text until it gets
+`json on` again.
+
+A hard reset of a board on its own USB, such as the Pico, drops the port
+for about a second. The ready line goes out before termapy opens the port
+again, so termapy does not see it. The ESP32-S3 Arduino starter keeps its
+port through a hard reset: termapy sees the chip's boot lines and then the
+ready line.
+
+Both forms need the program on the board to be running. A board that does
+not answer needs a reset from outside: a control line wired to its reset
+pin, or its RESET button. The profile marks `reset` destructive, so an MCP
+agent confirms it with you first.
 
 Ctrl-C stops the monitor and leaves the MicroPython `>>>` prompt; Ctrl-D
 restarts it. In the TUI, press **Ctrl+C** with no text selected, and

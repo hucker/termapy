@@ -32,6 +32,13 @@ board running this exactly as to one running the C:
 - ``help`` answers every command's one-line help, sorted by name: in JSON
   an object of name to help, in text one aligned ``name  help`` line each.
   ``help <command>`` answers that command's line.
+- ``reset soft|hard`` answers ``resetting``, then restarts once the reply
+  is out: ``machine.soft_reset()`` (MicroPython and main.py start again) or
+  ``machine.reset()`` (the chip).  Bare ``reset`` never restarts: it is a
+  usage error, as is any other word.
+- ``ready(name)``, which main.py calls once the monitor is built, writes
+  ``termapy monitor ready: <name>`` in text, the line termapy's profile
+  waits for to know the board is up after a reset.
 - A native command has a text grammar of its own (termapy_mem.py's MEM
   wire spec): a plain line gets its text reply whatever the framing, and a
   JSON request gets the reply lines as the result, or an ``ERR <reason>``
@@ -96,6 +103,13 @@ VALUE_MAX = 1 << 64
 # command waits to be read, and the time the other tasks get.
 POLL_INTERVAL = 0.01
 
+# How long a reset waits, in milliseconds, for its "resetting" reply to leave
+# the link before the restart cuts the link off.
+RESET_DRAIN_MS = 50
+
+# The first words of the ready line, before the board's name.
+READY_TEXT = "termapy monitor ready: "
+
 
 class CommandError(Exception):
     """A handler's refusal: ``ERR <message>`` in text, an error envelope in JSON."""
@@ -140,6 +154,27 @@ def on_off_arg(word, what):
     if word not in ON_OFF:
         raise CommandError("invalid " + what + ": " + word + " (use on, off, 1 or 0)")
     return ON_OFF[word]
+
+
+def soft_reset():
+    """``reset soft``: MicroPython and main.py start again, once the reply has left."""
+    _machine_restart("soft_reset")
+
+
+def hard_reset():
+    """``reset hard``: the chip starts again, once the reply has left."""
+    _machine_restart("reset")
+
+
+def _machine_restart(name):
+    """Wait for the reply to leave, then call ``machine.<name>``."""
+    # Imported here: only the board has them, and a host test passes its own.
+    import time
+
+    import machine
+
+    time.sleep_ms(RESET_DRAIN_MS)
+    getattr(machine, name)()
 
 
 def _dumps(value):
@@ -265,17 +300,25 @@ class Monitor:
             names, called with the values when it is a function.  Nothing
             is evaluated, but every public name under the object is in
             reach, so an object is as much access as it gives.
+        resets: ``"soft"`` and ``"hard"`` to the call that restarts the
+            board that way, run after the reply is out; a kind missing or
+            None is refused.  ``soft_reset`` and ``hard_reset`` when
+            omitted.
 
     Raises:
         ValueError: A command or an object reuses the name of one the
             monitor answers itself, or of another table's.
     """
 
-    def __init__(self, commands, write=None, native=None, read=None, objects=None):
+    def __init__(self, commands, write=None, native=None, read=None, objects=None, resets=None):
         # The monitor's own commands, in the table's shape.
         self.builtins = {
             "help": ("list the commands; help <command> for one", self._help),
             "json": ("the reply framing: on for JSON-RPC, off for text", self._framing),
+            "reset": (
+                "restart the board: reset soft restarts the program, reset hard the chip",
+                self._reset,
+            ),
             "xmodem": ("transfer a file over XMODEM: xmodem recv|send", self._xmodem),
         }
         native = native or {}
@@ -323,6 +366,29 @@ class Monitor:
         # The line being received, and whether it has run past LINE_MAX.
         self._chars = []
         self._too_long = False
+        if resets is None:
+            resets = {"soft": soft_reset, "hard": hard_reset}
+        self.resets = resets
+        # The restart reset asked for, run once its reply is out.
+        self._pending = None
+        # The board's name for the ready line, once ready() has said it.
+        self.name = None
+
+    def ready(self, name):
+        """Say the monitor is up: ``termapy monitor ready: <name>`` in text, whatever the framing."""
+        self.name = name
+        self.write(READY_TEXT + name + "\r\n")
+
+    def restart(self):
+        """Start the monitor again without restarting the board: text framing, input dropped, the ready line."""
+        self.json = False
+        self._id = None
+        self._tagged = False
+        self._chars = []
+        self._too_long = False
+        self._pending = None
+        if self.name is not None:
+            self.ready(self.name)
 
     async def run(self, interval=POLL_INTERVAL):
         """Answer the link forever, as an asyncio task beside the project's own.
@@ -423,6 +489,10 @@ class Monitor:
             self._error(CommandError(str(e), INTERNAL_ERROR))
             return
         self._result(value)
+        # reset restarts only now, with its reply out.
+        if self._pending is not None:
+            restart, self._pending = self._pending, None
+            restart()
 
     def _object(self, path, words):
         """Answer an object line: the dotted ``path`` found by attribute, called with ``words`` as its values."""
@@ -515,6 +585,16 @@ class Monitor:
         if args:
             self.json = FRAMINGS.get(args[0], False)
         return "on" if self.json else "off"
+
+    def _reset(self, args):
+        """``reset soft|hard``: ``resetting``; handle() restarts once the reply is out."""
+        if len(args) != 1 or args[0] not in ("soft", "hard"):
+            raise CommandError("usage: reset soft|hard")
+        restart = self.resets.get(args[0])
+        if restart is None:
+            raise CommandError("no " + args[0] + " reset on this board")
+        self._pending = restart
+        return "resetting"
 
     def _help(self, args):
         """``help``: every command's one-line help, in name order; ``help <command>``: that command's."""

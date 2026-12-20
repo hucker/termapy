@@ -136,13 +136,20 @@ def _micropython_answers(lines: list[str]) -> list[str]:
         "temp": ("a temperature in degrees C", lambda args: 21.5),
     }
     out: list[str] = []
-    monitor = board.Monitor(commands, out.append)
+    monitor = board.Monitor(commands, out.append, resets={})
+    # As the harness: soft restarts the monitor, hard says where a chip would restart.
+    monitor.resets.update(soft=monitor.restart, hard=lambda: out.append("[hard reset]\r\n"))
     answers = []
     for line in lines:
         start = len(out)
-        wire = "x" * int(line[6:]) if line.startswith("#long ") else line
-        for char in wire + "\n":
-            monitor.feed(char)
+        if line.startswith("#ready "):
+            monitor.ready(line[7:])
+        elif line == "#noresets":
+            monitor.resets.clear()
+        else:
+            wire = "x" * int(line[6:]) if line.startswith("#long ") else line
+            for char in wire + "\n":
+                monitor.feed(char)
         answers.append("".join(out[start:]))
     return answers
 
@@ -238,6 +245,7 @@ class TestHelp:
             "led    the LED: led on|off|1|0 sets it, bare led reads it\r\n"
             "level  a level from 0 to 255, decimal or 0x hex\r\n"
             "pair   two words as an array\r\n"
+            "reset  restart the board: reset soft restarts the program, reset hard the chip\r\n"
             "rgb    three levels as an array\r\n"
             "temp   a temperature in degrees C\r\n"
         )
@@ -321,6 +329,65 @@ class TestInit:
         assert actual[0] == "refused\n"
         assert actual[1] == "ERR unknown command: led\r\n", "no row of the refused table runs"
         assert actual[2] == (
-            "help  list the commands; help <command> for one\r\n"
-            "json  the reply framing: on for JSON-RPC, off for text\r\n"
+            "help   list the commands; help <command> for one\r\n"
+            "json   the reply framing: on for JSON-RPC, off for text\r\n"
+            "reset  restart the board: reset soft restarts the program, reset hard the chip\r\n"
         )
+
+
+# Every reset line, and the ready line before them: a refusal, each restart
+# after its reply, the framing back to text, and a board that has none.
+RESET_LINES = [
+    "reset",
+    "reset warm",
+    "reset soft extra",
+    "#ready host",
+    "reset soft",
+    "json on",
+    '{"cmd":"reset","args":"soft","id":7}',
+    "led",
+    "reset hard",
+    "#noresets",
+    "reset soft",
+    "reset hard",
+]
+
+
+class TestReset:
+    @pytest.mark.rule("monitor-c-wire")
+    def test_the_c_and_micropython_monitors_reset_alike(self, monitor_host):
+        """Every reset line gets the same bytes from the C monitor and the MicroPython one."""
+        # Act
+        actual = _run(monitor_host, RESET_LINES)
+        expected = _micropython_answers(RESET_LINES)
+
+        # Assert
+        differ = [
+            (line, c, python)
+            for line, c, python in zip(RESET_LINES, actual, expected, strict=True)
+            if c != python
+        ]
+        assert differ == [], "line, C, MicroPython"
+
+    def test_a_reset_replies_then_restarts(self, monitor_host):
+        """resetting goes out before each restart; a soft one says it is ready again, in text framing."""
+        # Act
+        actual = _run(monitor_host, RESET_LINES)
+
+        # Assert
+        usage = "ERR usage: reset soft|hard\r\n"
+        ready = "termapy monitor ready: host\r\n"
+        assert actual == [
+            usage,
+            usage,
+            usage,
+            ready,
+            "resetting\r\n" + ready,
+            '{"result":"on"}\n',
+            '{"result":"resetting","id":7}\n' + ready,
+            "off\r\n",
+            "resetting\r\n[hard reset]\r\n",
+            "",
+            "ERR no soft reset on this board\r\n",
+            "ERR no hard reset on this board\r\n",
+        ], "bare and unknown kinds never restart; a JSON reset is answered, then text again"

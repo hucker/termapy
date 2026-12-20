@@ -17,7 +17,7 @@
  * handler.  A handler answers with exactly one termapy_json.h reply
  * (TermapyJson_Reply, ReplyInt, ReplyFloat, an array or object built with
  * the builder) or refuses with TermapyMonitor_Fail; the framing is the
- * monitor's business, never the handler's.  The monitor answers two
+ * monitor's business, never the handler's.  The monitor answers three
  * commands itself:
  *
  * - ``help`` answers every command's one-line help, sorted by name: in JSON
@@ -28,6 +28,14 @@
  *   with ``{`` is a JSON request and switches to JSON framing by itself
  *   (TermapyJson_Extract): ``{"cmd":..}`` or ``{"method":..}``, with
  *   ``"args"`` or ``"params"``, and its ``"id"`` echoed in the reply.
+ * - ``reset soft|hard`` answers ``resetting``, then calls the device's
+ *   restart for that kind (TermapyMonitor_SetResets) once the reply is out.
+ *   Bare ``reset`` never restarts: it is a usage error, as is any other
+ *   word.  A kind the device gave no restart for is refused, ``no hard
+ *   reset on this board``.
+ * At the end of boot the device calls TermapyMonitor_Ready, which writes
+ * ``termapy monitor ready: <name>`` in text, the line termapy's profile
+ * waits for to know the board is up after a reset.
  *
  * A NATIVE command has a text grammar of its own (termapy_mem.c's MEM wire
  * spec): its handler gets the whole line and writes its own text lines
@@ -58,6 +66,8 @@
  *     // At boot, once: the platform for the replies, then the table.
  *     TermapyJson_Init(&sJsonOps);
  *     TermapyMonitor_Init(sCommands, sizeof sCommands / sizeof sCommands[0]);
+ *     TermapyMonitor_SetResets(ResetSoft, ResetHard);
+ *     TermapyMonitor_Ready("My Board");
  *
  *     // For every byte the link receives:
  *     TermapyMonitor_Feed(UartGetc());
@@ -124,8 +134,9 @@ typedef struct {
  *        TermapyJson_Init.
  *
  * The table is retained, not copied: make it static const.  Refuses a table
- * with a row that has no name or handler, a name that is ``help`` or ``json``
- * (the monitor's own) or a name twice, and then installs none of it: ``help``
+ * with a row that has no name or handler, a name that is ``help``, ``json``
+ * or ``reset`` (the monitor's own) or a name twice, and then installs none
+ * of it: ``help``
  * lists only the monitor's own commands and every other line is an unknown
  * command, so the mistake shows on the first try rather than hiding one row.
  *
@@ -153,6 +164,43 @@ bool TermapyMonitor_Feed(int c);
  * are ignored, and a blank line answers nothing.
  */
 void TermapyMonitor_Answer(const char *lineP);
+
+/* -- Starting and restarting --------------------------------------------- */
+
+/**
+ * @brief Restarts the board one way.  Called after ``resetting`` has been
+ *        written, so it flushes the link first if its restart would cut the
+ *        reply off; a chip restart does not return.
+ */
+typedef void (*TermapyMonitor_Reset)(void);
+
+/**
+ * @brief Give ``reset`` its two restarts.  Once, at boot.
+ *
+ * @param softP Restarts the program: on a board with no interpreter to
+ *              restart, the device's own state and TermapyMonitor_Restart.
+ *              NULL when the board has none.
+ * @param hardP Restarts the chip.  NULL when the board has none.
+ */
+void TermapyMonitor_SetResets(TermapyMonitor_Reset softP, TermapyMonitor_Reset hardP);
+
+/**
+ * @brief Say the monitor is up: ``termapy monitor ready: <name>`` in text,
+ *        whatever the framing.  Once, at the end of boot.
+ *
+ * The name is retained, not copied, so TermapyMonitor_Restart can say it
+ * again: make it a string literal.
+ */
+void TermapyMonitor_Ready(const char *nameP);
+
+/**
+ * @brief Start the monitor again without restarting the chip.
+ *
+ * Text framing, no request id, the line being received dropped, then the
+ * ready line again.  A soft reset's last step on a board with no
+ * interpreter to restart.
+ */
+void TermapyMonitor_Restart(void);
 
 /* -- For handlers -------------------------------------------------------- */
 

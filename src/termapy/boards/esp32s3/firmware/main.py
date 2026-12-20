@@ -94,6 +94,8 @@ async def main():
     # if it needs any, are a guard(addr, count, write) passed to direct().
     # objects: machine is answered by name, machine.<name> {values} found by attribute.
     monitor = Monitor(commands.table, native=direct().commands(), objects={"machine": machine})
+    # The line termapy waits for after a reset, to know the board is up.
+    monitor.ready("ESP32-S3 DevKitC-1")
     # The project's own tasks start here, beside the monitor's:
     # asyncio.create_task(my_task())
     await monitor.run()

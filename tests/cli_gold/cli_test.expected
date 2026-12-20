@@ -154,7 +154,7 @@ demo> /term
 
   /term - 22 subcommands
   COMMAND                DESCRIPTION
-  ---------------------  -------------------------------------------------------------------------------------
+  -- --
   /term.title            Show or set the terminal's title: the tab in VS Code, Windows Terminal or iTerm.
   /term.echo             Local echo of device commands sent to the wire (cfg echo).
   /term.echo_repl        Local echo of REPL/slash commands like /cfg (session only).
@@ -177,7 +177,6 @@ demo> /term
   /term.info             Snapshot every /term.* toggle, and the bytes sent and received since the port opened.
   /term.usb_db           Report freshness of the bundled USB vendor database.
   /term.log              Append a line to the session log without echoing to screen.
-  [56/522] /term (261us)
 demo> /cfg echo true
   on
 demo> /cfg output_level quiet
@@ -372,7 +371,7 @@ CAPABILITIES
   session_log           - a session log (the TUI's or the MCP server's; the CLI keeps none)  [TUI WEB MCP]
   filesystem_unconfined - host-wide file access (TERMAPY_MCP_FS_UNCONFINED=1 under MCP, TERMAPY_WEB_FS_UNCONFINED=1 for --web on the network)  [TUI CLI]
   host_info             - a view of the host machine (TERMAPY_MCP_HOST_INFO=1 under MCP)  [TUI WEB CLI]
-  usb_tree              - an OS whose USB tree termapy reads (Windows or Linux)  [TUI WEB CLI MCP]
+  usb_tree              - an OS whose USB tree termapy reads (Windows or Linux)  [<OS>]
 
 SEE ALSO
   /help.idioms
@@ -795,7 +794,7 @@ demo> /port.rts on ~10ms off
 demo> /port.rts
   0
 demo> /port.rts on ~200 off
-  Error: Invalid duration: '200'. Use e.g. 500us, 25ms, 1.5s
+  Error: Invalid duration: '200'. Use a unit: us, ms, s, m, h, d or w (e.g. 25ms, 1.5s, 2h)
 demo> /print === section: port reset ===
   === section: port reset ===
 demo> /port.reset
@@ -856,8 +855,25 @@ demo> /print === section: port break ===
   === section: port break ===
 demo> /port.break
   Break sent (250ms)
-demo> /port.break 100
+demo> /port.break 100ms
   Break sent (100ms)
+demo> /port.break 100
+  Error: /port.break: invalid duration: '100' (use a unit: us, ms, s, m, h, d or w; e.g. 500ms, 1.5s)
+  Usage: /port.break {duration}
+demo> /print === section: time units ===
+  === section: time units ===
+demo> /cfg cmd_delay_ms 1.5m
+  1.5m
+demo> /cfg cmd_delay_ms
+  1.5m
+demo> /cfg cmd_delay_ms 50
+  50
+demo> /cfg cmd_delay_ms 50x
+  Error: Invalid cmd_delay_ms: 50x (must be a number of ms, or a time with one of the units us, ms, s, m, h, d or w)
+demo> /cfg cmd_delay_ms 0
+  0
+demo> /delay 0.0001m
+  Delay 0.0001m done.
 demo> /print === section: port subcommands ===
   === section: port subcommands ===
 demo> /port.help
@@ -1131,7 +1147,7 @@ demo> /mem.write U1MODE.ON 1 ~10ms 0
 demo> /mem.read U1MODE.ON
   U1MODE.ON = 0
 demo> /mem.write U1MODE.ON 1 ~fast 0
-  Error: Invalid duration: 'fast'. Use e.g. 500us, 25ms, 1.5s
+  Error: Invalid duration: 'fast'. Use a unit: us, ms, s, m, h, d or w (e.g. 25ms, 1.5s, 2h)
 demo> /mem.or gFlags 0x10
   OR 0x00000010 at 0x00001008  gFlags
 demo> /mem.xor gFlags 0x01
@@ -2158,7 +2174,7 @@ demo> /repeat count=abc cmd=AT
   Error: /repeat: invalid count: 'abc' (expected an integer)
   Usage: /repeat count=<N> {delay=<dur>} {var=<name>} cmd=<command>
 demo> /repeat count=1 delay=xyz cmd=AT
-  Error: /repeat: invalid delay: 'xyz' (expected duration, e.g. 500ms, 1.5s)
+  Error: /repeat: invalid delay: 'xyz' (use a unit: us, ms, s, m, h, d or w; e.g. 500ms, 1.5s)
   Usage: /repeat count=<N> {delay=<dur>} {var=<name>} cmd=<command>
 demo> /repeat foo count=1 cmd=AT
   Error: /repeat: unexpected argument: 'foo'
@@ -2230,7 +2246,8 @@ demo> /port.parity X
 demo> /port.dtr maybe
   Error: Invalid DTR value: maybe (use on/off/true/false/yes/no/1/0/y/n/t/f or toggle)
 demo> /port.break -5
-  Error: Invalid duration (use milliseconds, e.g. 250)
+  Error: /port.break: invalid duration: '-5' (use a unit: us, ms, s, m, h, d or w; e.g. 500ms, 1.5s)
+  Usage: /port.break {duration}
 demo> /print === section: capability gates (tui_mode + screen_capture) ===
   === section: capability gates (tui_mode + screen_capture) ===
 demo> /term.line_no on

@@ -1037,3 +1037,34 @@ def migrate_config(cfg: dict) -> dict:
     if steps:
         cfg["_migration_steps"] = steps
     return cfg
+
+
+# ── .pro files: the time keys name their unit ─────────────────────────────────
+#
+# Every key that holds a time names its unit (decision 2026-12-20), so a
+# number in it is never read in a unit someone assumed.  The ``.pro`` keys
+# were the ones that named none.  ``config.prepare_cfg_folder`` renames them
+# in a config's ``.pro`` files at load, the values as written; the parser
+# refuses a file elsewhere that still has one, naming the new key.
+PRO_TIME_KEYS_RENAMED = {
+    "timeout": "timeout_ms",
+    "frame_gap": "frame_gap_ms",
+    "delay": "delay_ms",
+    "flush": "flush_ms",
+}
+
+# An old key where a line starts: a TOML key (``timeout =``), a directive
+# (``@timeout 500``) or a step line (``delay: 10``).  The key must end
+# there, so a renamed one (``timeout_ms``) never matches again.  A flat
+# file's keys are any case; its parser lowers them.
+_PRO_OLD_KEY_RE = re.compile(
+    rf"^([ \t]*@?)({'|'.join(PRO_TIME_KEYS_RENAMED)})(?=[ \t]*[=:]|[ \t\r]|$)",
+    re.MULTILINE | re.IGNORECASE,
+)
+
+
+def migrate_pro_text(text: str) -> str:
+    """A ``.pro`` file's text with its time keys under their new names, every value as written."""
+    return _PRO_OLD_KEY_RE.sub(
+        lambda match: match.group(1) + PRO_TIME_KEYS_RENAMED[match.group(2).lower()], text
+    )

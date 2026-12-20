@@ -11,6 +11,7 @@ parser and the profile / MEM.INFO precedence.
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Callable
 
 import pytest
@@ -687,13 +688,13 @@ class TestTemplateBlock:
             ({"read": "rd {addr} {len}", "ack": 3}, "memory/ack: expected a regex string"),
             (
                 {"read": "rd {addr} {len}", "settle_ms": 0},
-                "memory/settle_ms: expected a positive integer",
+                'memory/settle_ms: expected a positive time (ms, or a time with its unit: "50ms")',
             ),
         ],
     )
     def test_problems_are_field_qualified(self, block, message):
         """Each bad template field raises an error prefixed with its memory/ path."""
-        with pytest.raises(ValueError, match=message.replace("(", r"\(").replace("{", r"\{")):
+        with pytest.raises(ValueError, match=re.escape(message)):
             parse_template_block(block)
 
     def test_validate_block_reports_template_problems_as_warnings(self):

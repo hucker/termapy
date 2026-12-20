@@ -453,14 +453,14 @@ send: 03 04
 
     def test_delay(self):
         """A delay: line becomes a delay step with its duration in ms."""
-        script = "delay: 500ms"
+        script = "delay_ms: 500ms"
         _, steps = parse_proto_script(script)
         assert steps[0].action == "delay"
         assert steps[0].timeout_ms == 500
 
     def test_delay_seconds(self):
         """Delay durations in seconds, fractional included, convert to ms."""
-        script = "delay: 1.5s"
+        script = "delay_ms: 1.5s"
         _, steps = parse_proto_script(script)
         assert steps[0].timeout_ms == 1500
 
@@ -478,9 +478,9 @@ expect: 01 02
         assert len(steps) == 2
 
     def test_at_timeout_directive(self):
-        """@timeout sets the script default that later expects inherit."""
+        """@timeout_ms sets the script default that later expects inherit."""
         script = """
-@timeout 2000ms
+@timeout_ms 2000ms
 send: 01
 expect: 02
 """
@@ -489,16 +489,16 @@ expect: 02
         assert steps[1].timeout_ms == 2000, "inherits default"
 
     def test_at_frame_gap_directive(self):
-        """@frame_gap lands in settings as frame_gap_ms."""
-        script = "@frame_gap 100ms"
+        """@frame_gap_ms lands in settings."""
+        script = "@frame_gap_ms 100ms"
         settings, _ = parse_proto_script(script)
         assert settings["frame_gap_ms"] == 100
 
     def test_per_step_timeout_override(self):
         """A timeout: line overrides the @timeout default for the next expect."""
         script = """
-@timeout 1000ms
-timeout: 500ms
+@timeout_ms 1000ms
+timeout_ms: 500ms
 expect: 01 02
 """
         _, steps = parse_proto_script(script)
@@ -507,8 +507,8 @@ expect: 01 02
     def test_timeout_resets_after_expect(self):
         """Per-step timeout only applies to the next expect."""
         script = """
-@timeout 1000ms
-timeout: 500ms
+@timeout_ms 1000ms
+timeout_ms: 500ms
 expect: 01
 expect: 02
 """
@@ -559,18 +559,18 @@ expect: 02
         """Parse a realistic multi-step script."""
         script = """
 # Modbus RTU test
-@timeout 1000ms
-@frame_gap 50ms
+@timeout_ms 1000ms
+@frame_gap_ms 50ms
 
 label: Read registers
 send: 01 03 00 00 00 0A C5 CD
 expect: 01 03 14 ** ** ** ** ** ** ** ** ** ** ** ** ** ** ** ** ** ** ** **
 
-delay: 100ms
+delay_ms: 100ms
 
 label: Write register
 send: 01 06 00 01 00 03 98 0B
-timeout: 500ms
+timeout_ms: 500ms
 expect: 01 06 00 01 00 03 98 0B
 """
         settings, steps = parse_proto_script(script)
@@ -623,7 +623,7 @@ cmd: color off
         """cmd: works alongside send/expect/delay/flush."""
         script = """
 cmd: color off
-flush: 200ms
+flush_ms: 200ms
 label: Test
 send: "fw\\r"
 expect: "FB8d\\r"
@@ -634,8 +634,8 @@ expect: "FB8d\\r"
         assert actual_actions == expected_actions
 
     def test_flush_directive(self):
-        """flush: parses as a flush step with timeout."""
-        script = "flush: 100ms"
+        """flush_ms: parses as a flush step with timeout."""
+        script = "flush_ms: 100ms"
         _, steps = parse_proto_script(script)
         assert steps[0].action == "flush"
         assert steps[0].timeout_ms == 100
@@ -697,8 +697,8 @@ expect = "02"
         """TOML settings are parsed correctly."""
         toml = """\
 name = "My Test"
-frame_gap = "100ms"
-timeout = "2s"
+frame_gap_ms = "100ms"
+timeout_ms = "2s"
 strip_ansi = true
 quiet = true
 
@@ -777,13 +777,13 @@ expect = '"FB8d\\r\\n"'
     def test_per_test_timeout(self):
         """Per-test timeout overrides default."""
         toml = """\
-timeout = "1s"
+timeout_ms = "1s"
 
 [[test]]
 name = "Fast"
 send = "01"
 expect = "02"
-timeout = "200ms"
+timeout_ms = "200ms"
 
 [[test]]
 name = "Default"

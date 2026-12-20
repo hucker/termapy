@@ -28,6 +28,7 @@ from termapy.defaults import (
     DEFAULT_CFG,
     SESSION_FLAG_KEYS,
     cfg_key_path,
+    cfg_seconds,
     cfg_value,
     cmd_prefix,
     quiet_start,
@@ -1214,7 +1215,7 @@ class ReplEngine:
             )
 
         encoding = cfg_value(self.cfg, "encoding")
-        timeout_ms = int(cfg_value(self.cfg, "default_response_timeout_ms"))
+        timeout_ms = round(cfg_seconds(self.cfg, "default_response_timeout_ms") * 1000)
 
         t0 = _time.perf_counter()
         error = ""

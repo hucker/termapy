@@ -4012,3 +4012,32 @@ button (`custom_buttons[N].command`). **No migration:** only the shipped demo
 config chained commands, and its two buttons now run one command each.
 **Where:** `app._run_custom_button`, `config.validate_config`, the button's
 `command` field in `defaults.CUSTOM_BUTTON_FIELDS` (kind `command`).
+
+## 2026-12-20 — A time always says its unit
+
+A number is never read in a unit someone assumed. A key that holds a time
+ends with its unit (`cmd_delay_ms`, `timeout_ms`, `settle_ms`) and holds a
+number in that unit, or text with its own unit (`"2s"`) that the one parser
+reads. Text with no unit (`"50"`) is refused, because nothing says what it
+counts. The name and the text are each enough, so neither repeats the other:
+a key named in ms can still hold `"1.5m"` where minutes read better.
+
+The parser gained `m`, `h`, `d` and `w`, the units `format_duration` already
+printed. A month and a year vary in length, so the week is the largest unit.
+A bare `0` stays the one time without a unit.
+
+**Why:** before this, a `.pro` file's `timeout` and `frame_gap` named no unit
+and read a bare number as milliseconds, config keys refused `"2s"`, and
+`/port.break 100` read its number as milliseconds with no unit anywhere on the
+line. A command line is text, so a time typed there carries its unit
+(`/port.break 100ms`, `timeout=3s`). A result stays a number that names its
+unit (`elapsed_ms`), so a program computes with it unparsed.
+
+**What moved:** the four `.pro` time keys took their unit (`timeout_ms`,
+`frame_gap_ms`, `delay_ms`, `flush_ms`). A rename on disk gets a migration:
+a config's load renames them in its `proto/` files, values as written, and
+the parser refuses an old name elsewhere with the new one. The config keys
+kept their names, so their files did not change. **Where:**
+`scripting.parse_duration`, `duration_seconds`, `whole_ms`;
+`defaults.cfg_seconds` and `config._check_duration` (kind `duration`);
+`migration.migrate_pro_text`; rule `time-names-its-unit`.

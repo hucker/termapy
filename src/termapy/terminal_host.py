@@ -33,7 +33,7 @@ from termapy.config import (
     session_log_file,
 )
 from termapy.config_resolve import resolve_config
-from termapy.defaults import SESSION_FLAG_KEYS, cfg_key_path, cfg_value, quiet_start
+from termapy.defaults import SESSION_FLAG_KEYS, cfg_key_path, cfg_seconds, cfg_value, quiet_start
 from termapy.folders import DEV
 from termapy.plugins import CmdResult, InternalHandle, PluginContext
 from termapy.plugins.capabilities import DISCONNECTED, STATE_MESSAGES, state_message
@@ -1037,7 +1037,7 @@ class TerminalHost:
 
     def _serial_read_raw(self, timeout_ms: int = 1000, frame_gap_ms: int = 0) -> bytes:
         """Collect raw bytes using timeout-based framing (delegates to SerialPort)."""
-        frame_gap = frame_gap_ms or cfg_value(self.cfg, "proto_frame_gap_ms")
+        frame_gap = frame_gap_ms or round(cfg_seconds(self.cfg, "proto_frame_gap_ms") * 1000)
         if self.engine.serial_port:
             return self.engine.serial_port.read_raw(timeout_ms, frame_gap)
         return b""

@@ -153,10 +153,10 @@ class TestCoercion:
         assert (ok, value) == (True, 0.25), "duration -> float seconds"
 
     def test_duration_bad(self):
-        """An unparseable duration fails with a hint naming the duration type."""
+        """An unparseable duration fails naming the units it could have."""
         ok, reason = coerce_value(ParamSpec("t", "duration"), "2x")
         assert ok is False, "bad duration rejected"
-        assert "expected duration" in reason, "duration hint in message"
+        assert "use a unit: us, ms, s, m, h, d or w" in reason, "the units in the message"
 
     def test_duration_bare_zero(self):
         """Bare 0 is accepted as zero seconds without a unit; /cap.poll delay=0 needs it."""

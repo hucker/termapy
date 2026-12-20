@@ -12,7 +12,7 @@
 # Uses the demo simulator's Modbus handler: write registers, then read
 # them back so the response is deterministic and tests pass.
 name = "Demo Bitfield Inline Format"
-frame_gap = "20ms"  # silence gap that marks end of a response frame
+frame_gap_ms = 20    # silence gap that marks end of a response frame
 quiet = false        # show decoded packets in the output
 
 # Write control register (reg 0 = 0x0A2B: Mode=3, Chan=5, Gain=10)

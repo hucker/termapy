@@ -7291,7 +7291,7 @@ def _cfg_literal_reads(tree: ast.Module) -> list[tuple[str, str, int]]:
 
     The shapes: ``cfg.get("k")`` / ``cfg["k"]`` on a config receiver, with
     ``["serial"]["k"]`` read as ``serial.k``; ``_cfg_toggle(ctx, args, "k")``;
-    ``apply_cfg("k", v)``; ``cfg_value(cfg, "k")``; and a ``{"cfg_update":
+    ``apply_cfg("k", v)``; ``cfg_value(cfg, "k")`` or ``cfg_seconds(cfg, "k")``; and a ``{"cfg_update":
     {"k": v}}`` effect.  A key is as written (a flat leaf stays a leaf); the check resolves it.
     """
     sites: list[tuple[str, str, int]] = []
@@ -7308,7 +7308,7 @@ def _cfg_literal_reads(tree: ast.Module) -> list[tuple[str, str, int]]:
                 key = _str_arg(node, 2)
             elif name == "apply_cfg":
                 key = _str_arg(node, 0)
-            elif name == "cfg_value":
+            elif name in ("cfg_value", "cfg_seconds"):
                 key = _str_arg(node, 1)
             if key is not None:
                 sites.append((qualname, key, line))
@@ -7534,6 +7534,7 @@ def reads(ctx, args, cfg, key):
     ctx.internal.apply_cfg("eol", "\\n")
     cfg_value(ctx.cfg, "title")
     ctx.serial.apply_port_effects({"cfg_update": {"parity": "N", "echo": True}})
+    cfg_seconds(ctx.cfg, "cmd_delay_ms")
 
 COMMAND = Command(name="x", help="h", handler=reads, cfg={"baud_rate": "set", "eol": "sent"})
 """
@@ -7555,6 +7556,7 @@ COMMAND = Command(name="x", help="h", handler=reads, cfg={"baud_rate": "set", "e
         ("title", 10),
         ("parity", 11),
         ("echo", 11),
+        ("cmd_delay_ms", 12),
     ]
     assert reads == expected, (
         "every shape once; navigation (line 6) and a variable key (line 7) are not reads"

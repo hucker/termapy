@@ -329,7 +329,7 @@ class TestPortErrorMidRun:
         from termapy.protocol import parse_toml_script
 
         script = parse_toml_script("""\
-frame_gap = "100ms"
+frame_gap_ms = "100ms"
 
 [[test]]
 name = "first"
@@ -381,7 +381,7 @@ class TestRunProtoTests:
         """Create a minimal .pro test file."""
         content = """\
 name = "AT Test"
-frame_gap = "100ms"
+frame_gap_ms = "100ms"
 
 [[test]]
 name = "AT basic"
@@ -397,7 +397,7 @@ expect = '"OK\\r\\n"'
         """Create a .pro file with a pass and a fail test."""
         content = """\
 name = "Mixed Test"
-frame_gap = "100ms"
+frame_gap_ms = "100ms"
 
 [[test]]
 name = "AT pass"
@@ -533,7 +533,7 @@ expect = '"WRONG\\r\\n"'
         """A legacy flat-format .pro with no [[test]] tables is refused with a ValueError."""
         # Arrange - flat format .pro file (no [[test]] sections)
         flat_pro = tmp_path / "flat.pro"
-        flat_pro.write_text("@timeout 1000ms\nlabel: test\nsend: 01 02\nexpect: 01 02\n")
+        flat_pro.write_text("@timeout_ms 1000ms\nlabel: test\nsend: 01 02\nexpect: 01 02\n")
 
         # Act / Assert
         with pytest.raises(ValueError, match="flat format"):

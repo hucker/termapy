@@ -25,7 +25,7 @@ def _pro(folder: Path, name: str, text: str) -> Path:
 
 _AT_OK = """\
 name = "AT Test"
-frame_gap = "100ms"
+frame_gap_ms = "100ms"
 
 [[test]]
 name = "AT basic"
@@ -165,7 +165,7 @@ class TestStop:
             f'[[test]]\nname = "T{i}"\nsend = \'"AT\\r"\'\nexpect = \'"OK\\r\\n"\'\n'
             for i in range(10)
         )
-        script = _pro(tmp_path, "many.pro", 'frame_gap = "100ms"\nteardown = ["ATI"]\n' + tests)
+        script = _pro(tmp_path, "many.pro", 'frame_gap_ms = "100ms"\nteardown = ["ATI"]\n' + tests)
         capsys.readouterr()
         threading.Timer(0.15, cli.repl._script_stop.set).start()
 
@@ -187,7 +187,7 @@ class TestStop:
     def test_stop_wakes_a_flat_delay(self, cli, tmp_path, capsys):
         """A flat-format delay step waits on the stop event, so a stop ends it at once instead of sleeping it out."""
         # Arrange
-        script = _pro(tmp_path, "flat.pro", 'delay: 5s\nsend: "AT\\r"\nexpect: "OK\\r\\n"\n')
+        script = _pro(tmp_path, "flat.pro", 'delay_ms: 5s\nsend: "AT\\r"\nexpect: "OK\\r\\n"\n')
         capsys.readouterr()
         threading.Timer(0.1, cli.repl._script_stop.set).start()
 

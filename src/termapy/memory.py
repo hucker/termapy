@@ -44,6 +44,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any, Final, Literal, Protocol
 
+from termapy.scripting import whole_ms
 from termapy.symbols.format import hex_addr
 
 # Wire dialects the engine speaks.
@@ -619,6 +620,19 @@ def _positive_int(block: Mapping[str, Any], key: str, default: int) -> int:
     return value
 
 
+def _positive_ms(block: Mapping[str, Any], key: str, default: int) -> int:
+    """A time field of the block in whole ms: a number of ms, or text with its own unit; above zero."""
+    try:
+        value = whole_ms(block.get(key, default))
+    except ValueError:
+        value = 0
+    if value < 1:
+        raise ValueError(
+            f'memory/{key}: expected a positive time (ms, or a time with its unit: "50ms")'
+        )
+    return value
+
+
 def parse_template_block(block: Mapping[str, Any]) -> TemplateSpec:
     """Build a :class:`TemplateSpec` from a profile ``memory`` block.
 
@@ -647,7 +661,7 @@ def parse_template_block(block: Mapping[str, Any]) -> TemplateSpec:
         ack=_compile(block, "ack", None),
         error=error,
         terminator=_compile(block, "terminator", None),
-        settle_ms=_positive_int(block, "settle_ms", DEFAULT_SETTLE_MS),
+        settle_ms=_positive_ms(block, "settle_ms", DEFAULT_SETTLE_MS),
     )
 
 

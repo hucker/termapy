@@ -59,7 +59,7 @@ from termapy.config_resolve import (
     resolve_config,
     resolve_proto_path,
 )
-from termapy.defaults import DEFAULT_CMD_PREFIX, cfg_value, cmd_prefix, default_cfg
+from termapy.defaults import DEFAULT_CMD_PREFIX, cfg_seconds, cfg_value, cmd_prefix, default_cfg
 from termapy.dialogs import (
     ConfigEditor,
     ConfigPicker,
@@ -1509,7 +1509,7 @@ class SerialTerminal(TerminalHost, App):
         Called from a background thread (@work). _status and
         _dispatch_single are both thread-safe.
         """
-        delay_s = cfg_value(self.cfg, "cmd_delay_ms") / 1000.0
+        delay_s = cfg_seconds(self.cfg, "cmd_delay_ms")
         for command in lines:
             command = command.strip()
             if not command:
@@ -3685,7 +3685,7 @@ class SerialTerminal(TerminalHost, App):
         stop = self.repl.script_stop_event
         if not self.repl.in_script:
             stop.clear()
-        delay_s = cfg_value(self.cfg, "multiline_paste_delay_ms") / 1000.0
+        delay_s = cfg_seconds(self.cfg, "multiline_paste_delay_ms")
         prefix = cmd_prefix(self.cfg)
         sent = 0
         # A /repeat or /run.last in the paste leaves the stop to it (in_sequence).

@@ -22,7 +22,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
-from termapy.defaults import RX_NEWLINE_MODES, cfg_value
+from termapy.defaults import RX_NEWLINE_MODES, cfg_seconds, cfg_value
 from termapy.markup import escape_markup
 
 # How a write longer than this reaches the driver when the config's
@@ -216,8 +216,8 @@ def send_line(port: _Writer, text: str, cfg: Mapping[str, Any]) -> None:
     line = text + cfg_value(cfg, "eol")
     encoding = cfg_value(cfg, "encoding")
     data = line.encode(encoding)
-    char_delay_s = cfg_value(cfg, "tx_char_delay_ms") / 1000
-    line_delay_s = cfg_value(cfg, "tx_line_delay_ms") / 1000
+    char_delay_s = cfg_seconds(cfg, "tx_char_delay_ms")
+    line_delay_s = cfg_seconds(cfg, "tx_line_delay_ms")
     if char_delay_s <= 0:
         port.write(data)
     else:

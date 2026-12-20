@@ -379,7 +379,7 @@ def _handler_flow(ctx: PluginContext, args: str) -> CmdResult:
 
 def _handler_break(ctx: PluginContext, args: str) -> CmdResult:
     """Send a break condition on the open port; the value is the confirmation line."""
-    result = port_control.send_break(ctx.internal.port(), args)
+    result = port_control.send_break(ctx.internal.port(), ctx.arg("duration"))
     # Break is a pure side-effect.  Return the "Break sent" line so silent
     # scripts get something deterministic instead of None.
     return _answer(ctx, result, _joined_value(result))
@@ -1079,9 +1079,17 @@ COMMAND = Command(
             state=True,
         ),
         "break": Command(
-            args="{duration_ms}",
             help="Send a break signal (default 250ms).",
             handler=_handler_break,
+            params=[
+                ParamSpec(
+                    "duration",
+                    "duration",
+                    positional=True,
+                    default=0.25,
+                    help="how long to hold the break, e.g. 100ms, 1s",
+                ),
+            ],
             needs=CapabilitySet.SERIAL_LINES,
         ),
         "reset": Command(

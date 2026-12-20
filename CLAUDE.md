@@ -285,7 +285,9 @@ New commands are plugins in `builtins/`; one needing Textual is a hook in
   an `Invalid <thing>: X` error, never a silent default). Address, size and
   mask-shaped values use `symbols.parse_number` (decimal, `0x`, `Nh`; bare hex
   never guessed). USB ids alone are bare hex (`port_format.split_vid_pid`).
-- Durations: `ParamSpec(type="duration")` / `scripting.parse_duration`.
+- Durations: `ParamSpec(type="duration")` / `scripting.parse_duration`, unit
+  required; a key holding a time ends with its unit and holds a number of it
+  or text with its own (`time-names-its-unit`).
 - Hex payloads: `protocol.core.parse_data` (hex and quoted text),
   `parse_hex` (hex only), `parse_pattern` (wildcards); a `0x` prefix marks
   one byte; output is uppercase (`hex-one-reader`, `hex-output-uppercase`).

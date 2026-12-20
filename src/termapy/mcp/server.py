@@ -47,7 +47,7 @@ from termapy.config import (
     mcp_log_path,
     on_connect_commands,
 )
-from termapy.defaults import cfg_value
+from termapy.defaults import cfg_seconds, cfg_value
 from termapy.folder_ops import file_record
 from termapy.folders import (
     CAP,
@@ -70,7 +70,7 @@ from termapy.plugins import (
 from termapy.plugins.capabilities import STATE_MESSAGES, attainable
 from termapy.plugins.command import interpolate_help
 from termapy.repl import ReplEngine
-from termapy.scripting import format_duration, strip_ansi
+from termapy.scripting import format_duration, strip_ansi, whole_ms
 from termapy.serial_engine import SerialEngine
 from termapy.session_log import STATUS_MARKER, SessionLog
 from termapy.terminal_host import TerminalHost, reset_drop_note
@@ -1308,7 +1308,7 @@ def _dispatch_via_profile(
     # the user's session ("how I'm wired up"); the profile is the
     # device contract ("what commands you accept").  ctx.serial.send
     # reads the line ending, encoding and transmit delays itself.
-    default_response_timeout_ms = int(cfg_value(host.cfg, "default_response_timeout_ms") or 1000)
+    default_response_timeout_s = cfg_seconds(host.cfg, "default_response_timeout_ms")
     raw_response = spec.get("response") or {}
     response = raw_response if isinstance(raw_response, dict) else {}
     fmt = response.get("format", "none")
@@ -1320,9 +1320,13 @@ def _dispatch_via_profile(
         # commands feel responsive, long enough to catch a stray echo or
         # a regressed firmware.  Authors who genuinely want true fire-and-
         # forget (no wait at all) opt out with response.timeout_ms: 0.
-        timeout_s = float(response.get("timeout_ms", 100)) / 1000.0
+        timeout_s = whole_ms(response.get("timeout_ms", 100)) / 1000.0
     else:
-        timeout_s = float(response.get("timeout_ms", default_response_timeout_ms)) / 1000.0
+        timeout_s = (
+            whole_ms(response["timeout_ms"]) / 1000.0
+            if "timeout_ms" in response
+            else default_response_timeout_s
+        )
 
     # Drain -> send -> wait pipeline lives in request_response.py so the
     # generic json_mode fallthrough (repl.py) shares identical timing

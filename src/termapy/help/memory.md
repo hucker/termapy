@@ -412,7 +412,7 @@ Most monitors already have a peek/poke command. When you describe it,
 | `ack`        | none                              | Regex a successful write reply must contain (`^ok\b`)                 |
 | `error`      | `(?i)^\s*(err\|error\|fault)\b`   | Regex flagging a failed command anywhere in the reply                   |
 | `terminator` | none                              | Regex that ends a reply early (a prompt); otherwise the reply ends at the idle gap |
-| `settle_ms`  | 100                               | Idle gap that ends a reply                                              |
+| `settle_ms`  | 100                               | Idle gap that ends a reply: ms, or a time with its unit (`"50ms"`)      |
 
 termapy chunks reads to `max_block` (the device's count limit). A `{byte}`
 write template sends one command per byte, so a 4-byte write is four

@@ -536,10 +536,10 @@ class TestBreak:
         assert result.value.startswith("Break sent ("), result.value
 
     def test_a_non_positive_duration_is_refused(self, cli, capsys):
-        """A zero or non-numeric duration is refused with the unit named."""
+        """A zero duration is refused: a break lasts longer than zero."""
         capsys.readouterr()
         result = cli.repl.dispatch_full("/port.break 0")
-        assert "Invalid duration (use milliseconds, e.g. 250)" in capsys.readouterr().out
+        assert "Invalid duration: 0s (a break lasts longer than zero)" in capsys.readouterr().out
         assert result.success is False, "no break was sent"
 
     def test_disconnected_reports_not_connected(self, cli, capsys):

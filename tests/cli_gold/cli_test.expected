@@ -465,7 +465,7 @@ demo> /cfg eol_rx nope
 demo> /cfg termapy_cfg_ver 99
   Error: Managed key: termapy_cfg_ver (termapy writes it)
 demo> $(BUTTONS) <- /cfg custom_buttons
-  $(BUTTONS) = [{"enabled": true, "name": "Demo Help", "command": "{prefix}cls\\n{prefix}help", "tooltip": "Show all commands (termapy + device)"}, {"enabled": true, "name": "AT Demo", "command": "{prefix}cls\\n{prefix}run at_demo.run", "tooltip": "Run all AT commands with delays"}, {"enabled": true, "name": "Info", "command": "{prefix}cfg.info", "tooltip": "Project info"}, {"enabled": true, "name": "Probe", "command": "{prefix}probe", "tooltip": "Demo plugin: query the device"}, {"enabled": true, "name": "TempPlot", "command": "{prefix}temp_plot 30", "tooltip": "Demo plugin: temperature sparkline"}, {"enabled": true, "name": "Soft Reset", "command": "{prefix}port.reset.soft", "tooltip": "Restart the device's program (reset_soft: AT+RESET)"}, {"enabled": true, "name": "Hard Reset", "command": "{prefix}port.reset.hard", "tooltip": "Restart the chip through DTR and RTS (reset_hard)"}]
+  $(BUTTONS) = [{"enabled": true, "name": "Demo Help", "command": "{prefix}help", "tooltip": "Show all commands (termapy + device)"}, {"enabled": true, "name": "AT Demo", "command": "{prefix}run at_demo", "tooltip": "Run all AT commands with delays"}, {"enabled": true, "name": "Info", "command": "{prefix}cfg.info", "tooltip": "Project info"}, {"enabled": true, "name": "Probe", "command": "{prefix}probe", "tooltip": "Demo plugin: query the device"}, {"enabled": true, "name": "TempPlot", "command": "{prefix}temp_plot 30", "tooltip": "Demo plugin: temperature sparkline"}, {"enabled": true, "name": "Timestamps {value}", "command": "{prefix}term.timestamps toggle", "tooltip": "Turn timestamps on received lines on or off"}, {"enabled": true, "name": "Soft Reset", "command": "{prefix}port.reset.soft", "tooltip": "Restart the device's program (reset_soft: AT+RESET)"}, {"enabled": true, "name": "Hard Reset", "command": "{prefix}port.reset.hard", "tooltip": "Restart the chip through DTR and RTS (reset_hard)"}]
 demo> /cfg custom_buttons [{"enabled": true, "name": "Go", "command": "/print go", "tooltip": "Say go."}]
   [{"enabled": true, "name": "Go", "command": "/print go", "tooltip": "Say go."}]
 demo> /cfg custom_buttons
@@ -477,7 +477,7 @@ demo> /cfg custom_buttons [1, 2]
 demo> /cfg json_fmt {"indent": 4}
   Error: Section: json_fmt (set its keys one at a time: json_fmt.highlight, json_fmt.indent)
 demo> /cfg custom_buttons $(BUTTONS)
-  [{"enabled": true, "name": "Demo Help", "command": "{prefix}cls\\n{prefix}help", "tooltip": "Show all commands (termapy + device)"}, {"enabled": true, "name": "AT Demo", "command": "{prefix}cls\\n{prefix}run at_demo.run", "tooltip": "Run all AT commands with delays"}, {"enabled": true, "name": "Info", "command": "{prefix}cfg.info", "tooltip": "Project info"}, {"enabled": true, "name": "Probe", "command": "{prefix}probe", "tooltip": "Demo plugin: query the device"}, {"enabled": true, "name": "TempPlot", "command": "{prefix}temp_plot 30", "tooltip": "Demo plugin: temperature sparkline"}, {"enabled": true, "name": "Soft Reset", "command": "{prefix}port.reset.soft", "tooltip": "Restart the device's program (reset_soft: AT+RESET)"}, {"enabled": true, "name": "Hard Reset", "command": "{prefix}port.reset.hard", "tooltip": "Restart the chip through DTR and RTS (reset_hard)"}]
+  [{"enabled": true, "name": "Demo Help", "command": "{prefix}help", "tooltip": "Show all commands (termapy + device)"}, {"enabled": true, "name": "AT Demo", "command": "{prefix}run at_demo", "tooltip": "Run all AT commands with delays"}, {"enabled": true, "name": "Info", "command": "{prefix}cfg.info", "tooltip": "Project info"}, {"enabled": true, "name": "Probe", "command": "{prefix}probe", "tooltip": "Demo plugin: query the device"}, {"enabled": true, "name": "TempPlot", "command": "{prefix}temp_plot 30", "tooltip": "Demo plugin: temperature sparkline"}, {"enabled": true, "name": "Timestamps {value}", "command": "{prefix}term.timestamps toggle", "tooltip": "Turn timestamps on received lines on or off"}, {"enabled": true, "name": "Soft Reset", "command": "{prefix}port.reset.soft", "tooltip": "Restart the device's program (reset_soft: AT+RESET)"}, {"enabled": true, "name": "Hard Reset", "command": "{prefix}port.reset.hard", "tooltip": "Restart the chip through DTR and RTS (reset_hard)"}]
 demo> /var.clear
   Cleared 1 variable(s).
 demo> /print === section: config dump ===
@@ -561,13 +561,13 @@ demo> /cfg.dump
           {
               "enabled": true,
               "name": "Demo Help",
-              "command": "{prefix}cls\\n{prefix}help",
+              "command": "{prefix}help",
               "tooltip": "Show all commands (termapy + device)"
           },
           {
               "enabled": true,
               "name": "AT Demo",
-              "command": "{prefix}cls\\n{prefix}run at_demo.run",
+              "command": "{prefix}run at_demo",
               "tooltip": "Run all AT commands with delays"
           },
           {
@@ -587,6 +587,12 @@ demo> /cfg.dump
               "name": "TempPlot",
               "command": "{prefix}temp_plot 30",
               "tooltip": "Demo plugin: temperature sparkline"
+          },
+          {
+              "enabled": true,
+              "name": "Timestamps {value}",
+              "command": "{prefix}term.timestamps toggle",
+              "tooltip": "Turn timestamps on received lines on or off"
           },
           {
               "enabled": true,

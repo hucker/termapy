@@ -66,7 +66,7 @@ gives:
 | **DTR 0/1** | `flow_control` is `"manual"` | Toggle the DTR line: runs `/port.dtr toggle`    |
 | **RTS 0/1** | `flow_control` is `"manual"` | Toggle the RTS line: runs `/port.rts toggle`    |
 | **Break**   | `flow_control` is `"manual"` | Send a 250ms break: runs `/port.break`          |
-| **Custom**  | `custom_buttons` enabled     | User-defined command buttons                    |
+| **Custom**  | `custom_buttons` enabled     | Your own buttons; `custom_buttons_side` can move them to a column, as in the demo |
 | **Log**     | Always                       | Open the session log in your editor             |
 | **SS**      | Always                       | Open the screenshot folder                      |
 | **Cap**     | Always                       | Open the cap/ folder                            |

@@ -39,7 +39,8 @@ The demo creates a complete project at `termapy_cfg/demo/` with:
 
 - A simulated device called **[BASSOMATIC-77](https://en.wikipedia.org/wiki/Bass-O-Matic)** (the natural successor to Dan Aykroyd's '76) that responds to AT
   commands, GPS/NMEA queries, and binary Modbus RTU frames
-- **Toolbar buttons**: Demo Help, AT Demo, Info, Probe, TempPlot
+- **Buttons** in a column on the right: Demo Help, AT Demo, Info, Probe, TempPlot,
+  Timestamps (shows whether timestamps are on), Soft Reset and Hard Reset
 - **Scripts**: welcome, at_demo, gps_demo, smoke_test, status_check, var_demo, expect_test, assert_demo, crc_tour, zmodem_demo, doc_screenshots
 - **Protocol test files**: at_test, bitfield_inline, modbus_inline
 - **Plugins**: cmd (custom shortcut), probe (device query), temp_plot (sparkline), traffic (RX/TX byte tap)

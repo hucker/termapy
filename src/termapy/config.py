@@ -1497,6 +1497,15 @@ def validate_config(cfg: dict) -> list[str]:
         finding = check_cfg_value(record.path, value, cfg)
         if finding is not None:
             warnings.append(_finding_text(record.path, value, finding))
+    # A button's fields have no path (the list holds them); its command is
+    # one command, as an on-connect field is.
+    buttons = cfg_value(cfg, "custom_buttons")
+    for index, button in enumerate(buttons if isinstance(buttons, list) else []):
+        if isinstance(button, dict) and "command" in button:
+            finding = check_cfg_value("command", button["command"], cfg)
+            if finding is not None:
+                path = f"custom_buttons[{index}].command"
+                warnings.append(_finding_text(path, button["command"], finding))
     return warnings
 
 

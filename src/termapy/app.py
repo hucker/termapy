@@ -156,7 +156,6 @@ from termapy.scripting import (  # noqa: E402
     format_size,
     format_timestamp,
     render_progress_bar,
-    split_cmd_lines,
     transcript_commands,
 )
 
@@ -2594,19 +2593,26 @@ class SerialTerminal(TerminalHost, App):
         return entry.get("command", "").strip().replace("{prefix}", cmd_prefix(self.cfg))
 
     def _run_custom_button(self, btn_id: str) -> None:
-        """Execute the command associated with a custom button.
+        """Run a custom button's command: one command, never split, as an on-connect field is.
 
-        Custom button commands support \\n as a multi-command separator.
+        A command holding a line break is a chain: it is not run, a toast
+        says why, and the load names it (``validate_config``).  Several
+        commands belong in a .run file the button runs.
         """
         idx = int(btn_id.split("-")[-1])
         buttons = cfg_value(self.cfg, "custom_buttons")
         if idx >= len(buttons):
             return
-        parts = split_cmd_lines(self._custom_command(buttons[idx]))
-        if len(parts) > 1:
-            self._dispatch_sequence_on_thread(parts)
-        elif parts:
-            self._dispatch_on_thread(parts[0])
+        command = self._custom_command(buttons[idx])
+        if len(command.splitlines()) > 1:
+            name = buttons[idx].get("name", "")
+            self.notify(
+                f"Button {name}: one command per button; put several in a .run file.",
+                severity="warning",
+                markup=False,
+            )
+        elif command:
+            self._dispatch_on_thread(command)
 
     def _show_port_picker(self) -> None:
         """Delegate to ``info_views.show_port_picker``."""
@@ -3658,17 +3664,6 @@ class SerialTerminal(TerminalHost, App):
                 self._dispatch_guard.release()  # a script or a connect started first
         finally:
             self._line_waiting = False
-
-    @work(thread=True)
-    def _dispatch_sequence_on_thread(self, cmds: list[str]) -> None:
-        """Run a sequence of commands on a background thread, waiting out on-connect commands between them."""
-        for cmd in cmds:
-            self._wait_for_on_connect()
-            try:
-                self._dispatch_single(cmd)
-            except RuntimeError:
-                break
-            time.sleep(0.05)
 
     @work(thread=True)
     def _paste_on_thread(self, lines: list[str]) -> None:

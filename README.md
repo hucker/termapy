@@ -610,17 +610,35 @@ The "Info" button of the demo project is a custom button that runs the `/cfg.inf
 
 ![Custom Info button in the toolbar](https://raw.githubusercontent.com/hucker/termapy/main/img/custom_info_button.png)
 
-Add toolbar buttons that send commands, run scripts or chain several actions. To separate several commands, use `\n`:
+Add toolbar buttons that send commands or run scripts. A button runs one command. For several, put them in a `.run` file and have the button run it:
 
 ```json
 {
     "custom_buttons": [
         {"enabled": true, "name": "Reset", "command": "ATZ", "tooltip": "Reset device"},
-        {"enabled": true, "name": "Init", "command": "ATZ\\nAT+BAUD=115200\\n/delay 500ms\\nAT+INFO", "tooltip": "Full init sequence"},
+        {"enabled": true, "name": "Init", "command": "/run init", "tooltip": "Full init sequence"},
         {"enabled": true, "name": "Status", "command": "/run status_check.run", "tooltip": "Run status script"}
     ]
 }
 ```
+
+Here `run/init.run` holds the sequence:
+
+```text
+# Full Init Sequence
+ATZ
+AT+BAUD=115200
+/delay 500ms
+AT+INFO
+```
+
+A button can show the value of the setting it changes. Put `{value}` in its name, and give it a command that toggles or cycles a setting:
+
+```json
+{"enabled": true, "name": "Echo {value}", "command": "/term.echo toggle", "tooltip": "Local echo of sent lines"}
+```
+
+The button reads `Echo off`, and a click turns it into `Echo on*`. The `*` means the config file still has the old value. The button also follows a change you type or a script makes. A new config starts with three of these in a column on the right: EOL, Echo and Color. The demo has a Timestamps button. `/help custom-buttons` has the details.
 
 ### Hardware line control
 

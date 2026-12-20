@@ -273,8 +273,8 @@ Here is an example config for a device called `iot_device`:
         {
             "enabled": true,
             "name": "Init",
-            "command": "ATZ\\nAT+BAUD=115200",
-            "tooltip": "Reset and set baud"
+            "command": "/run init",
+            "tooltip": "Reset and set baud (run/init.run)"
         }
     ]
 }

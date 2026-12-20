@@ -3999,3 +3999,16 @@ is the raw port send of the entry above.
 Loading the built-in commands on first use was measured and parked with
 them: it saves about 90 ms and 3 MB of a TUI that starts in under two
 seconds. **Where:** review only; revisit when termapy requires 3.15.
+
+## 2026-12-20 — A custom button runs one command
+
+A button's `command` is one command, dispatched as written, like an
+on-connect field since 2026-10-14. That change missed the buttons: they still
+split on a newline or a typed `\n`, so a button sending `/proto.send "AT\r\n"`
+cut its own payload and sent the half after the cut to the device as text.
+Several commands go in a `.run` file the button runs. A command holding a
+line break does not run: a click shows a toast, and the load names the
+button (`custom_buttons[N].command`). **No migration:** only the shipped demo
+config chained commands, and its two buttons now run one command each.
+**Where:** `app._run_custom_button`, `config.validate_config`, the button's
+`command` field in `defaults.CUSTOM_BUTTON_FIELDS` (kind `command`).

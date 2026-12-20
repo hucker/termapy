@@ -867,9 +867,9 @@ CUSTOM_BUTTON_FIELDS: tuple[CfgKey, ...] = (
     CfgKey(
         "command",
         "",
-        "str",
+        "command",
         help="What a click runs: text for the device or a termapy command.",
-        hint=r"One line, or several separated by \n.",
+        hint="One command; for several, a .run file the button runs.",
         applies="now",
     ),
     CfgKey(

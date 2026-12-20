@@ -98,6 +98,21 @@ can read and write each field by name:
 /mem.or gFlags 0x10         ->   OR 0x00000010 at 0x00001008  gFlags  (0x00000005 -> 0x00000015)
 ```
 
+To pulse a bit, give `/mem.write` several values with `~` waits between
+them. It writes them in order, as `/port.rts on ~200ms off` sets a line:
+
+```text
+/mem.write U1MODE.ON 0 ~10ms 1   ->   Set U1MODE.ON = 0
+                                      Set U1MODE.ON = 1
+```
+
+A wait is a duration with a unit, the same form `/proto.send` uses. termapy
+checks every value and wait before the first write, so a bad one writes
+nothing. A stop during a wait still writes the last value. The target then
+ends where the whole line leaves it. Each write is audited, and the answer is
+the last write's. A network port refuses a wait, because the network changes
+the timing.
+
 Register field specs use the format-spec language from protocol testing, in
 its register form. A `B` column with no byte range names bits of the
 **register word**. So `"ON:B.15 UEN:B.8-9 BRGH:B.3"` is bit 15, bits 8-9 and

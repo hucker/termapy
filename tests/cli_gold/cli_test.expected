@@ -769,6 +769,12 @@ demo> /port.rts toggle
   1
 demo> /port.rts toggle
   0
+demo> /port.rts on ~10ms off
+  0
+demo> /port.rts
+  0
+demo> /port.rts on ~200 off
+  Error: Invalid duration: '200'. Use e.g. 500us, 25ms, 1.5s
 demo> /print === section: port test ===
   === section: port test ===
 demo> /port.test loop://
@@ -835,7 +841,7 @@ SUBCOMMANDS
   /port.cts             Show CTS state (read-only).
   /port.disconnect      Disconnect from the serial port.
   /port.dsr             Show DSR state (read-only).
-  /port.dtr             Show or set DTR line (hardware only).
+  /port.dtr             Show or set DTR line (hardware only); on ~200ms off sets values in order.
   /port.flow_control    Show or set flow control (none/rtscts/xonxoff/manual).
   /port.help            Show /port help.
   /port.info            Print status, params, chip, and live signals for the connected port.
@@ -843,7 +849,7 @@ SUBCOMMANDS
   /port.mode            Show or set serial mode (e.g. /port.mode 9600 N81).
   /port.parity          Show or set parity.
   /port.ri              Show Ring Indicator state (read-only).
-  /port.rts             Show or set RTS line (hardware only).
+  /port.rts             Show or set RTS line (hardware only); on ~200ms off sets values in order.
   /port.stop_bits       Show or set stop bits.
   /port.test            Open a port and close it again, to see that it opens.
   /port.usb             Show the whole USB tree, with serial ports marked.
@@ -1075,6 +1081,13 @@ demo> /mem.write U1MODE.ON 0
   Set U1MODE.ON = 0
 demo> /mem.read U1MODE.ON
   U1MODE.ON = 0
+demo> /mem.write U1MODE.ON 1 ~10ms 0
+  Set U1MODE.ON = 1
+  Set U1MODE.ON = 0
+demo> /mem.read U1MODE.ON
+  U1MODE.ON = 0
+demo> /mem.write U1MODE.ON 1 ~fast 0
+  Error: Invalid duration: 'fast'. Use e.g. 500us, 25ms, 1.5s
 demo> /mem.or gFlags 0x10
   OR 0x00000010 at 0x00001008  gFlags
 demo> /mem.xor gFlags 0x01
@@ -1199,7 +1212,7 @@ SUBCOMMANDS
   /port.cts             Show CTS state (read-only).
   /port.disconnect      Disconnect from the serial port.
   /port.dsr             Show DSR state (read-only).
-  /port.dtr             Show or set DTR line (hardware only).
+  /port.dtr             Show or set DTR line (hardware only); on ~200ms off sets values in order.
   /port.flow_control    Show or set flow control (none/rtscts/xonxoff/manual).
   /port.help            Show /port help.
   /port.info            Print status, params, chip, and live signals for the connected port.
@@ -1207,7 +1220,7 @@ SUBCOMMANDS
   /port.mode            Show or set serial mode (e.g. /port.mode 9600 N81).
   /port.parity          Show or set parity.
   /port.ri              Show Ring Indicator state (read-only).
-  /port.rts             Show or set RTS line (hardware only).
+  /port.rts             Show or set RTS line (hardware only); on ~200ms off sets values in order.
   /port.stop_bits       Show or set stop bits.
   /port.test            Open a port and close it again, to see that it opens.
   /port.usb             Show the whole USB tree, with serial ports marked.
@@ -1839,7 +1852,7 @@ CURRENT STATE
   send_bare_enter: off
   control_keys   : on
   encoding       : utf-8
-  tx_bytes       : 923
+  tx_bytes       : 1012
   rx_bytes       : <N>
 
 CONFIG
@@ -1884,13 +1897,13 @@ CONFIG
   /help port.baud_rate --verbose shows the rest: status, where it runs, see also.
 demo> /help port.dtr
 NAME
-  /port.dtr - Show or set DTR line (hardware only).
+  /port.dtr - Show or set DTR line (hardware only); on ~200ms off sets values in order.
 
 CURRENT STATE
   1
 
 SYNOPSIS
-  /port.dtr {on|off|toggle}
+  /port.dtr {on|off|toggle|~delay}...
 
   /help port.dtr --verbose shows the rest: status, where it runs, see also.
 demo> /xfer
@@ -2277,7 +2290,7 @@ demo> /term.info
   send_bare_enter: off
   control_keys   : on
   encoding       : utf-8
-  tx_bytes       : 985
+  tx_bytes       : 1074
   rx_bytes       : <N>
 demo> /term.log a line for the session log, not the screen
   No session log here: nothing written.

@@ -200,6 +200,21 @@ class TestHardwareLines:
         assert actual == expected, "the second toggle starts from the first's level"
         assert capsys.readouterr().out.split() == ["0", "1"], "each answer is the level alone"
 
+    def test_a_pulse_sets_each_value_and_answers_the_last(self, cli, capsys):
+        """/port.rts on ~10ms off pulses the line and answers 0, the level it leaves, as the value too."""
+        # Arrange
+        port = _demo_port(cli)
+        port.rts = False
+        capsys.readouterr()
+
+        # Act
+        result = cli.repl.dispatch_full("/port.rts on ~10ms off")
+
+        # Assert
+        actual = (result.success, result.value, port.rts, capsys.readouterr().out.strip())
+        expected = (True, 0, False, "0")
+        assert actual == expected, "the answer is the last level alone"
+
     def test_toggle_in_json_answers_the_new_level(self, cli, capsys):
         """--json answers a toggle with the level it set, as a number."""
         # Arrange

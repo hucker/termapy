@@ -326,6 +326,98 @@ class TestGetSetHwLine:
         expected = ((True, False), (True, True))
         assert actual == expected, "the device sees each RTS level, and DTR where it was"
 
+    def test_a_pulse_ends_where_its_last_value_leaves_the_line(self):
+        """/port.rts on ~10ms off sets both values in order and answers the last, 0."""
+        # Arrange
+        ser = _mock_ser(rts=False)
+
+        # Act
+        msgs, effects = get_set_hw_line(ser, "rts", "on ~10ms off")
+
+        # Assert
+        actual = (msgs, effects, ser.rts)
+        expected = ([("0", None)], {}, False)
+        assert actual == expected, "a line of values ends at its last value"
+
+    def test_values_reach_the_device_in_order_with_their_waits(self):
+        """Each value reaches a usbser.sys device in turn, with its wait between, as a reset needs."""
+        # Arrange
+        ser = _UsbserPort()
+
+        def pause(seconds: float) -> bool:
+            ser.heard.append(("wait", seconds))
+            return True
+
+        # Act
+        get_set_hw_line(ser, "rts", "off ~200ms on ~50ms off", pause=pause)
+
+        # Assert
+        expected = [(True, False), ("wait", 0.2), (True, True), ("wait", 0.05), (True, False)]
+        assert ser.heard == expected, "every step in order: the device sees RTS move each time"
+
+    @pytest.mark.rule("value-waits-end-at-last")
+    def test_a_stop_in_a_wait_still_ends_at_the_last_value(self):
+        """A stop during the hold leaves RTS released, never held: the answer is that level, marked stopped."""
+        # Arrange
+        ser = _UsbserPort()
+        ser.rts = False
+
+        # Act
+        msgs, effects = get_set_hw_line(ser, "rts", "on ~200ms off", pause=lambda seconds: False)
+
+        # Assert
+        actual = (msgs, effects, ser.rts, ser.device_sees)
+        expected = ([("0", None)], {"stopped": True}, False, (True, False))
+        assert actual == expected, (
+            "a stopped pulse still releases the line, and the device hears it"
+        )
+
+    @pytest.mark.rule("value-waits-end-at-last")
+    def test_a_stop_ends_where_toggles_would_have_left_the_line(self):
+        """toggle ~10ms toggle stopped at its wait ends where both toggles end: back where it began."""
+        # Arrange
+        ser = _mock_ser(dtr=True)
+
+        # Act
+        msgs, effects = get_set_hw_line(
+            ser, "dtr", "toggle ~10ms toggle", pause=lambda seconds: False
+        )
+
+        # Assert
+        actual = (msgs, effects, ser.dtr)
+        expected = ([("1", None)], {"stopped": True}, True)
+        assert actual == expected, "the stop writes the level the whole line gives"
+
+    @pytest.mark.rule("value-waits-end-at-last")
+    @pytest.mark.parametrize(
+        ("args", "expected"),
+        [
+            (
+                "on ~10ms maybe",
+                "Invalid RTS value: maybe (use on/off/true/false/yes/no/1/0/y/n/t/f or toggle)",
+            ),
+            ("on ~fast off", "Invalid duration: 'fast'. Use e.g. 500us, 25ms, 1.5s"),
+            (
+                "~10ms",
+                "Invalid RTS value: ~10ms (use on/off/true/false/yes/no/1/0/y/n/t/f or toggle)",
+            ),
+        ],
+    )
+    def test_a_bad_step_anywhere_changes_nothing(self, args, expected):
+        """Every step is checked before the first is set: a bad value or wait leaves the line alone."""
+        # Arrange
+        ser = _mock_ser(rts=False)
+        waits: list[float] = []
+
+        # Act
+        msgs, _ = get_set_hw_line(
+            ser, "rts", args, pause=lambda seconds: waits.append(seconds) or True
+        )
+
+        # Assert
+        actual = (msgs, ser.rts, waits)
+        assert actual == ([(expected, "red")], False, []), "refused before any step runs"
+
 
 class _UsbserPort:
     """A port as Windows' usbser.sys drives a USB CDC device: the device learns the lines on a DTR write.
@@ -341,6 +433,7 @@ class _UsbserPort:
         self._dtr = True
         self._rts = True
         self.device_sees = (True, True)  # (DTR, RTS) as the device last heard them
+        self.heard: list[object] = []  # each (DTR, RTS) the device heard, in order
 
     @property
     def dtr(self) -> bool:
@@ -350,6 +443,7 @@ class _UsbserPort:
     def dtr(self, state: bool) -> None:
         self._dtr = state
         self.device_sees = (self._dtr, self._rts)
+        self.heard.append(self.device_sees)
 
     @property
     def rts(self) -> bool:

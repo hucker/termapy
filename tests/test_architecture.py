@@ -5547,21 +5547,42 @@ STATE_CHECKED_IN_A_BRANCH: dict[tuple[str, str], str] = {
 }
 
 
+# The session states the rule names, the ones a command declares and the gate
+# answers.  ``port_settings`` and ``local_timing`` say what kind of port is
+# open, not what a command needs: a setting or a wait refuses on one port kind
+# while the rest of the command runs, so a handler answers them itself.
+GATE_STATES = (
+    "config_loaded",
+    "serial_connected",
+    "profile_loaded",
+    "symbols_loaded",
+    "capture_idle",
+    "script_idle",
+)
+
+
+def _names_gate_state(node: ast.expr) -> bool:
+    """True when ``node`` is the literal name of a state in ``GATE_STATES``."""
+    return isinstance(node, ast.Constant) and node.value in GATE_STATES
+
+
 def _is_state_answer(node: ast.expr | None) -> bool:
-    """True for a ``STATE_MESSAGES`` answer, spelled, read from the table, or built on it in an f-string."""
+    """True for a gate state's answer (``GATE_STATES``), spelled, read from the table, or built on it in an f-string."""
     if isinstance(node, ast.Constant):
-        return node.value in STATE_MESSAGES.values()
+        return node.value in {STATE_MESSAGES[state] for state in GATE_STATES}
     if isinstance(node, ast.JoinedStr):
         return any(
             isinstance(part, ast.FormattedValue) and _is_state_answer(part.value)
             for part in node.values
         )
     if isinstance(node, ast.Call) and _sink_name(node) == "state_message":
-        return True  # the prefix-filling reader of the same table
+        # The prefix-filling reader of the same table.
+        return bool(node.args) and _names_gate_state(node.args[0])
     return (
         isinstance(node, ast.Subscript)
         and isinstance(node.value, ast.Name)
         and node.value.id == "STATE_MESSAGES"
+        and _names_gate_state(node.slice)
     )
 
 
@@ -5614,6 +5635,10 @@ def handler(ctx, args):
         return CmdResult.fail(msg=f"Unknown symbol: {name}")
     if e:
         return CmdResult.fail(msg=state_message("capture_idle", ctx.prefix))
+    if f:
+        return CmdResult.fail(msg=state_message("local_timing", ctx.prefix))
+    if g:
+        return CmdResult.fail(msg=STATE_MESSAGES["port_settings"])
     return CmdResult.fail(msg=STATE_MESSAGES["serial_connected"])
 """
 
@@ -5621,9 +5646,9 @@ def handler(ctx, args):
     lines = [line for _, line in _state_answers(ast.parse(source))]
 
     # Assert
-    assert lines == [4, 6, 12, 16, 17], (
-        "spelled, read, read through state_message, or built on; "
-        "not another state, a variable or another f-string"
+    assert lines == [4, 6, 12, 16, 21], (
+        "a gate state spelled, read, read through state_message, or built on; "
+        "not a port kind's state, a variable or another f-string"
     )
 
 

@@ -702,6 +702,91 @@ class TestBitWrites:
         )
 
 
+class TestWriteWithWaits:
+    """Values with ~waits between them are written in order, as /port.rts on ~200ms off sets a line."""
+
+    def _masked(self, cli) -> list[str]:
+        return [text for _, text in cli.audit if text.startswith("MEM.M")]
+
+    def test_a_pulse_writes_each_value_in_order(self, cli, capsys):
+        """U1MODE.ON 0 ~10ms 1 clears then sets the bit, says each, and answers the last."""
+        # Arrange
+        capsys.readouterr()
+
+        # Act
+        result = cli.repl.dispatch("mem.write U1MODE.ON 0 ~10ms 1")
+
+        # Assert
+        lines = [line.strip() for line in capsys.readouterr().out.splitlines()]
+        actual = (result.success, result.value, lines)
+        expected = (True, 1, ["Set U1MODE.ON = 0", "Set U1MODE.ON = 1"])
+        assert actual == expected, result.error
+        assert self._masked(cli) == [
+            "MEM.M 0xBF806000 before=08800000 after=08000000 origin=cli",
+            "MEM.M 0xBF806000 before=08000000 after=08800000 origin=cli",
+        ], "each write is audited, in order"
+
+    def test_hex_values_split_only_at_waits(self, cli):
+        """0x1008 07000000 ~10ms 09000000: two four-byte writes, the last one kept."""
+        # Act
+        result = cli.repl.dispatch("mem.write 0x1008 07000000 ~10ms 09000000")
+
+        # Assert
+        assert (result.success, result.value) == (True, 4), result.error
+        assert cli.repl.dispatch("mem.dump gFlags 4").value == "09000000", "the last bytes stay"
+
+    @pytest.mark.rule("value-waits-end-at-last")
+    @pytest.mark.parametrize(
+        ("line", "expected"),
+        [
+            ("mem.write U1MODE.ON 0 ~10ms 2", "Invalid value: 2 (ON is 1 bit)"),
+            (
+                "mem.write U1MODE.ON 0 ~fast 1",
+                "Invalid duration: 'fast'. Use e.g. 500us, 25ms, 1.5s",
+            ),
+            ("mem.write U1MODE.ON ~10ms", "Invalid value: ~10ms"),
+        ],
+    )
+    def test_a_bad_step_anywhere_writes_nothing(self, cli, line, expected):
+        """Every value and wait is checked before the first write: a bad one leaves the device alone."""
+        # Act
+        result = cli.repl.dispatch(line)
+
+        # Assert
+        assert (result.success, result.error) == (False, expected)
+        assert self._masked(cli) == [], "nothing written, nothing audited"
+
+    @pytest.mark.rule("value-waits-end-at-last")
+    def test_a_stop_in_the_wait_still_writes_the_last_value(self, cli):
+        """A script stopped during the hold still writes the last value: the bit ends set, never held clear."""
+        # Arrange
+        script = Path(cli.config_path).parent / "run" / "pulse.run"
+        script.parent.mkdir(exist_ok=True)
+        script.write_text("/mem.write U1MODE.ON 0 ~10s 1\n", encoding="utf-8")
+        audit = cli.ctx.io.log
+
+        def stop_after_the_first_write(prefix: str, text: str) -> None:
+            audit(prefix, text)
+            if text.startswith("MEM.M"):
+                cli.repl.script_stop_event.set()
+
+        cli.ctx.io.log = stop_after_the_first_write
+
+        # Act
+        result = cli.repl.dispatch("run pulse.run")
+        cli.ctx.io.log = audit
+
+        # Assert
+        assert result.success is False, "the stop ends the script"
+        assert [text.split()[2:4] for text in self._masked(cli)] == [
+            ["before=08800000", "after=08000000"],
+            ["before=08000000", "after=08800000"],
+        ], "the first value, then the last one written at the stop"
+        assert cli.repl.dispatch("mem.read U1MODE.ON").value == 1, (
+            "the bit ends where the line does"
+        )
+
+
 class TestMaskOps:
     def test_or_width_from_symbol_type(self, cli, capsys):
         """OR takes its width from the symbol's u32 type and rides the atomic MEM.M."""

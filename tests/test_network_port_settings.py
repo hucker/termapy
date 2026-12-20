@@ -195,6 +195,23 @@ def test_a_network_port_refuses_an_inline_delay_but_sends_without_one(rig, serve
     assert (actual_plain.success, actual_plain.value) == (True, "0102"), "loop:// echoes the bytes"
 
 
+@pytest.mark.rule("value-waits-end-at-last")
+def test_a_network_port_refuses_a_line_pulse_but_sets_a_level(rig, served_loop):
+    """Over rfc2217:// /port.rts on ~10ms off refuses, as an inline delay does; /port.rts off still sets."""
+    # Arrange
+    terminal = rig(served_loop)
+
+    # Act
+    actual_pulse = terminal.repl.dispatch_full("/port.rts on ~10ms off")
+    actual_level = terminal.repl.dispatch_full("/port.rts off")
+
+    # Assert
+    assert actual_pulse.error == STATE_MESSAGES["local_timing"], (
+        "a pulse is a timing the network cannot keep"
+    )
+    assert (actual_level.success, actual_level.value) == (True, 0), "a plain level needs no timing"
+
+
 def test_a_setting_button_reads_a_dash_on_a_socket_port(rig, sink, capsys):
     """A Baud button's read is refused quietly: the label shows - and nothing is printed."""
     # Arrange

@@ -362,6 +362,88 @@ def parse_duration(text: str, *, default_unit: str | None = None) -> float:
     return value * _DURATION_UNITS[unit]
 
 
+def split_waits(text: str) -> list[str | float]:
+    """Split a line of values at its ``~`` waits: each value as written, each wait in seconds.
+
+    The wait is ``/proto.send``'s inline delay (``~25ms``, read by
+    :func:`parse_duration`, so it needs a unit).  Waits separate values:
+    ``on ~200ms off`` is ``["on", 0.2, "off"]``, and ``DE AD ~10ms BE EF``
+    is ``["DE AD", 0.01, "BE EF"]``, two hex values.  Only a token that
+    starts with ``~`` is a wait.
+
+    Args:
+        text: The values and waits, as typed.
+
+    Returns:
+        The steps in order; empty for a blank line.
+
+    Raises:
+        ValueError: A wait is not a duration.
+    """
+    steps: list[str | float] = []
+    words: list[str] = []
+    for token in text.split():
+        if not token.startswith("~"):
+            words.append(token)
+            continue
+        if words:
+            steps.append(" ".join(words))
+            words = []
+        steps.append(parse_duration(token[1:]))
+    if words:
+        steps.append(" ".join(words))
+    return steps
+
+
+_StepT = TypeVar("_StepT")
+
+
+def _never_failed(answer: object) -> bool:
+    """The default ``failed`` of :func:`run_with_waits`: no answer ends the run."""
+    return False
+
+
+def run_with_waits(
+    steps: Sequence[Callable[[], _StepT] | float],
+    pause: Callable[[float], bool],
+    failed: Callable[[_StepT], bool] = _never_failed,
+) -> tuple[_StepT, bool]:
+    """Run each call in order with the waits between; the last answer, and whether a stop ended the run.
+
+    The one loop behind a line of values with ``~`` waits
+    (:func:`split_waits`), as ``/port.rts on ~200ms off`` and
+    ``/mem.write U1MODE.ON 0 ~10ms 1`` give.  A stopped wait runs the
+    last call before returning, so the target ends where the whole line
+    leaves it: a reset pulse is never left held.  Checking the values is
+    the caller's, before it builds the calls, so a bad one runs nothing.
+
+    Args:
+        steps: Calls and waits in seconds, in order; at least one call.
+        pause: Waits the seconds given; False when a stop cut it short.
+        failed: True for an answer that ends the run where it stands.
+
+    Returns:
+        The answer of the last call run, and True when a stop ended the run.
+
+    Raises:
+        ValueError: ``steps`` holds no call.
+    """
+    calls = [step for step in steps if not isinstance(step, (int, float))]
+    if not calls:
+        raise ValueError("run_with_waits needs a call")
+    answers: list[_StepT] = []
+    for step in steps:
+        if isinstance(step, (int, float)):
+            if not pause(step):
+                return calls[-1](), True
+            continue
+        answer = step()
+        if failed(answer):
+            return answer, False
+        answers.append(answer)
+    return answers[-1], False
+
+
 def parse_duration_ms(text: str) -> int:
     """Parse a duration to whole milliseconds (protocol/config grammar).
 

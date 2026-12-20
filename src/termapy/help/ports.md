@@ -510,6 +510,44 @@ button's tooltip labels its rows as `/port.chip` does (`Serial #`).
   to disk. To keep a new SN, run `/cfg.save`. Or edit the config file, through
   the `/cfg` dialog or directly, as for any other config value.
 
+## When a board resets on DTR or RTS
+
+`/port.dtr` and `/port.rts` set one line. Give several values with `~` waits
+between them, and termapy sets them in order:
+
+```text
+/port.rts on ~200ms off    ->   0
+```
+
+That holds RTS on for 200 ms, then releases it. The answer is the level the
+line ends at. The wait is a duration with a unit, the same form `/proto.send`
+uses (`~25ms`, `~1s`).
+
+- termapy checks every value and wait before it sets the first, so a bad one
+  changes nothing.
+- A stop during a wait (Escape, Ctrl+C or a script's Stop) still sets the last
+  value. So a reset pulse never leaves a board held in reset.
+- A network port refuses a wait, because the network changes the timing. A
+  single value still works on an `rfc2217://` port.
+
+Adapter lines are active low: `on` drives the pin to 0 V, the level a reset
+pin needs. A board with RTS wired to its reset pin resets with
+`/port.rts on ~200ms off`.
+
+An ESP32-S3 on its own USB port acts like the two-line auto-reset circuit of
+Espressif's dev boards. It is held in reset while RTS is on and DTR is off.
+termapy opens a port with both lines on, so the reset takes two commands. Put
+them in a `.run` file:
+
+```text
+# ESP32-S3 Hard Reset
+/port.dtr off
+/port.rts on ~200ms off
+```
+
+The chip restarts when RTS goes off with DTR off, so it boots its program. If
+DTR is on at that moment, the chip starts its download mode instead.
+
 ## Advanced: URL-style ports
 
 termapy supports every port format pyserial accepts, including:

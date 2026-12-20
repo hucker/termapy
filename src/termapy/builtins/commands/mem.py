@@ -72,10 +72,11 @@ from termapy.memory_views import (
     scalar_size,
     symbol_columns,
 )
-from termapy.plugins import CapabilitySet, CmdResult, Command, TextLine
+from termapy.plugins import CapabilitySet, CmdResult, Command, TextLine, state_message
 from termapy.plugins.params import ParamSpec
+from termapy.plugins.waiting import keeps_timing, stopped, wait
 from termapy.protocol.core import apply_format, column_value, parse_hex
-from termapy.scripting import strip_ansi
+from termapy.scripting import run_with_waits, split_waits, strip_ansi
 from termapy.symbols import Address, get_table, parse_address, parse_number, symbolic_name
 from termapy.symbols.format import hex_addr
 from termapy.symbols.session import get_devices
@@ -874,22 +875,72 @@ def _hex_twin(value: int | float, width: int) -> str:
 
 
 def _handler_write(ctx: PluginContext, args: str) -> CmdResult:
-    """A value at a named scalar, hex bytes elsewhere, a masked write at a field.
+    """A value at a named scalar, hex bytes elsewhere, a masked write at a field; ``~`` waits between values.
 
     A named scalar (:func:`_scalar_type`) takes a number, encoded at its
     width in the device's byte order: the symbol already says how big it
     is, so the user never spells its bytes.  Everything else -- a literal
     address, an offset into a symbol, an array -- takes hex bytes in
     memory order, bounded by the symbol a name points into.
+
+    Several values with waits between them (``LATB.RB5 0 ~10ms 1``, the
+    ``scripting.split_waits`` form) are written in order by
+    ``scripting.run_with_waits``, as ``/port.rts on ~200ms off`` sets a line.  Every value is checked
+    before the first is written, and a stop in a wait still writes the
+    last value, so the target ends where the whole line leaves it.  The
+    answer is the last write's.
     """
     raw_target = str(ctx.arg("target"))
     payload = str(ctx.arg("value"))
+    try:
+        steps = split_waits(payload)
+    except ValueError as e:
+        return CmdResult.fail(msg=str(e))
     parsed = _resolve(ctx, raw_target, suffix_ok=True, writes=True)
     if isinstance(parsed, CmdResult):
         return parsed
     memory = _engine(ctx)
     if isinstance(memory, CmdResult):
         return memory
+    plan: list[Callable[[], CmdResult] | float] = []
+    for step in steps:
+        if not isinstance(step, str):
+            plan.append(step)
+            continue
+        write = _prepare_write(ctx, memory, parsed, raw_target, step)
+        if isinstance(write, CmdResult):
+            return write
+        plan.append(write)
+    if all(isinstance(step, (int, float)) for step in plan):
+        return CmdResult.fail(msg=f"Invalid value: {payload}")
+    if len(plan) > 1 and not keeps_timing(ctx):
+        # A wait is a timing the device must see; across a network it
+        # stretches or vanishes, as /proto.send's and /port.rts's do.
+        return CmdResult.fail(msg=state_message("local_timing", ctx.prefix))
+    result, was_stopped = run_with_waits(
+        plan,
+        lambda seconds: wait(ctx, seconds) != "stopped",
+        failed=lambda answer: not answer.success,
+    )
+    # A stop ran the last write; if that write failed, its error says more.
+    if was_stopped and result.success:
+        return stopped(ctx, f"Write {raw_target} {' '.join(payload.split())}")
+    return result
+
+
+def _prepare_write(
+    ctx: PluginContext,
+    memory: Memory,
+    parsed: Address,
+    raw_target: str,
+    payload: str,
+) -> Callable[[], CmdResult] | CmdResult:
+    """Check and encode one value for ``/mem.write``; the write itself, or why it cannot be.
+
+    Nothing reaches the device here: the returned call writes, prints the
+    line and answers, so a line of values is refused whole before any of
+    it is written.
+    """
     info = memory.info
     bits = info.address_bits
 
@@ -903,19 +954,25 @@ def _handler_write(ctx: PluginContext, args: str) -> CmdResult:
             and_mask, or_mask = mask_pair(target, value)
         except ValueError as e:
             return CmdResult.fail(msg=str(e))
-        outcome = _do_modify(ctx, memory, parsed, target, and_mask, or_mask)
-        if isinstance(outcome, CmdResult):
-            return outcome
-        old, new = outcome
-        word_addr = parsed.addr + target.offset
-        change = (
-            f"  ({_word_change(old, new, target.width, info.byte_order)})" if _verbose(ctx) else ""
-        )
-        ctx.io.result(f"Set {raw_target} = {value}{change}")
-        record = _modify_record(memory, word_addr, target, old, new)
-        record["value"] = value
-        record["target"] = raw_target
-        return CmdResult.ok(value=value, data=record)
+
+        def _write_field() -> CmdResult:
+            outcome = _do_modify(ctx, memory, parsed, target, and_mask, or_mask)
+            if isinstance(outcome, CmdResult):
+                return outcome
+            old, new = outcome
+            word_addr = parsed.addr + target.offset
+            change = (
+                f"  ({_word_change(old, new, target.width, info.byte_order)})"
+                if _verbose(ctx)
+                else ""
+            )
+            ctx.io.result(f"Set {raw_target} = {value}{change}")
+            record = _modify_record(memory, word_addr, target, old, new)
+            record["value"] = value
+            record["target"] = raw_target
+            return CmdResult.ok(value=value, data=record)
+
+        return _write_field
 
     type_name = _scalar_type(parsed)
     if type_name:
@@ -939,42 +996,48 @@ def _handler_write(ctx: PluginContext, args: str) -> CmdResult:
                     f"{parsed.symbol.name} ({parsed.symbol.size} bytes)"
                 )
             )
-    outcome = _put(ctx, memory, parsed, data)
-    if isinstance(outcome, CmdResult):
-        return outcome
-    before, skipped, count = outcome
-    record: dict[str, Any] = {
-        "addr": parsed.addr,
-        "addr_hex": hex_addr(parsed.addr, bits),
-        "count": count,
-        "before_hex": before.hex().upper() if before is not None else None,
-        "before_skipped": skipped or None,
-        "after_hex": data.hex().upper(),
-        "origin": _origin(),
-    }
-    if not type_name:
+
+    def _write_bytes() -> CmdResult:
+        outcome = _put(ctx, memory, parsed, data)
+        if isinstance(outcome, CmdResult):
+            return outcome
+        before, skipped, count = outcome
+        record: dict[str, Any] = {
+            "addr": parsed.addr,
+            "addr_hex": hex_addr(parsed.addr, bits),
+            "count": count,
+            "before_hex": before.hex().upper() if before is not None else None,
+            "before_skipped": skipped or None,
+            "after_hex": data.hex().upper(),
+            "origin": _origin(),
+        }
+        if not type_name:
+            if _verbose(ctx):
+                was = (
+                    f"was {before.hex().upper()}"
+                    if before is not None
+                    else f"not read first: {skipped}"
+                )
+                ctx.io.result(f"Wrote {count} bytes at {_where(parsed, bits)}  ({was})")
+            else:
+                ctx.io.result(f"Wrote {count} bytes at {_where(parsed, bits)}")
+            return CmdResult.ok(value=count, data=record)
+        # Shown as the type decodes what was stored -- the actual, so -1 into
+        # a u16 reads back 65535 here exactly as /mem.read will show it.
+        value = decode_scalar(data, type_name, info.endian)
+        previous = decode_scalar(before, type_name, info.endian) if before is not None else None
         if _verbose(ctx):
             was = (
-                f"was {before.hex().upper()}"
-                if before is not None
-                else f"not read first: {skipped}"
+                f"was {_shown(previous)}" if previous is not None else f"not read first: {skipped}"
             )
-            ctx.io.result(f"Wrote {count} bytes at {_where(parsed, bits)}  ({was})")
+            notes = ", ".join(note for note in (_hex_twin(value, len(data)), was) if note)
+            ctx.io.result(f"Set {raw_target} = {_shown(value)}  ({notes})")
         else:
-            ctx.io.result(f"Wrote {count} bytes at {_where(parsed, bits)}")
-        return CmdResult.ok(value=count, data=record)
-    # Shown as the type decodes what was stored -- the actual, so -1 into
-    # a u16 reads back 65535 here exactly as /mem.read will show it.
-    value = decode_scalar(data, type_name, info.endian)
-    previous = decode_scalar(before, type_name, info.endian) if before is not None else None
-    if _verbose(ctx):
-        was = f"was {_shown(previous)}" if previous is not None else f"not read first: {skipped}"
-        notes = ", ".join(note for note in (_hex_twin(value, len(data)), was) if note)
-        ctx.io.result(f"Set {raw_target} = {_shown(value)}  ({notes})")
-    else:
-        ctx.io.result(f"Set {raw_target} = {_shown(value)}")
-    record |= {"target": raw_target, "type": type_name, "value": value, "before": previous}
-    return CmdResult.ok(value=value, data=record)
+            ctx.io.result(f"Set {raw_target} = {_shown(value)}")
+        record |= {"target": raw_target, "type": type_name, "value": value, "before": previous}
+        return CmdResult.ok(value=value, data=record)
+
+    return _write_bytes
 
 
 def _mask_width(parsed: Address, mask_text: str, default: int = 4) -> int:
@@ -1381,7 +1444,8 @@ COMMAND = Command(
                     required=True,
                     rest=True,
                     help="a number for a named scalar, register or .field; "
-                    "hex bytes for an address, an offset or an array",
+                    "hex bytes for an address, an offset or an array; "
+                    "several values with ~waits between them are written in order",
                 ),
             ],
             help="Write a value to a named symbol, register or field, or hex bytes at an address (audited).",

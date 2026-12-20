@@ -27,9 +27,11 @@ from termapy.scripting import (
     parse_keywords,
     render_progress_bar,
     resolve_seq_filename,
+    run_with_waits,
     select_lines,
     split_cmd_lines,
     split_rest,
+    split_waits,
     strip_leading_echo,
     transcript_commands,
     value_text,
@@ -358,6 +360,92 @@ class TestParseDuration:
         """default_unit relaxes only the unit; non-numeric text still raises."""
         with pytest.raises(ValueError):  # a bad token is invalid in any mode
             parse_duration("fast", default_unit="ms")
+
+
+# ── split_waits ──────────────────────────────────────────────────
+
+
+class TestSplitWaits:
+    @pytest.mark.parametrize(
+        ("text", "expected"),
+        [
+            ("on", ["on"]),
+            ("on ~200ms off", ["on", 0.2, "off"]),
+            ("DE AD ~10ms BE EF", ["DE AD", 0.01, "BE EF"]),
+            ("~1s on", [1.0, "on"]),
+            ("", []),
+        ],
+    )
+    def test_values_and_waits_in_order(self, text, expected):
+        """Waits split a line into its values, each value as written and each wait in seconds."""
+        assert split_waits(text) == expected
+
+    def test_a_wait_needs_a_unit(self):
+        """A wait is parse_duration's: a bare number is refused, never guessed as seconds."""
+        with pytest.raises(ValueError, match="Invalid duration: '200'"):
+            split_waits("on ~200 off")
+
+
+class TestRunWithWaits:
+    """The one loop behind a line of values with ~waits: calls in order, waits between."""
+
+    @staticmethod
+    def _steps(log: list[object], names: str, failing: str = "") -> list:
+        """A call per letter that logs it, and 0.1 s between each pair; ``failing`` letters answer a failure."""
+        steps: list = []
+        for name in names:
+            if steps:
+                steps.append(0.1)
+            steps.append(lambda name=name: log.append(name) or (name, name not in failing))
+        return steps
+
+    def test_calls_run_in_order_with_their_waits(self):
+        """a ~0.1 b ~0.1 c runs every call, a pause between each pair, and answers the last."""
+        # Arrange
+        log: list[object] = []
+
+        def pause(seconds: float) -> bool:
+            log.append(("wait", seconds))
+            return True
+
+        # Act
+        actual = run_with_waits(self._steps(log, "abc"), pause)
+
+        # Assert
+        assert actual == (("c", True), False), "the last answer, not stopped"
+        assert log == ["a", ("wait", 0.1), "b", ("wait", 0.1), "c"], "in order, waits between"
+
+    @pytest.mark.rule("value-waits-end-at-last")
+    def test_a_stopped_wait_runs_the_last_call(self):
+        """A stop in the first wait skips b and runs c, the last, so the line ends where it would have."""
+        # Arrange
+        log: list[object] = []
+
+        # Act
+        actual = run_with_waits(self._steps(log, "abc"), lambda seconds: False)
+
+        # Assert
+        assert (actual, log) == ((("c", True), True), ["a", "c"]), "the last call, and stopped"
+
+    def test_a_failed_answer_ends_the_run_there(self):
+        """b answers a failure: c never runs, and b's answer is the run's."""
+        # Arrange
+        log: list[object] = []
+
+        # Act
+        actual = run_with_waits(
+            self._steps(log, "abc", failing="b"),
+            lambda seconds: True,
+            failed=lambda answer: not answer[1],
+        )
+
+        # Assert
+        assert (actual, log) == ((("b", False), False), ["a", "b"]), "the failure ends it"
+
+    def test_a_line_with_no_call_is_refused(self):
+        """Waits alone are a caller's mistake: nothing to run, nothing to end at."""
+        with pytest.raises(ValueError, match="needs a call"):
+            run_with_waits([0.1], lambda seconds: True)
 
 
 # ── parse_duration_ms ────────────────────────────────────────────

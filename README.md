@@ -310,8 +310,8 @@ The most common ones:
 | `/port.parity {N\|E\|O\|M\|S\|cycle}`  | Show or set parity (hardware only)                                            |
 | `/port.stop_bits {1\|1.5\|2\|cycle}`   | Show or set stop bits (hardware only)                                         |
 | `/port.flow_control {none\|rtscts\|xonxoff\|manual\|cycle}` | Show or set flow control                     |
-| `/port.dtr {on\|off\|toggle}`         | Show or set DTR line                                                          |
-| `/port.rts {on\|off\|toggle}`         | Show or set RTS line                                                          |
+| `/port.dtr {on\|off\|toggle\|~delay}...` | Show or set DTR line; `on ~200ms off` sets values in order               |
+| `/port.rts {on\|off\|toggle\|~delay}...` | Show or set RTS line; `on ~200ms off` sets values in order               |
 | `/port.cts`                          | Show CTS state (read-only)                                                    |
 | `/port.dsr`                          | Show DSR state (read-only)                                                    |
 | `/port.ri`                           | Show RI state (read-only)                                                     |

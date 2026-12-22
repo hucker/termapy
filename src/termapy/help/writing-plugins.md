@@ -1136,7 +1136,7 @@ configs.
 The demo config ships with four plugins of increasing complexity:
 
 - **cmd.py:** minimal. Wraps a single AT command in a custom name.
-- **probe.py:** intermediate. Send/receive cycle with formatted output, good starting template.
+- **probe.py:** intermediate. A send/receive cycle per query, answered as one record, and a failure when the device is silent. A good starting template.
 - **temp_plot.py:** advanced. Repeated sampling, response parsing, ASCII sparkline visualization.
 - **traffic.py:** advanced. RX/TX byte tap (`/traffic.count`, `/traffic.hexdump`, `/traffic.rate`, `/traffic.snoop`). It demonstrates `ctx.serial.rx_observer()` / `ctx.serial.tx_observer()` context managers, for passive monitoring without disrupting the normal pipeline.
 

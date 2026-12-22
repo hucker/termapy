@@ -1,10 +1,9 @@
-"""Demo plugin: query a device and display formatted results.
+"""Demo plugin: survey the device and answer one record.
 
-This plugin is a working example showing how to build a termapy plugin
-that interacts with a serial device.  It demonstrates the key pattern
-that most plugin authors will need:
+This plugin is a working example of a termapy plugin that talks to a
+serial device.  It shows the pattern most plugin authors need:
 
-    serial_io() -> drain -> write -> read -> parse -> display
+    serial.io() -> drain -> send -> read -> decode -> CmdResult.record
 
 Copy this file as a starting point for your own plugins.
 """
@@ -14,88 +13,69 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from termapy.defaults import cfg_value
-from termapy.plugins import CapabilitySet, CmdResult, Command
+from termapy.plugins import CapabilitySet, CmdResult, Command, UsageError
 
 if TYPE_CHECKING:
     from termapy.plugins import PluginContext
 
 
+# The survey: each row's label, its key in the answer's data, the query that
+# fills it, and whether the reply is several lines (kept as a list) or one.
+_QUERIES = (
+    ("Product ID", "product_id", "AT+PROD-ID", False),
+    ("Temperature", "temperature", "AT+TEMP", False),
+    ("Status", "status", "AT+STATUS", True),
+)
+
+# How long one query waits for its reply.
+_REPLY_TIMEOUT_S = 1
+
 _LONG_HELP = """\
-Send an AT command to the device, read the response, and display it.
+Send three queries to the device and answer one record: its product ID,
+its temperature and its status, each reply as the device sent it.
 
-  /probe              - run a standard device survey (ID, temp, status)
-  /probe AT+TEMP      - send one command and show the response
-  /probe AT+INFO      - send any command the device supports
+  {prefix}probe              - run the survey
+  $(ID) <- {prefix}probe     - the product ID, for a script
+  {prefix}probe --json       - all three replies as data
 
-This is a demo plugin - read the source to learn how to write your own.
-Key concepts demonstrated:
-  • ctx.serial.io()   context manager  (suppress terminal display during I/O)
-  • ctx.serial.drain / send / read_raw  (the I/O cycle)
-  • reading ctx.cfg for the encoding to decode the reply
-  • declaring needs=CapabilitySet.SERIAL_CONNECTED so dispatch
-    refuses the command when no port is open
-  • formatted output via ctx.io.output with colors"""
+A query the device does not answer fails the survey.  To send one line
+and keep its reply, capture it: $(T) <- AT+TEMP.
+
+This is a demo plugin: read its source to learn how to write your own.
+It shows:
+  - ctx.serial.io(), which takes the port from the terminal's reader
+  - ctx.serial.drain / send / read_raw, the cycle of one query
+  - reading ctx.cfg for the encoding that decodes a reply
+  - needs=CapabilitySet.SERIAL_CONNECTED, so dispatch refuses the
+    command when no port is open
+  - CmdResult.record for the answer and CmdResult.fail for a failure:
+    dispatch prints both, so the handler prints nothing"""
 
 
-def _send_cmd(ctx: PluginContext, command: str) -> str | None:
-    """Send one AT command and return the decoded response text.
+def _query(ctx: PluginContext, command: str) -> str | None:
+    """Send one query and return its reply, decoded and stripped; None when the device does not answer.
 
-    Performs the drain -> send -> read cycle that most device-interaction
-    plugins need.  Returns ``None`` when there is no response (timeout).
+    The cycle most device plugins need: drain, send, read.
 
     Args:
         ctx: Plugin context for serial I/O and config.
-        command: The command string to send (e.g. ``"AT+TEMP"``).
-
-    Returns:
-        Decoded response text with trailing whitespace stripped,
-        or ``None`` on timeout.
+        command: The line to send (e.g. ``"AT+TEMP"``).
     """
     encoding = cfg_value(ctx.cfg, "encoding")
 
-    # 1. Drain - discard any stale bytes sitting in the receive buffer
+    # 1. Drain: discard stale bytes waiting in the receive buffer.
     ctx.serial.drain()
 
-    # 2. Send - one text line: send adds the configured line ending and
-    #    paces it (tx_char_delay_ms / tx_line_delay_ms).  ctx.serial.write
-    #    is for binary, sent exactly as given.
+    # 2. Send: one text line.  send adds the configured line ending and paces
+    #    it (tx_char_delay_ms / tx_line_delay_ms).  ctx.serial.write is for
+    #    binary, sent exactly as given.
     ctx.serial.send(command)
 
-    # 3. Read - wait for the device to reply (up to 1 second)
-    raw = ctx.serial.read_raw(timeout_ms=1000)
+    # 3. Read: wait for the device to reply.
+    raw = ctx.serial.read_raw(timeout_ms=_REPLY_TIMEOUT_S * 1000)
     if not raw:
         return None
-
     return raw.decode(encoding, errors="replace").strip()
-
-
-def _survey(ctx: PluginContext) -> None:
-    """Run a quick device survey: ID, temperature, and status.
-
-    Sends three commands and formats the results in a compact summary.
-    This shows how to call ``_send_cmd`` multiple times and build up
-    formatted output.
-
-    Args:
-        ctx: Plugin context for I/O and output.
-    """
-    queries = [
-        ("Product ID", "AT+PROD-ID"),
-        ("Temperature", "AT+TEMP"),
-        ("Status", "AT+STATUS"),
-    ]
-    ctx.io.output("── device survey ──")
-    for label, cmd in queries:
-        resp = _send_cmd(ctx, cmd)
-        if resp is None:
-            ctx.io.output(f"  {label}: (no response)", "red")
-        else:
-            # Multi-line responses get indented under the label
-            lines = resp.splitlines()
-            ctx.io.output(f"  {label}: {lines[0]}")
-            for line in lines[1:]:
-                ctx.io.output(f"    {line}")
-    ctx.io.output("── end survey ──")
 
 
 # ── Handlers ─────────────────────────────────────────────────────────────────
@@ -104,44 +84,41 @@ def _survey(ctx: PluginContext) -> None:
 
 
 def _handler(ctx: PluginContext, args: str) -> CmdResult:
-    """Query a device over the serial port and display results.
+    """Survey the device: send each query in turn and answer the replies as one record.
 
-    With no arguments, runs a survey of common device queries
-    (product ID, temperature, status) and formats the output.
-    With an argument, sends that as a single command.
-
-    This handler demonstrates the essential plugin I/O pattern:
-    wrap serial I/O in ``ctx.serial.io()`` so the terminal reader
-    doesn't consume your responses, do your I/O, then display
-    results.
+    The answer is a ``CmdResult.record``: ``data`` holds the replies under
+    their keys, the rows are its printed form, and the value is the product
+    ID.  Dispatch prints the rows, or hands ``data`` to ``--json`` and MCP,
+    so the handler prints nothing.  A query with no reply fails the whole
+    survey through ``CmdResult.fail``, which dispatch prints once.
 
     Args:
-        ctx: Plugin context for serial I/O, config, and output.
-        args: Optional AT command to send. Empty = run full survey.
+        ctx: Plugin context for serial I/O, config and output.
+        args: Must be empty: the survey takes no argument.
     """
-    # ctx.serial.io() suppresses terminal display and guarantees cleanup,
-    # even if an exception occurs inside the block.
+    if args.strip():
+        raise UsageError()
+    data: dict[str, str | list[str]] = {}
+    rows: list[tuple[str, str]] = []
+    # ctx.serial.io() takes the port from the terminal's reader, so the
+    # replies come here instead of the screen, and gives it back however the
+    # block ends.
     with ctx.serial.io():
-        command = args.strip()
-        if not command:
-            _survey(ctx)
-            return CmdResult.ok(value="")
-
-        # Single command mode
-        resp = _send_cmd(ctx, command)
-        if resp is None:
-            ctx.io.output(f"{command}: (no response)", "red")
-            return CmdResult.ok(value="")
-        for line in resp.splitlines():
-            ctx.io.output(f"  {line}")
-        return CmdResult.ok(value=resp)
+        for label, key, command, many in _QUERIES:
+            reply = _query(ctx, command)
+            if reply is None:
+                return CmdResult.fail(f"No reply to {command} in {_REPLY_TIMEOUT_S} s")
+            lines = reply.splitlines()
+            data[key] = lines if many else reply
+            rows.append((label, lines[0]))
+            rows.extend(("", f"  {line}") for line in lines[1:])
+    return CmdResult.record(data, rows, value=data["product_id"])
 
 
 # ── COMMAND (must be at end of file) ──────────────────────────────────────────
 COMMAND = Command(
-    "Query the device and display the response.",
+    "Survey the device: its product ID, temperature and status.",
     name="probe",
-    args="{command}",
     long_help=_LONG_HELP,
     handler=_handler,
     cfg={"encoding": "decodes each reply"},

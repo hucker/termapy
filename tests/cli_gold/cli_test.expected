@@ -2095,7 +2095,7 @@ demo> /help.plugin
 
 -- demo Plugins --
   /crcsend      Send text with XMODEM CRC-16 appended.
-  /probe        Query the device and display the response.
+  /probe        Survey the device: its product ID, temperature and status.
   /temp_plot    Sample temperature and show ASCII sparkline.
   /traffic      Inspect serial-port byte traffic (count, hexdump, rate, snoop).
 

@@ -77,6 +77,12 @@ def test_the_count_reads_in_the_singular_for_one():
     assert actual == ("1 script", "0 scripts", "7 scripts"), "naive plural, singular for one"
 
 
+def test_a_noun_with_its_own_plural_uses_it():
+    """A noun that takes no s gives its plural: '8 entries', but still '1 entry'."""
+    actual = tuple(counted(count, "entry", "entries") for count in (1, 0, 8))
+    assert actual == ("1 entry", "0 entries", "8 entries")
+
+
 def test_a_vanished_file_shows_question_marks():
     """A file that vanished between glob and stat lists with '?' for size and age instead of failing."""
     record = {"name": "gone.run", "bytes": 0, "mtime": None, "age_s": None}

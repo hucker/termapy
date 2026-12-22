@@ -177,6 +177,11 @@ def _handler_ctrl(ctx: PluginContext, args: str) -> CmdResult:
     return CmdResult.ok(value=f"^{key}")
 
 
+def _peek_output(ctx: PluginContext) -> str:
+    """The level ``/term.output cycle`` sets: the one after the current (``Command.peek``)."""
+    return next_in_cycle(ctx.ns("flags").get("output_level", "normal"), list(OUTPUT_LEVELS))
+
+
 def _handler_output(ctx: PluginContext, args: str) -> CmdResult:
     """Show or set the global output level.
 
@@ -190,7 +195,7 @@ def _handler_output(ctx: PluginContext, args: str) -> CmdResult:
         ctx.io.result(current)
         return CmdResult.ok(value=current)
     if arg.lower() == "cycle":
-        level = next_in_cycle(flags.get("output_level", "normal"), list(OUTPUT_LEVELS))
+        level = _peek_output(ctx)
     else:
         level = parse_output_level(arg)
         if level is None:
@@ -281,6 +286,11 @@ _EOL_TOKENS = {"cr": "\r", "lf": "\n", "crlf": "\r\n", "none": ""}
 _EOL_LABELS = {v: k for k, v in _EOL_TOKENS.items()}
 
 
+def _peek_eol(ctx: PluginContext) -> str:
+    """The ending ``/term.eol cycle`` sets: the one after the current (``Command.peek``)."""
+    return next_in_cycle(_EOL_LABELS.get(cfg_value(ctx.cfg, "eol"), "cr"), list(_EOL_TOKENS))
+
+
 def _handler_eol(ctx: PluginContext, args: str) -> CmdResult:
     """Show or set the line ending appended to sent commands.
 
@@ -297,13 +307,17 @@ def _handler_eol(ctx: PluginContext, args: str) -> CmdResult:
         ctx.io.result(label)
         return CmdResult.ok(value=label)
     if arg == "cycle":
-        cur = _EOL_LABELS.get(cfg_value(ctx.cfg, "eol"), "cr")
-        arg = next_in_cycle(cur, list(_EOL_TOKENS))
+        arg = _peek_eol(ctx)
     if arg not in _EOL_TOKENS:
         return CmdResult.fail(msg=f"Unknown line ending: {arg} (use {'/'.join(_EOL_TOKENS)}/cycle)")
     ctx.internal.apply_cfg("eol", _EOL_TOKENS[arg])
     ctx.io.result(arg)
     return CmdResult.ok(value=arg)
+
+
+def _peek_eol_rx(ctx: PluginContext) -> str:
+    """The mode ``/term.eol.rx cycle`` sets: the one after the current (``Command.peek``)."""
+    return next_in_cycle(cfg_value(ctx.cfg, "eol_rx"), list(RX_NEWLINE_MODES))
 
 
 def _handler_eol_rx(ctx: PluginContext, args: str) -> CmdResult:
@@ -323,7 +337,7 @@ def _handler_eol_rx(ctx: PluginContext, args: str) -> CmdResult:
         ctx.io.result(current)
         return CmdResult.ok(value=current)
     if arg == "cycle":
-        arg = next_in_cycle(cfg_value(ctx.cfg, "eol_rx"), list(RX_NEWLINE_MODES))
+        arg = _peek_eol_rx(ctx)
     if arg not in RX_NEWLINE_MODES:
         return CmdResult.fail(
             msg=f"Unknown receive newline: {arg} (use {'/'.join(RX_NEWLINE_MODES)}/cycle)"
@@ -377,6 +391,11 @@ def _handler_json_fmt_highlight(ctx: PluginContext, args: str) -> CmdResult:
     return _cfg_toggle(ctx, args, "json_fmt.highlight")
 
 
+def _peek_json_fmt_indent(ctx: PluginContext) -> int:
+    """The indent ``/term.json_fmt.indent cycle`` sets: the one after the current (``Command.peek``)."""
+    return next_in_cycle(cfg_value(ctx.cfg, "json_fmt.indent"), list(JSON_INDENTS))
+
+
 def _handler_json_fmt_indent(ctx: PluginContext, args: str) -> CmdResult:
     """Show or set the spaces per level JSON is indented by on screen: 0 (one line), 2 or 4.
 
@@ -390,7 +409,7 @@ def _handler_json_fmt_indent(ctx: PluginContext, args: str) -> CmdResult:
         ctx.io.result(str(current))
         return CmdResult.ok(value=current)
     if arg == "cycle":
-        new = next_in_cycle(current, list(JSON_INDENTS))
+        new = _peek_json_fmt_indent(ctx)
     else:
         new = int(arg) if arg.isdigit() else None
         if new not in JSON_INDENTS:
@@ -818,6 +837,7 @@ COMMAND = Command(
                 "{prefix}term.eol.markers (show \\r \\n markers for debugging)."
             ),
             handler=_handler_eol,
+            peek=_peek_eol,
             cfg={"eol": "set for the session; bare shows it"},
             sub_commands={
                 "rx": Command(
@@ -837,6 +857,7 @@ COMMAND = Command(
                         "Bare {prefix}term.eol.rx reports the current mode."
                     ),
                     handler=_handler_eol_rx,
+                    peek=_peek_eol_rx,
                     cfg={"eol_rx": "set for the session; bare shows it"},
                 ),
                 "markers": Command(
@@ -870,6 +891,7 @@ COMMAND = Command(
                 "(e.g. ``{prefix}port.list.quiet`` or ``{prefix}cap show foo --silent``)."
             ),
             handler=_handler_output,
+            peek=_peek_output,
             cfg={"output_level": "the value a load starts from"},
         ),
         "timestamps": Command(
@@ -981,6 +1003,7 @@ COMMAND = Command(
                     args="{0|2|4|cycle}",
                     help="Show or set the JSON indent on screen: 0 (one line), 2 or 4 spaces.",
                     handler=_handler_json_fmt_indent,
+                    peek=_peek_json_fmt_indent,
                     cfg={"json_fmt.indent": "set for the session; bare shows it"},
                 ),
             },

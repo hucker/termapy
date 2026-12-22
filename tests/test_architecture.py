@@ -3038,12 +3038,15 @@ def test_redundant_state_guard_fires_on_a_probe():
     def _handler(ctx, args):
         """Never run."""
 
+    def _peek(ctx):
+        """Never run."""
+
     root = Command(
         name="a",
         help="h",
         sub_commands={
             "flag": Command(help="h", args="{on|off|toggle}", handler=_handler, state=True),
-            "mode": Command(help="h", args="{x|y|cycle}", handler=_handler),
+            "mode": Command(help="h", args="{x|y|cycle}", handler=_handler, peek=_peek),
             "list": Command(help="h", args="{pattern}", handler=_handler, state=True),
         },
     )

@@ -2909,6 +2909,26 @@ def port_info(
     return Report(data, tuple(items), actual or "")
 
 
+def next_prop(ser: Any | None, key: str) -> object | None:
+    """The value ``cycle`` sets for a port setting: the one after the open port's, setting nothing.
+
+    The one answer for ``get_set_prop``'s ``cycle`` and the command's
+    ``peek``: the next of the setting's values, the standard rates for the
+    baud rate.
+
+    Args:
+        ser: Serial-like object, or None if disconnected.
+        key: Config key (e.g. "baud_rate").
+
+    Returns:
+        The value, or None with no port, where a cycle is refused.
+    """
+    if ser is None:
+        return None
+    attr, _coerce, _desc, valid = PORT_PROPS[key]
+    return next_in_cycle(getattr(ser, attr), valid or STANDARD_BAUD_RATES)
+
+
 def get_set_prop(ser: Any | None, cfg: Mapping[str, Any], key: str, args: str) -> Result:
     """Get, set or cycle a serial port property.
 
@@ -2950,7 +2970,7 @@ def get_set_prop(ser: Any | None, cfg: Mapping[str, Any], key: str, args: str) -
         return _not_connected()
     try:
         if val.lower() == SETTING_CYCLE:
-            typed = next_in_cycle(getattr(ser, attr), valid or STANDARD_BAUD_RATES)
+            typed = next_prop(ser, key)
         else:
             typed = coerce(val.upper() if key == "parity" else val)
         if valid and typed not in valid:
@@ -2975,6 +2995,24 @@ def get_set_prop(ser: Any | None, cfg: Mapping[str, Any], key: str, args: str) -
         return _result([_msg(f"{desc} error: {e}", "red")])
 
 
+def next_flow(ser: Any | None, cfg: Mapping[str, Any]) -> str | None:
+    """The mode ``cycle`` sets for flow control: the one after the config's, setting nothing.
+
+    The one answer for ``get_set_flow``'s ``cycle`` and the command's
+    ``peek``.
+
+    Args:
+        ser: Serial-like object, or None if disconnected.
+        cfg: Config dict.
+
+    Returns:
+        The mode, or None with no port, where a cycle is refused.
+    """
+    if ser is None:
+        return None
+    return next_in_cycle(cfg["serial"]["flow_control"], VALID_FLOW_CONTROLS)
+
+
 def get_set_flow(ser: Any | None, cfg: Mapping[str, Any], args: str) -> Result:
     """Get, set or cycle flow control mode.
 
@@ -2991,7 +3029,7 @@ def get_set_flow(ser: Any | None, cfg: Mapping[str, Any], args: str) -> Result:
     if ser is None:
         return _not_connected()
     if val == SETTING_CYCLE:
-        val = next_in_cycle(current, VALID_FLOW_CONTROLS)
+        val = next_flow(ser, cfg) or ""
     if val not in VALID_FLOW_CONTROLS:
         modes = "/".join([*VALID_FLOW_CONTROLS, SETTING_CYCLE])
         return _result([_msg(f"Invalid flow control: {val} (use {modes})", "red")])

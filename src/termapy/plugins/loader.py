@@ -385,6 +385,7 @@ def _flatten_command(
         shows=node.shows,
         cfg=dict(node.cfg),
         state=node.state,
+        peek=node.peek,
         uses_port=node.uses_port,
         runs_lines=node.runs_lines,
         intro=node.intro,

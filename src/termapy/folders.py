@@ -415,6 +415,45 @@ _REPLACE_WAITS_S = (0.005, 0.01, 0.02, 0.04)
 _READ_WAITS_S = (0.005, 0.01, 0.02, 0.04, 0.08, 0.16, 0.32, 0.4)
 
 
+def run_script_path(line: str, prefix: str, run_folder: Path) -> Path | None:
+    """The ``.run`` file that ``line`` runs (``<prefix>run NAME``), or None for any other line.
+
+    The name as ``/run`` finds it (``default_file_name``); the file may
+    not exist.
+
+    Args:
+        line: A command line, its prefix included.
+        prefix: The REPL prefix.
+        run_folder: The active config's ``run/`` folder.
+    """
+    words = line.split()
+    if len(words) < 2 or words[0] != f"{prefix}run":
+        return None
+    return default_file_name(run_folder / words[1], FOLDER_EXTS[RUN])
+
+
+def run_script_commands(line: str, prefix: str, run_folder: Path) -> list[str]:
+    """The commands of the ``.run`` file that ``line`` runs (``<prefix>run NAME``), comments and blank lines left out.
+
+    A listing of what a line does, for a page or a tooltip: ``[]`` for any
+    other line and for a script that cannot be read, never an error.
+
+    Args:
+        line: A command line, its prefix included.
+        prefix: The REPL prefix.
+        run_folder: The active config's ``run/`` folder.
+    """
+    path = run_script_path(line, prefix, run_folder)
+    if path is None:
+        return []
+    try:
+        text = read_script_text(path)
+    except (OSError, ValueError):
+        return []
+    stripped = (raw.strip() for raw in text.splitlines())
+    return [command for command in stripped if command and not command.startswith("#")]
+
+
 def read_atomic(path: Path | str | Traversable) -> bytes:
     """The bytes of a file ``write_atomic`` writes, read whole: the one way termapy reads a JSON file.
 

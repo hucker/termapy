@@ -183,9 +183,13 @@ class Column:
         return None
 
 
-def counted(count: int, noun: str) -> str:
-    """``"1 script"`` / ``"7 scripts"`` -- naive plural, as ``folder_line`` does."""
-    return f"{count} {noun}{'' if count == 1 else 's'}"
+def counted(count: int, noun: str, plural: str = "") -> str:
+    """``"1 script"`` / ``"7 scripts"`` -- naive plural, as ``folder_line`` does.
+
+    ``plural`` spells a noun that does not take an ``s``
+    (``counted(8, "entry", "entries")``).
+    """
+    return f"{count} {noun if count == 1 else plural or f'{noun}s'}"
 
 
 @dataclass(frozen=True)

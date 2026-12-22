@@ -16,7 +16,7 @@ from termapy.defaults import (
     VALID_STOP_BITS,
     cfg_value,
 )
-from termapy.folders import FOLDER_EXTS, RUN, default_file_name
+from termapy.folders import RUN, run_script_commands
 from termapy.help_dynamic import compose, port_status
 from termapy.plugins import (
     CapabilitySet,
@@ -526,6 +526,21 @@ def _make_prop_handler(key: str) -> Callable[[PluginContext, str], CmdResult]:
     return _handler
 
 
+def _make_prop_peek(key: str) -> Callable[[PluginContext], object | None]:
+    """A port setting's ``Command.peek``: the value its ``cycle`` sets, from ``port_control.next_prop``."""
+
+    def _peek(ctx: PluginContext) -> object | None:
+        return port_control.next_prop(ctx.internal.port(), key)
+
+    _peek.__doc__ = f"The {key} a cycle sets on the open port, or None with no port."
+    return _peek
+
+
+def _peek_flow(ctx: PluginContext) -> str | None:
+    """The flow control ``/port.flow_control cycle`` sets, or None with no port (``Command.peek``)."""
+    return port_control.next_flow(ctx.internal.port(), ctx.cfg)
+
+
 def _handler_baud_rate(ctx: PluginContext, args: str) -> CmdResult:
     """Query (bare) or set the port's baud rate; a set takes ``custom=true`` for a rate off the standard list.
 
@@ -584,7 +599,10 @@ def _handler_reset(ctx: PluginContext, args: str) -> CmdResult:
     rows: list = []
     for label, command in (("Soft", soft), ("Hard", hard)):
         rows.append((label, command or "(not set)"))
-        rows.extend(("", f"  {line}") for line in _run_file_lines(ctx, command))
+        rows.extend(
+            ("", f"  {line}")
+            for line in run_script_commands(command, ctx.prefix, ctx.fs.folder(RUN))
+        )
     if banner:
         rows.append(("Banner", f"{banner}  (profile)"))
     else:
@@ -599,23 +617,6 @@ def _reset_banner(ctx: PluginContext) -> str:
     device = active.get("device") if isinstance(active, dict) else None
     banner = device.get("startup_banner") if isinstance(device, dict) else None
     return banner if isinstance(banner, str) else ""
-
-
-def _run_file_lines(ctx: PluginContext, command: str) -> list[str]:
-    """The commands of the .run file ``command`` runs, comments and blank lines left out; [] for any other command."""
-    words = command.split()
-    if len(words) < 2 or words[0] != f"{ctx.prefix}run":
-        return []
-    path = default_file_name(ctx.fs.folder(RUN) / words[1], FOLDER_EXTS[RUN])
-    try:
-        text = path.read_text(encoding="utf-8")
-    except OSError:
-        return []
-    return [
-        line.strip()
-        for line in text.splitlines()
-        if line.strip() and not line.lstrip().startswith("#")
-    ]
 
 
 def _make_reset_handler(kind: str) -> Callable[[PluginContext, str], CmdResult]:
@@ -986,6 +987,7 @@ COMMAND = Command(
                 "cycle moves to the next standard rate, wrapping at the end."
             ),
             handler=_handler_baud_rate,
+            peek=_make_prop_peek("baud_rate"),
             cfg={
                 "serial.baud_rate": "set for the session; bare shows it",
                 "serial.custom_baud": "set true for the session by custom=true; bare carries it in data",
@@ -997,6 +999,7 @@ COMMAND = Command(
             args=_choices_args(VALID_BYTE_SIZES),
             help="Show or set data bits.",
             handler=_make_prop_handler("byte_size"),
+            peek=_make_prop_peek("byte_size"),
             cfg={"serial.byte_size": "set for the session; bare shows it"},
             needs=CapabilitySet.PORT_SETTINGS,
         ),
@@ -1012,6 +1015,7 @@ COMMAND = Command(
                 "  S - space (always 0)"
             ),
             handler=_make_prop_handler("parity"),
+            peek=_make_prop_peek("parity"),
             cfg={"serial.parity": "set for the session; bare shows it"},
             needs=CapabilitySet.PORT_SETTINGS,
         ),
@@ -1019,6 +1023,7 @@ COMMAND = Command(
             args=_choices_args(VALID_STOP_BITS),
             help="Show or set stop bits.",
             handler=_make_prop_handler("stop_bits"),
+            peek=_make_prop_peek("stop_bits"),
             cfg={"serial.stop_bits": "set for the session; bare shows it"},
             needs=CapabilitySet.PORT_SETTINGS,
         ),
@@ -1035,6 +1040,7 @@ COMMAND = Command(
                 "hang transmission silently."
             ),
             handler=_handler_flow,
+            peek=_peek_flow,
             cfg={"serial.flow_control": "set for the session; bare shows it"},
             needs=CapabilitySet.PORT_SETTINGS,
         ),

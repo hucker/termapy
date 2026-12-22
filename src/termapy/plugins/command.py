@@ -669,6 +669,14 @@ class Command:
             ``/port.baud_rate {value|cycle} {custom=<bool>}`` (registry
             ``state-declared``).  Requires ``safety="safe"``, no ``picker``
             and no required argument, checked at construction.
+        peek: For a setting that cycles, the value ``cycle`` would set now,
+            found without setting it: ``peek(ctx)`` changes nothing, and
+            answers None where a cycle would be refused (no port).  The
+            handler's ``cycle`` branch calls it too, so what a button's
+            tooltip names is what a click sets (registry
+            ``cycle-peek-declared``).  Required when the synopsis offers
+            ``cycle`` and refused when it does not, checked at construction.
+            Not inherited.
         runs_lines: True when the command runs lines it is given rather than
             using the port itself: a script (``/run``), a ``cmd=`` value
             (``/repeat``).  The gate cannot answer for those lines and the
@@ -718,6 +726,7 @@ class Command:
     maturity: str = ""
     shows: bool = False
     state: bool = False
+    peek: Callable[[PluginContext], object] | None = None
     uses_port: bool = False
     runs_lines: bool = False
     intro: str = ""
@@ -755,6 +764,7 @@ class Command:
             )
         self.cfg = validate_cfg_uses(self.cfg, self.name)
         _validate_state(self)
+        _validate_peek(self)
         if self.intro and not self.sub_commands:
             raise ValueError(
                 f"/{self.name or '<command>'}: intro= introduces a family, "
@@ -1091,6 +1101,8 @@ class PluginInfo:
         state: ``Command.state``, or True for a setting's synopsis
             (``is_setting_synopsis``): its bare form reports current
             state, so ``/help`` runs it for CURRENT STATE.
+        peek: ``Command.peek``: the value ``cycle`` would set now, for a
+            setting whose synopsis offers it.
         uses_port: ``Command.uses_port``: it may use the open port, by
             argument, so a one-shot connects first.
         runs_lines: ``Command.runs_lines``: it runs lines it is given, so a
@@ -1120,6 +1132,7 @@ class PluginInfo:
     maturity: str = "stable"
     shows: bool = False
     state: bool = False
+    peek: Callable[[PluginContext], object] | None = None
     uses_port: bool = False
     runs_lines: bool = False
     intro: str = ""
@@ -1166,6 +1179,7 @@ class PluginInfo:
             # A setting's bare form reports it: the synopsis says so, once.
             _store(self, "state", True)
         _validate_state(self)
+        _validate_peek(self)
 
     @property
     def bare_command(self) -> str:
@@ -1224,6 +1238,17 @@ def is_setting_synopsis(args: str) -> bool:
     return args.endswith(endings) and not has_required_arg(args)
 
 
+def offers_cycle(args: str) -> bool:
+    """True when a synopsis offers the ``cycle`` word in one of its ``{optional}`` groups.
+
+    ``/term.eol {cr|lf|crlf|none|cycle}`` and ``/port.baud_rate
+    {value|cycle} {custom=<bool>}`` do; ``/term.echo {on|off|toggle}``
+    does not.  Such a command declares ``peek`` (registry
+    ``cycle-peek-declared``).
+    """
+    return any(SETTING_CYCLE in group[1:-1].split("|") for group in _OPTIONAL_GROUP.findall(args))
+
+
 def _validate_state(command: Command | PluginInfo) -> None:
     """Refuse a ``state`` declaration ``/help`` could not run bare and silently.
 
@@ -1247,6 +1272,24 @@ def _validate_state(command: Command | PluginInfo) -> None:
         raise ValueError(f"{label}: {declared} runs the bare form, and this one opens a picker")
     if has_required_arg(command.args) or any(spec.required for spec in command.params):
         raise ValueError(f"{label}: state= runs the bare form, and this one needs an argument")
+
+
+def _validate_peek(command: Command | PluginInfo) -> None:
+    """Refuse a cycle with no ``peek``, and a ``peek`` with no cycle (registry ``cycle-peek-declared``).
+
+    One check for both records, as ``_validate_state`` is, so a host's
+    ``register_hook`` is held to what a loaded command is.
+
+    Raises:
+        ValueError: The synopsis offers ``cycle`` and no ``peek`` is
+            declared, or the other way round.
+    """
+    label = f"/{command.name or '<command>'}"
+    cycles = offers_cycle(command.args)
+    if cycles and command.peek is None:
+        raise ValueError(f"{label}: a synopsis offering cycle needs peek=, the value a cycle sets")
+    if command.peek is not None and not cycles:
+        raise ValueError(f"{label}: peek= says what cycle sets, and this synopsis offers no cycle")
 
 
 def validate_cfg_uses(cfg: Mapping[str, str], name: str) -> dict[str, str]:

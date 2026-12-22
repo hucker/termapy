@@ -74,7 +74,8 @@ gives:
 
 DTR and RTS show each line's level, as bare `/port.dtr` and `/port.rts` report
 it. The buttons update after every command, and when the port connects or
-disconnects. `-` means that no port is open.
+disconnects. `-` means that no port is open. Each tooltip says the level now
+and the level a click sets.
 
 Some sessions have no desktop to open things on: over SSH, or in a `--web` tab
 served to the network. There, three buttons print in the log window instead.

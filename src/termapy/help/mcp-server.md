@@ -274,6 +274,16 @@ In every `run_command` reply, `captured_artifacts` lists the capture files a com
 
 Under MCP, termapy is the agent's way to the device: ports, profiles with their safety tiers, captures, protocol tests and memory all work. The host is a job for the agent's own tools. A shell, or renaming and deleting files, goes through your MCP client, which asks you action by action. So termapy withholds them, rather than open a second route around that permission. termapy also withholds settings that act later in your own session (on-connect commands, the TUI's buttons), because no client permission reaches them.
 
+The host access below is refused by default, on the main routes. A variable in the server's shell opens each one:
+
+| Host access (refused by default on the main routes) | Opt in with |
+| --- | --- |
+| Files outside the config directory | `TERMAPY_MCP_FS_UNCONFINED=1` |
+| Serial ports | `TERMAPY_ALLOWED_PORTS` naming them |
+| Network sockets (`socket://`, `rfc2217://`) | `TERMAPY_MCP_NET_EGRESS=1`, and `TERMAPY_ALLOWED_PORTS` naming the host exactly |
+| Environment variables (`/env`, `$(env.X)`) | `TERMAPY_MCP_ENV_ENABLED=1` |
+| The machine beyond the allowed devices (whole USB bus, programs holding a port, `/log.fingerprint`, `/app.alive`) | `TERMAPY_MCP_HOST_INFO=1` |
+
 What an MCP client may do is the MCP column of termapy's capability table. The server refuses a command or config key that needs a capability it lacks. `/help capability` lists every capability, with the frontends that have it. The limits below are capabilities the server never has, whatever its shell sets (`manage_files`, `code_folder_writes`, `on_connect_commands`, `ui_settings`, `os_shell`). The opt-ins are the ones a flag grants:
 
 - **Shell escape (`/os`)** never runs under MCP: it needs the `os_shell` capability, which the server never has. `TERMAPY_OS_CMD_ENABLED` does not change that. It opens `/os` only at the TUI and CLI.

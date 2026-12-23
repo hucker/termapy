@@ -22,6 +22,10 @@ Or use the REPL command:
 /var.set ADDR 01
 ```
 
+A name is case-sensitive: `$(PORT)` and `$(port)` are two variables. A name
+starts with a letter or an underscore, and holds only letters, digits and
+underscores.
+
 ## Capturing command output
 
 Use `<-` to run a command and store its answer in a variable. A

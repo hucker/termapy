@@ -2,6 +2,8 @@
 
 The demo device is a simulated serial device for exploring termapy
 without hardware. See [Installation](installation.md) for how to start it.
+It also gives the test suite a deterministic target. The suite drives it end
+to end, through the same code paths a real device uses.
 
 ## Entering demo mode
 
@@ -43,13 +45,15 @@ The demo creates a complete project at `termapy_cfg/demo/` with:
   Timestamps (shows whether timestamps are on), Soft Reset and Hard Reset
 - **Scripts**: welcome, at_demo, gps_demo, smoke_test, status_check, var_demo, expect_test, assert_demo, crc_tour, zmodem_demo, doc_screenshots, demo-hard-reset
 - **Protocol test files**: at_test, bitfield_inline, modbus_inline
-- **Plugins**: cmd (custom shortcut), probe (device query), temp_plot (sparkline), traffic (RX/TX byte tap)
+- **Plugins**: cmd (`/crcsend`, text with a CRC-16), probe (device query), temp_plot (sparkline), traffic (RX/TX byte tap)
 - **Symbol table**: sym/demo.symbols.json, names for the `mem` addresses (try `/sym main`, `/sym 0x2010`, `/sym.search g*`), with two constants the build holds (`/sym kBaud`, `/sym CONSOLE`)
 - **Device file**: dev/console.device.json, the UART block as a part. The `CONSOLE` pointer constant points at it, so the block's registers also answer to the firmware's name (try `/sym CONSOLE_MODE`, `/mem.read CONSOLE_MODE.ON`, `/sym.info`)
 - **Profile**: demo.profile.json, the device's commands, which the config's `profile_path` loads at connect, so the welcome lists them (try `/help.target`, `/profile.info`)
 - **Memory**: 16 KB of RAM behind the full `MEM.R` / `MEM.W` / `MEM.M` / `MEM.INFO` spec (try `/mem.dump gTemp 16`, `/mem.read U1MODE`, `/mem.write U1MODE.ON 0`, `/mem.str sBanner`, `/mem.or gFlags 0x10`). After `/profile.load demo_legacy.profile.json`, the legacy `mem <addr> [count]` / `mem <addr> =<hex>` grammar reaches the same bytes
 
 ## Device commands
+
+> **Note:** The demo command sets (AT, NMEA, Modbus) are not validated protocol implementations. They simulate familiar interfaces so you can explore termapy's features without hardware.
 
 The simulated device supports three protocols:
 
@@ -62,8 +66,8 @@ The simulated device supports three protocols:
 | `AT+TEMP`                  | Simulated temperature reading (22-25C)  |
 | `AT+LED <on\|off> {--blink}` | Set the LED (optionally blinking)      |
 | `AT+STATUS`                | LED state, uptime, connections          |
-| `AT+NAME?` / `AT+NAME=val` | Query or set device name                |
-| `AT+BAUD?` / `AT+BAUD=val` | Query or set baud rate                  |
+| `AT+NAME?` / `AT+NAME=val` | Query or set device name (max 32 chars) |
+| `AT+BAUD?` / `AT+BAUD=val` | Query or set baud rate (9600, 19200, 38400, 57600, 115200) |
 | `AT+EOL?` / `AT+EOL=cr\|lf\|crlf` | Switch the device's response line ending (test `/term.eol.rx`) |
 | `AT+PROD-ID`               | Product ID (`BASSOMATIC-77`)            |
 | `AT+RESET`                 | Simulated reboot sequence               |
@@ -77,9 +81,11 @@ The simulated device supports three protocols:
 | `AT+PKT`                   | Emit the next of four fixed packets under a catalog CRC, for `/proto.crc.find` to name (not listed in `AT+HELP`) |
 | `AT+PKT.CUSTOM`            | Emit the next of 13 fixed packets under a secret poly, for `/proto.crc.reverse` (not listed in `AT+HELP`) |
 | `AT+PKT.CUSTOM.REVEAL`     | Print the secret poly's Rocksoft params (not listed in `AT+HELP`) |
-| `mem <addr> [len]`         | Hex memory dump                         |
+| `mem <addr> [len]`         | Hex memory dump (deterministic, max 256 bytes) |
 
 ### GPS / NMEA
+
+The device responds to standard NMEA queries and PMTK configuration commands. The position is fixed at the 50-yard line of Lumen Field, Seattle.
 
 | Command  | Response                                      |
 | -------- | --------------------------------------------- |
@@ -87,6 +93,8 @@ The simulated device supports three protocols:
 | `$GPRMC` | Recommended minimum nav (pos, speed, date)    |
 | `$GPGSA` | DOP and active satellites                     |
 | `$GPGSV` | Satellites in view                            |
+| `$PMTK220,1000` | Set update rate (acknowledged, no effect) |
+| `$PMTK314,...` | Configure sentence output (acknowledged) |
 
 ### Control lines and reset
 
@@ -148,7 +156,7 @@ The device supports function codes 0x03 (read holding registers) and 0x06
 
 | Plugin       | Command       | What it does                                                                |
 | ------------ | ------------- | --------------------------------------------------------------------------- |
-| cmd.py       | `/cmd`        | Custom shortcut, wraps a device command                                     |
+| cmd.py       | `/crcsend`    | Send text with an XMODEM CRC-16 appended                                    |
 | probe.py     | `/probe`      | Device survey: three queries answered as one record                         |
 | temp_plot.py | `/temp_plot`  | Sample temperature N times, draw ASCII sparkline                            |
 | traffic.py   | `/traffic.*`  | RX/TX byte tap: count, hex-dump, rate, snoop (passive observer pattern)     |

@@ -4075,3 +4075,22 @@ line only was weighed: it would show nothing for an edit the automatic
 check loaded a few lines earlier. **Where:** `ReplEngine.reload_changed_plugins` and `reload_plugins`,
 `loader.plugin_files`, `loader._SourceOnlyLoader`, `/plugin.reload`; rule
 `plugin-reload-between-entries`.
+
+## 2026-12-22 — `-e` puts back the `/` that Git Bash rewrote
+
+Git Bash on Windows rewrites each argument that looks like a POSIX path
+before it starts a Windows program. `/print hi` arrives as
+`C:/Program Files/Git/print hi`. Every `-e` command starts with `/`, so none
+ran from Git Bash. After a port, the rewritten text went to the device as a
+device line.
+
+**Undo, not a hint.** The rewrite is exact. `MSYSTEM` marks the session, and
+`SHELL` names its bash, so the folder that replaced `/` is known. termapy puts
+the `/` back in each `-e` word that starts with that folder, alone or after
+`=`. A hint in the error was weighed: the text would still reach a device
+first, and the friction would stay. A literal path under the Git install,
+typed after `-e`, would lose its folder; no use for one was found.
+
+**Only the `-e` words.** Git Bash converts the other flags' paths correctly:
+`--cfg-dir /c/work` arrives as `C:/work`, which is what was meant.
+**Where:** `entry.undo_git_bash_paths`, `entry.git_bash_root`, `_ExecCommand`.

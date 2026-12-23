@@ -9,11 +9,13 @@ removes the folder whole, and refuses before anything goes when it cannot.
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 
 import pytest
 from cfg_on_disk import write_config
+from child_session import child_session
 
 from termapy.config import (
     delete_config,
@@ -303,6 +305,99 @@ class TestRenameCarriesEverySidecar:
         )
         left = sorted(path.name for path in lab.rglob("bench*"))
         assert left == [], f"nothing keeps the old name: {left}"
+
+
+@pytest.mark.rule("config-deleted-once")
+class TestRenamePutsBackAPartialMove:
+    """A rename that stops partway puts back every file it moved, and says nothing was renamed."""
+
+    def test_a_sidecar_that_cannot_move_puts_the_rest_back(self, tmp_path):
+        """A sidecar whose new name a folder holds stops the rename, and the .cfg and history moved before it go back."""
+        # Arrange -- bench.log cannot become lab.log: a folder has that name
+        old = _make_cfg(tmp_path, "bench", history=True)
+        folder = old.parent
+        (folder / "bench.log").write_text("> hi", encoding="utf-8")
+        (folder / "lab.log").mkdir()
+
+        # Act
+        with pytest.raises(OSError) as caught:
+            rename_config(str(old), "lab")
+
+        # Assert
+        actual = sorted(path.name for path in folder.iterdir())
+        expected = ["bench.cfg", "bench.history", "bench.log", "lab.log", "run"]
+        assert actual == expected, "every file moved before the failure went back"
+        assert not (tmp_path / "lab").exists(), "the folder kept its name"
+        assert str(caught.value).startswith("Nothing renamed: bench.log could not be moved"), (
+            "the error names the file that stopped it"
+        )
+
+    @pytest.mark.skipif(
+        sys.platform != "win32", reason="only Windows refuses to rename an open file"
+    )
+    def test_a_log_held_open_puts_the_rest_back(self, tmp_path):
+        """A log another program holds open stops the rename at the log, and the .cfg and history go back (2026-12-22)."""
+        # Arrange -- as a second session holds its log
+        old = _make_cfg(tmp_path, "bench", history=True)
+        folder = old.parent
+        log = folder / "bench.log"
+        log.write_text("> hi", encoding="utf-8")
+
+        # Act
+        with log.open(encoding="utf-8"), pytest.raises(OSError) as caught:
+            rename_config(str(old), "lab")
+
+        # Assert
+        actual = sorted(path.name for path in folder.iterdir())
+        expected = ["bench.cfg", "bench.history", "bench.log", "run"]
+        assert actual == expected, "the config is whole under its old name"
+        assert str(caught.value).startswith("Nothing renamed: bench.log could not be moved"), (
+            "the error names the file that stopped it"
+        )
+
+
+@pytest.mark.rule("config-deleted-once")
+class TestAConfigOpenInAnotherTermapy:
+    """A config another running termapy has loaded is neither renamed nor deleted, and the error names that session."""
+
+    def test_a_rename_is_refused_and_names_the_session(self, tmp_path):
+        """The rename refuses before it moves anything, naming the session by its frontend and PID."""
+        # Arrange
+        old = _make_cfg(tmp_path, "bench", history=True)
+        state = os.environ["TERMAPY_STATE_DIR"]
+
+        # Act
+        with (
+            child_session(state, config=str(old), open_port="COM4") as (_, crumb),
+            pytest.raises(OSError) as caught,
+        ):
+            rename_config(str(old), "lab")
+
+        # Assert
+        actual = str(caught.value)
+        expected = f"Config in use, nothing renamed: bench is open in termapy cli, PID {crumb.pid}"
+        assert actual == expected, "the error names the session to close"
+        assert old.is_file(), "the config kept its name"
+        assert not (tmp_path / "lab").exists(), "nothing moved to the new name"
+
+    def test_a_delete_is_refused_and_names_the_session(self, tmp_path):
+        """The delete refuses before it removes anything, naming the session by its frontend and PID."""
+        # Arrange
+        path = _make_cfg(tmp_path, "bench")
+        state = os.environ["TERMAPY_STATE_DIR"]
+
+        # Act
+        with (
+            child_session(state, config=str(path), open_port="COM4") as (_, crumb),
+            pytest.raises(OSError) as caught,
+        ):
+            delete_config(path)
+
+        # Assert
+        actual = str(caught.value)
+        expected = f"Config in use, nothing deleted: bench is open in termapy cli, PID {crumb.pid}"
+        assert actual == expected, "the error names the session to close"
+        assert (path.parent / "run" / "hello.run").is_file(), "the folder is whole"
 
 
 @pytest.mark.rule("config-deleted-once")

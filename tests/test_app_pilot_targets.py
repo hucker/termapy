@@ -574,6 +574,11 @@ def _filename_ready(app) -> bool:
     return len(buttons) == 1 and buttons.first().region.width > 0
 
 
+def _error_notes(app) -> list[str]:
+    """The error notices on screen now, oldest first: what a dialog's failure shows over it."""
+    return [str(note.message) for note in app._notifications if note.severity == "error"]
+
+
 def _picker_on(app, name: str):
     """The Cfg picker the Cfg button opens, with the config ``name`` highlighted."""
 
@@ -744,6 +749,66 @@ class TestConfigPickerActsInPlace:
                 assert moved, "the session is on the renamed config, and the picker lists it"
                 assert not Path(path).parent.exists(), "nothing of the session stayed in proj/"
                 assert isinstance(app.screen, ConfigPicker), "the picker is still open"
+
+        _run(scenario)
+
+    def test_a_rename_that_fails_says_so_over_the_picker(self, app_factory, tmp_path):
+        """A rename that fails shows its error over the picker, which keeps the config under its old name (2026-12-22)."""
+
+        async def scenario():
+            from termapy.dialogs import ConfigPicker
+
+            app, _, _ = app_factory()
+            _, other = _write_cfg(tmp_path, name="other")
+            folder = Path(other).parent
+            (folder / "other.log").write_text("> hi", encoding="utf-8")
+            (folder / "bench.log").mkdir()  # other.log cannot become bench.log
+            async with app.run_test(size=(120, 40)) as pilot:
+                await pilot.pause()
+                picker, _ = _picker_on(app, "other")
+                await _highlight(pilot, picker, other)
+
+                # Act
+                await pilot.click("#picker-rename")
+                await until(pilot, lambda: _filename_ready(app))
+                app.screen.query_one("#filename-input", Input).value = "bench"
+                await pilot.click("#filename-ok")
+                noticed = await until(pilot, lambda: bool(_error_notes(app)), seconds=15)
+
+                # Assert
+                notes = _error_notes(app)
+                assert noticed, "the failure is shown over the picker, not only behind it"
+                assert notes[0].startswith("Rename failed: Nothing renamed: other.log"), notes
+                assert isinstance(app.screen, ConfigPicker), "the picker is still open"
+                assert "other" in _listed(picker), "and lists the config under its old name"
+                assert Path(other).is_file(), "which kept every file"
+
+        _run(scenario)
+
+    def test_a_refused_name_says_why_over_the_picker(self, app_factory, tmp_path):
+        """A name no OS allows is refused before any command, with the reason over the picker."""
+
+        async def scenario():
+            from termapy.dialogs import ConfigPicker
+
+            app, _, _ = app_factory()
+            _, other = _write_cfg(tmp_path, name="other")
+            async with app.run_test(size=(120, 40)) as pilot:
+                await pilot.pause()
+                picker, _ = _picker_on(app, "other")
+                await _highlight(pilot, picker, other)
+
+                # Act
+                await pilot.click("#picker-rename")
+                await until(pilot, lambda: _filename_ready(app))
+                app.screen.query_one("#filename-input", Input).value = "con"
+                await pilot.click("#filename-ok")
+                noticed = await until(pilot, lambda: bool(_error_notes(app)))
+
+                # Assert
+                assert noticed, "the reason is shown over the picker"
+                assert isinstance(app.screen, ConfigPicker), "the picker is still open"
+                assert Path(other).is_file(), "and the config kept its name"
 
         _run(scenario)
 
@@ -956,6 +1021,48 @@ class TestScriptPickedDelete:
                 assert renamed, "and /proto.rename keeps the .pro"
                 assert back, "the picker is in front again"
                 assert _highlighted_name(ol) == "new.pro", "on the renamed script"
+
+        _run(scenario)
+
+    @pytest.mark.rule("one-handler-per-command")
+    @pytest.mark.rule("config-deleted-once")
+    def test_the_proto_pickers_failed_rename_says_so(self, app_factory):
+        """A /proto.rename that fails shows its error over the Proto picker, which stays open."""
+
+        async def scenario():
+            app, _, path = app_factory()
+            proto = Path(path).parent / "proto"
+            proto.mkdir()
+            (proto / "old.pro").write_text("# x\n", encoding="utf-8")
+            (proto / "new.pro").write_text("# y\n", encoding="utf-8")
+
+            async with app.run_test(size=(140, 40)) as pilot:
+                await pilot.pause()
+                app._btn_proto()
+                await pilot.pause()
+                picker = app.screen
+                assert isinstance(picker, ProtoPicker), "the Proto button's picker is open"
+                ol = picker.query_one("#proto-list", OptionList)
+                listed = await until(pilot, lambda: ol.option_count >= 2)
+                assert listed, "both files are listed"
+                names = [_option_name(ol, i) for i in range(ol.option_count)]
+                ol.highlighted = names.index("old.pro")
+
+                # Act -- rename old.pro onto new.pro, which is taken
+                await pilot.click("#proto-rename")
+                prompted = await until(pilot, lambda: isinstance(app.screen, FilenameDialog))
+                assert prompted, "Rename asks for the new name"
+                dialog = app.screen
+                assert isinstance(dialog, FilenameDialog), "the name dialog is in front"
+                dialog.query_one("#filename-input", Input).value = "new"
+                dialog.submit()
+                noticed = await until(pilot, lambda: bool(_error_notes(app)), seconds=15)
+
+                # Assert
+                assert noticed, "the failure is shown over the picker"
+                assert "File already exists: new.pro" in _error_notes(app)[0], _error_notes(app)
+                assert app.screen is picker, "the picker is in front again"
+                assert (proto / "old.pro").is_file(), "and the file kept its name"
 
         _run(scenario)
 
@@ -1455,6 +1562,12 @@ def _text_offset(app, text: str) -> tuple[int, int]:
     x = log.content_region.x - log.region.x + lines[index].index(text) + 1
     y = log.content_region.y - log.region.y + index - round(log.scroll_offset.y)
     return x, y
+
+
+def _option_name(option_list: OptionList, index: int) -> str:
+    """The file name of a picker list's row ``index``; empty for a header row."""
+    option_id = option_list.get_option_at_index(index).id
+    return Path(str(option_id)).name if option_id else ""
 
 
 def _highlighted_name(option_list: OptionList) -> str:

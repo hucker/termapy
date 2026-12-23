@@ -706,6 +706,59 @@ class TestCtrlCBeforeTheCommand:
         assert "never" not in result.stdout, "the command never ran"
 
 
+@pytest.fixture
+def json_cli(tmp_path):
+    """A ``--json`` one-shot's CLI on the DEMO port, writing to a terminal (``screen_json``), in color."""
+    from termapy.cli import CLITerminal
+    from termapy.defaults import default_cfg
+
+    default_serial = default_cfg()["serial"]
+    assert isinstance(default_serial, dict), "DEFAULT_CFG['serial'] is a dict"
+    cfg = {**default_cfg(), "serial": {**default_serial, "port": "DEMO", "baud_rate": 115200}}
+    config_path = tmp_path / "rig" / "rig.cfg"
+    config_path.parent.mkdir()
+    config_path.write_text(json.dumps(cfg), encoding="utf-8")
+    terminal = CLITerminal(cfg, str(config_path), term_width=120, exec_json=True)
+    terminal.repl.global_root = tmp_path
+    assert terminal._connect() is True, "the DEMO port opens"
+    # What the CLI sets when stdout is a terminal (capsys is not one).
+    terminal.repl.screen_json = True
+    yield terminal
+    terminal._disconnect()
+
+
+@pytest.mark.rule("json-oneshot-stdout-is-envelopes")
+class TestJsonOneShotAtATerminal:
+    """At a terminal a --json one-shot's envelope is laid out for a person; a pipe keeps one line each."""
+
+    def test_the_envelope_is_laid_out_by_json_fmt(self, json_cli, capsys):
+        """At a terminal the envelope is indented by json_fmt.indent, and highlighting leaves no markup behind."""
+        # Arrange
+        capsys.readouterr()
+
+        # Act
+        json_cli.repl.dispatch_full(json_cli.repl.with_json("/print hi"))
+
+        # Assert
+        out = capsys.readouterr().out
+        lines = out.splitlines()
+        assert json.loads(out)["cmd"] == "/print hi", f"stdout is one JSON document: {out!r}"
+        assert lines[:2] == ["{", '  "cmd": "/print hi",'], f"indented by 2: {lines[:3]}"
+
+    def test_indent_0_keeps_one_line_at_a_terminal(self, json_cli, capsys):
+        """json_fmt.indent 0 is one line, at a terminal as in a pipe."""
+        # Arrange
+        json_cli.repl.store_cfg("json_fmt.indent", 0)
+        capsys.readouterr()
+
+        # Act
+        json_cli.repl.dispatch_full(json_cli.repl.with_json("/print hi"))
+
+        # Assert
+        [envelope] = _envelopes(capsys.readouterr().out)
+        assert envelope["success"] is True, envelope
+
+
 def _envelopes(stdout: str) -> list[dict]:
     """Every line of ``stdout`` read as JSON: a line that is not fails the test."""
     return [json.loads(line) for line in stdout.splitlines() if line.strip()]

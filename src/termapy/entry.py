@@ -939,8 +939,11 @@ def _run_mode(
                 # text is a command, which runs in full below.
                 cli_flags.run_port_send(record.config, record.exec_cmd, wait)
             # --exec is for piping and scripting, where ANSI escapes pollute
-            # captured stdout and break grep/awk/jq: it runs without color.
-            session = SessionArgs(**record._asdict())._replace(no_color=True, wait=wait)
+            # captured stdout and break grep/awk/jq: it runs without color
+            # there.  At a terminal a person reads it, in color as the REPL is,
+            # unless --no-color says otherwise (Rich also honors NO_COLOR).
+            no_color = record.no_color or not sys.stdout.isatty()
+            session = SessionArgs(**record._asdict())._replace(no_color=no_color, wait=wait)
             _run_session(session, start="cli")
         case RunArgs():
             _run_session(SessionArgs(**record._asdict()), start="cli")

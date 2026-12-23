@@ -676,6 +676,12 @@ $(GOLD_FILE) <- /print kept in the file > gold_var.txt
 /print a device name is no file > nul
 /print nor is a reserved character > gold?.txt
 /run.record aux
+/print === section: a recording replays as commands ===
+/run.record gold_rec
+/print recorded line
+/run.record
+/run.dump gold_rec
+/run gold_rec
 /print === section: a running capture's file is the capture's ===
 /cap.text gold_cap.txt timeout=60s
 /print planted > gold_cap.txt

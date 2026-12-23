@@ -12,11 +12,13 @@ populate ``/help run``'s subcommand listing.
 The recorder subscribes to ReplEngine's post-dispatch observer
 (``ctx.internal.add_post_dispatch_observer``).  Every successful
 dispatch -- REPL command or device command -- is appended to the
-target file as raw text.  Failed dispatches and ``/run.record``
-itself are skipped.  The file is opened with ``mode="x"`` (exclusive
-create; refuses if the file exists) and ``.flush()`` runs after
-every write, so a crash mid-recording leaves a partial but usable
-file.
+target file with the REPL prefix in front, the way a .run file
+spells a command; the observer sees the line without it, and a
+line without it replays as text for the device.  Failed dispatches
+and ``/run.record`` itself are skipped.  The file is opened with
+``mode="x"`` (exclusive create; refuses if the file exists) and
+``.flush()`` runs after every write, so a crash mid-recording
+leaves a partial but usable file.
 
 The loop from "I figured this out at the prompt" to "this is a
 reusable .run script" reduces to:
@@ -132,7 +134,9 @@ def _start(ctx: PluginContext, raw_name: str) -> CmdResult:
             return
         if not result.success:
             return
-        _active.file.write(line + "\n")
+        # Dispatch saw the line without its prefix; a .run line without
+        # one is text for the device, so the prefix goes back on.
+        _active.file.write(f"{ctx.prefix}{line.lstrip()}\n")
         _active.file.flush()
         _active.line_count += 1
 
@@ -189,7 +193,8 @@ _LONG_HELP = """\
 Record successfully-dispatched REPL and device commands to a
 .run file in the per-config run/ directory.  {prefix}run.record itself
 and failed dispatches are skipped, so the resulting file plays
-back cleanly.
+back cleanly.  Each command is written with its {prefix}; a device
+line is written as {prefix}term.send <line>, which sends it again.
 
 Usage:
   {prefix}run.record <filename>    Start recording (auto-adds .run).

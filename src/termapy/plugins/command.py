@@ -905,7 +905,9 @@ class LifecycleHook:
     - ``on_disconnect``   - fires before the serial port is closed (user-initiated).
     - ``on_config_load``  - fires after switching to a new config via ``/cfg.load``,
       with the namespaces already emptied; a plugin does here what a cleared dict
-      cannot, such as closing a file or telling a widget.
+      cannot, such as closing a file or telling a widget.  A folder plugin's
+      also fires after a saved plugin file reloads, with the namespaces kept
+      (``ReplEngine.reload_changed_plugins``).
     - ``on_script_start`` - fires when a script begins executing.
     - ``on_script_stop``  - fires after a script finishes, including on
                             ``/stop`` or exception.  Mirrors ``on_script_start``.

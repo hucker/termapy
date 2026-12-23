@@ -3688,6 +3688,10 @@ class SerialTerminal(TerminalHost, App):
         delay_s = cfg_seconds(self.cfg, "multiline_paste_delay_ms")
         prefix = cmd_prefix(self.cfg)
         sent = 0
+        # The paste is one entry point: a saved plugin loads before its
+        # first line, and none loads until it ends (registry
+        # plugin-reload-between-entries).
+        self.repl.reload_changed_plugins()
         # A /repeat or /run.last in the paste leaves the stop to it (in_sequence).
         self.repl.pasting = True
         try:

@@ -95,7 +95,7 @@ from termapy.plugins.command import (
     resolve_long_help,
     synopsis_pieces,
 )
-from termapy.plugins.loader import command_entries
+from termapy.plugins.loader import command_entries, plugin_files
 from termapy.plugins.output_levels import RESULT_MIN_RANK
 from termapy.plugins.params import parse_params
 from termapy.plugins.registry import LiveMapping, LiveSequence, Registry, RegistryDraft
@@ -137,6 +137,22 @@ _PRUNE_LIFECYCLE: frozenset[str] = _CORE_LIFECYCLE | {"on_app_stop"}
 # the frontend's own hooks.  Everything else came from a folder and is
 # rebuilt on every resolution.
 _EXTERNAL_KEEP: frozenset[str] = frozenset({"built-in", "app"})
+
+
+def _plugin_changes(
+    before: dict[Path, tuple[str, int, int]], after: dict[Path, tuple[str, int, int]]
+) -> list[tuple[Path, str, str]]:
+    """Each plugin file that is new, changed or removed between two stamps: its path, layer and change."""
+    changes: list[tuple[Path, str, str]] = []
+    for path in sorted(before.keys() | after.keys(), key=lambda path: (path.name, str(path))):
+        if path not in before:
+            changes.append((path, after[path][0], "new"))
+        elif path not in after:
+            changes.append((path, before[path][0], "removed"))
+        elif before[path] != after[path]:
+            changes.append((path, after[path][0], "changed"))
+    return changes
+
 
 # A button label's placeholder for its setting's value (ReplEngine.setting_text),
 # what it shows when the setting has none to give, and the mark after a label
@@ -499,6 +515,16 @@ class ReplEngine:
         self.trusted_only = trusted_only
         self.global_root = global_root
         self._trusted_notice_shown = False
+        # Each plugin file the last load executed: its layer, modification
+        # time and size.  None until the first load (reload_changed_plugins).
+        self._plugin_stamps: dict[Path, tuple[str, int, int]] | None = None
+        # The stamps /plugin.reload compares with: the config load's, then
+        # its own last call's (its CHANGE column).
+        self._listed_stamps: dict[Path, tuple[str, int, int]] | None = None
+        self._reload_lock = threading.Lock()
+        # What a reload printed at the start of a line that answers with a
+        # JSON envelope: the envelope carries it in output_lines.
+        self._held_reload_lines: list[str] = []
         self._script_depth: int = 0
         # Set by a frontend while it sends a paste line by line (in_sequence).
         self.pasting = False
@@ -1020,11 +1046,7 @@ class ReplEngine:
             with ``--json``, else ``""``.
         """
         line = f"{self.prefix}{self._redirected(line.removeprefix(self.prefix).strip())}"
-        word, _, args = line.removeprefix(self.prefix).strip().partition(" ")
-        name, _, suffix_json = self.split_suffixes(word)
-        head, _ = _split_command_arg(self.commands.get(name), args)
-        _, flag_json = _strip_json_flag(head)
-        wants_json = suffix_json or flag_json
+        wants_json = self._line_wants_json(line)
         lines: list[str] = []
         result = self.dispatch_to(line, lines.append, level=None if wants_json else "quiet")
         if wants_json or (result.success and result.value is None):
@@ -1063,7 +1085,9 @@ class ReplEngine:
             call_level: Optional per-call output level to re-apply
                 around the emission.
         """
-        envelope = result.envelope(cmd_text, output_lines)
+        # A reload at the start of this line printed into the envelope.
+        held, self._held_reload_lines = self._held_reload_lines, []
+        envelope = result.envelope(cmd_text, [*held, *output_lines])
         saved_emit_level = self.ctx._call_level
         if call_level is not None:
             self.ctx._call_level = call_level
@@ -1469,9 +1493,142 @@ class ReplEngine:
         Returns:
             One load-report row per plugin file (``load_report``).
         """
+        # Taken before the load, so a save made during it reloads next time.
+        self._plugin_stamps = self._plugin_stamps_now()
         with self._editing_registry() as draft:
             draft.keep_sources(_EXTERNAL_KEEP)
             return self._load_folders(draft)
+
+    def _plugin_layers(self) -> tuple[list[tuple[Path, str]], str]:
+        """The plugin folders a load reads, global first, each with its label; and why the config has none.
+
+        The reason is ``""`` when the config's own folder is in the list: a
+        bundled (read-only) config has no data folder, and ``cfg_data_dir``
+        refuses it with the remedy spelled out.
+        """
+        from termapy.config import cfg_plugins_dir, global_plugins_dir
+
+        layers = [(global_plugins_dir(self.global_root), "global")]
+        if not self.config_path:
+            return layers, ""
+        try:
+            layers.append((cfg_plugins_dir(self.config_path), Path(self.config_path).stem))
+        except RuntimeError as e:
+            return layers, str(e)
+        return layers, ""
+
+    def _plugin_stamps_now(self) -> dict[Path, tuple[str, int, int]]:
+        """Each plugin file a load would execute now: its layer, modification time and size."""
+        if self.trusted_only:
+            return {}
+        stamps: dict[Path, tuple[str, int, int]] = {}
+        for folder, layer in self._plugin_layers()[0]:
+            for path in plugin_files(folder):
+                try:
+                    info = path.stat()
+                except OSError:
+                    continue  # removed between the listing and the stat
+                stamps[path] = (layer, info.st_mtime_ns, info.st_size)
+        return stamps
+
+    def reload_changed_plugins(self, *, hold: bool = False) -> list[str]:
+        """Load the folder plugins again when a file is new, changed or removed; at an entry point only.
+
+        Each entry point calls this first: ``dispatch_full`` for a typed,
+        clicked or CLI line, the MCP call before its gate, the TUI's paste
+        before its first line.  Inside a script, a paste or a running
+        command it does nothing, so everything one entry point runs uses
+        one version of the code, and a save made meanwhile loads at the
+        next entry point (registry ``plugin-reload-between-entries``).
+
+        The reload line prints first, then what the load prints (a
+        ``Plugin error:``), then the folder plugins' ``on_config_load``
+        hooks run.  ``ctx.ns()`` keeps its contents: a reload is not a
+        config load.  Nothing reloads before the first load, and nothing
+        under ``trusted_only``, which reads no folder.  The comparison is a
+        listing and a stat per file: 44 us on Linux and 116 us on Windows
+        for five files (2026-12-22).
+
+        Args:
+            hold: Capture what the reload prints and return it instead: the
+                line answers with a JSON envelope, which is the whole answer
+                (registry ``envelope-is-the-whole-answer``).
+
+        Returns:
+            The lines the reload printed when ``hold``, else ``[]``.
+        """
+        if self._plugin_stamps is None or self.in_sequence or self._handler_depth:
+            return []
+        # Two threads at an entry point at once (an MCP call and a plugin
+        # timer's dispatch): one reloads, the other goes on with what it has.
+        if not self._reload_lock.acquire(blocking=False):
+            return []
+        try:
+            stamps = self._plugin_stamps_now()
+            if stamps == self._plugin_stamps:
+                return []
+            changes = ", ".join(
+                f"{path.name} ({layer}, {change})"
+                for path, layer, change in _plugin_changes(self._plugin_stamps, stamps)
+            )
+            diag_log.info("plugin reload: %s", changes)
+            if not hold:
+                self._reload_plugins(f"Reloaded plugins: {changes}")
+                return []
+            held: list[str] = []
+            with self._io_redirected(
+                lambda text, color=None: held.append(str(text)),
+                lambda text: held.append(markup_to_plain(str(text))),
+            ):
+                self._reload_plugins(f"Reloaded plugins: {changes}")
+            return held
+        finally:
+            self._reload_lock.release()
+
+    def reload_plugins(self) -> list[Record] | None:
+        """Load every folder plugin again, changed or not: ``/plugin.reload``, through ``ctx.internal``.
+
+        What the automatic reload does, asked for: the folders load, then
+        the folder plugins' ``on_config_load`` hooks run, and ``ctx.ns()``
+        keeps its contents.  A script may ask for it; the automatic reload
+        never runs inside one.  Each row says what changed since the
+        config loaded or since the last call (``load_report.reload_rows``),
+        whichever reload loaded the change.
+
+        Returns:
+            The plugin rows with their ``change``, and a row per file now
+            gone; None under ``trusted_only``, which reads no folder.
+        """
+        if self.trusted_only:
+            return None
+        with self._reload_lock:
+            before = self._listed_stamps or {}
+            records = self._reload_plugins("")
+            after = self._plugin_stamps or {}
+            self._listed_stamps = after
+        changes = {
+            (layer, load_report.plugin_file(path.name)): change
+            for path, layer, change in _plugin_changes(before, after)
+        }
+        return load_report.reload_rows(records, changes)
+
+    def _reload_plugins(self, announce: str) -> list[Record]:
+        """Load the folder plugins, after ``announce`` when there is one, then run their ``on_config_load``."""
+        if announce:
+            self.write(announce, "green")
+        records = self.resolve_plugins()
+        self.load_report.put(load_report.PLUGIN, records)
+        self._run_hooks("on_config_load", folder_only=True)
+        return records
+
+    def _line_wants_json(self, line: str) -> bool:
+        """Whether ``line`` answers with a JSON envelope: ``.json`` or ``--json`` on a command, ``--json`` or request mode on a device line."""
+        if not line.startswith(self.prefix):
+            return bool(cfg_value(self.cfg, "request_mode")) or _strip_json_flag(line)[1]
+        word, _, args = line.removeprefix(self.prefix).strip().partition(" ")
+        name, _, suffix_json = self.split_suffixes(word)
+        head, _ = _split_command_arg(self.commands.get(name), args)
+        return suffix_json or _strip_json_flag(head)[1]
 
     def _load_folders(self, draft: RegistryDraft) -> list[Record]:
         """Load the global and per-config plugin folders into ``draft``; a load-report row per file."""
@@ -1483,21 +1640,15 @@ class ReplEngine:
                 )
                 self._trusted_notice_shown = True
             return []
-        from termapy.config import cfg_plugins_dir, global_plugins_dir
-
         records: list[Record] = []
-        layers = [(global_plugins_dir(self.global_root), "global")]
-        if self.config_path:
-            cfg_name = Path(self.config_path).stem
-            try:
-                layers.append((cfg_plugins_dir(self.config_path), cfg_name))
-            except RuntimeError as e:
-                # A bundled (read-only) cfg has no data folder to scan;
-                # cfg_data_dir refuses it with the remedy spelled out.
-                self.write(f"Plugin error: {e}", ERROR_COLOR)
-                records.append(
-                    load_report.load_record(load_report.PLUGIN, layer=cfg_name, error=str(e))
+        layers, no_cfg_folder = self._plugin_layers()
+        if no_cfg_folder:
+            self.write(f"Plugin error: {no_cfg_folder}", ERROR_COLOR)
+            records.append(
+                load_report.load_record(
+                    load_report.PLUGIN, layer=Path(self.config_path).stem, error=no_cfg_folder
                 )
+            )
         for folder, source in layers:
             records.extend(
                 self._install_layer(draft, load_plugins_from_dir(folder, source), source, folder)
@@ -1635,6 +1786,7 @@ class ReplEngine:
                     *symbols_session.autoload(self.ctx, self.config_path, self.global_root),
                 ]
             )
+            self._listed_stamps = self._plugin_stamps
             # Every file the load brought in, the folder plugins first: what
             # code this session runs besides termapy's own.
             for record in self.load_report.records:
@@ -1643,8 +1795,12 @@ class ReplEngine:
                 else:
                     diag_log.info("  loaded %s", load_report.diag_line(record))
             self._show_load_report()
+        self._run_hooks(name)
+
+    def _run_hooks(self, name: str, *, folder_only: bool = False) -> None:
+        """Run the lifecycle hooks named *name* in load order; ``folder_only`` skips built-in and app hooks."""
         for hook in self._registry.lifecycle_hooks:
-            if hook.name != name:
+            if hook.name != name or (folder_only and hook.source in _EXTERNAL_KEEP):
                 continue
             # Plugin hook handlers are third-party code and can raise
             # anything.  BoundaryException signals the reviewed broad
@@ -2261,6 +2417,43 @@ class ReplEngine:
         Returns:
             CmdResult with success/error status and elapsed time.
         """
+        # The entry point's plugin check (registry plugin-reload-between-entries).
+        # A line that answers with a JSON envelope carries what the reload
+        # printed in its output_lines instead (envelope-is-the-whole-answer).
+        held = self.reload_changed_plugins(hold=self._line_wants_json(cmd))
+        if held:
+            self._held_reload_lines = held
+        try:
+            return self._route_full(
+                cmd,
+                log=log,
+                echo_markup=echo_markup,
+                status=status,
+                serial_write=serial_write,
+                is_connected=is_connected,
+                eol_label=eol_label,
+                report=report,
+            )
+        finally:
+            if held:
+                # A line that answered without an envelope prints them after.
+                for line in self._held_reload_lines:
+                    self.write(line)
+                self._held_reload_lines = []
+
+    def _route_full(
+        self,
+        cmd: str,
+        *,
+        log: Callable[[str, str], None] | None,
+        echo_markup: Callable[[str], None] | None,
+        status: Callable[[str, str], None] | None,
+        serial_write: Callable[[bytes], None] | None,
+        is_connected: Callable[[], bool] | None,
+        eol_label: Callable[[str], str] | None,
+        report: bool,
+    ) -> CmdResult:
+        """``dispatch_full``'s routing, after the entry point's plugin check; the arguments are its own."""
         prefix = self.prefix
         _log = log or (lambda _d, _t: None)
         _echo = echo_markup or (lambda _t: None)

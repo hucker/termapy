@@ -94,6 +94,12 @@ class InternalHandle:
     # call it after writing; only the engine knows the global root, so it
     # is forwarded rather than reimplemented in the handler.
     reload_devices: Callable | None = None
+    # reload_plugins() -> list[dict] | None: load every folder plugin again
+    # (ReplEngine.reload_plugins) and return the plugin rows, each with what
+    # changed (load_report.reload_rows);
+    # None under TERMAPY_TRUSTED_PLUGINS_ONLY, which reads no folder.
+    # /plugin.reload calls it: only the engine holds the registry.
+    reload_plugins: Callable | None = None
     # library_layers() -> [(folder, label)]: the device libraries, global
     # then per-config (devices.library_layers), for the same reason as
     # reload_devices -- only the engine knows the global root, and a

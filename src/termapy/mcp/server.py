@@ -795,6 +795,10 @@ class MCPHost(TerminalHost):
                     if level != "normal":
                         self.ctx._call_level = level
                     try:
+                        # A saved plugin loads first, so the gate below
+                        # reads the declaration the call will run
+                        # (registry plugin-reload-between-entries).
+                        self.repl.reload_changed_plugins()
                         # Profile-aware path: bare device commands that
                         # match a loaded profile entry get sent + parsed
                         # per the response schema, returning a typed value.

@@ -175,6 +175,7 @@ $(BUTTONS) <- /cfg custom_buttons
 /run.list status
 /proto.list *inline*
 /plugin.list absent*
+/plugin.reload
 
 # ── REPL: port control - read all properties ────────────────────────────────
 /print === section: port read ===

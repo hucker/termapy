@@ -689,6 +689,7 @@ class TerminalHost:
             # must see the converters the CURRENT config loaded.
             converters=self.repl.converters,
             reload_devices=self.repl.reload_devices,
+            reload_plugins=self.repl.reload_plugins,
             library_layers=self.repl.library_layers,
             load_report=lambda: self.repl.load_report.records,
             json_layout=self.repl.json_layout,

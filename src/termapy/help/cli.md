@@ -583,6 +583,12 @@ termapy my_device --exec /proto.crc.calc crc16-modbus 01 03 00 00 00 02
 One command per invocation: termapy refuses a second `-e`, or a line break
 inside one. Put several commands in a `.run` file, and run it with `--run`.
 
+**Git Bash on Windows.** Before termapy starts, Git Bash turns an argument
+that starts with `/` into a path under its install folder. So `/print`
+arrives as `C:/Program Files/Git/print`. termapy puts the `/` back in the
+words after `-e`, in a command and after a `=`. So `-e /print hi` works as
+typed. Other shells pass the words unchanged.
+
 A one-shot opens the config's port only when its command uses it: a device
 line, or a command whose declaration says so (`/term.send`, `/term.raw`,
 `/expect`). So `termapy my_device -e /port.list` lists the ports with the

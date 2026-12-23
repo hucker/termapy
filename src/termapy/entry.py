@@ -21,14 +21,68 @@ never pulls Textual into the import graph.
 from __future__ import annotations
 
 import argparse
+import os
 import sys
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import TYPE_CHECKING, Any, NoReturn
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Callable, Mapping, Sequence
 
     from termapy.cli_modes import Mode, SessionArgs
+
+
+def git_bash_root(environ: Mapping[str, str]) -> str:
+    """The folder Git Bash puts in place of ``/``, as it spells it: ``C:/Program Files/Git/``; empty outside it.
+
+    Git Bash, like every MSYS2 shell, marks its sessions with ``MSYSTEM`` and
+    names its bash in ``SHELL``: ``...\\Git\\bin\\bash.exe`` for Git for
+    Windows, ``...\\msys64\\usr\\bin\\bash.exe`` for MSYS2.  The root is
+    the folder above ``bin``, or above ``usr\\bin``.  A root that is a whole
+    drive is never one: every drive path would match it.
+    """
+    shell = environ.get("SHELL", "")
+    if not environ.get("MSYSTEM") or not shell:
+        return ""
+    folder = PureWindowsPath(shell).parent
+    if folder.name.lower() != "bin":
+        return ""
+    root = folder.parent
+    if root.name.lower() == "usr":
+        root = root.parent
+    return f"{root.as_posix()}/" if root.name else ""
+
+
+def undo_git_bash_paths(words: Sequence[str], environ: Mapping[str, str]) -> list[str]:
+    """``words`` as typed, where Git Bash turned a leading ``/`` into its install folder.
+
+    Git Bash rewrites each argument that looks like a POSIX path before a
+    Windows program starts: ``/print`` arrives as
+    ``C:/Program Files/Git/print``, and ``cmd=/print`` as
+    ``cmd=C:/Program Files/Git/print``.  So in Git Bash no ``-e`` command ran,
+    and after a port the rewritten text went to the device (2026-12-22).  The
+    rewrite is exact, so the undo is too: a word that starts with the
+    install folder, alone or after ``=``, gets its ``/`` back.  Outside Git
+    Bash and MSYS2 (no ``MSYSTEM``) nothing changes, and with
+    ``MSYS_NO_PATHCONV=1`` Git Bash rewrites nothing to undo.
+
+    Args:
+        words: The words after ``-e``, as the process received them.
+        environ: The process environment.
+    """
+    root = git_bash_root(environ)
+    if not root:
+        return list(words)
+    folded = root.casefold()
+    restored = []
+    for word in words:
+        key, equals, value = word.partition("=")
+        if word.casefold().startswith(folded):
+            word = "/" + word[len(root) :]
+        elif equals and value.casefold().startswith(folded):
+            word = f"{key}=/{value[len(root) :]}"
+        restored.append(word)
+    return restored
 
 
 class _ExecCommand(argparse.Action):
@@ -51,7 +105,7 @@ class _ExecCommand(argparse.Action):
         values: str | Sequence[Any] | None,
         option_string: str | None = None,
     ) -> None:
-        words = [str(word) for word in (values or [])]
+        words = undo_git_bash_paths([str(word) for word in (values or [])], os.environ)
         command = " ".join(words)
         # Recorded before it is judged, so a refusal under --json still
         # answers with the command's envelope (cli_flags.answer_startup_failure).
@@ -405,8 +459,8 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="COMMAND",
         dest="exec_cmd",
         help=(
-            "Run one command and exit (CLI mode, implies --cli and "
-            "--no-color).  The command is the rest of the line, quotes "
+            "Run one command and exit (CLI mode, implies --cli; no color "
+            "into a pipe or a file).  The command is the rest of the line, quotes "
             "optional, so -e goes last.  One per invocation: several go "
             "in a .run file (--run)"
         ),

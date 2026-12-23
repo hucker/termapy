@@ -236,7 +236,7 @@ def _run_scenario(frontend: str, scenario: str, root: Path) -> dict[str, dict[st
             return False
         return all(
             str(app.query_one(f"#{btn_id}", Button).label) == text
-            for btn_id, text in app._setting_labels.items()
+            for btn_id, (text, _tip) in app._setting_shown.items()
         )
 
     async def body() -> dict[str, dict[str, str] | None]:

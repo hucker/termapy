@@ -638,7 +638,7 @@ A button can show the value of the setting it changes. Put `{value}` in its name
 {"enabled": true, "name": "Echo {value}", "command": "/term.echo toggle", "tooltip": "Local echo of sent lines"}
 ```
 
-The button reads `Echo off`, and a click turns it into `Echo on*`. The `*` means the config file still has the old value. The button also follows a change you type or a script makes. A new config starts with three of these in a column on the right: EOL, Echo and Color. The demo has a Timestamps button. `/help custom-buttons` has the details.
+The button reads `Echo off`, and a click turns it into `Echo on*`. The `*` means the config file still has the old value. The tooltip says the value now and what a click sets it to. The button also follows a change you type or a script makes. A new config starts with three of these in a column on the right: EOL, Echo and Color. The demo has a Timestamps button. `/help custom-buttons` has the details.
 
 ### Hardware line control
 

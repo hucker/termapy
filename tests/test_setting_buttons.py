@@ -11,7 +11,7 @@ from __future__ import annotations
 import pytest
 
 from termapy.defaults import DEFAULT_CFG
-from termapy.repl import SETTING_NO_VALUE
+from termapy.repl import SETTING_NO_VALUE, SettingTip, setting_tip
 from termapy.scripting import value_text
 
 pytestmark = pytest.mark.rule("setting-button-reads-its-command")
@@ -99,3 +99,58 @@ def test_no_port_shows_a_dash(cli):
     """With the port closed the gate refuses the read, and the button shows - rather than a stale level."""
     cli._disconnect()
     assert cli.repl.setting_text("port.dtr toggle") == SETTING_NO_VALUE, "no port, no level"
+
+
+@pytest.mark.parametrize(
+    ("change", "command", "tip", "expected"),
+    [
+        (
+            "/term.timestamps off",
+            "term.timestamps toggle",
+            "Timestamps on received lines",
+            SettingTip("Timestamps on received lines", now="off", click="on"),
+        ),
+        ("/port.dtr 1", "port.dtr toggle", "", SettingTip("", now="1", click="0")),
+        ("/term.eol cr", "term.eol cycle", "", SettingTip("", now="cr", click="lf")),
+        (
+            "/port.baud_rate 115200",
+            "port.baud_rate cycle",
+            "",
+            SettingTip("", now="115200", click="230400"),
+        ),
+    ],
+)
+def test_the_tooltip_says_the_value_now_and_what_a_click_sets(cli, change, command, tip, expected):
+    """A setting button's tooltip holds its own text, the value now, and the value a toggle or a cycle sets."""
+    # Arrange
+    assert cli.repl.dispatch_full(change).success, change
+
+    # Act
+    read = cli.repl.setting_read(command)
+    actual = setting_tip(tip, command, read, peeked=cli.repl.setting_peek(command))
+
+    # Assert
+    assert actual == expected, f"the tooltip after {change}"
+
+
+def test_the_tooltip_says_when_the_session_changed_the_setting(cli):
+    """A value the session set away from the config file is named as not saved, beside the label's *."""
+    # Arrange
+    assert cli.repl.dispatch_full("/term.timestamps on").success, "timestamps on"
+
+    # Act
+    actual = setting_tip(
+        "", "term.timestamps toggle", cli.repl.setting_read("term.timestamps toggle"), unsaved=True
+    )
+
+    # Assert
+    assert actual == SettingTip("", now="on", unsaved=True, click="off")
+
+
+def test_with_no_port_the_tooltip_says_why_and_offers_no_click(cli):
+    """With the port closed the tooltip names the refusal, and has no Click line, since a click would be refused too."""
+    cli._disconnect()
+
+    actual = setting_tip("Toggle DTR.", "port.dtr toggle", cli.repl.setting_read("port.dtr toggle"))
+
+    assert actual == SettingTip("Toggle DTR.", now="Disconnected.", refused=True)

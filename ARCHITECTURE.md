@@ -1063,6 +1063,7 @@ carries the current count).  Every test module and what it covers, from its docs
 
 | File                                | Covers                                                                                                                                             |
 | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| test_action_tooltips.py             | An action button's tooltip says what a click runs, from its command's declarations (registry `button-tooltip-from-declarations`)                   |
 | test_alias_chip_coverage.py         | Cross-module contract: every chip family has a matching mfg alias                                                                                  |
 | test_app_config.py                  | Tests for app.py config utilities, custom buttons, and script editor                                                                               |
 | test_app_dirs.py                    | Tests for app_dirs.app_state_dir and app_config_dir                                                                                                |
@@ -1108,6 +1109,7 @@ carries the current count).  Every test module and what it covers, from its docs
 | test_credits_data.py                | The dependency registry must agree with pyproject.toml, the vendored tree, and the surfaces that render it                                         |
 | test_credits_sync.py                | Guard the markdown -> credits.py sync                                                                                                              |
 | test_ctrl_keys.py                   | Tests for control characters reaching the device: /term.ctrl, and the TUI's Ctrl+C and Ctrl+D                                                      |
+| test_cycle_peek.py                  | A setting that cycles declares the value its cycle sets, and the two agree (registry `cycle-peek-declared`)                                        |
 | test_defaults.py                    | Tests for defaults.py - validation constants, preview helpers                                                                                      |
 | test_defaults_untouched.py          | `DEFAULT_CFG` refuses a write at every depth, and `default_cfg` is the copy to change                                                              |
 | test_demo.py                        | Tests for FakeSerial demo device - ASCII, GPS/NMEA, Modbus RTU, and config setup                                                                   |

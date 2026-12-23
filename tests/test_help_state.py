@@ -75,6 +75,11 @@ def _unused(ctx, args):
     return None
 
 
+def _unused_peek(ctx):
+    """A peek for a declaration test."""
+    return None
+
+
 class TestTheDeclaration:
     def test_it_defaults_off_and_reaches_the_plugin_info(self, cli):
         """The tag reaches the PluginInfo: /term.eol and /cfg.list carry it, a command that acts does not, and it is not shows."""
@@ -95,7 +100,9 @@ class TestTheDeclaration:
         # Act
         loaded = _flatten_command(setting, "flag", "", "built-in")[0]
         cli.repl.register_hook(
-            Command(name="mode", args="{a|b|cycle}", help="A mode.", handler=_unused)
+            Command(
+                name="mode", args="{a|b|cycle}", help="A mode.", handler=_unused, peek=_unused_peek
+            )
         )
         per_item = PluginInfo(name="x", args="<item> {on|off|toggle}", help="h", handler=_unused)
 

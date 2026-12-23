@@ -24,11 +24,12 @@ from pathlib import Path
 import pytest
 import serial
 from cfg_on_disk import write_config
-from pilot_wait import dispatch_on_worker, start_on_worker, until
+from pilot_wait import dispatch_on_worker, start_on_worker, steady, until
+from rich.text import Text
 from textual.widgets import Button
 
 from termapy.defaults import DEFAULT_CFG, default_cfg
-from termapy.folders import FOLDERS, PLUGIN, SYMBOLS_SUFFIX
+from termapy.folders import FOLDERS, PLUGIN, RUN, SYMBOLS_SUFFIX, ensure_folder
 from termapy.plugins.capabilities import STATE_MESSAGES
 from termapy.plugins.command import CmdResult, LifecycleHook
 
@@ -319,6 +320,177 @@ class TestCustomButtons:
                     "Timestamps off",
                     "Timestamps on*",
                 ], "the label is what bare /term.timestamps answers, marked when the file differs"
+
+        _run(scenario)
+
+    @pytest.mark.rule("setting-button-reads-its-command")
+    def test_the_tooltip_says_the_value_now_and_what_a_click_sets(self, app_factory):
+        """A value button's tooltip keeps its own text and follows each click: Now: the value, Click: what the next click sets."""
+        button_cfg = {**_TIMESTAMPS_BUTTON, "tooltip": "Timestamps on received lines"}
+        app, _, _ = app_factory(custom_buttons=[button_cfg])
+
+        async def scenario():
+            async with app.run_test() as pilot:
+                # Arrange
+                button = app.query_one(".custom-btn", Button)
+
+                def tooltip() -> Text:
+                    """The button's tooltip, which a setting button paints as Text."""
+                    assert isinstance(button.tooltip, Text), "a setting tooltip is styled Text"
+                    return button.tooltip
+
+                await until(pilot, lambda: "Now" in str(button.tooltip))
+                shown = [tooltip()]
+
+                # Act
+                await _press(app, pilot, button)
+                shown.append(tooltip())
+
+                # Assert
+                rule = "\u2500" * len("Timestamps on received lines")
+                actual = [text.plain for text in shown]
+                expected = [
+                    f"Timestamps on received lines\n{rule}\n  Now  off\nClick  on",
+                    f"Timestamps on received lines\n{rule}\n  Now  on  (not saved)\nClick  off",
+                ]
+                assert actual == expected, (
+                    "the tooltip says the value now and what a click sets, as the label changes"
+                )
+                styled = [
+                    (shown[1].plain[span.start : span.end], str(span.style))
+                    for span in shown[1].spans
+                ]
+                assert ("on", "bold green") in styled, f"the value now stands out: {styled!r}"
+                assert ("off", "bold cyan") in styled, (
+                    f"the value a click sets has its own color: {styled!r}"
+                )
+
+        _run(scenario)
+
+    @pytest.mark.rule("cycle-peek-declared")
+    def test_the_tooltip_names_the_value_a_cycle_sets(self, app_factory):
+        """A cycling button's Click line names the next value, from its command's peek, and moves on with each click."""
+        button_cfg = {
+            "enabled": True,
+            "name": "EOL {value}",
+            "command": "{prefix}term.eol cycle",
+            "tooltip": "Line ending sent after each command",
+        }
+        app, _, _ = app_factory(custom_buttons=[button_cfg], eol="\r")
+
+        async def scenario():
+            async with app.run_test() as pilot:
+                # Arrange
+                button = app.query_one(".custom-btn", Button)
+                await until(pilot, lambda: "Click" in str(button.tooltip))
+                shown = [str(button.tooltip)]
+
+                # Act
+                await _press(app, pilot, button)
+                await until(pilot, lambda: "crlf" in str(button.tooltip))
+                shown.append(str(button.tooltip))
+
+                # Assert
+                actual = [text.splitlines()[2:] for text in shown]
+                expected = [
+                    ["  Now  cr", "Click  lf"],
+                    ["  Now  lf  (not saved)", "Click  crlf"],
+                ]
+                assert actual == expected, "the Click line names what the next click sets"
+
+        _run(scenario)
+
+    @pytest.mark.rule("button-tooltip-from-declarations")
+    def test_the_tooltip_says_what_a_click_runs(self, app_factory):
+        """Hovering an action button paints its own text, a rule, the line a click runs marked destructive, and the reset_soft it reads."""
+        button_cfg = {
+            "enabled": True,
+            "name": "Soft Reset",
+            "command": "{prefix}port.reset.soft",
+            "tooltip": "Restart the device's program",
+        }
+        app, _, _ = app_factory(custom_buttons=[button_cfg], reset_soft="AT+RESET")
+
+        async def scenario():
+            async with app.run_test() as pilot:
+                # Arrange
+                button = app.query_one(".custom-btn", Button)
+                settled = await steady(pilot, lambda: button.region)
+                assert settled.width > 0, "the button is laid out before the mouse moves"
+
+                # Act
+                entered = await pilot.hover(button)
+                await until(pilot, lambda: "Click" in str(button.tooltip))
+
+                # Assert
+                assert entered, "the hover landed on the button"
+                tooltip = button.tooltip
+                assert isinstance(tooltip, Text), "an action tooltip is styled Text"
+                rule = "\u2500" * len("Restart the device's program")
+                expected = (
+                    f"Restart the device's program\n{rule}\n"
+                    "     Click  /port.reset.soft  (destructive)\n"
+                    "reset_soft  AT+RESET"
+                )
+                assert tooltip.plain == expected, (
+                    "the tooltip says what a click runs and what decides it"
+                )
+                styled = [
+                    (tooltip.plain[span.start : span.end], str(span.style))
+                    for span in tooltip.spans
+                ]
+                assert ("/port.reset.soft", "bold cyan") in styled, (
+                    f"the line has the click color: {styled!r}"
+                )
+                assert ("AT+RESET", "bold green") in styled, (
+                    f"the key's value has the value color: {styled!r}"
+                )
+
+        _run(scenario)
+
+    @pytest.mark.rule("button-tooltip-from-declarations")
+    def test_a_long_scripts_tooltip_points_at_the_file(self, app_factory):
+        """A button that runs a long script shows its title and count, its first five commands, then where to open the rest."""
+        button_cfg = {
+            "enabled": True,
+            "name": "Steps",
+            "command": "{prefix}run seven",
+            "tooltip": "Run the steps",
+        }
+        app, _, _ = app_factory(custom_buttons=[button_cfg])
+
+        async def scenario():
+            async with app.run_test() as pilot:
+                # Arrange
+                folder = ensure_folder(app.repl.ctx.fs.folder(RUN))
+                steps = "\n".join(f"/print step {i}" for i in range(1, 8))
+                (folder / "seven.run").write_text(f"# Seven Steps\n{steps}\n", encoding="utf-8")
+                button = app.query_one(".custom-btn", Button)
+                settled = await steady(pilot, lambda: button.region)
+                assert settled.width > 0, "the button is laid out before the mouse moves"
+
+                # Act
+                entered = await pilot.hover(button)
+                await until(pilot, lambda: "Click" in str(button.tooltip))
+
+                # Assert
+                assert entered, "the hover landed on the button"
+                tooltip = button.tooltip
+                assert isinstance(tooltip, Text), "an action tooltip is styled Text"
+                under = " " * 9
+                expected = "\n".join(
+                    [
+                        "Run the steps",
+                        "\u2500" * len("Run the steps"),
+                        "Click  /run seven",
+                        f"{under}Seven Steps: 7 commands",
+                        *(f"{under}/print step {i}" for i in range(1, 6)),
+                        f"{under}2 more: open seven.run from Run (F3)",
+                    ]
+                )
+                assert tooltip.plain == expected, (
+                    "five commands, then the file the rest are in and where to open it"
+                )
 
         _run(scenario)
 

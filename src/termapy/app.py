@@ -20,6 +20,7 @@ from threading import Event
 from types import MappingProxyType
 from typing import Any, ParamSpec, TypeVar
 
+from rich.cells import cell_len
 from rich.style import Style
 from rich.text import Text
 from textual import events, on, work
@@ -106,7 +107,17 @@ from termapy.plugins.capabilities import (
 from termapy.plugins.views import Link, Piece, counted
 from termapy.proto_debug import ProtoDebugScreen
 from termapy.protocol import ProtoScript, builtins_viz_dir, load_visualizers_from_dir
-from termapy.repl import SETTING_CHANGED, SETTING_NO_VALUE, SETTING_VALUE, ReplEngine, ScriptRun
+from termapy.repl import (
+    SETTING_CHANGED,
+    SETTING_NO_VALUE,
+    SETTING_VALUE,
+    ActionTip,
+    ReplEngine,
+    ScriptRun,
+    SettingTip,
+    setting_tip,
+    shown_value,
+)
 from termapy.serial_engine import SerialEngine
 from termapy.serial_port import eol_label_markup
 from termapy.session_log import SessionLog
@@ -618,11 +629,16 @@ class SerialTerminal(TerminalHost, App):
         # on call_from_thread.  Re-entrant so nested ctx.dispatch on the same
         # thread is allowed.
         self._dispatch_guard = threading.RLock()
-        # The buttons that show a setting, widget id -> (label, command), and
-        # each one's label as last painted, so a read repaints only a change
+        # The buttons that show a setting, widget id -> (label, command, own
+        # tooltip), and each one's label and tooltip as last painted (None
+        # before the first read), so a read repaints only a change
         # (_read_setting_buttons).
-        self._setting_buttons: dict[str, tuple[str, str]] = dict(self._HW_SETTINGS)
-        self._setting_labels: dict[str, str] = {}
+        self._setting_buttons: dict[str, tuple[str, str, str]] = dict(self._HW_SETTINGS)
+        self._setting_shown: dict[str, tuple[str, SettingTip | None]] = {}
+        # The custom buttons that show no setting, widget id -> (the line a
+        # click runs, own tooltip): their tooltip is built at each hover
+        # (_refresh_action_tooltip).
+        self._action_buttons: dict[str, tuple[str, str]] = {}
         # Our own record of the main (event-loop) thread.  Textual keeps one
         # in App._thread_id, but that is private API: it is set by
         # _thread_init and zeroed after shutdown, and four output helpers
@@ -976,7 +992,7 @@ class SerialTerminal(TerminalHost, App):
                 show_hw = self.cfg["serial"]["flow_control"] == "manual"
                 for btn_id, (label, _command, tip) in self._HW_BUTTONS.items():
                     shown = label.replace(SETTING_VALUE, SETTING_NO_VALUE)
-                    self._setting_labels[btn_id] = shown
+                    self._setting_shown[btn_id] = (shown, None)
                     yield _btn(shown, btn_id, tip, display=show_hw)
                 # Filled by _sync_custom_buttons when custom_buttons_side is
                 # bottom; its margins are the gaps in from Break and out to Log.
@@ -1946,8 +1962,11 @@ class SerialTerminal(TerminalHost, App):
         config change, so a board that came or went in between would show
         as it was then.
         """
-        if getattr(event.node, "id", None) in _TITLE_BUTTONS:
+        node_id = getattr(event.node, "id", None)
+        if node_id in _TITLE_BUTTONS:
             self._refresh_title_tooltips()
+        elif node_id in self._action_buttons:
+            self._refresh_action_tooltip(node_id)
 
     @work(thread=True)
     def _refresh_title_tooltips(self) -> None:
@@ -2027,11 +2046,12 @@ class SerialTerminal(TerminalHost, App):
         "btn-rts": ("RTS {value}", "port.rts toggle", "Toggle Request To Send line."),
         "btn-break": ("Break", "port.break", "Send serial break signal (250ms)."),
     }
-    # The hardware buttons that show a setting: widget id -> (label, command).
-    # The custom buttons whose name has {value} join them (_watch_custom_settings).
-    _HW_SETTINGS: dict[str, tuple[str, str]] = {
-        btn_id: (label, command)
-        for btn_id, (label, command, _tip) in _HW_BUTTONS.items()
+    # The hardware buttons that show a setting: widget id -> (label, command,
+    # tooltip).  The custom buttons whose name has {value} join them
+    # (_watch_custom_settings).
+    _HW_SETTINGS: dict[str, tuple[str, str, str]] = {
+        btn_id: (label, command, tip)
+        for btn_id, (label, command, tip) in _HW_BUTTONS.items()
         if SETTING_VALUE in label
     }
 
@@ -2060,26 +2080,35 @@ class SerialTerminal(TerminalHost, App):
             self._dispatch_guard.release()
 
     def _read_setting_buttons(self) -> None:
-        """Read each setting button's value, and repaint on main only the labels that changed.
+        """Read each setting button's value, and repaint on main only the buttons whose label or tooltip changed.
 
-        A label whose setting the session changed from the config file
-        (``session_changes``, by the command's ``cfg=`` keys) ends in ``*``.
+        One read gives both: the label's ``{value}`` and the tooltip's
+        ``Now:`` and ``Click:`` lines (``repl.setting_tip``); a cycle's
+        ``Click:`` value is its command's peek (``setting_peek``).  A setting the
+        session changed from the config file (``session_changes``, by the
+        command's ``cfg=`` keys) ends its label in ``*`` and says so in
+        its tooltip.
 
         Only a change crosses to main, so a script's lines do not each wait
         on the event loop.  The caller holds the dispatch guard.  Both maps
         are taken once: a custom-button sync swaps in new ones whole, and a
         read already running finishes against the old.
         """
-        buttons, shown = self._setting_buttons, self._setting_labels
+        buttons, shown = self._setting_buttons, self._setting_shown
         unsaved = {change.path for change in self.session_changes()}
-        changed: dict[str, str] = {}
-        for btn_id, (label, command) in buttons.items():
-            text = label.replace(SETTING_VALUE, self.repl.setting_text(command))
-            if unsaved & self.repl.setting_keys(command):
+        changed: dict[str, tuple[str, SettingTip]] = {}
+        for btn_id, (label, command, tip) in buttons.items():
+            result = self.repl.setting_read(command)
+            changed_here = bool(unsaved & self.repl.setting_keys(command))
+            text = label.replace(SETTING_VALUE, shown_value(result))
+            if changed_here:
                 text += SETTING_CHANGED
-            if shown.get(btn_id) != text:
-                shown[btn_id] = text
-                changed[btn_id] = text
+            peeked = self.repl.setting_peek(command)
+            tip_parts = setting_tip(tip, command, result, unsaved=changed_here, peeked=peeked)
+            painted = (text, tip_parts)
+            if shown.get(btn_id) != painted:
+                shown[btn_id] = painted
+                changed[btn_id] = painted
         if changed:
             self._on_main(self._paint_setting_buttons, changed)
 
@@ -2088,21 +2117,24 @@ class SerialTerminal(TerminalHost, App):
 
         A name shows a value only for a command that toggles or cycles a
         setting (``ReplEngine.setting_command``); any other gets a config
-        warning and shows ``-``.  The maps are built fresh and swapped in
-        whole after the buttons mount, so a read on a worker never pairs a
-        new id with an old label.
+        warning and shows ``-``.  Every other button is an action button,
+        whose tooltip says what a click runs (``_refresh_action_tooltip``).
+        The maps are built fresh and swapped in whole after the buttons
+        mount, so a read on a worker never pairs a new id with an old label.
 
         Args:
             entries: The enabled ``custom_buttons`` entries, each with its index.
         """
         prefix = cmd_prefix(self.cfg)
         buttons = dict(self._HW_SETTINGS)
-        shown = {btn_id: self._setting_labels.get(btn_id, "") for btn_id in buttons}
+        shown = {btn_id: self._setting_shown.get(btn_id, ("", None)) for btn_id in buttons}
+        actions: dict[str, tuple[str, str]] = {}
         for i, entry in entries:
             name = entry.get("name", "")
-            if SETTING_VALUE not in name:
-                continue
             line = self._custom_command(entry)
+            if SETTING_VALUE not in name:
+                actions[f"btn-custom-{i}"] = (line, entry.get("tooltip", ""))
+                continue
             command = line[len(prefix) :] if line.startswith(prefix) else line
             if self.repl.setting_command(command) is None:
                 self._status(
@@ -2112,13 +2144,13 @@ class SerialTerminal(TerminalHost, App):
                 )
                 continue
             btn_id = f"btn-custom-{i}"
-            buttons[btn_id] = (name, command)
-            shown[btn_id] = name.replace(SETTING_VALUE, SETTING_NO_VALUE)
-        self._setting_buttons, self._setting_labels = buttons, shown
+            buttons[btn_id] = (name, command, entry.get("tooltip", ""))
+            shown[btn_id] = (name.replace(SETTING_VALUE, SETTING_NO_VALUE), None)
+        self._setting_buttons, self._setting_shown, self._action_buttons = buttons, shown, actions
         self._refresh_setting_buttons()
 
-    def _paint_setting_buttons(self, labels: dict[str, str]) -> None:
-        """Write each changed setting button's label, by widget id, and lay the button out again (main thread).
+    def _paint_setting_buttons(self, painted: dict[str, tuple[str, SettingTip]]) -> None:
+        """Write each changed setting button's label and tooltip, by widget id, and lay the button out again (main thread).
 
         Textual's ``Button.label`` only repaints, so a longer label kept the
         button's old width until something else forced a layout: in the
@@ -2127,13 +2159,111 @@ class SerialTerminal(TerminalHost, App):
         button's own layout request re-measures it and every auto-sized
         container above it.
         """
-        for btn_id, text in labels.items():
+        for btn_id, (text, tip) in painted.items():
             try:
                 button = self.query_one(f"#{btn_id}", Button)
             except SHUTDOWN_RACE:
                 continue  # widget tree gone during teardown
             button.label = Text(text)
+            button.tooltip = self._setting_tooltip(tip)
             button.refresh(layout=True)
+
+    # A setting button's tooltip styles (_setting_tooltip): dim labels, the
+    # value now and the value a click sets in two colors, a note or a
+    # refusal in the warning color.
+    _TIP_LABEL = "dim"
+    _TIP_NOW = "bold green"
+    _TIP_CLICK = "bold cyan"
+    _TIP_NOTE = "italic yellow"
+
+    @classmethod
+    def _laid_out_tip(
+        cls, tip: str, rows: list[tuple[str, list[tuple[str, str]], tuple[str, ...]]]
+    ) -> Text:
+        """A button's tooltip: its own text, a dim rule as wide, then labeled rows, labels right-aligned.
+
+        Each row is a label, its styled parts and the dim lines under it.
+        The own text is config text, so everything goes in as ``Text``
+        (registry ``widget-text-literal``).
+        """
+        text = Text(tip)
+        if not rows:
+            return text
+        if tip:
+            width = max(cell_len(line) for line in tip.splitlines())
+            text.append("\n" + "\u2500" * width, cls._TIP_LABEL)
+        label_width = max(cell_len(label) for label, _parts, _under in rows)
+        for label, parts, under in rows:
+            if text.plain:
+                text.append("\n")
+            text.append(f"{label:>{label_width}}  ", cls._TIP_LABEL)
+            for part, style in parts:
+                text.append(part, style)
+            for line in under:
+                text.append("\n" + " " * (label_width + 4) + line, cls._TIP_LABEL)
+        return text
+
+    @classmethod
+    def _setting_tooltip(cls, tip: SettingTip) -> Text:
+        """A setting button's tooltip: ``  Now  on  (not saved)`` over ``Click  off``; a refusal has no Click line."""
+        if not tip.now:
+            return Text(tip.tip)
+        now = [(tip.now, cls._TIP_NOTE if tip.refused else cls._TIP_NOW)]
+        if tip.unsaved:
+            now.append(("  (not saved)", cls._TIP_NOTE))
+        rows = [("Now", now, ())]
+        if tip.click:
+            rows.append(("Click", [(tip.click, cls._TIP_CLICK)], ()))
+        return cls._laid_out_tip(tip.tip, rows)
+
+    @classmethod
+    def _action_tooltip(cls, tip: ActionTip) -> Text:
+        """An action button's tooltip: ``Click`` and the line, marked when destructive, then each config key it reads.
+
+        A key's value is in the value color, or ``(not set)`` in the
+        warning color.  Under a line that runs a script go, dim, its title
+        and command count, its first commands, and for a long one where to
+        open the rest: the Run picker, named by its button and key.
+        """
+        _keys, _action, run_button = _HOTKEYS["btn-scripts"]
+        rows = []
+        for i, row in enumerate(tip.rows):
+            if i == 0:
+                parts = [(row.value, cls._TIP_CLICK)]
+                if tip.safety:
+                    parts.append((f"  ({tip.safety})", cls._TIP_NOTE))
+            else:
+                parts = [(row.value, cls._TIP_NOW) if row.value else ("(not set)", cls._TIP_NOTE)]
+            under: tuple[str, ...] = ()
+            if row.script:
+                count = counted(len(row.script) + row.more, "command")
+                under = (f"{row.title}: {count}" if row.title else count, *row.script)
+            if row.more:
+                where = f"{run_button} ({_hotkey_label('btn-scripts')})"
+                under += (f"{row.more} more: open {row.file} from {where}",)
+            rows.append((row.label, parts, under))
+        return cls._laid_out_tip(tip.tip, rows)
+
+    @work(thread=True, group="action-tooltip")
+    def _refresh_action_tooltip(self, btn_id: str) -> None:
+        """Background thread: build an action button's tooltip as the config and its script are now, then paint it on main.
+
+        It reads a script file, so it stays off the main thread, as the
+        title bar's hover lookup does.
+        """
+        line, tip = self._action_buttons.get(btn_id, ("", ""))
+        if not line:
+            return
+        parts = self.repl.action_tip(tip, line)
+        self._on_main(self._paint_action_tooltip, btn_id, parts)
+
+    def _paint_action_tooltip(self, btn_id: str, parts: ActionTip) -> None:
+        """Main thread: write an action button's tooltip, if the button is still mounted."""
+        try:
+            button = self.query_one(f"#{btn_id}", Button)
+        except SHUTDOWN_RACE:
+            return  # a custom-button sync or the teardown removed it
+        button.tooltip = self._action_tooltip(parts)
 
     def _require_config(self) -> bool:
         """True when a config is loaded; otherwise say so and return False.

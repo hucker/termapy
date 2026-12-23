@@ -229,7 +229,8 @@ New commands are plugins in `builtins/`; one needing Textual is a hook in
   `port.connect`); toggles and values are arguments (`echo on`).
 - **Setting commands never mutate bare: bare queries.** A boolean takes
   `{on|off|toggle}` through `scripting.parse_bool_setting`; an enum takes
-  `{a|b|cycle}` through `next_in_cycle`; anything else errors, never flips.
+  `{a|b|cycle}` through `next_in_cycle`, with `peek=` naming the value a
+  cycle sets (`cycle-peek-declared`); anything else errors, never flips.
   A button dispatches the explicit `toggle`/`cycle`. The reply is the value
   and nothing else (`setting-reply-is-value`); `apply_cfg` prints nothing.
 - **Declare, don't code, what the system reads:** a bare form (`picker=`,

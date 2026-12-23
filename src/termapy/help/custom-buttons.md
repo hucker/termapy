@@ -99,6 +99,56 @@ file still has its old value. Opening the config editor offers to save it
 a setting. On any other command, the config load warns and the button shows
 `-`. The button also shows `-` when the setting has nothing to give.
 
+The tooltip says the same value, so the name never has to mean two things.
+Under the button's own tooltip and a rule, it adds what the setting is now and
+what a click sets it to, each in its own color:
+
+```text
+Timestamps on received lines
+────────────────────────────
+  Now  off
+Click  on
+```
+
+A cycle's Click line names the value it steps to, such as `lf` after `cr` on
+the EOL button. A setting the session changed says `(not saved)` after its
+value. With no port open, the Now line says
+`Disconnected.` and there is no Click line.
+
+## What a click runs
+
+Every other button's tooltip says what a click runs, in the same layout. The
+Click line is the command. A command marked destructive says so beside it.
+Under it, each config key the command reads shows its value:
+
+```text
+Restart the device's program
+────────────────────────────
+     Click  /port.reset.soft  (destructive)
+reset_soft  AT+RESET
+```
+
+When the command or a key's value runs a `.run` file, the script's title and
+command count are listed under it, then its first five commands. A longer
+script ends with a line that names its file, to open from Run (F3):
+
+```text
+Run every demo check
+────────────────────
+Click  /run smoke_test
+         Smoke Test: 47 commands
+         /print === Demo smoke test started {starttime} ===
+         /cls
+         AT+HELP
+         /delay 500ms
+         /ss.svg s{seq2+}_{seq1+}_help
+         42 more: open smoke_test.run from Run (F3)
+```
+
+The tooltip is built each time the mouse enters the
+button, from the config and the script. So it shows an edit at once, and it
+never sends anything to the device.
+
 ## Placement
 
 `custom_buttons_side` sets where the buttons go:

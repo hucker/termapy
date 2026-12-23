@@ -53,6 +53,8 @@ from termapy.folders import (
     list_entries,
     prune_empty_folders,
     read_script_text,
+    run_script_commands,
+    run_script_path,
 )
 from termapy.help_dynamic import is_state_line
 from termapy.idioms import idiom_for
@@ -99,8 +101,9 @@ from termapy.plugins.loader import command_entries, plugin_files
 from termapy.plugins.output_levels import RESULT_MIN_RANK
 from termapy.plugins.params import parse_params
 from termapy.plugins.registry import LiveMapping, LiveSequence, Registry, RegistryDraft
-from termapy.plugins.views import ERROR_COLOR, Piece, error_pieces
+from termapy.plugins.views import ERROR_COLOR, Piece, counted, error_pieces
 from termapy.port_allow import NETWORK_SCHEMES, url_scheme
+from termapy.run_docstring import extract_docstring
 from termapy.scripting import (
     SETTING_CYCLE,
     SETTING_TOGGLE,
@@ -166,6 +169,152 @@ REDIRECT_COMMAND = "cap.out"
 SETTING_VALUE = "{value}"
 SETTING_NO_VALUE = "-"
 SETTING_CHANGED = "*"
+
+
+def shown_value(result: CmdResult | None) -> str:
+    """What a setting button's ``{value}`` shows for its read (``ReplEngine.setting_read``).
+
+    The value as a person reads it (``value_text``), or ``-`` when the
+    button names no setting, the read fails (no port) or it gives no value.
+    """
+    if result is None or not result.success or result.value is None:
+        return SETTING_NO_VALUE
+    return value_text(result.value)
+
+
+@dataclass(frozen=True)
+class SettingTip:
+    """What a setting button's tooltip says: its own text, the setting now, and what a click sets.
+
+    The parts, not the words on screen: a frontend lays them out and
+    styles them (the TUI's ``_setting_tooltip``).
+
+    Attributes:
+        tip: The button's own tooltip; ``""`` for none.
+        now: The value as a person reads it, or the read's refusal
+            (``Disconnected.``); ``""`` when the button shows no setting.
+        refused: ``now`` is a refusal, not a value.
+        unsaved: The session changed the setting from the config file.
+        click: The value a click sets: a toggle's other value, or what a
+            cycle's ``Command.peek`` answers; ``""`` when it is not known
+            (a refusal, a value that is no switch).
+    """
+
+    tip: str
+    now: str = ""
+    refused: bool = False
+    unsaved: bool = False
+    click: str = ""
+
+
+def setting_tip(
+    tip: str,
+    line: str,
+    result: CmdResult | None,
+    *,
+    unsaved: bool = False,
+    peeked: object = None,
+) -> SettingTip:
+    """A setting button's tooltip parts from its read: the value now and what a click sets.
+
+    Args:
+        tip: The button's own tooltip; ``""`` for none.
+        line: The button's command, without its prefix.
+        result: Its setting's read (``ReplEngine.setting_read``).
+        unsaved: The session changed the setting from the config file.
+        peeked: For a cycle, the value it sets (``ReplEngine.setting_peek``);
+            None when not known.
+
+    Returns:
+        The parts; only ``tip`` when the button shows no setting.
+    """
+    if result is None:
+        return SettingTip(tip)
+    if not result.success:
+        refusal = result.error.splitlines()[0] if result.error else SETTING_NO_VALUE
+        return SettingTip(tip, now=refusal, refused=True)
+    if line.split()[-1].lower() == SETTING_CYCLE:
+        click = "" if peeked is None else value_text(peeked)
+    else:
+        flipped = _flipped(result.value)
+        click = "" if flipped is None else value_text(flipped)
+    return SettingTip(tip, now=shown_value(result), unsaved=unsaved, click=click)
+
+
+# An action button's tooltip lists this many of a script's commands, so a
+# long script takes a small part of the screen, then points at the file;
+# and cuts a value at this many characters.
+_TIP_SCRIPT_ROWS = 5
+_TIP_VALUE_WIDTH = 60
+
+
+@dataclass(frozen=True)
+class TipRow:
+    """One labeled line of an action button's tooltip, with the commands a ``/run`` value runs under it.
+
+    Attributes:
+        label: ``Click``, or a config key the command reads.
+        value: The line a click runs, or the key's value; ``""`` for a key
+            that is not set.
+        script: The first commands of the ``.run`` file ``value`` runs.
+        more: How many of its commands ``script`` leaves out.
+        title: The script's title, its first comment line
+            (``run_docstring.extract_docstring``); ``""`` for none.
+        file: The script's file name, for a pointer to the rest.
+    """
+
+    label: str
+    value: str
+    script: tuple[str, ...] = ()
+    more: int = 0
+    title: str = ""
+    file: str = ""
+
+
+@dataclass(frozen=True)
+class ActionTip:
+    """What an action button's tooltip says: its own text, what a click runs, and the config that decides it.
+
+    The parts, not the words on screen: a frontend lays them out
+    (``ReplEngine.action_tip``, the TUI's ``_action_tooltip``).
+
+    Attributes:
+        tip: The button's own tooltip; ``""`` for none.
+        rows: ``Click`` and the line, then each config key the command
+            declares it reads (``Command.cfg``), with its value.
+        safety: The command's safety tier when it is not ``safe``
+            (``destructive``), else ``""``.
+    """
+
+    tip: str
+    rows: tuple[TipRow, ...]
+    safety: str = ""
+
+
+def _tip_row(label: str, value: str, prefix: str, run_folder: Path) -> TipRow:
+    """A tooltip row for ``value``, cut to fit, with the title and first commands of the script it runs."""
+    shown = value if len(value) <= _TIP_VALUE_WIDTH else f"{value[: _TIP_VALUE_WIDTH - 3]}..."
+    path = run_script_path(value, prefix, run_folder)
+    commands = run_script_commands(value, prefix, run_folder)
+    if path is None or not commands:
+        return TipRow(label, shown)
+    return TipRow(
+        label,
+        shown,
+        script=tuple(commands[:_TIP_SCRIPT_ROWS]),
+        more=max(0, len(commands) - _TIP_SCRIPT_ROWS),
+        title=extract_docstring(path)[0],
+        file=path.name,
+    )
+
+
+def _flipped(value: object) -> object | None:
+    """The value a toggle sets from ``value``: the switch's other position, or None when it is no switch."""
+    if isinstance(value, bool):
+        return not value
+    if isinstance(value, int) and value in (0, 1):
+        return 1 - value
+    return None
 
 
 def _resolve_flag(raw: str, declared: Mapping[str, str]) -> str | None:
@@ -2756,26 +2905,89 @@ class ReplEngine:
         plugin = self.commands.get(name) if name is not None else None
         return frozenset(plugin.cfg) if plugin is not None else frozenset()
 
+    def setting_read(self, line: str) -> CmdResult | None:
+        """The bare command's answer for the setting a button running ``line`` shows; None when it shows none.
+
+        One read gives the button its ``{value}`` (``shown_value``) and its
+        tooltip's state lines (``setting_tip``).  It runs a handler on the
+        shared context, so the caller holds whatever serializes the
+        frontend's dispatches.
+
+        Args:
+            line: The button's command, without its prefix.
+        """
+        name = self.setting_command(line)
+        return None if name is None else self.read_state(name)
+
+    def setting_peek(self, line: str) -> object:
+        """The value a click on a button running ``line`` sets, when the line cycles a setting: its ``Command.peek``.
+
+        A toggle's other value comes from its read, so this answers only a
+        cycle.  The peek changes nothing; one that raises is logged once
+        and answers None, so a tooltip never breaks the refresh.  The
+        caller holds what serializes dispatches, as for ``setting_read``.
+
+        Args:
+            line: The button's command, without its prefix.
+
+        Returns:
+            The value, or None for a toggle, no setting, or a cycle that
+            would be refused (no port).
+        """
+        name = self.setting_command(line)
+        if name is None or line.split()[-1].lower() != SETTING_CYCLE:
+            return None
+        peek = self.commands[name].peek
+        if peek is None:
+            return None
+        try:
+            return peek(self.ctx)
+        except Exception:  # a plugin's peek: the tooltip goes without its Click line
+            diag_log.exception("peek for %s raised", name, once=("peek", name))
+            return None
+
+    def action_tip(self, tip: str, line: str) -> ActionTip:
+        """An action button's tooltip parts: the line a click runs, and the config keys that command reads, with their values.
+
+        Built from what the command declares (``cfg=``, ``safety``), so a
+        button needs no description of its own: ``/port.reset.soft`` shows
+        ``reset_soft`` and that it is destructive.  A value that runs a
+        ``.run`` file shows its first commands; a list or a dict, which
+        fits no line, shows its size (``custom_buttons  8 entries``).
+        Reads the config and the script only, never the device, so it can
+        run at every hover.
+
+        Args:
+            tip: The button's own tooltip; ``""`` for none.
+            line: The button's command as a click runs it, its prefix
+                included; a line without it is device text.
+        """
+        prefix = self.prefix
+        plugin = self.plugin_for(line[len(prefix) :]) if line.startswith(prefix) else None
+        run_folder = self.ctx.fs.folder(RUN)
+        rows = [_tip_row("Click", line, prefix, run_folder)]
+        for key in plugin.cfg if plugin is not None else ():
+            raw = cfg_value(self._cfg_data, key)
+            if isinstance(raw, (list, dict)):
+                value = counted(len(raw), "entry", "entries")
+            else:
+                value = value_text(raw).strip()
+            rows.append(_tip_row(key, value, prefix, run_folder))
+        safety = plugin.safety if plugin is not None and plugin.safety != "safe" else ""
+        return ActionTip(tip, tuple(rows), safety)
+
     def setting_text(self, line: str) -> str:
         """What a button running ``line`` shows for ``{value}``: its setting, as the bare command answers it.
 
         Read through ``read_state`` and spelled by ``value_text``, so the
         button reads what ``$(X) <- cmd`` captures.  ``-`` when the line is
         no setting's toggle or cycle, the read fails (``/port.dtr`` with the
-        port closed is ``Disconnected.``) or it answers no value.  The read
-        runs a handler on the shared context, so the caller holds whatever
-        serializes the frontend's dispatches.
+        port closed is ``Disconnected.``) or it answers no value.
 
         Args:
             line: The button's command, without its prefix.
         """
-        name = self.setting_command(line)
-        if name is None:
-            return SETTING_NO_VALUE
-        result = self.read_state(name)
-        if not result.success or result.value is None:
-            return SETTING_NO_VALUE
-        return value_text(result.value)
+        return shown_value(self.setting_read(line))
 
     def dispatch(self, line: str, *, report: bool = True) -> CmdResult:
         """Parse and dispatch a REPL command (prefix already stripped).

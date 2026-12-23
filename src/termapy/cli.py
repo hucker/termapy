@@ -381,13 +381,24 @@ class CLITerminal(TerminalHost):
         except (BrokenPipeError, OSError) as e:
             self._reader_gone(e)
 
-    def _write_envelope(self, text: str) -> None:
-        """One JSON envelope, alone on stdout, in a ``--json`` one-shot (``ReplEngine.envelope_writer``)."""
+    def _write_envelope(self, text: str, markup: bool) -> None:
+        """One JSON envelope, alone on stdout, in a ``--json`` one-shot (``ReplEngine.envelope_writer``).
+
+        ``markup`` is the highlighted form a terminal gets
+        (``json_fmt.highlight``), printed in color through a console on
+        stdout; the console that prints everything else writes to stderr.
+        Plain text goes out as it is.
+        """
         if self._stdout_gone:
             return
         try:
-            sys.stdout.write(text + "\n")
-            sys.stdout.flush()
+            if markup:
+                from rich.console import Console
+
+                Console(file=sys.stdout, highlight=False, soft_wrap=True).print(text)
+            else:
+                sys.stdout.write(text + "\n")
+                sys.stdout.flush()
         except (BrokenPipeError, OSError) as e:
             self._reader_gone(e)
 

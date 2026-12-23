@@ -497,7 +497,7 @@ termapy: error: use rig or --demo to name the config, not both
 
 | Flag              | What it does                                                  |
 | ----------------- | ------------------------------------------------------------- |
-| `-e`, `--exec CMD...` | Run one command and exit (CLI mode).  The command is the rest of the line, quotes optional, so `-e` goes last.  Implies `--cli` and `--no-color`.  See [One-shot exec](#one-shot-exec--e----exec) below. After a port, text without the prefix goes to the device raw (see [A port and text](#a-port-and-text-sent-raw)). |
+| `-e`, `--exec CMD...` | Run one command and exit (CLI mode).  The command is the rest of the line, quotes optional, so `-e` goes last.  Implies `--cli`, and `--no-color` when stdout is a pipe or a file.  See [One-shot exec](#one-shot-exec--e----exec) below. After a port, text without the prefix goes to the device raw (see [A port and text](#a-port-and-text-sent-raw)). |
 | `--wait DURATION` | With `-e`: how long the device must be quiet to end its reply, `500ms` when not given. `0` sends and exits without reading. Goes before `-e` (see [`--wait`](#how-long-it-waits---wait)). |
 | `-r`, `--run SCRIPT` | Run a `.run` script headlessly, then exit.                    |
 | `--proto NAME`    | Run a `.pro` protocol test headlessly and write JSON results (see [Protocol testing](protocol-testing.md)). |
@@ -547,7 +547,9 @@ Any other flag beside one is a usage error, not an option that is never read.
 | `--stop TARGET`   | Ask the termapys a TARGET picks to exit; bare, list them (same section). Same as `-e /app.stop`. |
 
 Any REPL command also accepts `--json`, to render its result as a JSON
-envelope. `termapy -e /port.list --json` pipes cleanly to `jq`. stdout carries
+envelope. At a terminal the envelope is indented and colored, as
+`json_fmt.indent` and `json_fmt.highlight` say. Into a pipe or a file it is
+one line, so `termapy -e /port.list --json` pipes cleanly to `jq`. stdout carries
 the envelope alone. Every other line goes to stderr: a note, a warning, a
 connect message, a device's reply after a send. The flag means JSON wherever
 it stands: `termapy --json -e /port.list` is the same command, with the flag
@@ -729,8 +731,9 @@ only the command's output:
   termapy reuses as it stands. A `Created` or `Updated` line still shows on
   stderr, because termapy wrote the file.
 
-`--exec` also implies `--no-color`, so ANSI escapes never reach captured
-stdout. `-e` runs exactly one command. If your one-shot needs init steps,
+`--exec` runs without color when stdout is a pipe or a file, so ANSI escapes
+never reach captured stdout. At a terminal it uses color, unless you pass
+`--no-color` or set `NO_COLOR`. `-e` runs exactly one command. If your one-shot needs init steps,
 write a `.run` file. Then use `--run`.
 
 **Pair with `request_mode=true`** in the config to emit a JSON envelope

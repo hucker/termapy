@@ -617,6 +617,48 @@ def read_running() -> list[Crumb]:
     return sorted((crumb for crumb in crumbs if _is_live(crumb)), key=lambda crumb: crumb.started)
 
 
+def session_name(crumb: Crumb, *, hides_host: bool) -> str:
+    """Another session as a message names it: ``termapy mcp, PID 17140``.
+
+    With ``hides_host`` (MCP without ``TERMAPY_MCP_HOST_INFO``) it is
+    ``another termapy session``, unnamed (decision 2026-11-12).
+    """
+    return "another termapy session" if hides_host else f"termapy {crumb.frontend}, PID {crumb.pid}"
+
+
+def config_holder(config: Path, folder: Path | None, *, hides_host: bool) -> str:
+    """Another running termapy that has ``config`` loaded, or a config inside ``folder``, named; empty when none.
+
+    By the breadcrumbs, so only termapy sessions are seen, and never this
+    process.  ``session_name`` names it.  A config rename and delete ask
+    this before they move anything (registry ``config-deleted-once``).
+
+    Args:
+        config: The config's ``.cfg``.
+        folder: The folder that moves or goes with it; None when only the
+            config's own files do.
+        hides_host: Leave the session unnamed (``session_name``).
+    """
+    from termapy.folders import is_inside
+
+    own = os.getpid()
+    for crumb in read_running():
+        if crumb.pid == own or not crumb.config:
+            continue
+        loaded = Path(crumb.config)
+        if (folder is not None and is_inside(loaded, folder)) or _same_file(loaded, config):
+            return session_name(crumb, hides_host=hides_host)
+    return ""
+
+
+def _same_file(first: Path, second: Path) -> bool:
+    """Whether two paths name one existing file; False when either is gone."""
+    try:
+        return first.samefile(second)
+    except OSError:
+        return False
+
+
 def left_behind(crumb: Crumb) -> bool:
     """Whether ``crumb``'s file is still there, under the same start token.
 

@@ -3715,19 +3715,22 @@ class SerialTerminal(TerminalHost, App):
     # so blocking handlers (xmodem, ymodem, etc.) never freeze the TUI.
 
     @work(thread=True)
-    def _dispatch_on_thread(self, cmd: str, then: Callable[[], None] | None = None) -> None:
-        """Run a command on a background thread, then ``then`` on the main thread once it has finished.
+    def _dispatch_on_thread(
+        self, cmd: str, then: Callable[[CmdResult], None] | None = None
+    ) -> None:
+        """Run a command on a background thread, then ``then`` on the main thread with its result.
 
         ``then`` is how a dialog that stays open learns the command is done
-        (a picker re-listing its folder after a delete that asked first).
+        (a picker re-listing its folder after a delete that asked first),
+        and whether it failed, which the dialog shows over itself.
         """
         try:
-            self._dispatch_single(cmd)
+            result = self._dispatch_single(cmd)
         except RuntimeError:
             return
         if then is not None:
             try:
-                self.call_from_thread(then)
+                self.call_from_thread(then, result)
             except RuntimeError:
                 pass
 

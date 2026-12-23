@@ -946,6 +946,9 @@ def rename_config(config_path: str, new_name: str) -> str:
     an error, as is a name that fails ``validate_file_stem``.  A case-only
     rename (``bench`` to ``Bench``) finds its own folder and file there on
     Windows and macOS, which is not a clash (review 2026-11-26, F22).
+    A config another running termapy has loaded is refused before anything
+    moves, naming that session; a move that fails partway puts every file
+    back, so the config is whole under one name or the other, never split.
 
     Args:
         config_path: The existing ``.cfg`` file.
@@ -957,7 +960,8 @@ def rename_config(config_path: str, new_name: str) -> str:
     Raises:
         ValueError: Invalid name, unchanged name, or target exists.
         FileNotFoundError: ``config_path`` does not exist.
-        OSError: The rename itself failed.
+        OSError: Another termapy has the config open, or a move failed (every
+            file is back under the old name).
     """
     old = Path(config_path)
     if not old.is_file():
@@ -982,36 +986,82 @@ def rename_config(config_path: str, new_name: str) -> str:
     new_path = new_folder / f"{new_name}.cfg"
     if new_path.exists() and not new_path.samefile(old):
         raise ValueError(f"Config already exists: {new_name}")
+    holder = _open_elsewhere(old, folder if standard_layout else None)
+    if holder:
+        raise OSError(f"Config in use, nothing renamed: {old.stem} is open in {holder}")
     # The file and its sidecars are renamed inside the old folder first,
-    # then the folder.  A folder move can fail after they moved (Windows
-    # refuses it while any file inside is open), and <old>/<new>.cfg is a
-    # config no reader finds, so every rename is undone before the error
-    # is raised (review 2026-11-26, F3).
+    # then the folder.  Any step can fail after others moved (Windows
+    # refuses a file or folder another program holds open), and a config
+    # half under each name is one no reader finds, so every rename is
+    # undone before the error is raised (review 2026-11-26, F3; a held
+    # log, 2026-12-22).
     moved: list[tuple[Path, Path]] = []
-    renamed_cfg = folder / f"{new_name}.cfg"
-    old.rename(renamed_cfg)
-    moved.append((renamed_cfg, old))
-    # Every stem-named sidecar follows, from the ONE table that lists them
-    # (folders.SIDECARS): history, log, info report, profile, and the symbol
-    # table in its sym/ folder.  A sidecar left behind keeps the old name
-    # forever -- a stale <old>.log beside a fresh <new>.log, or a profile
-    # the server no longer finds by convention.
-    for suffix, sub in SIDECARS:
-        home = folder / sub if sub else folder
-        sidecar = home / f"{old.stem}{suffix}"
-        if sidecar.exists():
-            target = home / f"{new_name}{suffix}"
-            sidecar.rename(target)
-            moved.append((target, sidecar))
-    if standard_layout:
-        try:
+    try:
+        renamed_cfg = folder / f"{new_name}.cfg"
+        old.rename(renamed_cfg)
+        moved.append((renamed_cfg, old))
+        # Every stem-named sidecar follows, from the ONE table that lists
+        # them (folders.SIDECARS): history, log, info report, profile, and the
+        # symbol table in its sym/ folder.  A sidecar left behind keeps the
+        # old name forever -- a stale <old>.log beside a fresh <new>.log, or a
+        # profile the server no longer finds by convention.
+        for suffix, sub in SIDECARS:
+            home = folder / sub if sub else folder
+            sidecar = home / f"{old.stem}{suffix}"
+            if sidecar.exists():
+                target = home / f"{new_name}{suffix}"
+                sidecar.rename(target)
+                moved.append((target, sidecar))
+        if standard_layout:
             folder.rename(new_folder)
-        except OSError:
-            for target, original in reversed(moved):
-                target.rename(original)
-            raise
+    except OSError as e:
+        raise OSError(_put_back(moved, e)) from e
     _title_follows_name(new_path, old.stem, new_name)
     return str(new_path)
+
+
+def _put_back(moved: list[tuple[Path, Path]], error: OSError) -> str:
+    """Undo a rename's moves, newest first, and say what happened: ``Nothing renamed: ...``.
+
+    Args:
+        moved: ``(where it went, where it was)`` for each move that was made.
+        error: The failure that stopped the rename.
+
+    Returns:
+        The error's message, naming the file that stopped it, and any file
+        that could not be moved back.
+    """
+    left: list[str] = []
+    for target, original in reversed(moved):
+        try:
+            target.rename(original)
+        except OSError:
+            left.append(target.name)
+    blocked = Path(error.filename).name if error.filename else "a file"
+    reason = error.strerror or str(error)
+    if left:
+        return (
+            f"Rename stopped at {blocked} ({reason}), and these keep the new name: "
+            f"{', '.join(left)}"
+        )
+    return f"Nothing renamed: {blocked} could not be moved ({reason})"
+
+
+def _open_elsewhere(config: Path, folder: Path | None) -> str:
+    """Another running termapy that has ``config`` loaded, or a config in ``folder``, named; empty when none.
+
+    A rename or a delete asks first, because a session holding the config
+    keeps its files open, and on macOS and Linux would go on writing to a
+    config that moved (``breadcrumbs.config_holder``).
+
+    Args:
+        config: The config's ``.cfg``.
+        folder: The folder that moves or goes with it; None when only the
+            config's own files do.
+    """
+    from termapy import breadcrumbs, env_flags
+
+    return breadcrumbs.config_holder(config, folder, hides_host=env_flags.port_policy().hides_host)
 
 
 def _title_follows_name(config_path: Path, old_name: str, new_name: str) -> None:
@@ -1094,7 +1144,8 @@ def delete_config(config_path: str | Path) -> int:
     ``.cfg`` and stem-named sidecars.  The folder is first renamed aside,
     so a config another program holds open (Windows refuses to move a
     folder with an open file) is refused before anything is removed,
-    never left half-deleted.
+    never left half-deleted.  A config another running termapy has loaded
+    is refused first, naming that session, on every OS.
 
     Args:
         config_path: The config's ``.cfg``.
@@ -1112,6 +1163,9 @@ def delete_config(config_path: str | Path) -> int:
         raise FileNotFoundError(f"Config not found: {path.stem}")
     cfg_data_dir(str(path))  # refuses the bundled template
     folder, files = _deletion(path)
+    holder = _open_elsewhere(path, folder)
+    if holder:
+        raise OSError(f"Config in use, nothing deleted: {path.stem} is open in {holder}")
     if folder is None:
         for file in files:
             file.unlink()

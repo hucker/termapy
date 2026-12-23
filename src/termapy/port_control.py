@@ -1456,7 +1456,9 @@ def session_holding(
         return THIS_SESSION
     if hides_host is None:
         hides_host = env_flags.port_policy().hides_host
-    return "another termapy session" if hides_host else f"termapy {crumb.frontend}, PID {crumb.pid}"
+    from termapy.breadcrumbs import session_name
+
+    return session_name(crumb, hides_host=hides_host)
 
 
 def holder_of(device: str, crumbs: list[Any], *, hides_host: bool | None = None) -> Crumb | None:

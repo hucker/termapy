@@ -780,9 +780,9 @@ class ReplEngine:
         # What the last config load put in the session (fire_lifecycle).
         self.load_report = LoadReport()
         # Where an envelope goes when the host keeps stdout for envelopes alone
-        # (a --json one-shot): the JSON text, one document; None prints it as
-        # any result is printed.
-        self.envelope_writer: Callable[[str], None] | None = None
+        # (a --json one-shot): one document, and whether it is Rich markup
+        # (highlighted at a terminal); None prints it as any result is printed.
+        self.envelope_writer: Callable[[str, bool], None] | None = None
         # Whether the last device request's bytes went out: a one-shot's exit
         # code follows that, whatever the device answered (review E11).
         self.request_sent = False
@@ -1244,11 +1244,18 @@ class ReplEngine:
             if self.envelope_writer is None:
                 self._write_json(envelope, result=True)
             elif self.ctx.io._shows(RESULT_MIN_RANK):
-                # The host keeps stdout for envelopes alone, one line each,
-                # at the result channel's level (review 2026-11-26, E11).
-                import json as _json
+                # The host keeps stdout for envelopes alone, at the result
+                # channel's level (review 2026-11-26, E11): one line each into
+                # a pipe or a file, for a program reading it line by line;
+                # laid out by json_fmt at a terminal, where a person reads it.
+                indent, highlight = self.json_layout()
+                spaces = indent or None
+                if highlight:
+                    self.envelope_writer(json_markup(envelope, indent=spaces), True)
+                else:
+                    import json as _json
 
-                self.envelope_writer(_json.dumps(envelope, default=str))
+                    self.envelope_writer(_json.dumps(envelope, default=str, indent=spaces), False)
         finally:
             self.ctx._call_level = saved_emit_level
 

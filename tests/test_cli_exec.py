@@ -9,21 +9,26 @@ real entry point.
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
 
+from termapy.entry import undo_git_bash_paths
 from termapy.plugins.capabilities import STATE_MESSAGES
 
 pytestmark = pytest.mark.slow  # subprocess spawn + full app boot
 
 
-def _run(*extra_args: str, cfg_dir: str) -> subprocess.CompletedProcess:
+def _run(
+    *extra_args: str, cfg_dir: str, env: dict[str, str] | None = None
+) -> subprocess.CompletedProcess:
     """Spawn ``termapy --cli --demo`` with extra args.  Captures both
     streams and returns the CompletedProcess for the caller to inspect
-    ``returncode``, ``stdout``, ``stderr``."""
+    ``returncode``, ``stdout``, ``stderr``.  ``env`` adds variables to the
+    child's environment."""
     return subprocess.run(
         [
             sys.executable,
@@ -37,6 +42,7 @@ def _run(*extra_args: str, cfg_dir: str) -> subprocess.CompletedProcess:
         capture_output=True,
         text=True,
         timeout=30,
+        env={**os.environ, **env} if env else None,
     )
 
 
@@ -704,6 +710,111 @@ class TestCtrlCBeforeTheCommand:
         # Assert
         assert (result.returncode, result.stderr) == (130, "termapy: interrupted\n"), result.stderr
         assert "never" not in result.stdout, "the command never ran"
+
+
+# What a Git for Windows bash session puts in a program's environment.
+_GIT_BASH = {"MSYSTEM": "MINGW64", "SHELL": r"C:\Program Files\Git\bin\bash.exe"}
+
+
+class TestGitBashPaths:
+    """In Git Bash, -e gets back each / the shell turned into its install folder (2026-12-22).
+
+    The words are the ones Git Bash handed termapy in a probe on Windows 11:
+    ``/print`` arrived as ``C:/Program Files/Git/print``.
+    """
+
+    def test_a_command_gets_its_slash_back(self):
+        """The command word Git Bash rewrote is the command again."""
+        actual = undo_git_bash_paths(["C:/Program Files/Git/print", "hi"], _GIT_BASH)
+        assert actual == ["/print", "hi"]
+
+    def test_a_key_value_gets_its_slash_back(self):
+        """A command after cmd= gets its / back too, since Git Bash rewrites after the =."""
+        words = ["C:/Program Files/Git/run.every", "1s", "cmd=C:/Program Files/Git/print", "tick"]
+        actual = undo_git_bash_paths(words, _GIT_BASH)
+        assert actual == ["/run.every", "1s", "cmd=/print", "tick"]
+
+    def test_msys2s_root_is_above_usr_bin(self):
+        """Under MSYS2 the folder / means is the one above usr/bin."""
+        env = {"MSYSTEM": "UCRT64", "SHELL": r"C:\msys64\usr\bin\bash.exe"}
+        actual = undo_git_bash_paths(["C:/msys64/print", "hi"], env)
+        assert actual == ["/print", "hi"]
+
+    def test_a_drive_path_the_user_typed_is_kept(self):
+        """/c/logs/x.txt arrives as C:/logs/x.txt, a real path outside the install folder, so it stays."""
+        words = ["C:/Program Files/Git/cap.text", "C:/logs/x.txt"]
+        actual = undo_git_bash_paths(words, _GIT_BASH)
+        assert actual == ["/cap.text", "C:/logs/x.txt"]
+
+    def test_outside_git_bash_nothing_changes(self):
+        """With no MSYSTEM, a word that only looks rewritten is left as it came."""
+        words = ["C:/Program Files/Git/print", "hi"]
+        actual = undo_git_bash_paths(words, {"SHELL": _GIT_BASH["SHELL"]})
+        assert actual == words
+
+    def test_a_one_shot_from_git_bash_runs_the_command(self, tmp_path):
+        """End to end: the words Git Bash hands termapy run /print, not a device line."""
+        # Act
+        result = _run(
+            "-e", "C:/Program Files/Git/print", "hi", cfg_dir=str(tmp_path), env=_GIT_BASH
+        )
+
+        # Assert
+        assert result.returncode == 0, f"stderr={result.stderr!r}"
+        assert result.stdout.strip() == "hi", "the command ran; nothing went to the device"
+
+
+@pytest.fixture
+def json_cli(tmp_path):
+    """A ``--json`` one-shot's CLI on the DEMO port, writing to a terminal (``screen_json``), in color."""
+    from termapy.cli import CLITerminal
+    from termapy.defaults import default_cfg
+
+    default_serial = default_cfg()["serial"]
+    assert isinstance(default_serial, dict), "DEFAULT_CFG['serial'] is a dict"
+    cfg = {**default_cfg(), "serial": {**default_serial, "port": "DEMO", "baud_rate": 115200}}
+    config_path = tmp_path / "rig" / "rig.cfg"
+    config_path.parent.mkdir()
+    config_path.write_text(json.dumps(cfg), encoding="utf-8")
+    terminal = CLITerminal(cfg, str(config_path), term_width=120, exec_json=True)
+    terminal.repl.global_root = tmp_path
+    assert terminal._connect() is True, "the DEMO port opens"
+    # What the CLI sets when stdout is a terminal (capsys is not one).
+    terminal.repl.screen_json = True
+    yield terminal
+    terminal._disconnect()
+
+
+@pytest.mark.rule("json-oneshot-stdout-is-envelopes")
+class TestJsonOneShotAtATerminal:
+    """At a terminal a --json one-shot's envelope is laid out for a person; a pipe keeps one line each."""
+
+    def test_the_envelope_is_laid_out_by_json_fmt(self, json_cli, capsys):
+        """At a terminal the envelope is indented by json_fmt.indent, and highlighting leaves no markup behind."""
+        # Arrange
+        capsys.readouterr()
+
+        # Act
+        json_cli.repl.dispatch_full(json_cli.repl.with_json("/print hi"))
+
+        # Assert
+        out = capsys.readouterr().out
+        lines = out.splitlines()
+        assert json.loads(out)["cmd"] == "/print hi", f"stdout is one JSON document: {out!r}"
+        assert lines[:2] == ["{", '  "cmd": "/print hi",'], f"indented by 2: {lines[:3]}"
+
+    def test_indent_0_keeps_one_line_at_a_terminal(self, json_cli, capsys):
+        """json_fmt.indent 0 is one line, at a terminal as in a pipe."""
+        # Arrange
+        json_cli.repl.store_cfg("json_fmt.indent", 0)
+        capsys.readouterr()
+
+        # Act
+        json_cli.repl.dispatch_full(json_cli.repl.with_json("/print hi"))
+
+        # Assert
+        [envelope] = _envelopes(capsys.readouterr().out)
+        assert envelope["success"] is True, envelope
 
 
 def _envelopes(stdout: str) -> list[dict]:

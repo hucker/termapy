@@ -9,16 +9,19 @@ state; the only honest test is the app running them.  Boots the real
 from __future__ import annotations
 
 import asyncio
+import json
 from pathlib import Path
 
 import pytest
 from cfg_on_disk import write_config
-from pilot_wait import dispatch_on_worker, until
+from pilot_wait import dispatch_on_worker, has_link, until
 from textual.widgets import Input, OptionList, Static
 
 from termapy import info_views
 from termapy.dialogs import PortPicker
+from termapy.folder_ops import reply_file_click
 from termapy.plugins.capabilities import state_message
+from termapy.plugins.views import Link, Piece
 
 # Wide enough that a temp-folder path renders on one line; at the 80x24
 # headless default the info view wraps them and the text is unmatchable.
@@ -338,6 +341,81 @@ class TestConfigInfo:
                 app._show_config_info(path)
                 await pilot.pause()
                 assert "Config dir:" not in app._get_screen_text()
+
+        _run(scenario)
+
+
+# ── paths shown from the config root ─────────────────────────────────────────
+
+
+class TestPathsFromTheConfigRoot:
+    @pytest.mark.rule("tui-paths-from-cfg-root")
+    def test_the_startup_device_line_links_its_file_from_the_config_root(
+        self, app_factory, tmp_path
+    ):
+        """quiet_start's Device line shows its file from the config root's name on, links to a look at it, and logs the full path."""
+
+        async def scenario():
+            # Arrange
+            folder = tmp_path / "proj" / "dev"
+            folder.mkdir(parents=True)
+            device = folder / "part.device.json"
+            registers = [{"name": "REG_A", "addr": "0x50000000", "size": 4}]
+            doc = {"device_version": 1, "device": "part", "registers": registers}
+            device.write_text(json.dumps(doc), encoding="utf-8")
+            app, _, path = app_factory(quiet_start=True)
+            click = reply_file_click(path, device, gui_apps=app.repl.ctx.capabilities.gui_apps)
+
+            # Act
+            async with app.run_test(size=_SIZE) as pilot:
+                await until(pilot, lambda: has_link(app, click), seconds=10.0)
+                text = _squash(app._get_screen_text())
+
+            # Assert
+            shown = Path(tmp_path.name, "proj", "dev", "part.device.json")
+            full = str(device.resolve())
+            assert _squash(f"Device: {shown}") in text, text
+            assert _squash(full) not in text, "the home folder stays off the screen"
+            assert full in _log_text(app), "the session log keeps the full path"
+
+        _run(scenario)
+
+    @pytest.mark.rule("tui-paths-from-cfg-root")
+    def test_a_shown_path_hovers_in_full_and_one_outside_the_root_is_shown_in_full(
+        self, app_factory, tmp_path
+    ):
+        """A path shortened to the config root names itself in full in its hover; a path outside the root is shown whole."""
+
+        async def scenario():
+            # Arrange
+            app, _, _ = app_factory()
+            inside = tmp_path / "proj" / "cap" / "boot.txt"
+            outside = tmp_path.parent / "elsewhere.txt"
+            async with app.run_test(size=_SIZE) as pilot:
+                await pilot.pause()
+
+                # Act
+                app._write_link_segments(
+                    [Piece("Saved: "), Piece(str(inside), Link("cap.show boot.txt"), path=True)],
+                    "green",
+                )
+                app._write_link_segments(
+                    [Piece("Saved: "), Piece(str(outside), None, path=True)], "green"
+                )
+                await pilot.pause()
+                text = _squash(app._get_screen_text())
+                link_id = next(
+                    link_id
+                    for link_id, link in app._links.items()
+                    if link.command == "cap.show boot.txt"
+                )
+                tip = app._describe_link(link_id).plain
+
+            # Assert
+            shown = Path(tmp_path.name, "proj", "cap", "boot.txt")
+            assert _squash(f"Saved: {shown}") in text, text
+            assert _squash(f"Saved: {outside}") in text, "outside the root: the whole path"
+            assert str(inside) in tip, "the hover names the full path"
 
         _run(scenario)
 

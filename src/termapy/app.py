@@ -14,6 +14,7 @@ import threading
 import time
 from collections import Counter, OrderedDict
 from collections.abc import Callable, Mapping, Sequence
+from dataclasses import replace
 from functools import partial
 from pathlib import Path
 from threading import Event
@@ -75,7 +76,7 @@ from termapy.dialogs import (
     SessionChanges,
     UpdateAvailableDialog,
 )
-from termapy.folder_ops import newest_click, written_file_click
+from termapy.folder_ops import newest_click, path_pieces
 from termapy.folders import (
     CAP,
     CONFIG_SUFFIX,
@@ -87,6 +88,7 @@ from termapy.folders import (
     VIZ,
     data_folder,
     list_entries,
+    shown_path,
 )
 from termapy.help_tooltip import build_help_tooltip
 from termapy.history_nav import HistoryNavigator, read_history, record_history
@@ -3294,17 +3296,12 @@ class SerialTerminal(TerminalHost, App):
         completion path (manual /cap.stop, timed, target-reached), so the
         message prints exactly once.  ``_cap_stop`` handles the log line and
         UI teardown.  The file's path is a link to what a click on it in
-        ``/cap.list`` does (registry ``links-print-without-desktop``).
+        ``/cap.list`` does (registry ``links-print-without-desktop``), shown
+        from the config root (``tui-paths-from-cfg-root``).
         """
-        text, color = format_capture_result(result)
-        click = written_file_click(
-            self.config_path, result.path, gui_apps=self.repl.ctx.capabilities.gui_apps
-        )
-        if not click:
-            self._status(text, color)
-            return
+        _, color = format_capture_result(result)
         before, path, after = result.summary_parts
-        self._write_link_segments([Piece(before), Piece(path, Link(click)), Piece(after)], color)
+        self._write_link_segments(path_pieces(self.repl.ctx, path, before, after), color)
 
     def _write_batch(self, lines: list[str], rows: list[str] | None = None) -> None:
         """Render a batch of received lines and hand every one to its consumers.
@@ -3544,12 +3541,13 @@ class SerialTerminal(TerminalHost, App):
         """Write one line whose linked pieces can be clicked (``IOHandle._write_segments``).
 
         With a ``color`` the line reads as a ``_status`` line in it (a
-        table row, ``_result_segments``); with None, as a markup line, each piece in its own
+        table row, ``result_segments``); with None, as a markup line, each piece in its own
         style (a help row, ``output_markup_segments``).  A linked piece is underlined and its
         click action names the link's id, never its command, so no text
         from a record (a file name, say) ever reaches an action string.
-        Logged as the plain text.  Device output never comes here: only
-        views and help build pieces (registry ``links-are-data``).
+        A piece marked ``path`` shows from the config root (:meth:`_shown_piece`).
+        Logged as the plain text, every path whole.  Device output never
+        comes here: only views and help build pieces (registry ``links-are-data``).
         """
         if self._main_thread_id != threading.get_ident():
             try:
@@ -3559,19 +3557,37 @@ class SerialTerminal(TerminalHost, App):
             return
         line = Text() if color is None else Text(style=f"bold italic {color}")
         for piece in segments:
+            text, link = self._shown_piece(piece)
             style = Style.parse(piece.style) if piece.style else Style()
-            if piece.link is not None:
-                link_id = self._register_link(piece.link)
+            if link is not None:
+                link_id = self._register_link(link)
                 # The id twice: the click action, and the key LinkLog's
                 # hover reads to say what the click does.
                 meta = {"@click": f"app.click_link({link_id})", LINK_META: link_id}
                 style += Style(underline=True, meta=meta)
-            line.append(piece.text, style=style)
+            line.append(text, style=style)
         try:
             self._pane_write(line)
         except SHUTDOWN_RACE:
             pass  # widgets gone during shutdown
-        self._log_lines("#", [line.plain])
+        self._log_lines("#", ["".join(piece.text for piece in segments)])
+
+    def _shown_piece(self, piece: Piece) -> tuple[str, Link | None]:
+        """A piece's text as the pane shows it, and its link.
+
+        A piece marked ``path`` reads from the config root's name on, and
+        its hover names the path whole, ahead of any tip it had (registry
+        ``tui-paths-from-cfg-root``); a path outside the root is unchanged.
+        """
+        if not piece.path:
+            return piece.text, piece.link
+        shown = shown_path(piece.text, self.repl.cfg_root)
+        if shown == piece.text or piece.link is None:
+            return shown, piece.link
+        tip = piece.link.tip
+        extra = (Piece(tip),) if isinstance(tip, str) else tip
+        head = Piece(f"{piece.text}\n\n" if any(part.text for part in extra) else piece.text)
+        return shown, replace(piece.link, tip=(head, *extra))
 
     _EXPIRED_LINK_MSG = "That link has expired - run its list again."
 

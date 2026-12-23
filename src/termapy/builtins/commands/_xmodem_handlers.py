@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from termapy.defaults import cfg_value
+from termapy.folder_ops import path_pieces
 from termapy.folders import CAP, ensure_folder, file_suggestion
 from termapy.plugins import CmdResult, UsageError
 from termapy.scripting import resolve_seq_filename
@@ -158,7 +159,10 @@ def _handler_send(ctx: PluginContext, args: str) -> CmdResult:
         if cancel and cancel.is_set():
             return CmdResult.fail(msg="XMODEM send canceled.")
         if ok:
-            ctx.io.result(f"XMODEM send complete: {path} ({file_size} bytes)")
+            ctx.io.result_segments(
+                path_pieces(ctx, path, "XMODEM send complete: ", f" ({file_size} bytes)"),
+                "green",
+            )
             return CmdResult.ok(value=path)
         return CmdResult.fail(msg="XMODEM send failed.")
 
@@ -182,7 +186,9 @@ def _handler_recv(ctx: PluginContext, args: str) -> CmdResult:
         return CmdResult.fail(msg=str(e))
 
     path = _resolve_path(filename, _get_xfer_root(ctx))
-    ctx.io.output(f"  XMODEM recv: waiting for data -> {path} -- Esc to cancel")
+    ctx.io.output_segments(
+        path_pieces(ctx, path, "  XMODEM recv: waiting for data -> ", " -- Esc to cancel")
+    )
 
     cancel = ctx.internal.xfer_cancel
     if cancel:
@@ -218,7 +224,9 @@ def _handler_recv(ctx: PluginContext, args: str) -> CmdResult:
         data = partial.read_bytes().rstrip(b"\x1a")
         partial.write_bytes(data)
         partial.replace(path)
-        ctx.io.result(f"XMODEM recv complete: {path} ({len(data)} bytes)")
+        ctx.io.result_segments(
+            path_pieces(ctx, path, "XMODEM recv complete: ", f" ({len(data)} bytes)"), "green"
+        )
         return CmdResult.ok(value=path)
 
 

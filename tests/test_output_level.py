@@ -595,7 +595,7 @@ class TestSegmentChannelGating:
         ctx.ns("flags")["output_level"] = level
 
         # Act
-        ctx.io._result_segments([Piece("ANS"), Piece("WER")])
+        ctx.io.result_segments([Piece("ANS"), Piece("WER")])
         ctx.io.output_markup_segments([Piece("DA"), Piece("TA")])
 
         # Assert
@@ -617,7 +617,7 @@ class TestSegmentChannelGating:
         pieces = [Piece("COM3"), Piece(" FTDI")]
 
         # Act
-        ctx.io._result_segments(pieces, "dim")
+        ctx.io.result_segments(pieces, "dim")
 
         # Assert
         assert handed == [(pieces, "dim")], "the clickable frontend renders each piece itself"

@@ -359,6 +359,21 @@ def is_inside(path: Path | str, folder: Path | str) -> bool:
     return inside(folder, resolved) is not None
 
 
+def shown_path(path: Path | str, root: Path | str) -> str:
+    """``path`` as the TUI shows it: from ``root``'s own name on when it is in ``root``, else whole.
+
+    ``root`` is the config root, so a file in either layer reads
+    ``termapy_cfg\\demo\\dev\\x.device.json`` or ``termapy_cfg\\dev\\x.device.json``
+    and a screen or screenshot never names the home folder.  A path
+    outside it, a capture written to another drive, keeps its full form
+    (registry ``tui-paths-from-cfg-root``).
+    """
+    if not is_inside(path, root):
+        return str(path)
+    resolved_root = Path(root).resolve()
+    return str(Path(resolved_root.name, Path(path).resolve().relative_to(resolved_root)))
+
+
 # -- Lifecycle: how a data folder comes and goes ------------------------------
 
 

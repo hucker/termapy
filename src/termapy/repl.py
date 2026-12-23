@@ -34,7 +34,7 @@ from termapy.defaults import (
     quiet_start,
 )
 from termapy.env_flags import TRUSTED_PLUGINS_ONLY
-from termapy.folder_ops import stamped_path
+from termapy.folder_ops import path_pieces, stamped_path
 from termapy.folders import (
     CAP,
     FOLDER_EXTS,
@@ -1049,7 +1049,7 @@ class ReplEngine:
                     for segments, color in view.segment_lines(
                         self.ctx.io.width(), clickable=self.ctx.io.can_click()
                     ):
-                        self.ctx.io._result_segments(segments, color)
+                        self.ctx.io.result_segments(segments, color)
             finally:
                 self.ctx._call_level = saved_level
         return replace(result, view=None)
@@ -1593,6 +1593,18 @@ class ReplEngine:
         with self._editing_registry() as draft:
             draft.add_converter(spec)
 
+    @property
+    def cfg_root(self) -> Path:
+        """The config root: the folder that holds every config and the global layer.
+
+        ``config.cfg_dir`` unless a test pointed :attr:`global_root` at a
+        temp folder.  The TUI shows a path in it from its own name on
+        (``folders.shown_path``).
+        """
+        from termapy.config import cfg_dir
+
+        return self.global_root or cfg_dir()
+
     def reload_devices(self) -> list[str]:
         """Re-scan the ``dev/`` folders and reinstall the device registers.
 
@@ -1875,8 +1887,8 @@ class ReplEngine:
         reads exactly as ``/cfg.loaded`` does, and a frontend that wants
         data (MCP) prints nothing -- it asks ``/cfg.loaded`` for the rows.
         Under ``quiet_start`` the same lines go to the session log only,
-        and the screen names just the symbol table and device files, in
-        full (``load_report.startup_lines``); the problems were printed as
+        and the screen names just the symbol table and device files, each
+        a link (``load_report.startup_files``); the problems were printed as
         they happened (an error is never silent).  Nothing loaded prints
         nothing.
         """
@@ -1891,8 +1903,8 @@ class ReplEngine:
         assert isinstance(view, TableView), "load_report.result is a table"
         for text, _ in view.lines():
             self.ctx.io.log("#", text)
-        for line in load_report.startup_lines(records):
-            self.ctx.io.output(line, "green")
+        for label, path in load_report.startup_files(records):
+            self.ctx.io.output_segments(path_pieces(self.ctx, path, f"{label} "), "green")
 
     def _prune_data_folders(self) -> None:
         """Drop the active config's empty data folders and an empty global ``plugin/``.
@@ -1903,11 +1915,9 @@ class ReplEngine:
         (``/cfg.info``, viz discovery), and a lookup writes nothing; a prune
         there would delete the folder ``.explore`` just opened for the user.
         """
-        from termapy.config import cfg_dir
-
         if self.config_path:
             prune_empty_folders(Path(self.config_path).parent, FOLDER_NAMES)
-        prune_empty_folders(self.global_root or cfg_dir(), (PLUGIN,))
+        prune_empty_folders(self.cfg_root, (PLUGIN,))
 
     def fire_lifecycle(self, name: str) -> None:
         """Fire every registered lifecycle hook matching *name* in load order.

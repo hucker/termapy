@@ -605,8 +605,8 @@ def test_result_segments_joins_where_nothing_can_click():
     )
 
     # Act
-    plain._result_segments(pieces, "")
-    linked._result_segments(pieces, "")
+    plain.result_segments(pieces, "")
+    linked.result_segments(pieces, "")
 
     # Assert
     assert written == [("bench  115200", "")], "the CLI and MCP get the joined text, nothing else"
@@ -850,7 +850,7 @@ def test_a_clicking_frontend_is_told_which_kind_of_line_it_gets():
     io = IOHandle(_write_segments=lambda segments, color: rendered.append(color))
 
     # Act
-    io._result_segments([Piece("bench")], "dim")
+    io.result_segments([Piece("bench")], "dim")
     io.output_markup_segments([Piece("/cfg", None, "cyan")])
 
     # Assert

@@ -33,6 +33,7 @@ from termapy.folders import (
     is_inside,
     new_file_name,
     read_atomic,
+    shown_path,
     sidecar_path,
     write_atomic,
 )
@@ -535,3 +536,27 @@ class TestInside:
         box = tmp_path / "box"
         assert is_inside(box / "a" / "b.txt", box) is True, "below box/"
         assert is_inside(tmp_path, box) is False, "box/'s parent"
+
+
+class TestShownPath:
+    @pytest.mark.rule("tui-paths-from-cfg-root")
+    def test_a_path_under_the_root_starts_at_the_roots_name(self, tmp_path):
+        """A file under the config root reads from the root's own name on, in either layer; one elsewhere keeps its full path."""
+        # Arrange
+        root = tmp_path / "termapy_cfg"
+        paths = {
+            "config layer": root / "rig" / "dev" / "adc.device.json",
+            "global layer": root / "dev" / "board.device.json",
+            "outside": tmp_path / "logs" / "run1.txt",
+        }
+
+        # Act
+        actual = {where: shown_path(path, root) for where, path in paths.items()}
+
+        # Assert
+        expected = {
+            "config layer": str(Path("termapy_cfg", "rig", "dev", "adc.device.json")),
+            "global layer": str(Path("termapy_cfg", "dev", "board.device.json")),
+            "outside": str(tmp_path / "logs" / "run1.txt"),
+        }
+        assert actual == expected

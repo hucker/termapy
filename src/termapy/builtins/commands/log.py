@@ -34,7 +34,7 @@ from typing import TYPE_CHECKING, Any
 
 from termapy import diag_log
 from termapy.defaults import cfg_value
-from termapy.folder_ops import dump_text_slice, file_table
+from termapy.folder_ops import dump_text_slice, file_table, path_pieces
 from termapy.folders import LOG_SUFFIX, LOG_TAIL_LINES, default_file_name, inside, is_inside
 from termapy.matching import closest, did_you_mean
 from termapy.plugins import CapabilitySet, CmdResult, Command, TextLine, confined_text
@@ -457,7 +457,8 @@ def _handler_start(ctx: PluginContext, args: str) -> CmdResult:
         started = ctx.internal.start_session_log()
     except OSError as e:
         return CmdResult.fail(msg=f"Log error: {e}")
-    ctx.io.result(f"Log started: {path}" if started else f"Log already running: {path}")
+    said = "Log started: " if started else "Log already running: "
+    ctx.io.result_segments(path_pieces(ctx, path, said), "green")
     return CmdResult.ok(value=path)
 
 
@@ -474,7 +475,10 @@ def _handler_stop(ctx: PluginContext, args: str) -> CmdResult:
     path = ctx.internal.session_log_path()
     assert path is not None, "log.stop declares session_log"
     stopped = ctx.internal.stop_session_log()
-    ctx.io.result(f"Log stopped: {path}" if stopped else "Log already stopped.")
+    if stopped:
+        ctx.io.result_segments(path_pieces(ctx, path, "Log stopped: "), "green")
+    else:
+        ctx.io.result("Log already stopped.")
     return CmdResult.ok(value=path)
 
 

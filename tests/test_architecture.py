@@ -5000,6 +5000,8 @@ _OUTPUT_SINKS = frozenset(
         "result_markup",
         "status",
         "status_markup",
+        "result_segments",
+        "output_segments",
         "output_markup_segments",
         "_write",
         "_write_markup",

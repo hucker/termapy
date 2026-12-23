@@ -113,7 +113,7 @@ class TestNotes:
 
 class TestStartupLines:
     def test_names_the_symbol_and_device_files_in_full(self):
-        """A quiet startup names each symbol table and device file by full path, nothing else."""
+        """A quiet startup names each symbol table and device file, with its full path, nothing else."""
         # Arrange
         records = [
             load_record(PLUGIN, file="plugin/x.py", path="/cfg/rig/plugin/x.py"),
@@ -123,12 +123,12 @@ class TestStartupLines:
         ]
 
         # Act
-        actual = load_report.startup_lines(records)
+        actual = load_report.startup_files(records)
 
         # Assert
         expected = [
-            "Symbols: /cfg/rig/sym/rig.symbols.json",
-            "Device:  /cfg/rig/dev/adc.device.json",
+            ("Symbols:", "/cfg/rig/sym/rig.symbols.json"),
+            ("Device: ", "/cfg/rig/dev/adc.device.json"),
         ]
         assert actual == expected, (
             "plugins stay in the log, and a failed file was already reported where it failed"

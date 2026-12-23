@@ -137,7 +137,7 @@ To list every command, type `/help`. To read about one, type `/help <command>`.
 
 Run each device in its own VS Code terminal. termapy sets each terminal's title to its config, port and settings. With two ports open, VS Code's terminal list names each device, so you can see which terminal is which.
 
-<!-- Screenshot to come: two termapy sessions in VS Code, with the terminal list. -->
+![Two termapy sessions in VS Code, each named in the terminal list by its config, port and settings](https://raw.githubusercontent.com/hucker/termapy/main/img/vscode_two_ports.png)
 
 To show these titles, set this once in your VS Code settings. Otherwise VS Code shows the program name:
 

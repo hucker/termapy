@@ -1116,6 +1116,7 @@ carries the current count).  Every test module and what it covers, from its docs
 | test_demo_memory.py                 | The demo device's native memory: `MEM.R` / `MEM.W` / `MEM.INFO`                                                                                    |
 | test_demo_ndjson.py                 | Tests for the DEMO_JSON NDJSON simulator                                                                                                           |
 | test_demo_packet.py                 | Tests for the demo's AT+PKT sample packets and the readings that change                                                                            |
+| test_demo_probe.py                  | The demo probe plugin's /probe: one survey of the device, answered as a record, on the per-config plugin path --demo uses                          |
 | test_demo_profiles.py               | Tests for the bundled DEMO profiles                                                                                                                |
 | test_demo_scripts.py                | Every shipped demo script runs clean on the CLI against the demo device (registry `demo-scripts-run-clean`)                                        |
 | test_demo_symbols.py                | Tests for the bundled demo symbol table (mirrors `test_demo_profiles.py`)                                                                          |

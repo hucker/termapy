@@ -149,13 +149,15 @@ The device supports function codes 0x03 (read holding registers) and 0x06
 | Plugin       | Command       | What it does                                                                |
 | ------------ | ------------- | --------------------------------------------------------------------------- |
 | cmd.py       | `/cmd`        | Custom shortcut, wraps a device command                                     |
-| probe.py     | `/probe`      | Device survey, send/receive cycle with output                               |
+| probe.py     | `/probe`      | Device survey: three queries answered as one record                         |
 | temp_plot.py | `/temp_plot`  | Sample temperature N times, draw ASCII sparkline                            |
 | traffic.py   | `/traffic.*`  | RX/TX byte tap: count, hex-dump, rate, snoop (passive observer pattern)     |
 
-`probe.py` is the best starting template for plugins that send and parse a single
-device response. `traffic.py` is the template for plugins that need to *watch*
-the byte stream without disrupting normal operation. It demonstrates the
+`probe.py` is the best starting template for plugins that send queries to the
+device and report the replies. It answers with a record and fails when the
+device is silent, so a copy starts with both habits. `traffic.py` is the
+template for plugins that need to *watch* the byte stream without disrupting
+normal operation. It demonstrates the
 ``ctx.serial.rx_observer()`` / ``ctx.serial.tx_observer()`` context managers.
 See [Writing Plugins](writing-plugins.md) for the full pattern.
 

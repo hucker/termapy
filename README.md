@@ -63,10 +63,11 @@ On Linux and macOS, use the short name (`ttyUSB0`) or the full path.
 
 ```sh
 termapy COM7 -e AT+VER
-termapy COM7 -e AT+VER --json | jq .     # the reply as JSON
+termapy COM7 -e AT+VER --json               # the reply as JSON
+termapy COM7 -e AT+VER --json | jq .value   # the reply alone, for a script
 ```
 
-With `--json`, the answer is one JSON envelope on one line, for [jq](https://jqlang.org/) or any program to read. To get jq on Windows, run `winget install jqlang.jq`.
+With `--json`, the answer is one JSON envelope. At a terminal, termapy indents and colors it. Into a pipe or a file, it is one line, for [jq](https://jqlang.org/) or any program to read.
 
 **Give a device its own config.** Its scripts, plugins and logs then go in its folder.
 

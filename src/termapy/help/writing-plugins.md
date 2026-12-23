@@ -39,7 +39,8 @@ variable.
 With that flag set, termapy skips **both** filesystem plugin discovery
 passes: global `termapy_cfg/plugin/` and per-config
 `termapy_cfg/<name>/plugin/`. It skips them in every frontend: the TUI, the
-CLI and the MCP server alike. Only built-in commands load: the ones shipped
+CLI and the MCP server alike. A plugin file saved while termapy runs never
+loads either. Only built-in commands load: the ones shipped
 inside the wheel, in `site-packages`. The trust boundary collapses to "your
 Python environment," which is the boundary every other Python tool already
 uses.
@@ -96,6 +97,38 @@ commands. termapy skips it with a warning instead. A load also empties every
 `ctx.ns()` namespace, so a plugin's session state goes there and needs
 nothing more. `on_config_load` is for what a cleared dict cannot do, such as
 closing a file or telling a widget.
+
+### Saving a plugin reloads it
+
+You do not need to restart termapy after you edit a plugin. When you save,
+add or delete a file in a `plugin/` folder, the next line you type, click,
+paste or send over MCP loads the folders again before it runs. A line says
+what changed:
+
+```text
+Reloaded plugins: probe.py (demo, changed)
+```
+
+A script, a paste or a command that is running finishes on the code it
+started with. The reload waits for it, so one line or one script never
+mixes two versions of a plugin. A file with an error prints its
+`Plugin error:` line, and its command is gone until you save a fix.
+
+A reload is not a config load. Each folder plugin's `on_config_load` hook
+runs again, and `ctx.ns()` keeps its contents. Work that a plugin started in
+the background, such as a timer, runs the old code until it ends. termapy's
+own built-in commands never reload.
+
+To load the plugins on request, run `/plugin.reload`. It loads every file
+again, changed or not, and lists what each one registered. Its CHANGE
+column says what changed since the config loaded or since you last ran
+it: `new`, `changed` or `removed`. A new or changed file's row is green,
+and a removed file's row is dim. It also works inside a script, so a
+`.run` test can edit a plugin and then try it. A file that fails to load
+fails the command.
+
+A line that answers in JSON (`--json`) puts the `Reloaded plugins:` line in
+its envelope's `output_lines`, so the envelope stays the whole answer.
 
 termapy imports each file and checks it for a `COMMAND` object at module
 level. If it finds one, it registers that command in the REPL. Users can then

@@ -4985,7 +4985,7 @@ def test_kv_callers_has_no_stale_entries():
 FAILURE_PRINTERS: dict[tuple[str, str], str] = {
     (
         "repl.py",
-        "ReplEngine.dispatch_full",
+        "ReplEngine._route_full",
     ): "a line's own exit on the paths that never reach a handler; silent under report=False",
 }
 
@@ -5542,7 +5542,7 @@ STATE_CHECKED_IN_A_BRANCH: dict[tuple[str, str], str] = {
     ): "only a bare reload needs a loaded profile; a path or cmd= loads one",
     (
         "repl.py",
-        "ReplEngine.dispatch_full",
+        "ReplEngine._route_full",
     ): "a bare device line is no command, so it has no needs= to declare",
 }
 

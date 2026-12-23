@@ -2004,6 +2004,69 @@ class TestMultilinePaste:
         _run(scenario)
 
 
+_SHOW_PLUGIN = '''\
+from termapy.plugins import CmdResult, Command
+
+VERSION = "{version}"
+
+
+def _handler(ctx, args):
+    """Print this file's version."""
+    ctx.io.output(f"show {{VERSION}}")
+    return CmdResult.ok(value="")
+
+
+COMMAND = Command("Print the version.", name="show", handler=_handler)
+'''
+
+
+class TestPluginReload:
+    """A plugin saved while the TUI runs loads at the next typed line or paste (registry plugin-reload-between-entries)."""
+
+    @pytest.mark.rule("plugin-reload-between-entries")
+    def test_a_typed_line_and_a_paste_each_load_the_saved_plugin_first(self, app_factory):
+        """A typed line loads a new plugin before it runs; a paste after a save reloads once, before its first line."""
+
+        async def scenario():
+            from textual.widgets import Input
+
+            from termapy.config import cfg_plugins_dir
+
+            # Arrange
+            app, _, path = app_factory(multiline_paste_delay_ms=0)
+            async with app.run_test() as pilot:
+                await pilot.pause()
+                folder = cfg_plugins_dir(path)
+                folder.mkdir(parents=True, exist_ok=True)
+                (folder / "show.py").write_text(_SHOW_PLUGIN.format(version="v1"))
+                cmd_input = app.query_one("#cmd", Input)
+
+                # Act -- a typed line, then a save and a paste of two lines
+                cmd_input.value = "/show"
+                cmd_input.focus()
+                await pilot.press("enter")
+                await until(pilot, lambda: "show v1" in app._get_screen_text())
+                (folder / "show.py").write_text(_SHOW_PLUGIN.format(version="v22"))
+                _paste(app, "/show\n/show\n")
+                await until(
+                    pilot,
+                    lambda: app._get_screen_text().count("show v22") == 2 and not app._busy,
+                )
+
+                # Assert
+                lines = [line.strip() for line in app._get_screen_text().splitlines()]
+                reloads = [line for line in lines if line.startswith("Reloaded plugins:")]
+                expected = [
+                    "Reloaded plugins: show.py (proj, new)",
+                    "Reloaded plugins: show.py (proj, changed)",
+                ]
+                assert reloads == expected, "one reload for the typed line, one for the paste"
+                first_v22 = lines.index("show v22")
+                assert lines.index(expected[1]) < first_v22, "the reload line comes first"
+
+        _run(scenario)
+
+
 class TestALineWaitsItsTurn:
     """A line entered while a script or on-connect commands run waits for them, then runs."""
 

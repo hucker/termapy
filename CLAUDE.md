@@ -115,8 +115,9 @@ The rules in one line each; each id is a `docs/rules.md` row.
   startup or on the dispatch path is core; a command is a thin surface over
   it (`variables.py` behind `/var`, `port_control.py` behind `/port`).
 - **Plugins.** Load order: builtins, global, per-config, app hooks, later
-  wins (`plugin-load-order`). Every plugin, built-in or not, has the whole
-  context, `ctx.internal` included; the built-ins use nothing an external
+  wins (`plugin-load-order`); a saved folder plugin reloads at the next
+  entry point, never inside one (`plugin-reload-between-entries`). Every
+  plugin, built-in or not, has the whole context, `ctx.internal` included; the built-ins use nothing an external
   plugin cannot. One handler per command in every frontend: a frontend
   changes how through a host method or handle field
   (`one-handler-per-command`). A plugin runs a command with

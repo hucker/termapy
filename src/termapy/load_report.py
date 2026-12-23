@@ -42,6 +42,7 @@ Pure: no I/O, no Textual, no pyserial.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable
+from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final
 
@@ -83,6 +84,11 @@ def load_record(
     }
 
 
+def plugin_file(name: str) -> str:
+    """A plugin file's ``file`` cell: its name under ``plugin/``, the same in both layers."""
+    return Path(PLUGIN_FOLDER, name).as_posix()
+
+
 def plugin_record(
     module: ModuleLoad, layer: str, folder: Path, commands: list[str], hooks: list[str]
 ) -> Record:
@@ -114,7 +120,7 @@ def plugin_record(
         PLUGIN,
         name=Path(module.file).stem,
         layer=layer,
-        file=Path(PLUGIN_FOLDER, module.file).as_posix(),
+        file=plugin_file(module.file),
         path=str((folder / module.file).resolve()),
         count=sum(len(names) for names in detail.values()),
         detail=detail,
@@ -252,3 +258,50 @@ def diag_line(record: Record) -> str:
 def result(records: list[Record]) -> CmdResult:
     """The report as a list answer: what startup prints and ``/cfg.loaded`` returns."""
     return CmdResult.table("Loaded", "file", COLUMNS, records)
+
+
+def _reload_count(record: Record) -> str:
+    """A reload row's COUNT: blank for a file that failed or is gone."""
+    return "" if record["error"] or record["change"] == "removed" else str(record["count"])
+
+
+_CHANGE_STYLES: Final[dict[str, str]] = {"new": "green", "changed": "green", "removed": "dim"}
+
+
+def _change_style(record: Record) -> str:
+    """A reload row's style: green where new code loaded, dim for a file now gone."""
+    return _CHANGE_STYLES.get(record["change"], "")
+
+
+RELOAD_COLUMNS: Final[tuple[Column, ...]] = tuple(
+    replace(column, style=_change_style)
+    for column in (
+        *COLUMNS[:4],
+        Column("COUNT", _reload_count, right=True),
+        Column("CHANGE", lambda record: record["change"]),
+        COLUMNS[5],
+    )
+)
+
+
+def reload_rows(records: list[Record], changes: dict[tuple[str, str], str]) -> list[Record]:
+    """``/plugin.reload``'s rows: each plugin row with ``change``, then a row per file now gone.
+
+    ``changes`` maps ``(layer, file)`` to ``new``, ``changed`` or ``removed``:
+    what changed since the config loaded or since the last reload asked for.
+    The report keeps its own rows; these are copies with one more key.
+    """
+    rows = [
+        {**record, "change": changes.get((record["layer"], record["file"]), "")}
+        for record in records
+    ]
+    for (layer, file), change in changes.items():
+        if change == "removed":
+            gone = load_record(PLUGIN, name=Path(file).stem, layer=layer, file=file)
+            rows.append({**gone, "change": change})
+    return rows
+
+
+def reload_result(rows: list[Record]) -> CmdResult:
+    """``/plugin.reload``'s answer: :func:`reload_rows` as a list, with a CHANGE column."""
+    return CmdResult.table("Plugins", "file", RELOAD_COLUMNS, rows)

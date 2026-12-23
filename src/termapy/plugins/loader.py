@@ -14,11 +14,13 @@ tests reach them only when exercising the loader itself.
 
 from __future__ import annotations
 
+import importlib.machinery
 import importlib.util
 import sys
 from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
+from types import CodeType
 from typing import TYPE_CHECKING
 
 from termapy import diag_log
@@ -86,6 +88,33 @@ def _clean_stale_pyc(folder: Path) -> None:
             pass
 
 
+class _SourceOnlyLoader(importlib.machinery.SourceFileLoader):
+    """A folder plugin's loader: it compiles the source at every load, and reads and writes no bytecode cache.
+
+    The cache matches a file by its whole-second modification time and its
+    size, so a save the same size as the last one, in the same second (an
+    agent's quick edit), would reload the old code.  The demo's plugin
+    files compiled in 0.4 to 5 ms each (2026-12-22, beside a test run).
+    No ``__pycache__`` is left in the user's ``plugin/`` folder.
+    """
+
+    def get_code(self, fullname: str) -> CodeType:
+        """The code object from the source as it is on disk now."""
+        return self.source_to_code(self.get_data(self.path), self.path)
+
+
+def plugin_files(folder: Path) -> list[Path]:
+    """The files a load of *folder* executes, in load order: a ``_`` name is never one.
+
+    One list for the load and for ``ReplEngine.reload_changed_plugins``,
+    which compares these files with what the last load saw.  A missing
+    folder holds none.
+    """
+    return sorted(
+        path for path in folder.glob(FOLDER_PATTERNS[PLUGIN]) if not path.name.startswith("_")
+    )
+
+
 def load_plugins_from_dir(folder: Path, source: str = "global") -> LoadResult:
     """Discover and load plugin .py files from a directory.
 
@@ -106,9 +135,7 @@ def load_plugins_from_dir(folder: Path, source: str = "global") -> LoadResult:
     if not folder.is_dir():
         return result
     _clean_stale_pyc(folder)
-    for py_file in sorted(folder.glob(FOLDER_PATTERNS[PLUGIN])):
-        if py_file.name.startswith("_"):
-            continue
+    for py_file in plugin_files(folder):
         module = ModuleLoad(py_file.name)
         try:
             (
@@ -180,7 +207,10 @@ def _load_plugin_file(
     if pkg_name and pkg_name in sys.modules:
         mod = sys.modules[pkg_name]
     else:
-        spec = importlib.util.spec_from_file_location(module_name, path)
+        # A built-in is part of termapy and never changes while it runs, so
+        # it keeps the bytecode cache; a folder plugin compiles its source.
+        loader = None if pkg_name else _SourceOnlyLoader(module_name, str(path))
+        spec = importlib.util.spec_from_file_location(module_name, path, loader=loader)
         if spec is None or spec.loader is None:
             return [], [], [], [], []
         mod = importlib.util.module_from_spec(spec)

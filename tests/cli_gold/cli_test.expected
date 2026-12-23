@@ -273,7 +273,7 @@ demo> /help.more
   devices    /profile   stable     Device profile commands (MCP profile schema, validator, loader).
   devices    /sym       preview    Symbol table: name -> address, or address -> name+offset.
   files      /edit      stable     Open a project file for editing (run/, proto/, plugin/, viz/ or firmware/).
-  files      /plugin    stable     Plugin-folder tools: list, explore, show, dump, edit, rename, delete.
+  files      /plugin    stable     Plugin-folder tools: list, explore, show, dump, edit, rename, delete, reload.
   files      /show      stable     Show a file.
   protocol   /ping      stable     Send a command and measure response time.
   protocol   /proto     stable     Binary protocol tools: send, run, debug, hex, crc, info.
@@ -723,6 +723,14 @@ demo> /proto.list *inline*
   modbus_inline.pro    edit  <SIZE>  just now  Demo Modbus Inline Format
 demo> /plugin.list absent*
   plugin/ - empty
+demo> /plugin.reload
+  Plugins - 4 files
+  KIND    NAME       LAYER  FILE                 COUNT  CHANGE  NOTE
+  -- -- -- -- -- -- --
+  plugin  cmd        demo   plugin/cmd.py            1          commands crcsend
+  plugin  probe      demo   plugin/probe.py          1          commands probe
+  plugin  temp_plot  demo   plugin/temp_plot.py      1          commands temp_plot
+  plugin  traffic    demo   plugin/traffic.py        5          commands traffic, traffic.count, traffic.hexdump, traffic.rate, traffic.snoop
 demo> /print === section: port read ===
   === section: port read ===
 demo> /port.baud_rate
@@ -1570,7 +1578,7 @@ SCRIPTS
   modbus_inline.pro    edit  <SIZE>  just now  Demo Modbus Inline Format
 demo> /help plugin
 NAME
-  /plugin - Plugin-folder tools: list, explore, show, dump, edit, rename, delete.
+  /plugin - Plugin-folder tools: list, explore, show, dump, edit, rename, delete, reload.
 
 DESCRIPTION
   Plugins are Python files that add your own commands to termapy. These
@@ -1582,6 +1590,7 @@ SUBCOMMANDS
   /plugin.edit       Open a .py file for editing.
   /plugin.explore    Open plugin/ in the system file explorer.
   /plugin.list       List the files in plugin/, newest first, with size and age.
+  /plugin.reload     Load the plugin files again and list each one, with what changed.
   /plugin.rename     Rename a file in plugin/ (extension kept; never overwrites).
   /plugin.show       Open the newest (or named) file in plugin/ with the system viewer.
 
@@ -2076,7 +2085,7 @@ demo> /help.plugin
   /mem          Device memory: dump, typed reads, writes and bit ops via /sym names.
   /os           Run a shell command and show output (10s timeout). e.g. /os dir
   /ping         Send a command and measure response time.
-  /plugin       Plugin-folder tools: list, explore, show, dump, edit, rename, delete.
+  /plugin       Plugin-folder tools: list, explore, show, dump, edit, rename, delete, reload.
   /port         Serial port tools: connect, disconnect, list, configure.
   /print        Print a message to the terminal.
   /profile      Device profile commands (MCP profile schema, validator, loader).

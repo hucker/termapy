@@ -4041,3 +4041,37 @@ kept their names, so their files did not change. **Where:**
 `scripting.parse_duration`, `duration_seconds`, `whole_ms`;
 `defaults.cfg_seconds` and `config._check_duration` (kind `duration`);
 `migration.migrate_pro_text`; rule `time-names-its-unit`.
+
+## 2026-12-22 — A saved plugin reloads between entry points, found by comparing files
+
+A folder plugin saved while termapy runs loads at the next entry point: a
+typed, clicked or CLI line, an MCP call, a paste. It never loads inside one,
+so a script, a paste or a command finishes on the code it started with. A
+failure then shows the reload line right above it. Each entry point compares
+the plugin folders' files, by modification time and size, with what the last
+load saw.
+
+**No file watcher.** A watcher was asked for first, as an optional extra with
+the comparison as its fallback. Two findings dropped it. The comparison costs
+44 us on Linux and 116 us on Windows for five files, paid once per entry
+point; a Pi is slower but still well under a millisecond. Under WSL, a
+watchdog observer on a folder on the Windows disk saw no events, neither from
+Windows nor from WSL. An installed watcher would then report no change while
+the plugins went stale. The comparison is correct everywhere, and reading
+that disk costs 13.8 ms there.
+
+**No switch of its own.** Under MCP an agent can write a plugin only with its
+own file tools, and `/cfg.load` already loads such a file. A switch that
+turned off only the reload would block nothing.
+`TERMAPY_TRUSTED_PLUGINS_ONLY` reads no plugin folder, so it stops both.
+termapy's MCP server cannot write a plugin itself (`mcp-no-code-writes`).
+
+**`/plugin.reload` loads on request.** It loads every file, changed or not,
+and lists them. A script may use it, so a `.run` test can edit a plugin and
+try it: the script's author asked for that reload, so it does not break the
+unit. Its CHANGE column says what changed since the config loaded or since
+the last `/plugin.reload`, whichever reload loaded it. A column for this
+line only was weighed: it would show nothing for an edit the automatic
+check loaded a few lines earlier. **Where:** `ReplEngine.reload_changed_plugins` and `reload_plugins`,
+`loader.plugin_files`, `loader._SourceOnlyLoader`, `/plugin.reload`; rule
+`plugin-reload-between-entries`.

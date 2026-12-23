@@ -43,6 +43,7 @@ def _make_cfg(root: Path, name: str, *, folder: str | None = None, history: bool
 
 
 class TestRenameConfig:
+    @pytest.mark.rule("CFG-RENAME")
     def test_standard_layout_moves_folder_file_and_history(self, tmp_path):
         """A <name>/<name>.cfg rename moves the folder, its data and the history together."""
         # Arrange
@@ -86,6 +87,7 @@ class TestRenameConfig:
         assert Path(actual) == tmp_path / "hardware" / "lab.cfg"
         assert (tmp_path / "hardware").is_dir(), "a folder that is not named after the cfg stays"
 
+    @pytest.mark.rule("CFG-RENAME")
     def test_refuses_to_overwrite_an_existing_config(self, tmp_path):
         """Renaming onto an existing config fails and moves nothing."""
         # Arrange
@@ -282,6 +284,7 @@ class TestValidateFileStem:
 class TestRenameCarriesEverySidecar:
     """Every stem-named sidecar in ``folders.SIDECARS`` follows a rename."""
 
+    @pytest.mark.rule("CFG-RENAME")
     def test_log_report_profile_and_symbol_table_follow(self, tmp_path):
         """Log, report, profile and sym/ table are renamed too; no old-name file remains."""
         # Arrange -- the sidecars a real session leaves behind, log included
@@ -311,6 +314,7 @@ class TestRenameCarriesEverySidecar:
 class TestRenamePutsBackAPartialMove:
     """A rename that stops partway puts back every file it moved, and says nothing was renamed."""
 
+    @pytest.mark.rule("CFG-RENAME")
     def test_a_sidecar_that_cannot_move_puts_the_rest_back(self, tmp_path):
         """A sidecar whose new name a folder holds stops the rename, and the .cfg and history moved before it go back."""
         # Arrange -- bench.log cannot become lab.log: a folder has that name
@@ -335,6 +339,7 @@ class TestRenamePutsBackAPartialMove:
     @pytest.mark.skipif(
         sys.platform != "win32", reason="only Windows refuses to rename an open file"
     )
+    @pytest.mark.rule("CFG-RENAME")
     def test_a_log_held_open_puts_the_rest_back(self, tmp_path):
         """A log another program holds open stops the rename at the log, and the .cfg and history go back (2026-12-22)."""
         # Arrange -- as a second session holds its log
@@ -360,6 +365,7 @@ class TestRenamePutsBackAPartialMove:
 class TestAConfigOpenInAnotherTermapy:
     """A config another running termapy has loaded is neither renamed nor deleted, and the error names that session."""
 
+    @pytest.mark.rule("CFG-BUSY")
     def test_a_rename_is_refused_and_names_the_session(self, tmp_path):
         """The rename refuses before it moves anything, naming the session by its frontend and PID."""
         # Arrange
@@ -380,6 +386,7 @@ class TestAConfigOpenInAnotherTermapy:
         assert old.is_file(), "the config kept its name"
         assert not (tmp_path / "lab").exists(), "nothing moved to the new name"
 
+    @pytest.mark.rule("CFG-BUSY")
     def test_a_delete_is_refused_and_names_the_session(self, tmp_path):
         """The delete refuses before it removes anything, naming the session by its frontend and PID."""
         # Arrange
@@ -404,6 +411,7 @@ class TestAConfigOpenInAnotherTermapy:
 class TestDeleteConfig:
     """``delete_config`` removes a config's whole folder, or only its own files."""
 
+    @pytest.mark.rule("CFG-DELETE")
     def test_the_standard_layout_loses_its_whole_folder(self, tmp_path):
         """The folder named after the config goes with the .cfg, run script and all."""
         # Arrange
@@ -454,6 +462,7 @@ class TestDeleteConfig:
         assert list(tmp_path.iterdir()) == [], "the config and the leftover are both gone"
 
     @pytest.mark.skipif(sys.platform != "win32", reason="only Windows refuses to move an open file")
+    @pytest.mark.rule("CFG-DELETE")
     def test_a_config_held_open_is_refused_with_nothing_removed(self, tmp_path):
         """A file another program holds open blocks the rename aside, so nothing is deleted."""
         # Arrange
@@ -468,6 +477,7 @@ class TestDeleteConfig:
         assert path.is_file(), "the .cfg is still there"
         assert (path.parent / "run" / "hello.run").is_file(), "so is the run script"
 
+    @pytest.mark.rule("CFG-DELETE")
     def test_the_question_counts_what_goes(self, tmp_path):
         """The one delete question, word for word, as every frontend shows it."""
         # Arrange
@@ -522,6 +532,7 @@ class TestRenameAndWriteFailures:
         sys.platform != "win32",
         reason="only Windows refuses to move a folder with a file open in it",
     )
+    @pytest.mark.rule("CFG-RENAME")
     def test_a_refused_folder_move_leaves_the_config_where_it_was(self, tmp_path):
         """A folder move the OS refuses undoes the file renames, so the config keeps its name and is found."""
         # Arrange -- a file held open inside the folder

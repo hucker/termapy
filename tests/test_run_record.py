@@ -17,6 +17,7 @@ Covers:
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import pytest
 
@@ -82,6 +83,7 @@ def env(tmp_path, monkeypatch):
 
 
 class TestStartStop:
+    @pytest.mark.rule("REC-REPLAY")
     def test_start_records_successful_dispatches(self, env):
         """Each successful command lands as one line; the start and stop calls are left out."""
         # Arrange
@@ -99,8 +101,9 @@ class TestStartStop:
         recorded = (scripts_dir / "session_a.run").read_text(encoding="utf-8")
         # Both /app.ver lines were dispatched successfully.  Bare
         # /run.record at start AND stop should NOT appear.
-        assert recorded == "app.ver\napp.ver\n", f"expected two app.ver lines, got: {recorded!r}"
+        assert recorded == "/app.ver\n/app.ver\n", f"expected two /app.ver lines, got: {recorded!r}"
 
+    @pytest.mark.rule("REC-SKIP")
     def test_failed_dispatch_is_skipped(self, env):
         """A command that fails to dispatch is not written, so replay never repeats it."""
         # Arrange
@@ -114,10 +117,11 @@ class TestStartStop:
 
         # Assert
         recorded = (scripts_dir / "session_b.run").read_text(encoding="utf-8")
-        assert recorded == "app.ver\n", (
+        assert recorded == "/app.ver\n", (
             "failed dispatch should be skipped; only successful /app.ver kept"
         )
 
+    @pytest.mark.rule("REC-SKIP")
     def test_run_record_itself_never_recorded(self, env):
         """Every spelling of /run.record, odd whitespace included, is kept out of the file."""
         # Arrange
@@ -134,7 +138,7 @@ class TestStartStop:
         # Assert
         recorded = (scripts_dir / "session_c.run").read_text(encoding="utf-8")
         assert "run.record" not in recorded, "recorder must filter out /run.record in every form"
-        assert recorded.count("app.ver\n") == 2, "both /app.ver lines preserved"
+        assert recorded.count("/app.ver\n") == 2, "both /app.ver lines preserved"
 
     def test_stop_message_reports_count_and_path(self, env):
         """Stopping reports how many commands were recorded and the file they went to."""
@@ -155,6 +159,7 @@ class TestStartStop:
 
 
 class TestRefusal:
+    @pytest.mark.rule("REC-EXISTING")
     def test_refuse_if_file_exists(self, env):
         """An existing .run file is never clobbered, and the refusal leaves no recording on."""
         # Arrange
@@ -167,6 +172,7 @@ class TestRefusal:
         # Assert
         assert not result.success, "refuses to clobber existing file"
         assert "exists" in result.error.lower(), f"error mentions 'exists', got: {result.error!r}"
+        assert "Delete it or pick a new name" in result.error, "the refusal says what to do"
         # Recorder must not be active after refusal.
         assert _run_record.is_active() is False, "no recording activated after refusal"
         # Pre-existing file is untouched.
@@ -267,6 +273,7 @@ class TestFilenameHandling:
 
 
 class TestDurability:
+    @pytest.mark.rule("REC-KEEP")
     def test_flush_after_each_write(self, env):
         """Lines reach disk as recorded, so a crash mid-session leaves a usable file."""
         # Arrange -- after recording two commands, the file on disk
@@ -290,7 +297,7 @@ class TestDurability:
         eng.dispatch("run.record")
 
         # Assert
-        assert on_disk == "app.ver\napp.ver\n", (
+        assert on_disk == "/app.ver\n/app.ver\n", (
             f"both lines flushed to disk before stop, got: {on_disk!r}"
         )
 
@@ -314,3 +321,34 @@ class TestIsActive:
         assert _run_record.is_active() is True, "active after start"
         eng.dispatch("run.record")  # stop, for teardown cleanliness
         assert _run_record.is_active() is False, "idle after stop"
+
+
+class TestReplay:
+    @pytest.mark.rule("REC-REPLAY")
+    def test_a_recording_replays_as_commands(self, cli, capsys):
+        """A recorded command runs again on replay; it never goes to the device as text."""
+        # Arrange
+        cli.repl.dispatch_full("/run.record replay")
+        cli.repl.dispatch_full("/print recorded hi")
+        cli.repl.dispatch_full("/run.record")
+        capsys.readouterr()
+
+        # Act
+        result = cli.repl.dispatch_full("/run replay")
+
+        # Assert
+        printed = [line.strip() for line in capsys.readouterr().out.splitlines()]
+        assert result.success, f"the replay runs: {result.error}"
+        assert "recorded hi" in printed, f"the replay ran /print: {printed}"
+
+    @pytest.mark.rule("REC-REPLAY")
+    def test_a_device_line_is_recorded_as_a_send(self, cli):
+        """A device line typed while recording is written as /term.send, which replays the send."""
+        # Act
+        cli.repl.dispatch_full("/run.record device")
+        cli.repl.dispatch_full("AT")
+        cli.repl.dispatch_full("/run.record")
+
+        # Assert
+        recorded = (Path(cli.config_path).parent / "run" / "device.run").read_text(encoding="utf-8")
+        assert recorded == "/term.send AT\n", f"the device line as a command: {recorded!r}"

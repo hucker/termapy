@@ -57,6 +57,7 @@ def test_a_change_undone_is_no_change(cli):
     assert seen == [[], []], "back where the file is, nothing differs"
 
 
+@pytest.mark.rule("CFG-SAVE")
 def test_a_launch_overlay_is_never_a_change(cli):
     """--no-color seeded color off over the file's on: color on, or off again, is no change."""
     seen = []
@@ -66,6 +67,7 @@ def test_a_launch_overlay_is_never_a_change(cli):
     assert seen == [[], []], "on is the file's value and off is the launch's"
 
 
+@pytest.mark.rule("CFG-SAVE")
 def test_a_save_writes_the_changes_over_the_file_as_written(cli):
     """Save puts the session's values in and leaves the rest as the file has it, a $(env.X) template included."""
     # Arrange
@@ -87,6 +89,7 @@ def test_a_save_writes_the_changes_over_the_file_as_written(cli):
     assert cli.cfg["echo"] is True, "a flag key's config value is brought up to its flag"
 
 
+@pytest.mark.rule("CFG-SAVE")
 def test_a_second_save_writes_nothing(cli):
     """Twice in a row: after a save nothing is left, and a second save leaves the file byte for byte."""
     # Arrange
@@ -179,6 +182,7 @@ def test_two_on_connect_runs_in_a_row_leave_nothing_unsaved(cli):
 
 
 @pytest.mark.rule("cfg-save-one-way")
+@pytest.mark.rule("CFG-SAVE")
 def test_cfg_save_writes_what_the_session_changed(cli):
     """/cfg.save writes a config key and a flag key, answers how many with their values, and counting starts again."""
     # Arrange
@@ -337,6 +341,7 @@ def test_cfg_save_twice_in_a_row_writes_once(cli, capsys):
 
 
 @pytest.mark.rule("leave-asks-unsaved")
+@pytest.mark.rule("CFG-ASK")
 def test_a_cli_load_asks_before_dropping_unsaved_settings(cli, capsys):
     """/cfg.load with a setting unsaved asks first; under --yes the answer is yes and the load goes on."""
     # Arrange -- the session started with -y
@@ -355,6 +360,7 @@ def test_a_cli_load_asks_before_dropping_unsaved_settings(cli, capsys):
 
 
 @pytest.mark.rule("leave-asks-unsaved")
+@pytest.mark.rule("CFG-ASK")
 def test_a_cli_exit_asks_only_where_someone_can_answer(cli, capsys):
     """/exit with a setting unsaved leaves without a word with no one to answer, and asks when -y can."""
     # Arrange
@@ -397,6 +403,7 @@ _UNSAVED = "Exit without saving timestamps? (/cfg.save keeps them) [y/N]"
 
 
 @pytest.mark.rule("leave-asks-unsaved")
+@pytest.mark.rule("CFG-ASK")
 def test_quit_asks_and_yes_leaves(tmp_path):
     """/quit with a setting unsaved asks as /exit does; -y answers yes and the session ends."""
     # Act
@@ -409,6 +416,7 @@ def test_quit_asks_and_yes_leaves(tmp_path):
 
 
 @pytest.mark.rule("leave-asks-unsaved")
+@pytest.mark.rule("CFG-ASK")
 def test_quit_asks_and_no_keeps_the_session(tmp_path):
     """--no answers /quit's question no: the session goes on, and the end of the input then leaves without asking again."""
     # Act
@@ -469,3 +477,20 @@ def test_ctrl_c_and_ctrl_d_ask_where_a_key_was_pressed(cli, capsys, at_a_termina
     out = capsys.readouterr().out
     assert (f"{_UNSAVED} y (--yes)" in out) is asked, out
     assert len(presses) == 1, "it left at the first key"
+
+
+@pytest.mark.rule("CFG-SAVE")
+@pytest.mark.xfail(
+    strict=True,
+    reason="CFG-SAVE is not met yet: the CLI loop turns echo off for itself, and /cfg.save "
+    "writes that as the user's change (found 2026-12-23)",
+)
+def test_a_save_from_the_cli_keeps_the_files_echo(tmp_path):
+    """/cfg.save with nothing changed leaves echo as the file has it, though the CLI turns its own echo off."""
+    # Act
+    result = _piped_session(tmp_path, [], ["/cfg.save"])
+
+    # Assert
+    saved = json.loads((tmp_path / "demo" / "demo.cfg").read_text(encoding="utf-8"))
+    assert result.returncode == 0, result.stderr
+    assert saved["echo"] is True, f"the demo config's echo stays on: {result.stdout}"

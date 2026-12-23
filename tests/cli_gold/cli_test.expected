@@ -2702,6 +2702,18 @@ demo> /print nor is a reserved character > gold?.txt
   Error: Name may not contain '?': gold?.txt
 demo> /run.record aux
   Error: Name is reserved, a device name on Windows: aux.run
+demo> /print === section: a recording replays as commands ===
+  === section: a recording replays as commands ===
+demo> /run.record gold_rec
+  Recording to <CFG_DIR>/demo/run/gold_rec.run
+demo> /print recorded line
+  recorded line
+demo> /run.record
+  Recorded 1 command to <CFG_DIR>/demo/run/gold_rec.run
+demo> /run.dump gold_rec
+  /print recorded line
+demo> /print recorded line
+  recorded line
 demo> /print === section: a running capture's file is the capture's ===
   === section: a running capture's file is the capture's ===
 demo> /cap.text gold_cap.txt timeout=60s

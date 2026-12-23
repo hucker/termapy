@@ -101,6 +101,7 @@ class TestSplitRedirect:
 class TestRedirect:
     @pytest.mark.rule("redirect-is-cap-out")
     @pytest.mark.rule("writes-in-cfg-folder")
+    @pytest.mark.rule("CAP-REDIRECT")
     def test_a_redirect_writes_the_output_to_cap(self, cli):
         """What /print shows lands in cap/out.txt, and the answer is the file's full path."""
         # Act
@@ -114,6 +115,7 @@ class TestRedirect:
         assert Path(result.value).is_absolute()
 
     @pytest.mark.rule("redirect-is-cap-out")
+    @pytest.mark.rule("CAP-REDIRECT")
     def test_a_second_redirect_replaces_the_first(self, cli):
         """> starts the file over each time, so the second run's output is all there is."""
         # Act
@@ -124,6 +126,7 @@ class TestRedirect:
         assert (_cap(cli) / "out.txt").read_text(encoding="utf-8") == "second\n"
 
     @pytest.mark.rule("redirect-is-cap-out")
+    @pytest.mark.rule("CAP-REDIRECT")
     def test_append_adds_after_what_is_there(self, cli):
         """>> twice keeps both lines, in order."""
         # Act
@@ -178,6 +181,7 @@ class TestRedirect:
 
     @pytest.mark.rule("redirect-is-cap-out")
     @pytest.mark.rule("failure-reported-once")
+    @pytest.mark.rule("CAP-REDIRECT")
     def test_a_failing_command_leaves_the_file(self, cli, capsys):
         """A mistyped command printed nothing, so the file keeps what it had and the error shows once."""
         # Arrange
@@ -220,6 +224,7 @@ class TestRedirect:
         assert (_cap(cli) / "out.txt").read_text(encoding="utf-8") == "Sequence counters reset.\n"
 
     @pytest.mark.rule("redirect-is-cap-out")
+    @pytest.mark.rule("CAP-REDIRECT")
     def test_a_script_line_redirects(self, cli):
         """A .run line is a typed line, so its redirect writes the file too."""
         # Arrange
@@ -330,6 +335,7 @@ class TestTheCapturesFile:
 
     @pytest.mark.rule("capture-file-held")
     @pytest.mark.parametrize("operator", [">", ">>"])
+    @pytest.mark.rule("CAP-HELD")
     def test_a_redirect_onto_it_is_refused(self, cli, operator):
         """> and >> onto the capture's file fail and leave every line the capture writes."""
         # Arrange
@@ -362,6 +368,7 @@ class TestTheCapturesFile:
     @pytest.mark.parametrize(
         "line", ["/cap.rename log.txt kept", "/cap.delete log.txt", "/cap.delete *"]
     )
+    @pytest.mark.rule("CAP-HELD")
     def test_a_rename_or_delete_leaves_it(self, cli, line):
         """Rename and delete refuse it with the reason on every OS, not only where an open file is locked."""
         # Arrange
@@ -408,6 +415,7 @@ class TestTheCapturesFile:
         assert result.error == "File in use: log.txt (the running capture writes it)"
 
     @pytest.mark.rule("capture-file-held")
+    @pytest.mark.rule("CAP-HELD")
     def test_the_file_is_free_after_a_stop_and_held_by_the_next_capture(self, cli):
         """After the stop a redirect writes the file; a second capture on it holds it again."""
         # Arrange

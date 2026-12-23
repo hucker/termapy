@@ -127,6 +127,10 @@ exists: delete it, or pick a new name. When you add a `#` docstring at the
 top of the recorded file, the file becomes self-describing in `/run.list`
 and `/run.help`.
 
+Each command goes in the file with its `/`, as a script spells it. A
+device line you type goes in as `/term.send <line>`, so the replay sends
+the same line.
+
 ## Replaying what you typed: `/run.last`
 
 To run the last few commands again without retyping them or writing a

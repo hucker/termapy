@@ -28,6 +28,7 @@ def _script(folder: Path, name: str, *lines: str) -> Path:
 
 class TestOneCaptureAtATime:
     @pytest.mark.rule("state-answered-by-gate")
+    @pytest.mark.rule("CAP-ONE")
     def test_a_second_start_is_refused_until_the_first_stops(self, cli):
         """While a capture runs, the next start is the gate's refusal; after a stop it starts."""
         # Arrange

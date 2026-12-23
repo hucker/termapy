@@ -2,8 +2,8 @@
 
 A test that pins a rule says so with ``@pytest.mark.rule("<id>")``: one marker
 per rule, ``pytestmark`` for a whole module.  The id is a row of the rule
-registry (``docs/rules.md``), the one row of :data:`SOURCES` today; a
-requirements document added later is one more row.  ``conftest.py`` refuses a
+registry (``docs/rules.md``) or a requirement of the product spec
+(``SPEC.md``), the two rows of :data:`SOURCES`.  ``conftest.py`` refuses a
 marker that names nothing at collection and runs the tests of one id under
 ``--rule``; ``test_architecture.py`` checks the reverse, that every test a
 registry row names carries the row's marker.  ``docs/traceability.md`` is the
@@ -24,6 +24,9 @@ TESTS = REPO / "tests"
 
 MARKER = "rule"
 RULE_ID = re.compile(r"^[a-z][a-z0-9]*(?:-[a-z0-9]+)+$")
+# A SPEC.md requirement: PREFIX-MNEMONIC, bold at the start of a bullet.
+SPEC_ID = re.compile(r"^[A-Z]{2,5}-[A-Z]+$")
+SPEC_ROW = re.compile(r"^- \*\*([A-Z]{2,5}-[A-Z]+)\*\* (.+)$")
 # A registry row names a test function, a Test class or a test file.
 TEST_REF = re.compile(r"\btest_\w+(?:\.py)?|\bTest[A-Z]\w*")
 PROBE_REF = re.compile(r"probe `([\w.]+)`")
@@ -54,6 +57,52 @@ def registry_ids(text: str) -> set[str]:
     return {row.get("id", "") for row in registry_rows(text)}
 
 
+def spec_requirements(text: str) -> list[tuple[str, str]]:
+    """``(id, text)`` of every SPEC.md requirement, in the file's order, its wrapped lines joined.
+
+    A wrapped line is indented under its bullet; any other line ends the
+    requirement, so the next bullet's lines never join it.
+    """
+    rows: list[tuple[str, str]] = []
+    joining = False
+    for line in text.splitlines():
+        match = SPEC_ROW.match(line)
+        if match:
+            rows.append((match.group(1), match.group(2).strip()))
+            joining = True
+        elif joining and line.startswith("  ") and line.strip():
+            rid, body = rows[-1]
+            rows[-1] = (rid, f"{body} {line.strip()}")
+        else:
+            joining = False
+    return rows
+
+
+# A rule's statement names the requirements it exists for: "Serves `ENV-OS`."
+SERVES = re.compile(r"\bServes ([^.]*)\.")
+SERVED_ID = re.compile(r"`([A-Z]{2,5}-[A-Z]+)`")
+
+
+def rule_serves(text: str) -> dict[str, set[str]]:
+    """Each rule registry row that serves a SPEC.md requirement, with the ids its ``Serves`` sentence names.
+
+    The link runs from the architecture to the product: a rule says which user
+    promise it keeps, so a change that breaks the rule names the promise at risk.
+    """
+    found: dict[str, set[str]] = {}
+    for row in registry_rows(text):
+        for match in SERVES.finditer(row.get("statement", "")):
+            ids = set(SERVED_ID.findall(match.group(1)))
+            if ids:
+                found.setdefault(row.get("id", ""), set()).update(ids)
+    return found
+
+
+def spec_ids(text: str) -> set[str]:
+    """The ids of SPEC.md's requirements."""
+    return {rid for rid, _ in spec_requirements(text)}
+
+
 @dataclass(frozen=True)
 class IdSource:
     """A document whose ids a ``rule`` marker may name.
@@ -70,7 +119,10 @@ class IdSource:
         return self.parse(self.path.read_text(encoding="utf-8"))
 
 
-SOURCES: tuple[IdSource, ...] = (IdSource(DOCS / "rules.md", "a rule registry row", registry_ids),)
+SOURCES: tuple[IdSource, ...] = (
+    IdSource(DOCS / "rules.md", "a rule registry row", registry_ids),
+    IdSource(REPO / "SPEC.md", "a SPEC.md requirement", spec_ids),
+)
 
 
 def known_ids() -> dict[str, str]:

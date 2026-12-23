@@ -44,6 +44,9 @@ from termapy.plugins import CmdResult
 if TYPE_CHECKING:
     from termapy.app import SerialTerminal
 
+# How long a picker's notice stays: long enough to read an OS error.
+_NOTICE_S = 15
+
 
 def on_config_result(app: SerialTerminal, result: tuple | None) -> None:
     """Apply the result of a config-editor dismissal.
@@ -67,7 +70,7 @@ def on_config_result(app: SerialTerminal, result: tuple | None) -> None:
         # A templated boolean that reads as garbage: the saved file
         # stands, but the session is not switched onto a cfg that a load
         # would refuse.
-        app.notify(f"Config not applied: {e}", severity="error", timeout=15)
+        app.notify(f"Config not applied: {e}", severity="error", timeout=_NOTICE_S)
         return
     config_warnings = expand_warnings + validate_config(new_cfg)
     if config_warnings:
@@ -75,7 +78,7 @@ def on_config_result(app: SerialTerminal, result: tuple | None) -> None:
     app._switch_config(new_cfg, new_path, keep_connection=True)
     if config_warnings:
         detail = "\n".join(config_warnings)
-        app.notify(detail, severity="warning", timeout=15)
+        app.notify(detail, severity="warning", timeout=_NOTICE_S)
     app._show_config_info(new_path)
 
 
@@ -175,19 +178,52 @@ def prompt_rename(
             return
         reason = validate_file_stem(new_name)
         if reason:
-            app._status(reason, "red")
+            _refuse(app, reason)
             return
         prefix = cmd_prefix(app.cfg)
         renamed = str(old.with_name(new_name + old.suffix))
         app._dispatch_on_thread(
             f"{prefix}{command}.rename {old.name} {new_name}",
-            then=(lambda: then(renamed)) if then is not None else None,
+            then=_finish(app, then, renamed, path_str) if then is not None else None,
         )
 
     app.push_screen(
         FilenameDialog(title=f"Rename {old.name} to:", value=old.stem),
         callback=_on_name,
     )
+
+
+def _refuse(app: SerialTerminal, reason: str) -> None:
+    """Say why a picker's action did not run: in the output, and over the picker, where it is seen."""
+    app._status(reason, "red")
+    app.notify(reason, severity="error", timeout=_NOTICE_S, markup=False)
+
+
+def _finish(
+    app: SerialTerminal,
+    done: Callable[[str | None], None],
+    on_success: str | None,
+    on_failure: str | None,
+) -> Callable[[CmdResult], None]:
+    """What a picker runs once its command has finished: a failure shown over it, then its refresh.
+
+    Dispatch prints a failure in the output, which the picker covers; the
+    notice repeats it over the picker (2026-12-22, a rename that failed
+    unseen).  The refresh highlights the file as it now stands.
+
+    Args:
+        app: The SerialTerminal instance.
+        done: The picker's refresh, given the file to highlight.
+        on_success: The file to highlight when the command succeeded.
+        on_failure: The file to highlight when it failed.
+    """
+
+    def _then(result: CmdResult) -> None:
+        if not result.success:
+            app.notify(result.error, severity="error", timeout=_NOTICE_S, markup=False)
+        done(on_success if result.success else on_failure)
+
+    return _then
 
 
 def file_action(
@@ -212,7 +248,7 @@ def file_action(
     elif verb == "delete":
         app._dispatch_on_thread(
             f"{cmd_prefix(app.cfg)}{command}.delete {Path(path_str).name}",
-            then=lambda: done(None),
+            then=_finish(app, done, None, path_str),
         )
 
 
@@ -235,7 +271,9 @@ def config_action(
     old = Path(path_str)
     prefix = cmd_prefix(app.cfg)
     if verb == "delete":
-        app._dispatch_on_thread(f"{prefix}cfg.delete {old.stem}", then=lambda: done(None))
+        app._dispatch_on_thread(
+            f"{prefix}cfg.delete {old.stem}", then=_finish(app, done, None, path_str)
+        )
         return
 
     def _on_name(new_name: str | None) -> None:
@@ -243,11 +281,12 @@ def config_action(
             return
         reason = validate_file_stem(new_name)
         if reason:
-            app._status(reason, "red")
+            _refuse(app, reason)
             return
         renamed = str(old.parent.parent / new_name / f"{new_name}{old.suffix}")
         app._dispatch_on_thread(
-            f"{prefix}cfg.rename {old.stem} {new_name}", then=lambda: done(renamed)
+            f"{prefix}cfg.rename {old.stem} {new_name}",
+            then=_finish(app, done, renamed, path_str),
         )
 
     app.push_screen(

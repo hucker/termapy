@@ -4094,3 +4094,51 @@ typed after `-e`, would lose its folder; no use for one was found.
 **Only the `-e` words.** Git Bash converts the other flags' paths correctly:
 `--cfg-dir /c/work` arrives as `C:/work`, which is what was meant.
 **Where:** `entry.undo_git_bash_paths`, `entry.git_bash_root`, `_ExecCommand`.
+
+## 2026-12-23 — termapy gets a user-facing spec, `SPEC.md`
+
+`/run.record` wrote each command without its `/` from the day it was added, so
+a replay sent the commands to the device as text. Its tests passed throughout:
+they compared the file with what the recorder wrote, and nothing replayed a
+recording. The help's "plays back cleanly" was never tested. A test that
+copies its expected value from the code's output only shows that the code does
+what it does.
+
+**The answer from practice.** Safety-critical work (DO-178C) derives tests
+from written requirements, never from the code, and traces each requirement
+to its tests. Studies of LLM-written tests find their assertions follow the
+code as it is, bugs included. The owner's newer projects keep a `SPEC.md` of
+user-facing requirements with stable `PREFIX-MNEMONIC` ids; termapy predates
+that, and takes the same layout.
+
+**One mechanism, not two.** `docs/traceability.md` had planned for
+requirement documents as more rows of `SOURCES`, traced by the same `rule`
+marker. `SPEC.md` is that row: collection refuses a marker that names nothing,
+and `--rule REC-REPLAY` runs one requirement's tests. A second marker was
+weighed and dropped; the ids' capitals tell a requirement from a rule.
+
+**Grown, not written at once.** The first areas are recording, configs and
+captures, where termapy writes files that it or a person reads back. Each
+existing test was tagged only after reading that it checks its row through the
+consumer; one was tightened (`REC-EXISTING`'s advice). Writing `CFG-SAVE`
+found a bug: the CLI loop turns echo off for itself, and `/cfg.save` saves
+that as the user's change. Its test is a strict `xfail` until the fix, and the
+matrix shows the requirement as not met.
+
+**Rules serve requirements.** The spec says what termapy promises;
+`docs/rules.md` says how it is built. A rule that keeps a promise ends its
+statement with "Serves `ENV-OS`." A guard refuses an id that `SPEC.md` does
+not hold, and the matrix lists each requirement's rules. It is a sentence,
+not a new column, so the registry's rows and the open branches keep their
+shape. The first such rule is `cross-platform-stack`: termapy is
+cross-platform by its stack (Textual, prompt-toolkit, the vendored pyserial)
+and by CI on three OSes. A change that drops one fails a guard that names
+`ENV-OS`. Nine existing rules got their link in the same change.
+
+**A work in progress.** The owner proposes this as a practice for small teams
+that build with AI. Every project keeps the same documents: a user spec,
+implementation rules, decisions and style guides. A project of projects adds
+an interface document, in tagged requirements, that says how its parts fit.
+**Where:** `SPEC.md`, `TRACEABILITY.md`, `tests/traceability.py`
+(`spec_requirements`, `rule_serves`), `tests/test_spec_traceability.py`,
+`tests/test_architecture.py` (`cross-platform-stack`).

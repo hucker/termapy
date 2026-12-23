@@ -615,6 +615,7 @@ class TestTheAgentIsTold:
 
 class TestAnExclusiveOpen:
     @pytest.mark.rule("port-open-exclusive")
+    @pytest.mark.rule("ENV-EXCLUSIVE")
     def test_a_second_open_of_a_held_port_fails(self):
         """A second termapy cannot share a port, so a chain moves on instead of splitting its bytes."""
         import serial

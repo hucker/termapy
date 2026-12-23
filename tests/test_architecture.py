@@ -19,6 +19,7 @@ import inspect
 import json
 import re
 import textwrap
+import tomllib
 import unicodedata
 from collections.abc import Iterable
 from pathlib import Path
@@ -8231,3 +8232,84 @@ path.read_text(encoding="utf-8")
 
     # Act / Assert
     assert _bom_text_reads(ast.parse(source)) == [2]
+
+
+# ── cross-platform-stack: the stack is what makes ENV-OS true ────────────────
+#
+# termapy runs on Windows, macOS and Linux because of what it is built on, not
+# because of per-OS code: Textual draws the TUI, prompt-toolkit reads the CLI's
+# lines, and the vendored pyserial opens the port on each OS.  CI is the
+# evidence: the suite runs on all three at the oldest Python the project
+# allows.  Dropping one of these is a change to SPEC.md's ENV-OS first.
+
+_STACK_DEPENDENCIES = ("textual", "prompt-toolkit")
+_STACK_OSES = ("ubuntu-latest", "macos-latest", "windows-latest")
+
+
+def _ci_runs(workflow: str) -> set[tuple[str, str]]:
+    """Every ``(os, python-version)`` the tests workflow runs: the matrix's cross product plus its includes."""
+    runs = set(re.findall(r'\{\s*os:\s*([\w-]+),\s*python-version:\s*"([\w.]+)"\s*\}', workflow))
+    oses = re.search(r"^\s*os:\s*\[([^\]]*)\]", workflow, re.MULTILINE)
+    versions = re.search(r"^\s*python-version:\s*\[([^\]]*)\]", workflow, re.MULTILINE)
+    if oses and versions:
+        for os_name in re.findall(r"[\w-]+", oses.group(1)):
+            for version in re.findall(r'"([\w.]+)"', versions.group(1)):
+                runs.add((os_name, version))
+    return runs
+
+
+def _stack_problems(pyproject: str, workflow: str, vendored_serial: bool) -> list[str]:
+    """Every way the cross-platform stack has gone missing, as one line each."""
+    project = tomllib.loads(pyproject)["project"]
+    names = {
+        re.split(r"[<>=!~\[; ]", dependency, maxsplit=1)[0].lower()
+        for dependency in project["dependencies"]
+    }
+    floor = project["requires-python"].removeprefix(">=")
+    problems = [
+        f"{name} is no longer a dependency" for name in _STACK_DEPENDENCIES if name not in names
+    ]
+    if not vendored_serial:
+        problems.append("the vendored pyserial (src/termapy/vendor/serial/) is gone")
+    at_floor = {os_name for os_name, version in _ci_runs(workflow) if version == floor}
+    problems += [
+        f"CI no longer runs {os_name} at Python {floor}"
+        for os_name in _STACK_OSES
+        if os_name not in at_floor
+    ]
+    return problems
+
+
+@pytest.mark.rule("cross-platform-stack")
+def test_the_stack_runs_where_env_os_says():
+    """Textual, prompt-toolkit and the vendored pyserial are the stack, and CI runs it on all three OSes at the floor Python."""
+    # Arrange
+    repo = SRC.parent.parent
+    pyproject = (repo / "pyproject.toml").read_text(encoding="utf-8")
+    workflow = (repo / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8")
+    vendored = (SRC / "vendor" / "serial" / "serialutil.py").is_file()
+
+    # Act
+    problems = _stack_problems(pyproject, workflow, vendored)
+
+    # Assert
+    assert problems == [], "change SPEC.md's ENV-OS first; a new stack names its own guard here"
+
+
+@pytest.mark.rule("cross-platform-stack")
+def test_cross_platform_stack_fires_on_a_probe():
+    """The guard names a dropped dependency, the lost vendored serial and an OS CI stopped running."""
+    # Arrange
+    pyproject = '[project]\nrequires-python = ">=3.11"\ndependencies = ["textual>=2.0"]\n'
+    workflow = 'os: [ubuntu-latest]\npython-version: ["3.11"]\n- { os: macos-latest, python-version: "3.15" }\n'
+
+    # Act
+    problems = _stack_problems(pyproject, workflow, vendored_serial=False)
+
+    # Assert
+    assert problems == [
+        "prompt-toolkit is no longer a dependency",
+        "the vendored pyserial (src/termapy/vendor/serial/) is gone",
+        "CI no longer runs macos-latest at Python 3.11",
+        "CI no longer runs windows-latest at Python 3.11",
+    ]

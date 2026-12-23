@@ -405,6 +405,7 @@ def test_the_port_button_is_port_connect(tmp_path):
 @pytest.mark.sw_loopback
 @pytest.mark.rule("capture-ends-on-time")
 @pytest.mark.parametrize("frontend", ["cli", "mcp"])
+@pytest.mark.rule("CAP-TEXT")
 def test_a_timed_text_capture_ends_on_time(tmp_path, frontend):
     """/cap.text ends when its timeout runs out on a quiet device, where the CLI and MCP recorded until /cap.stop."""
     # Arrange
@@ -460,6 +461,7 @@ def test_a_binary_capture_ends_at_its_safety_timeout(tmp_path, frontend):
 @pytest.mark.sw_loopback
 @pytest.mark.rule("capture-ends-with-the-port")
 @pytest.mark.parametrize("frontend", ["cli", "mcp"])
+@pytest.mark.rule("CAP-PORT")
 def test_closing_the_port_ends_the_capture(tmp_path, frontend):
     """/port.disconnect ends a running capture and writes what it holds, as the TUI always did."""
     # Arrange

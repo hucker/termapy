@@ -285,6 +285,7 @@ class TestArrivingEqualsAFreshStart:
     @pytest.mark.rule("config-load-deterministic")
     @pytest.mark.slow
     @pytest.mark.parametrize("frontend", FRONTENDS)
+    @pytest.mark.rule("CFG-LOAD")
     def test_a_load_equals_a_fresh_start(self, frontend, tmp_path):
         """B reached from A, used or not, is B started fresh."""
         # Arrange

@@ -1,0 +1,147 @@
+# termapy: Product Spec
+
+> Behavior spec for termapy: **what the tool does for the person or agent who
+> uses it**. Each requirement has a stable mnemonic id (`PREFIX-MNEMONIC`, such
+> as `REC-REPLAY`), so tests can trace to it. See
+> [§7 Working with this spec](#7-working-with-this-spec). An id is a name, never
+> a number, so the id of a changed or removed requirement is never reused for
+> another one. How the code keeps these promises is in
+> [docs/rules.md](docs/rules.md); this file is the contract.
+
+## 1. Purpose & audience
+
+termapy is a serial terminal for embedded work. It talks to a device over a
+serial port from a TUI, a CLI, an MCP server or a browser. It serves three
+audiences:
+
+- An engineer who types at the device and wants fast, clear and predictable
+  behavior.
+- An agent, such as an LLM over MCP, that talks to the same device and needs
+  typed, structured answers.
+- A device author who wants an agent to reach a device without writing an MCP
+  server for it.
+
+## 2. Assumptions & constraints (ENV)
+
+- **ENV-OS** termapy runs on Windows, macOS and Linux, a Raspberry Pi included,
+  on Python 3.11 or newer.
+- **ENV-EXCLUSIVE** One termapy owns a port while it has it open. A second
+  program that tries to open the same port is refused, so no two programs
+  split its bytes.
+
+## 3. Domain glossary
+
+- **Config**: a named set of settings for one device, in
+  `termapy_cfg/<name>/<name>.cfg`.
+- **Config folder**: the folder of one config. It holds the config file and
+  the config's data folders.
+- **Data folder**: a folder in a config folder that holds one kind of file,
+  such as `run/` for scripts and `cap/` for captures.
+- **Command**: a line that starts with the prefix (`/` unless the config sets
+  another). termapy runs it.
+- **Device line**: a line without the prefix. termapy sends it to the device.
+- **Script**: a `.run` file of commands and device lines that `/run` runs in
+  order.
+- **Recording**: a script that `/run.record` writes from what you run.
+- **Capture**: a file that holds what the device sent, or what a command
+  showed.
+- **Session**: everything from the start of termapy, or from a config load,
+  to the exit.
+- **DEMO**: a simulated device that answers like a board, so termapy can be
+  tried without hardware.
+
+## 4. Functional requirements
+
+### 4.1 Recording (REC)
+
+- **REC-REPLAY** `/run.record <name>` writes the commands you run to
+  `run/<name>.run`, and `/run <name>` runs them again. Each command keeps its
+  prefix. A line you typed for the device is written as `/term.send <line>`.
+- **REC-SKIP** A command that fails, and `/run.record` itself, stay out of the
+  recording.
+- **REC-EXISTING** A recording never replaces a file. A name that exists is
+  refused, and the reply says to delete the file or pick another name.
+- **REC-KEEP** Each line is on disk as soon as it is recorded, so a crash keeps
+  every line recorded before it.
+
+### 4.2 Configs (CFG)
+
+- **CFG-SAVE** `/cfg.save` writes the settings you changed in this session to
+  the config file, and leaves the rest of the file as written. A setting that
+  termapy chose for itself, such as color off under `--no-color`, is never
+  saved.
+- **CFG-ASK** If settings are unsaved, a config load or an exit asks first,
+  wherever someone can answer.
+- **CFG-LOAD** A config load gives the same session that a fresh start on
+  that config gives.
+- **CFG-RENAME** A config rename moves the config's folder, its file and every
+  file named after it, or moves nothing. When it moves nothing, the reply says
+  why.
+- **CFG-DELETE** A config delete asks first and names what goes. Then it
+  removes the config's folder whole, or removes nothing.
+- **CFG-BUSY** A config that another termapy has open is never renamed or
+  deleted. The refusal names that session.
+
+### 4.3 Captures (CAP)
+
+- **CAP-REDIRECT** A command line that ends in `> <name>` writes what the
+  command shows to `cap/<name>`, and `>> <name>` adds it to the end. A command
+  that fails leaves the file as it was.
+- **CAP-TEXT** `/cap.text <name> timeout=<duration>` writes the text the
+  device sends to `cap/<name>`, and stops when the time runs out.
+- **CAP-HELD** While a capture runs, nothing else writes, renames or deletes
+  its file.
+- **CAP-PORT** Closing the port ends a running capture and keeps what it
+  received.
+- **CAP-ONE** One capture runs at a time. A second start is refused until the
+  first one stops.
+
+## 5. Non-functional (NFR)
+
+No rows yet. See §7 for how areas join this file.
+
+## 6. Out of scope (today)
+
+- A scripting language: a `.run` file stays a list of lines run in order.
+- Containment: termapy limits its own commands, but it is not a sandbox
+  against code that runs as you.
+- Several people in one session.
+
+## 7. Working with this spec
+
+The point of the ids is **traceability**: each requirement can be tied to a
+test.
+
+- **Ids are stable mnemonics, not numbers.** `REC-REPLAY` always means "a
+  recording runs again as you ran it". A new requirement gets a new mnemonic,
+  and nothing is renumbered.
+- **Tag the test with the id.** termapy uses its one traceability marker,
+  `@pytest.mark.rule("REC-REPLAY")`, which also tags the rules of
+  [docs/rules.md](docs/rules.md). Collection refuses a marker that names no
+  row, and `uv run pytest --rule REC-REPLAY` runs one requirement's tests.
+- **Test through the consumer.** A test of something another part reads
+  writes it, then reads it back with that part. A recording is replayed, a
+  saved config is loaded, and a capture file is read.
+- **Spec first.** For a change in behavior, edit the requirement here first.
+  Then change the code, then add or adjust the test, all in the same commit.
+- **Rules serve requirements.** A rule in [docs/rules.md](docs/rules.md)
+  that keeps a promise made here ends its statement with "Serves `ENV-OS`."
+  The matrix lists those rules beside each requirement. A change that breaks
+  a rule's guard then names the promise at risk. For example,
+  `cross-platform-stack` fails if Textual stops being a dependency.
+- **Keep it user-facing.** Thresholds, algorithms and file formats live in the
+  code and in `docs/rules.md`. A requirement names them and does not copy
+  them.
+- **Audit.** `tests/test_spec_traceability.py` fails when a requirement has no
+  test and no stated reason in its `UNTESTED` table. It also fails when
+  `TRACEABILITY.md`, the generated matrix, is stale.
+- **termapy predates this file.** It was well along before its behavior was
+  written down, so most areas have no rows yet. An area gets its rows when it
+  is next changed, risky areas first: files that termapy reads back, and lines
+  sent to the device.
+- **A work in progress.** This process is new here, and it can change. It is
+  the owner's proposed practice for a small team that builds with AI. Each
+  project keeps the same documents: a user spec, the implementation rules,
+  the decisions and the style guides. A project made of projects keeps the
+  same set. It adds an interface document that says how its parts fit
+  together, also as tagged requirements.

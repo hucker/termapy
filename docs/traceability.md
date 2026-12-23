@@ -1,9 +1,16 @@
 # Traceability
 
 **Status: experimental.** Traceability is new (2026-11-08): the marker and the
-id sources may change shape as requirement documents join, and what is traced
-today is the rule registry alone, not requirements. A marker is an entry point,
-never a coverage claim.
+id sources may change shape as requirement documents join. Two sources are
+traced today: the rule registry and, since 2026-12-23, the user requirements
+in [`SPEC.md`](../SPEC.md). A marker on a rule is an entry point, never a
+coverage claim; a requirement's coverage is checked (below). A rule that
+keeps a requirement says so ("Serves `ENV-OS`."), and the matrix shows the
+link.
+
+The whole process is a work in progress. It is the owner's proposed
+practice for small teams that build with AI; `SPEC.md` section 7 says
+more.
 
 How a test says what it pins, and where that is going. The first half is what
 runs today; the second is the plan, and says so.
@@ -30,8 +37,12 @@ everywhere, an **assumption** holds by review) and the test or tests that pin
 it.
 
 The id sources are one table, `SOURCES` in `tests/traceability.py`, each with
-the parser that finds its ids. The registry is its one row today; a
-requirement document becomes one more (the plan below).
+the parser that finds its ids. It has two rows: the registry, and `SPEC.md`,
+whose ids are `PREFIX-MNEMONIC` in capitals (`REC-REPLAY`). A test traces to
+a requirement with the same marker: `@pytest.mark.rule("REC-REPLAY")`.
+`tests/test_spec_traceability.py` (registry `spec-traced`) checks that each
+requirement has a tagged test or a reason in its `UNTESTED` table, and that
+the generated matrix, [`TRACEABILITY.md`](../TRACEABILITY.md), is current.
 
 What keeps it honest, all in `uv run pytest`:
 
@@ -70,8 +81,8 @@ requirement a short section with a stable id, traced into tests by the same
 marker and into code by a reference still to be chosen:
 
 - **User requirements**: what a person at the terminal, or an agent over MCP,
-  can do and what they see (today spread over `help/` and the command
-  declarations).
+  can do and what they see. These are [`SPEC.md`](../SPEC.md) now, in the
+  layout of the owner's newer projects, and they grow an area at a time.
 - **Architectural requirements**: the shape the code keeps, most of which the
   registry's `structure` and `concurrency` rows already state.
 - **Performance requirements**: what termapy keeps up with and how fast it
@@ -82,6 +93,6 @@ marker and into code by a reference still to be chosen:
 
 Each file becomes a row of `SOURCES` when it exists; a requirement with no
 tagged test is then a question a test can ask, and the answer is a test or a
-stated reason. None of these files exists yet, and nothing here claims any
-coverage: the mechanism is in place so that each one can be added as a document
-and a marker, not as a new system.
+stated reason. `SPEC.md` is the first. The others do not exist yet, and
+nothing here claims their coverage: each one is added as a document and a
+marker, not as a new system.

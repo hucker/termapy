@@ -233,6 +233,7 @@ class TestLoopbackCliReaderTaps:
     and would fail against the pre-fix reader.
     """
 
+    @pytest.mark.rule("CAP-TEXT")
     def test_text_capture_records_rx(self, tmp_path):
         """In CLI mode /cap.text records the echoed line instead of an empty file."""
         # Arrange -- capture text for a bounded window, send a line that

@@ -29,6 +29,12 @@ Key files:
   This file indexes them in one line each; read the row before changing
   what a rule covers. A new rule gets a row the same day, an assumption
   until its guard exists (registry `rules-registry`).
+- **`SPEC.md` says what termapy does for its user**: requirements with
+  stable `PREFIX-MNEMONIC` ids, traced by the same marker
+  (`@pytest.mark.rule("REC-REPLAY")`; registry `spec-traced`). Spec first:
+  edit the requirement, then the code and its test, in one commit. A test of
+  what another part reads goes through that part. After a change, `uv run
+  python tests/test_spec_traceability.py` regenerates `TRACEABILITY.md`.
 - **`docs/decisions.md` says why**: a choice that is not a rule (what is
   vendored, how the lock moves) gets a dated entry.
 - **`ARCHITECTURE.md` explains how it fits together**: threading, loading

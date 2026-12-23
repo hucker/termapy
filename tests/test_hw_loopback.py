@@ -365,6 +365,7 @@ class TestOneProcessOnePort:
     """hw_loopback: a real port is held by one opener, whichever OS enforces it."""
 
     @pytest.mark.rule("port-open-exclusive")
+    @pytest.mark.rule("ENV-EXCLUSIVE")
     def test_a_held_adapter_refuses_a_second_open(self, loopback_device):
         """A second open of a held port fails, and the port opens again once released, twice over."""
         import serial

@@ -148,7 +148,15 @@ termapy has three interface modes. You can switch between them at any time:
 **CLI mode:** a plain-text terminal with no UI framework. It reads from stdin
 and writes to stdout. Use it for a headless environment, an SSH session or
 piped output, or if you prefer a minimal interface. To start it, run
-`termapy --cli`, or set `"default_ui": "cli"` in your config.
+`termapy --cli`, or set `"default_ui": "cli"` in your config. To leave it,
+type `/exit` or `/quit`, press Ctrl+C, or end the input. These work only in the
+TUI:
+
+- screenshots (`/ss.svg`, `/ss.png`, `/ss.txt`): in the CLI they fail with a
+  clear error, because they need the TUI's screen (`screen_capture`)
+- scrollback search (`/grep`, `/find`): the CLI keeps no scrollback
+- the built-in config editor: in the CLI, `/edit.cfg` opens your system editor
+- the mouse, modal dialogs and custom buttons
 
 **VT100 mode:** raw ANSI passthrough for devices that draw their own screens,
 such as menus and cursor-addressed dashboards. To start it, run

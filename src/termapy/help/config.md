@@ -325,7 +325,7 @@ typed, and `/cfg cmd_delay_ms 50` keeps the number.
 | `tx_line_delay_ms`            | `0`                           | now                 | Delay after each line sent to the device (TeraTerm's msec/line); `0` = off |
 | `tx_chunking`                 | `true`                        | now                 | Hand a large send to the driver in 192-byte pieces, so large, high-speed transfers arrive intact (measured on an FT232R: 4 KB writes lost lines at 750000 baud and up, 192-byte writes lost none; see [Serial ports](ports.md#large-sends-go-out-in-pieces)). `false` sends each write whole |
 | `eol_rx`                      | `auto`                        | now                 | Receive newline: split output into lines. `auto`/`cr`/`lf`/`crlf` (set: /term.eol.rx) |
-| `eol_markers`                 | `false`                       | now                 | Show dim `\r` `\n` markers in serial output for debugging |
+| `eol_markers`                 | `false`                       | now                 | Show dim `\r` `\n` markers in serial output for debugging; a sent command shows its line ending too. The markers are escape sequences, so turn this off when the device sends its own color |
 | `send_bare_enter`             | `false`                       | now                 | Send line ending on empty Enter (for "press enter to continue" prompts) |
 | `cmd_delay_ms`                | `0`                           | at the next connect | Pause after each of the TUI's on-connect commands |
 | `multiline_paste`             | `true`                        | now                 | A paste of several lines into the prompt sends every line, as if typed (TeraTerm's paste); `false` pastes only the first line (see [Toolbar](toolbar.md)) |

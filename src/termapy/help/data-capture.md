@@ -165,17 +165,21 @@ that fails before printing leaves the file as it was. A device's reply is
 
 ## Format spec quick reference
 
-| Spec      | Meaning                              |
-|-----------|--------------------------------------|
-| `U1`      | 1-byte unsigned                      |
-| `U1-2`    | 2-byte unsigned, big-endian          |
-| `U2-1`    | 2-byte unsigned, little-endian       |
-| `U1-4`    | 4-byte unsigned                      |
-| `I1-2`    | 2-byte signed integer                |
-| `F1-4`    | 4-byte IEEE 754 float                |
-| `F1-8`    | 8-byte double                        |
-| `S1-10`   | 10-byte ASCII string                 |
-| `H1-4`    | 4 bytes as combined hex              |
+| Format spec | C type     | Meaning                          |
+| ----------- | ---------- | -------------------------------- |
+| `U1`        | `uint8_t`  | 1 unsigned byte                  |
+| `U1-2`      | `uint16_t` | 2-byte unsigned, big-endian      |
+| `U2-1`      | `uint16_t` | 2-byte unsigned, little-endian   |
+| `U1-4`      | `uint32_t` | 4-byte unsigned, big-endian      |
+| `U1-8`      | `uint64_t` | 8-byte unsigned, big-endian      |
+| `I1`        | `int8_t`   | 1 signed byte                    |
+| `I1-2`      | `int16_t`  | 2-byte signed, big-endian        |
+| `I1-4`      | `int32_t`  | 4-byte signed, big-endian        |
+| `I1-8`      | `int64_t`  | 8-byte signed, big-endian        |
+| `F1-4`      | `float`    | 4-byte IEEE 754 float            |
+| `F1-8`      | `double`   | 8-byte IEEE 754 double           |
+| `S1-10`     | `char[10]` | 10-byte ASCII string             |
+| `H1-4`      |            | 4 bytes as hex (e.g. `0A1BFF03`) |
 
 See [Protocol Testing](protocol-testing.md) for the full format spec language.
 

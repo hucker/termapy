@@ -569,7 +569,8 @@ def file_table(
             runs or opens in an editor: the cell is the word, dim, a
             second link beside the name that works in every terminal
             where a modifier click would not (decision 2026-11-13); it is
-            not a field of the record.  None leaves the column off.
+            not a field of the record, and a frontend that cannot click
+            leaves the column out.  None leaves the column off.
     """
     records = []
     for file in files:
@@ -578,8 +579,12 @@ def file_table(
             record[key] = value_of(file)
         records.append(record)
     name = FILE_COLUMNS[0] if run is None else replace(FILE_COLUMNS[0], run=run)
+    # The word "edit" is only its link: where nothing can click, the column
+    # goes (link_only), so the CLI and MCP print no dead word on every row.
     edit_column = (
-        () if edit is None else (Column("EDIT", lambda record: "edit", run=edit, style=_dim),)
+        ()
+        if edit is None
+        else (Column("EDIT", lambda record: "edit", run=edit, style=_dim, link_only=True),)
     )
     columns = (name, *edit_column, *FILE_COLUMNS[1:], *(column for column, _, _ in extra))
     return CmdResult.table(title, noun, columns, records)

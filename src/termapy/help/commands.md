@@ -255,7 +255,7 @@ In the TUI, each suggestion is a link:
 | `/proto.help`             | Show `/proto` help (alias for `/help proto`)                                |
 | `/proto.hex {on\|off\|toggle}`    | Same flag as `/term.hex`                                                    |
 | `/proto.viz`              | Packet visualizers in `viz/`: `.list` (bare), `.explore`, `.show`, `.dump`, `.edit`, `.rename`, `.delete` |
-| `/proto.list`             | List .pro files in proto/, newest first, with size, age and each one's `name`; a name runs, its edit cell opens the editor |
+| `/proto.list`             | List .pro files in proto/, newest first, with size, age and each one's `name`; in the TUI a name runs, its edit cell opens the editor |
 | `/proto.run <file>`       | Run a binary protocol test script (.pro); TUI bare: the Proto picker        |
 | `/proto.send <hex>`       | Send raw hex bytes and display response                                     |
 | `/proto.info`             | Print current protocol mode state                                           |
@@ -264,7 +264,7 @@ In the TUI, each suggestion is a link:
 | `/run {file}`             | TUI bare: open Run picker. CLI bare: list scripts. With file: run it.       |
 | `/run.edit {file}`        | Edit a .run script (same as `/edit.run`)                                    |
 | `/run.help`               | Show `/run` help (alias for `/help run`)                                    |
-| `/run.list`               | List .run files in run/, newest first, with size, age and title; a name runs, its edit cell opens the editor |
+| `/run.list`               | List .run files in run/, newest first, with size, age and title; in the TUI a name runs, its edit cell opens the editor |
 | `/search <term>`          | Deep search: name, help, args, flags, long help (multi-term, `-exclude`, regex) |
 | `/seq`                    | Show sequence counters                                                      |
 | `/seq.reset`              | Reset all sequence counters to zero                                         |

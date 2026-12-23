@@ -256,6 +256,28 @@ def test_a_file_rows_edit_cell_is_a_link_and_not_a_field(tmp_path):
 
 
 @pytest.mark.rule("links-are-data")
+def test_a_file_rows_edit_cell_shows_only_where_a_click_reaches_it(tmp_path):
+    """The EDIT cell is nothing but its link: the TUI shows the column, and a frontend that cannot click (the CLI, MCP) leaves it out."""
+    # Arrange
+    eng = _engine(tmp_path)
+    eng.scripts_dir.mkdir()
+    (eng.scripts_dir / "hello.run").write_text("# Say hello\n/print hi\n", encoding="utf-8")
+    view = eng.commands["run.list"].handler(eng.ctx, "").view
+
+    # Act
+    header = {
+        clickable: "".join(piece.text for piece in view.segment_lines(clickable=clickable)[1][0])
+        for clickable in (True, False)
+    }
+
+    # Assert
+    assert header[True].split() == ["NAME", "EDIT", "SIZE", "UPDATED", "TITLE"], "the TUI"
+    assert header[False].split() == ["NAME", "SIZE", "UPDATED", "TITLE"], (
+        "where nothing can click, the word edit would be dead text"
+    )
+
+
+@pytest.mark.rule("links-are-data")
 def test_a_page_runs_nothing_but_pages_and_bare_forms(tmp_path):
     """On every command's page a click runs only /help <name>, a declared bare form or its list's own rows."""
     # Arrange

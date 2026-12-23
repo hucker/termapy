@@ -19,6 +19,7 @@ from termapy.folder_ops import (
     file_table,
     folder_links,
     listed_files,
+    path_pieces,
     write_destination,
 )
 from termapy.folders import (
@@ -701,7 +702,7 @@ def _handler_run(ctx: PluginContext, args: str) -> CmdResult:
                 write_results(results, out_path)
             except OSError as e:
                 return CmdResult.fail(msg=f"Write error: {e}")
-            ctx.io.output(f"  JSON: {out_path}")
+            ctx.io.output_segments(path_pieces(ctx, out_path, "  JSON: "))
         # The path is the scriptable value; the results document is the
         # structured twin, on a failing run too.
         data = results

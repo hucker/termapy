@@ -94,11 +94,16 @@ class Piece(NamedTuple):
         link: What clicking it does, in a frontend that can click.
         style: A Rich style for this piece (``cyan``, ``bold``); ``""``
             takes the line's.
+        path: The text is a file's full path.  The TUI shows it from the
+            config root's name on (``folders.shown_path``), with the full
+            path in its hover; every other frontend and the session log
+            print the text as it is (registry ``tui-paths-from-cfg-root``).
     """
 
     text: str
     link: Link | None = None
     style: str = ""
+    path: bool = False
 
 
 def pieces_markup(pieces: Iterable[Piece]) -> str:

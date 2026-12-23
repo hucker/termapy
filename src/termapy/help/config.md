@@ -355,7 +355,7 @@ typed, and `/cfg cmd_delay_ms 50` keeps the number.
 | `proto_frame_gap_ms`          | `50`                          | now                 | Silence gap that ends a binary frame; at least 1 ms |
 | `proto_results_template`      | `{name}_results.json`         | now                 | Filename template for protocol test JSON results |
 | `default_ui`                  | `tui`                         | at the next start   | Default UI mode: `tui`, `cli`, or `vt100` |
-| `quiet_start`                 | `true`                        | at the next connect | Start quietly: the symbol table and device files by full path, `Connected: <port>` and any problem on screen; the load table, the full connect line and the resolved port go to the log (`/cfg.loaded` shows the table again). `false` shows them too |
+| `quiet_start`                 | `true`                        | at the next connect | Start quietly: the symbol table and device files, each a link (the TUI shows the path from the config root), `Connected: <port>` and any problem on screen; the load table, the full connect line and the resolved port go to the log (`/cfg.loaded` shows the table again). `false` shows them too |
 | `vt100_hint`                  | `true`                        | at the next start   | Show a VS Code key-capture tip in `--vt100` mode (set `false` to hide) |
 | `cmd_prefix`                  | `/`                           | now                 | Prefix for local REPL commands |
 | `cli_prompt`                  | `"$(CFG)> "`                  | now                 | Prompt string in CLI mode (supports variables) |

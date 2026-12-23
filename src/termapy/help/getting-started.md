@@ -272,10 +272,14 @@ automatically.
 
 The scrollback buffer holds up to `max_lines` lines (default 10,000).
 
-**Clickable paths.** File paths in the output are clickable: config files, log
-files, screenshots and captures. This works in terminals that support
-hyperlinks: Windows Terminal, iTerm2, the VS Code terminal and most modern
-terminals. Click a path to open it in your default application.
+**Clickable paths.** In the TUI, a reply that names a file links it. Examples
+are the startup `Symbols:` and `Device:` lines, a saved screenshot, a capture,
+a recorded script and the session log. A click shows the file: it opens in the
+folder's editor or viewer, or prints where there is no desktop. A click on a
+path never runs a script or loads a table; the lists below do that. A path in
+the config root starts at the root's name, as in
+`termapy_cfg\demo\dev\console.device.json`. Its tooltip shows the full path,
+and the CLI and the session log print it in full.
 
 **Clickable lists and help.** In the TUI, underlined names are links:
 

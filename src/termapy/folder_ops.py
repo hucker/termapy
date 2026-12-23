@@ -79,7 +79,7 @@ from termapy.matching import is_glob, matches
 from termapy.plugins import CapabilitySet, CmdResult, Command, UsageError
 from termapy.plugins.command import PICKERS
 from termapy.plugins.params import ParamSpec
-from termapy.plugins.views import Column, TextLine
+from termapy.plugins.views import Column, Link, Piece, TextLine
 from termapy.plugins.waiting import print_lines
 from termapy.scripting import filename_timestamp, format_age, format_size, select_lines
 
@@ -433,13 +433,36 @@ def root_file_click(config_stem: str, name: str, size: int | None = None, *, gui
     return print_click(name, size, gui_apps=gui_apps)
 
 
-def written_file_click(config_path: str, path: Path, *, gui_apps: bool) -> str:
-    """What a click on a file termapy just wrote runs, as a click on it in a listing would; ``""`` outside the config's folder.
+def reply_click(folder: str, name: str, size: int | None = None, *, gui_apps: bool) -> str:
+    """What a click on file ``name`` in ``folder`` runs when a reply names it: a look at it; ``""`` for none.
 
-    A file in a data folder does what its folder declares (``file_click``),
-    one at the config's root what the root does (``root_file_click``), and
-    one deeper prints (``print_click``).  The capture's completion line
-    links its file with this.
+    A listing is a list with buttons: its NAME does the folder's own action
+    (:func:`file_click`: ``/run`` runs a script, ``/sym.load`` loads a
+    table) and its EDIT edits.  A reply names one file, so its one link
+    looks at it, never runs or loads it: the folder's editor where it
+    declares one (a script, a plugin), else its viewer (``.show``), else,
+    where there is no desktop, what prints it (``.dump``; none for a
+    screenshot).  A folder with no viewer prints the file, as
+    :func:`file_click` does (registry ``links-print-without-desktop``).
+    """
+    spec = spec_for(folder)
+    if spec is None:
+        return ""
+    if spec.edit and (gui_apps or _own_editor(spec.ext)):
+        return f"{spec.edit} {name}"
+    if not (spec.family and spec.showable):
+        return print_click(f"{folder}/{name}", size, gui_apps=gui_apps)
+    command = f"{spec.family}.show" if gui_apps else spec.print_command
+    return f"{command} {name}" if command else ""
+
+
+def reply_file_click(config_path: str, path: Path, *, gui_apps: bool) -> str:
+    """What a click on a file a reply names runs, from where it is: a look at it; ``""`` outside the config's folder.
+
+    A file in a data folder takes :func:`reply_click`, one at the config's
+    root what the root does (``root_file_click``), and one deeper prints
+    (``print_click``).  Every reply that names a file links it with this,
+    through :func:`path_pieces`.
     """
     if not config_path:
         return ""
@@ -455,8 +478,28 @@ def written_file_click(config_path: str, path: Path, *, gui_apps: bool) -> str:
     if len(parts) == 1:
         return root_file_click(Path(config_path).stem, parts[0], size, gui_apps=gui_apps)
     if len(parts) == 2 and spec_for(parts[0]) is not None:
-        return file_click(parts[0], parts[1], size, gui_apps=gui_apps)[0]
+        return reply_click(parts[0], parts[1], size, gui_apps=gui_apps)
     return print_click("/".join(parts), size, gui_apps=gui_apps)
+
+
+def path_pieces(
+    ctx: PluginContext, path: Path | str, before: str = "", after: str = ""
+) -> list[Piece]:
+    """A line naming a file termapy wrote or loaded: ``before``, the path, ``after``.
+
+    The path keeps its full text and is marked a path, so the TUI shows it
+    from the config root and every other frontend whole; it is a link to
+    a look at the file (:func:`reply_file_click`), none outside the
+    config's folder (registry ``tui-paths-from-cfg-root``).  Write it with
+    ``ctx.io.result_segments`` or ``output_segments``.
+    """
+    click = reply_file_click(ctx.config_path, Path(path), gui_apps=ctx.capabilities.gui_apps)
+    pieces = [
+        Piece(before),
+        Piece(str(path), Link(click) if click else None, path=True),
+        Piece(after),
+    ]
+    return [piece for piece in pieces if piece.text]
 
 
 def folder_list_command(folder: str) -> str:

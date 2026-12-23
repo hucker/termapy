@@ -35,7 +35,7 @@ never silent), and is also a row here, so an agent that never saw the
 startup output learns what failed.  The rows are reported, the table is
 not printed, for ``--run`` / ``--exec``.  Under ``quiet_start`` the table
 goes to the session log and the screen names only the files that describe
-the target (:func:`startup_lines`).  Registry ``load-report-one-table``.
+the target (:func:`startup_files`).  Registry ``load-report-one-table``.
 Pure: no I/O, no Textual, no pyserial.
 """
 
@@ -155,14 +155,15 @@ def profile_record(profile: dict[str, Any], *, file: str, path: str, layer: str)
 _STARTUP_LABELS: Final[dict[str, str]] = {SYMBOLS: "Symbols:", DEVICE: "Device: "}
 
 
-def startup_lines(records: Iterable[Record]) -> list[str]:
-    """The screen's lines for a quiet startup: one per symbol table and device file.
+def startup_files(records: Iterable[Record]) -> list[tuple[str, str]]:
+    """What a quiet startup names on screen: ``(label, full path)`` per symbol table and device file.
 
-    Each names the file in full, which the TUI makes clickable; one that
-    failed is left out here, since its error was printed where it failed.
+    The engine prints each as a line whose path is a link
+    (``folder_ops.path_pieces``); one that failed is left out here, since
+    its error was printed where it failed.
     """
     return [
-        f"{_STARTUP_LABELS[record['kind']]} {record['path']}"
+        (_STARTUP_LABELS[record["kind"]], record["path"])
         for record in records
         if record["kind"] in _STARTUP_LABELS and record["path"] and not record["error"]
     ]

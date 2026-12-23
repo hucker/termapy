@@ -4094,3 +4094,33 @@ typed after `-e`, would lose its folder; no use for one was found.
 **Only the `-e` words.** Git Bash converts the other flags' paths correctly:
 `--cfg-dir /c/work` arrives as `C:/work`, which is what was meant.
 **Where:** `entry.undo_git_bash_paths`, `entry.git_bash_root`, `_ExecCommand`.
+
+## 2026-12-23 — The TUI shows a path from the config root
+
+A screenshot of the TUI named the home folder: the startup `Device:` line
+printed the device file's full path. The TUI now shows a file under the
+config root from the root's own name on, such as
+`termapy_cfg\demo\dev\console.device.json`. A path outside the root, such as a
+capture written to another drive, is shown whole.
+
+**Only the TUI.** A link's click is data, never its text (`links-are-data`),
+so a shorter text clicks the same. The CLI keeps the full path: there the
+terminal finds paths itself, and only a full one works from any folder.
+The session log, the JSON and MCP keep it too, so a path copied from them
+works anywhere. The TUI's hover names the full path.
+
+**Each path is a link, to a look at the file.** A command that prints a
+file it wrote or loaded builds the line with `folder_ops.path_pieces`. A
+listing is a list with buttons: its NAME does the folder's own action, so
+`/run.list` runs a script and `/sym.list` loads a table, and its EDIT cell
+edits. A reply names one file, so its one link looks at it: the folder's
+editor, else its viewer, else what prints it. A link like the listing's was
+weighed. A click on `Recorded 5 commands to x.run` would have run the
+script, and the startup `Symbols:` line would have reloaded a table that
+was already loaded. For this, `IOHandle.result_segments`
+is public again, and `output_segments` is new. The entry of 2026-12-12 made
+`_result_segments` private because only dispatch called it. Commands now
+call it too.
+**Where:** `folders.shown_path`, `folder_ops.path_pieces`, `reply_click`, `reply_file_click`,
+`SerialTerminal._shown_piece`, `ReplEngine.cfg_root`; rule
+`tui-paths-from-cfg-root`.

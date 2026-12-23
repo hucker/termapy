@@ -51,6 +51,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, TextIO
 
+from termapy.folder_ops import path_pieces
 from termapy.folders import FOLDER_EXTS, RUN, ensure_folder, new_file_name, validate_portable_name
 from termapy.plugins import CmdResult, UsageError
 
@@ -138,7 +139,7 @@ def _start(ctx: PluginContext, raw_name: str) -> CmdResult:
 
     remove = ctx.internal.add_post_dispatch_observer(_observe)
     _active = _Active(path=path, file=fh, line_count=0, remove_observer=remove)
-    ctx.io.result(f"Recording to {path}")
+    ctx.io.result_segments(path_pieces(ctx, path, "Recording to "), "green")
     return CmdResult.ok(value=path)
 
 
@@ -158,7 +159,7 @@ def _stop(ctx: PluginContext) -> CmdResult:
         _active = None
 
     word = "command" if count == 1 else "commands"
-    ctx.io.result(f"Recorded {count} {word} to {path}")
+    ctx.io.result_segments(path_pieces(ctx, path, f"Recorded {count} {word} to "), "green")
     return CmdResult.ok(value=path)
 
 

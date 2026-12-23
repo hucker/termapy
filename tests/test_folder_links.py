@@ -12,12 +12,14 @@ from termapy.folder_ops import (
     folder_links,
     folder_list_command,
     newest_click,
+    path_pieces,
     print_click,
+    reply_click,
+    reply_file_click,
     root_file_click,
-    written_file_click,
 )
 from termapy.folders import FILE_PRINT, FILE_PRINT_MAX_BYTES, FOLDERS, ROOT_FILE_OPEN
-from termapy.plugins.views import Column
+from termapy.plugins.views import Column, Link, Piece
 from termapy.tree_render import FileTree
 
 
@@ -144,12 +146,13 @@ def test_a_tree_line_links_what_click_names():
 
 
 def _every_click(gui_apps: bool) -> list[str]:
-    """Every click and edit the rules can build, small file and big, in every folder and at the root."""
+    """Every click and edit the rules can build, a listing's and a reply's, small file and big, in every folder and at the root."""
     big = FILE_PRINT_MAX_BYTES + 1
     clicks: list[str] = []
     for spec in FOLDERS:
         for size in (100, big):
             clicks += file_click(spec.name, "a.txt", size, gui_apps=gui_apps)
+            clicks.append(reply_click(spec.name, "a.txt", size, gui_apps=gui_apps))
     for suffix in (*ROOT_FILE_OPEN, ".json"):
         for size in (100, big):
             clicks.append(root_file_click("demo", f"demo{suffix}", size, gui_apps=gui_apps))
@@ -214,24 +217,51 @@ def test_a_list_cell_with_nothing_to_click_is_plain():
     assert actual is None, "a screenshot with no desktop to open it on is plain text"
 
 
+@pytest.mark.rule("tui-paths-from-cfg-root")
+def test_a_path_piece_is_marked_and_links_to_a_look_at_its_file(cli):
+    """path_pieces: the words around a path, and the path marked a path and linked to a look at the file, a script to its editor."""
+    # Arrange
+    ctx = cli.repl.ctx
+    folder = Path(ctx.config_path).parent
+    script = folder / "run" / "x.run"
+    script.parent.mkdir(parents=True, exist_ok=True)
+    script.write_text("AT\n", encoding="utf-8")
+
+    # Act
+    actual = path_pieces(ctx, script, "Recorded 1 command to ", ".")
+
+    # Assert
+    expected = [
+        Piece("Recorded 1 command to "),
+        Piece(str(script), Link("run.edit x.run"), path=True),
+        Piece("."),
+    ]
+    assert actual == expected, "the path keeps its full text; the TUI shortens it"
+
+
 @pytest.mark.rule("links-print-without-desktop")
-def test_a_written_file_clicks_as_its_listing_does(tmp_path):
-    """A file termapy wrote clicks as it would in its folder's list, at the root or deeper; one outside the config folder has none."""
+def test_a_file_a_reply_names_links_to_a_look_at_it(tmp_path):
+    """A reply's file opens in its folder's editor or viewer, or prints, never runs or loads; at the root or deeper as a listing does; outside the config folder, nothing."""
     # Arrange
     config = tmp_path / "rig" / "rig.cfg"
-    (tmp_path / "rig" / "cap" / "deep").mkdir(parents=True)
     files = {
         "cap": tmp_path / "rig" / "cap" / "boot.txt",
+        "run": tmp_path / "rig" / "run" / "x.run",
+        "sym": tmp_path / "rig" / "sym" / "rig.symbols.json",
+        "dev": tmp_path / "rig" / "dev" / "adc.device.json",
+        "plugin": tmp_path / "rig" / "plugin" / "mine.py",
+        "ss": tmp_path / "rig" / "ss" / "shot.svg",
         "root": tmp_path / "rig" / "notes.txt",
         "deep": tmp_path / "rig" / "cap" / "deep" / "more.txt",
         "outside": tmp_path / "elsewhere.txt",
     }
     for path in files.values():
+        path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("hello\n", encoding="utf-8")
 
     # Act
     actual = {
-        (where, desktop): written_file_click(str(config), path, gui_apps=desktop)
+        (where, desktop): reply_file_click(str(config), path, gui_apps=desktop)
         for where, path in files.items()
         for desktop in (True, False)
     }
@@ -240,6 +270,16 @@ def test_a_written_file_clicks_as_its_listing_does(tmp_path):
     expected = {
         ("cap", True): "cap.show boot.txt",
         ("cap", False): "cap.dump boot.txt",
+        ("run", True): "run.edit x.run",
+        ("run", False): "run.edit x.run",
+        ("sym", True): "sym.show rig.symbols.json",
+        ("sym", False): "sym.dump rig.symbols.json",
+        ("dev", True): "dev.show adc.device.json",
+        ("dev", False): "dev.dump adc.device.json",
+        ("plugin", True): "plugin.edit mine.py",
+        ("plugin", False): "plugin.dump mine.py",
+        ("ss", True): "ss.show shot.svg",
+        ("ss", False): "",
         ("root", True): "cfg.file notes.txt",
         ("root", False): "cfg.file notes.txt",
         ("deep", True): "cfg.file cap/deep/more.txt",

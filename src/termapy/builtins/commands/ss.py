@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from termapy.folder_ops import build_folder_subcommands, stamped_path
+from termapy.folder_ops import build_folder_subcommands, path_pieces, stamped_path
 from termapy.folders import SS, ensure_folder
 from termapy.help_dynamic import compose, folder_line
 from termapy.local_fonts import FAMILY, PNG_FONTS
@@ -123,7 +123,7 @@ def _handler_svg(ctx: PluginContext, args: str) -> CmdResult:
     path = stamped_path(ensure_folder(ctx.fs.folder(SS)), base, ".svg").resolve()
     path.write_text(svg, encoding="utf-8")
     ctx.internal.folder_changed(SS)
-    ctx.io.result(f"SVG screenshot saved: {path}", "green")
+    ctx.io.result_segments(path_pieces(ctx, path, "SVG screenshot saved: "), "green")
     return CmdResult.ok(value=str(path))
 
 
@@ -155,7 +155,7 @@ def _handler_png(ctx: PluginContext, args: str) -> CmdResult:
     path = stamped_path(ensure_folder(ctx.fs.folder(SS)), base, ".png").resolve()
     path.write_bytes(png)
     ctx.internal.folder_changed(SS)
-    ctx.io.result(f"PNG screenshot saved: {path}", "green")
+    ctx.io.result_segments(path_pieces(ctx, path, "PNG screenshot saved: "), "green")
     return CmdResult.ok(value=str(path))
 
 
@@ -191,7 +191,9 @@ def _handler_txt(ctx: PluginContext, args: str) -> CmdResult:
     path.write_text(text, encoding="utf-8")
     ctx.internal.folder_changed(SS)
     saved = len(text.splitlines())
-    ctx.io.result(f"Text screenshot saved ({saved} lines): {path}", "green")
+    ctx.io.result_segments(
+        path_pieces(ctx, path, f"Text screenshot saved ({saved} lines): "), "green"
+    )
     return CmdResult.ok(value=str(path))
 
 

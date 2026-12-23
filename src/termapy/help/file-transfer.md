@@ -182,7 +182,7 @@ directory. It always accepts absolute paths.
 
 When set, both send and receive resolve relative paths against this
 directory instead of `cap/`. When a config loads, termapy shows the
-transfer root as a clickable path, at the verbose output level.
+transfer root as a full path, at the verbose output level.
 
 This sets the `file_xfer_root` config key. You can also edit that key
 directly in the JSON config file.

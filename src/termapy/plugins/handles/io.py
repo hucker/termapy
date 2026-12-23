@@ -94,7 +94,7 @@ class IOHandle:
 
         The answer is what the command was asked for: a one-line value, and
         the table or status page dispatch prints from ``CmdResult.view``
-        (``_result_segments``, ``result_markup_segments``), so ``--quiet`` keeps it.
+        (``result_segments``, ``result_markup_segments``), so ``--quiet`` keeps it.
         """
         if self._shows(RESULT_MIN_RANK):
             self._write(text, color)
@@ -109,15 +109,21 @@ class IOHandle:
         if self._shows(STATUS_MIN_RANK):
             self._write(text, "dim")
 
-    def _result_segments(self, segments: Sequence[Piece], color: str = "dim") -> None:
-        """Write one ``result`` line built from pieces, some clickable: a table row.  Shown at quiet+.
+    def result_segments(self, segments: Sequence[Piece], color: str = "dim") -> None:
+        """Write one ``result`` line built from pieces, some clickable: a table row, a saved file.  Shown at quiet+.
 
-        Dispatch's own: it prints the rows of ``CmdResult.table``.
-        A frontend that can click supplies ``_write_segments`` and renders
-        each linked piece as a link.  Everywhere else the pieces are joined
-        into one plain line in ``color`` (registry ``links-are-data``).
+        Dispatch prints the rows of ``CmdResult.table`` here, and a command
+        names a file it wrote with ``folder_ops.path_pieces``.  A frontend
+        that can click supplies ``_write_segments`` and renders each linked
+        piece as a link.  Everywhere else the pieces are joined into one
+        plain line in ``color`` (registry ``links-are-data``).
         """
         if self._shows(RESULT_MIN_RANK):
+            self._write_pieces(segments, color)
+
+    def output_segments(self, segments: Sequence[Piece], color: str = "dim") -> None:
+        """Write one ``output`` line built from pieces, some clickable: the twin of :meth:`result_segments`.  Shown at normal+."""
+        if self._shows(OUTPUT_MIN_RANK):
             self._write_pieces(segments, color)
 
     def can_click(self) -> bool:

@@ -21,8 +21,8 @@ The OS default location is `%APPDATA%\termapy` on Windows,
 
 When you create a new config (first run, or **Cfg → New**), termapy shows
 a quick-setup dialog. In it, you pick a name, a serial port and a baud rate.
-To save the config and connect, click **Connect**. For fine-grained control,
-click **Advanced** to open the full JSON editor.
+To save the config and connect, click **Create Config and Connect**. For
+fine-grained control, click **Advanced** to open the full JSON editor.
 
 A config's name is also the name of its folder and its file, and a config
 travels in git. So, on every OS, termapy refuses a name that any OS it

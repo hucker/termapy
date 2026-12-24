@@ -4,7 +4,7 @@
 > Do not edit it by hand. Regenerate it with
 > `uv run python tests/test_spec_traceability.py`.
 
-**19 requirements: 18 tested, 1 not tested** (the reasons are in `UNTESTED`). **1 not met yet**: a test marked `xfail` shows the requirement failing today.
+**20 requirements: 19 tested, 1 not tested** (the reasons are in `UNTESTED`). **1 not met yet**: a test marked `xfail` shows the requirement failing today.
 
 Rules are the rows of `docs/rules.md` whose statement says it serves the requirement:
 the architecture that keeps the promise, each rule with its own guard.
@@ -35,6 +35,7 @@ the architecture that keeps the promise, each rule with its own guard.
 | **CFG-RENAME** | A config rename moves the config's folder, its file and every file named after it, or moves nothing. When it moves nothing, the reply says why. | `test_a_log_held_open_puts_the_rest_back`, `test_a_refused_folder_move_leaves_the_config_where_it_was`, `test_a_sidecar_that_cannot_move_puts_the_rest_back`, `test_log_report_profile_and_symbol_table_follow`, `test_refuses_to_overwrite_an_existing_config`, `test_standard_layout_moves_folder_file_and_history` | `config-deleted-once` |
 | **CFG-DELETE** | A config delete asks first and names what goes. Then it removes the config's folder whole, or removes nothing. | `test_a_config_held_open_is_refused_with_nothing_removed`, `test_the_question_counts_what_goes`, `test_the_standard_layout_loses_its_whole_folder` | `config-deleted-once` |
 | **CFG-BUSY** | A config that another termapy has open is never renamed or deleted. The refusal names that session. | `test_a_delete_is_refused_and_names_the_session`, `test_a_rename_is_refused_and_names_the_session` | `config-deleted-once` |
+| **CFG-NEW** | The New Config dialog's main button says **Create Config and Connect**. A click creates a folder for the config, saves the config file there for the chosen port, and connects. | `test_with_hardware_the_first_real_port_is_highlighted` |  |
 | **CFG-VSCODE** | In VS Code's terminal, a file whose name matches a pattern in `vscode_file_types` opens in a VS Code tab, where termapy would otherwise open a system app. termapy's own editors are unchanged, a folder still opens in the file manager, and a command or click that prints a file still prints it in termapy's output. Outside VS Code, or when VS Code's `code` command is not found, the file opens as before. The default lists the text files termapy uses, and the TUI's VS Code banner names them at start. | `test_a_folder_opens_in_the_file_manager_whatever_its_name`, `test_a_list_of_name_patterns_passes`, `test_a_list_set_with_cfg_reaches_the_command`, `test_a_pattern_ignores_case`, `test_anything_else_is_refused`, `test_elsewhere_the_code_command_opens_the_file`, `test_every_line_fits_the_rule_however_long_the_list`, `test_on_macos_it_names_the_tab_title_and_the_files_only`, `test_on_windows_and_linux_it_names_the_alt_keys_and_the_files`, `test_on_windows_vscode_itself_opens_the_file_never_its_batch_file`, `test_on_windows_without_code_exe_beside_bin_the_system_app_opens_the_file`, `test_otherwise_the_system_app_opens_the_file`, `test_with_an_empty_list_it_says_the_system_apps_open_files`, `test_without_the_code_command_the_system_app_opens_the_file` |  |
 
 ## CAP: Captures

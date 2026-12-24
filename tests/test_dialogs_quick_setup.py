@@ -443,7 +443,8 @@ class TestPortList:
                     assert port_list.highlighted == 2, (
                         "and it is highlighted, so Enter and Connect act on something"
                     )
-                    assert (str(connect.label), connect.disabled) == ("Connect", False), (
+                    actual = (str(connect.label), connect.disabled)
+                    assert actual == ("Create Config and Connect", False), (
                         "the button agrees with the list: there IS a port to connect to"
                     )
 
@@ -473,8 +474,9 @@ class TestPortList:
 
         _run(scenario)
 
+    @pytest.mark.rule("CFG-NEW")
     def test_with_hardware_the_first_real_port_is_highlighted(self, tmp_path):
-        """With adapters attached the list highlights a hardware port and Connect is live."""
+        """With adapters attached the list highlights a hardware port, and the button says it creates the config and connects."""
 
         async def scenario():
             app = _Host()
@@ -488,8 +490,9 @@ class TestPortList:
                 # Assert -- true whatever this machine has: the list always
                 # offers the loopback, so there is always a row to pick.
                 assert port_list.highlighted == 2, "past the header and separator rows"
-                assert (str(connect.label), connect.disabled) == ("Connect", False), (
-                    "Connect is live because the list always has at least the loopback"
+                actual = (str(connect.label), connect.disabled)
+                assert actual == ("Create Config and Connect", False), (
+                    "the button is live because the list always has at least the loopback"
                 )
 
         _run(scenario)

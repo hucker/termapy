@@ -62,11 +62,13 @@ Say which one you mean, by label, every time.
   (`tests/test_hw_board.py`). The Arduino boards get their own commands,
   `build` and `profile` (`tests/test_hw_board_arduino.py`). Each board is
   found by the VID:PID in its `BOARDS` row.
-- An Arduino board must answer `build` with the id termapy ships. When it
-  does not, the suite builds and uploads the shipped firmware with
-  `arduino-cli` first (`BOARD-FRESH`). It uploads only to a board whose
-  `id` is its USB serial number, which is termapy's Arduino firmware.
-  `arduino-cli` and the board's core must be installed.
+- A board must answer `build` with the id termapy ships (`BOARD-FRESH`).
+  When it does not, the shared rig (`tests/hw_board_rig.py`) installs the
+  shipped device code with the board's own install line first:
+  `arduino-cli` builds and uploads a sketch, `uvx mpremote` copies a
+  MicroPython board's files. It installs only to a board whose `id` begins
+  its USB serial number, which is termapy's device code. The tool, and for
+  Arduino the board's core, must be installed.
 - It is deselected unless `--run-hw-board`. A board that is absent, or
   runs other firmware, skips; `--require-hw-board` makes it fail. It never
   runs on GitHub Actions (`hw-board-never-on-github`).

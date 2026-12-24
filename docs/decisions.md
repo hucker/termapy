@@ -4172,3 +4172,27 @@ an interface document, in tagged requirements, that says how its parts fit.
 **Where:** `SPEC.md`, `TRACEABILITY.md`, `tests/traceability.py`
 (`spec_requirements`, `rule_serves`), `tests/test_spec_traceability.py`,
 `tests/test_architecture.py` (`cross-platform-stack`).
+
+## 2026-12-24 — In VS Code's terminal, chosen files open in VS Code
+
+A person who runs termapy in VS Code's terminal wants a log or a JSON file in a
+VS Code tab, not in Notepad. `vscode_file_types` lists the names that open
+there. The default lists the text files termapy writes or reads: Python,
+Markdown, JSON, text, logs, CSV, TOML and `.pro` (TOML). It acts only in VS
+Code's terminal, so elsewhere nothing changes; `[]` keeps the system apps.
+Every config gets the list at its next load, as any added key does.
+
+**Code.exe, never code.cmd.** On Windows `code` is a batch file, and a batch
+file's arguments pass through `cmd.exe`. There a file named `x&calc&.txt` would
+run `calc`, and a name can come from a capture an agent made. So termapy starts
+`Code.exe`, one folder above `bin`, as Explorer's "Open with Code" does. On
+macOS and Linux `code` is a script that runs without a shell, so termapy runs
+it.
+
+**The window used last.** `--reuse-window` opens the file in the VS Code window
+used most recently. A click in termapy's terminal makes that window the one.
+
+**Later:** under Remote-SSH termapy sees no desktop, so a click prints the file.
+VS Code's remote `code` could open it in the local window; that is a later step.
+**Where:** `config.vscode_command`, `config.open_with_system`, the
+`vscode_file_types` row of `defaults.CFG_KEYS`, `tests/test_vscode_open.py`.

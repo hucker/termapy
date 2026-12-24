@@ -146,6 +146,8 @@ To show these titles, set this once in your VS Code settings. Otherwise VS Code 
 "terminal.integrated.tabs.title": "${sequence}"
 ```
 
+A click on a text file in termapy's output opens it in a VS Code tab: `.py`, `.md`, `.json`, `.txt`, `.log`, `.csv`, `.toml` and `.pro`. The config key `vscode_file_types` holds the list; set it to `[]` to keep the system apps.
+
 VS Code keeps some keys for itself. [Environment](https://github.com/hucker/termapy/blob/main/src/termapy/help/environment.md#vs-code-integrated-terminal) lists them and the keys that termapy gives in their place.
 
 ## Why not just use PuTTY?

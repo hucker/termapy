@@ -297,6 +297,11 @@ class TestHelpLine:
                 "Value: custom_buttons = JSON list, 2 items",
             ),
             ("custom_buttons", {"custom_buttons": []}, "Value: custom_buttons = JSON list, empty"),
+            (
+                "vscode_file_types",
+                {"vscode_file_types": ["*.py", "*.json"]},
+                "Value: vscode_file_types = JSON list, 2 items",
+            ),
             ("json_fmt", {}, "Value: json_fmt = JSON object, 2 keys"),
         ],
     )

@@ -145,8 +145,10 @@ platform:
 | Find (config editor) | Ctrl+F | Alt+F   |
 
 VS Code rarely captures Alt-key combos, so the fallbacks survive.
-When termapy starts inside VS Code's terminal on Windows or Linux,
-a green banner at the top of the output reminds you.
+When termapy starts inside VS Code's terminal, a green banner at the top
+of the output names these keys on Windows and Linux. On every OS it also
+names the tab title setting and the files that a click opens in VS Code
+(`vscode_file_types` in [Configuration](config.md)).
 
 #### Releasing the Ctrl keys (optional)
 

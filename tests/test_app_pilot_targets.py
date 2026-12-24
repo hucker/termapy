@@ -1325,6 +1325,9 @@ class TestSessionLogFollowsConfig:
                 logged = self._text(first_log)
                 assert "VS Code detected: F-keys" in logged, "the tip is in the log"
                 assert "Other:       Alt+P=palette" in logged, "every line of it, not a summary"
+                assert "Files:       a click opens *.py" in logged, (
+                    "it names the files a click opens in VS Code (spec CFG-VSCODE)"
+                )
 
         asyncio.run(scenario())
 

@@ -1318,6 +1318,7 @@ carries the current count).  Every test module and what it covers, from its docs
 | test_variable_isolation.py          | A test cannot see the `$(NAME)` state an earlier test left behind                                                                                  |
 | test_vfs.py                         | Tests for FakeSerial virtual filesystem - AT+FS commands and VFS state                                                                             |
 | test_views.py                       | A list answer is records plus a view, and dispatch renders the view once                                                                           |
+| test_vscode_open.py                 | In VS Code's terminal, files named in vscode_file_types open in a VS Code tab (spec CFG-VSCODE)                                                    |
 | test_vt100.py                       | Tests for vt100.py - the passthrough session on the engine, settings, config resolution, streams                                                   |
 | test_web_address.py                 | `termapy --web` at any address it accepts serves a terminal that works, and one it cannot use is one line                                          |
 | test_withhold.py                    | TERMAPY_WITHHOLD: the operator takes capabilities from a frontend at launch (decision 2026-12-07)                                                  |

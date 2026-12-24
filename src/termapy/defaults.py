@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Any, Literal, get_args
 
+from termapy.folders import FOLDER_PATTERNS, PLUGIN, PROF, PROTO
 from termapy.migration import CURRENT_CONFIG_VERSION, VERSION_KEY
 
 # ── Validation constants ────────────────────────────────────────────────────────
@@ -113,7 +114,8 @@ class CfgKey:
         kind: Which of ``config.check_cfg_value``'s checks it gets:
             ``bool``, ``int``, ``duration``, ``str``, ``enum``, ``path``,
             ``regex``, ``encoding``, ``command``, ``port``, ``baud``, ``eol``,
-            ``color``, ``markup``, ``section`` or ``list``.  A ``color`` is
+            ``color``, ``markup``, ``section``, ``list`` (of objects) or
+            ``patterns`` (a list of name patterns).  A ``color`` is
             text to core; the TUI, which draws it, checks it
             (``title_bar.parse_color``).  A ``duration`` is a time: its name
             ends with its unit (``_ms``), and it holds a number in that unit
@@ -159,6 +161,20 @@ class CfgKey:
     needs: tuple[str, ...] = ()
     applies: CfgApplies | None = field(kw_only=True)
 
+
+# The text files a VS Code tab shows well, in VS Code's terminal
+# (``vscode_file_types``).  A data folder's glob comes from its table row
+# (registry folder-globs-from-table): plugins, profiles and .pro files.
+VSCODE_FILE_TYPES = [
+    FOLDER_PATTERNS[PLUGIN],
+    "*.md",
+    "*.json",
+    "*.txt",
+    "*.log",
+    FOLDER_PATTERNS[PROF],
+    "*.toml",
+    FOLDER_PATTERNS[PROTO],
+]
 
 # Every key, and the layout of every config file: termapy writes a config in
 # this order (``config.ordered_cfg``), so a file reads group by group, the
@@ -723,6 +739,15 @@ CFG_KEYS: tuple[CfgKey, ...] = (
         help="In --vt100 mode under VS Code, show a tip about captured keys.",
         hint="true, false. VS Code terminals capture some keys before the device.",
         applies="start",
+    ),
+    CfgKey(
+        "vscode_file_types",
+        VSCODE_FILE_TYPES,
+        "patterns",
+        help="In VS Code's terminal, open files with these names in VS Code.",
+        hint='Name patterns, as ["*.py", "*.json"]. [] keeps the system apps.',
+        needs=("gui_apps",),
+        applies="now",
     ),
     CfgKey(
         "cmd_prefix",

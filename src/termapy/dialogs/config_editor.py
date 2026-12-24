@@ -312,7 +312,7 @@ class ConfigEditor(ModalScreen[tuple | None]):
         # A section or a list opens over several lines, so this line alone
         # ("custom_buttons = [") says nothing about it: say what it is.  Save
         # checks the whole value.
-        if record is None or record.kind in ("section", "list"):
+        if record is None or record.kind in ("section", "list", "patterns"):
             shape = self._container_text(record.path if record else "", val)
             return f"[green]{escape_markup(f'{key} = {shape}')}[/]", ""
         # The JSON text as a value.  Between edits a line is routinely not

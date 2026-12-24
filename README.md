@@ -250,7 +250,7 @@ The author has not tested interactive use on Linux by hand. For how termapy work
 </details>
 
 <details>
-<summary><strong>Test coverage</strong> - 9022 tests</summary>
+<summary><strong>Test coverage</strong> - 9730 tests</summary>
 
 Run the full suite with `uv run pytest`. `release_prep` refreshes the count above at each release. The coverage badge at the top is live from Codecov, and CI measures it on each push to `main`.
 

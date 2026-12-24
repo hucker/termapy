@@ -71,8 +71,10 @@ depends on: `profile_path` when it names no profile, and `protocol`, so
 JSON mode sends ids. A file you edited is replaced too, so read the list
 before you answer. Then it loads the profile, and when device code changed
 it prints the `mpremote` line that puts it on the board; run that to
-finish. The board is the one the config is named for, or name it:
-`/board.update pico`. An MCP agent cannot run it.
+finish. The board is the one the config is named for. A config named
+for a board updates only from that board's starter, so in the `pico`
+config `/board.update pico-arduino` is refused. A config with another name
+names its board: `/board.update pico`. An MCP agent cannot run it.
 
 ## Raspberry Pi Pico
 

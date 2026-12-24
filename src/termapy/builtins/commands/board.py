@@ -218,10 +218,20 @@ def _handler_firmware(ctx: PluginContext, args: str) -> CmdResult:
     return CmdResult.ok(value=len(paths), data={"files": paths, "install": command})
 
 
+def _board_named(name: str) -> Board | None:
+    """The board a config called ``name`` is named for, or None when no board has that name."""
+    try:
+        return find_board(name)
+    except ValueError:
+        return None
+
+
 def _handler_update(ctx: PluginContext, args: str) -> CmdResult:
     """``/board.update {board}``: replace the config's profile and device code with the shipped ones, after a yes.
 
-    The board defaults to the one the active config is named for.  Only
+    The board defaults to the one the active config is named for, and a
+    config named for a board is never updated from another's starter:
+    naming the board is for a config named otherwise.  Only
     copies that differ are replaced.  The config file gets the settings the
     board's code depends on (``boards.missing_settings``): ``profile_path``
     when it names no profile, so the profile loads at every connect, and
@@ -236,6 +246,13 @@ def _handler_update(ctx: PluginContext, args: str) -> CmdResult:
         board = find_board(ctx.arg("board") or config_path.stem)
     except ValueError as e:
         return CmdResult.fail(msg=str(e))
+    named_for = _board_named(config_path.stem)
+    if named_for is not None and named_for is not board:
+        return CmdResult.fail(
+            msg=f"Config {config_path.stem} is for board {named_for.name}, not {board.name} "
+            f"(bare {ctx.prefix}board.update updates it; {ctx.prefix}board.new {board.name} "
+            "makes a config for that board)"
+        )
     folder = config_path.parent
     stale = stale_files(board, config_path)
     try:
@@ -341,7 +358,9 @@ COMMAND = Command(
                 "gets the settings the board's code depends on, listed the same way.  "
                 "Then it loads the profile, and when device code changed it prints the "
                 "command that puts it on the board; termapy never writes to the board "
-                "itself.  The board defaults to the one the config is named for."
+                "itself.  The board defaults to the one the config is named for, and a "
+                "config named for a board is never updated from another board's "
+                "starter: naming the board is for a config named otherwise."
             ),
             handler=_handler_update,
             needs=CapabilitySet.MANAGE_FILES.union(CapabilitySet.EDIT_FILES),

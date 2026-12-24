@@ -146,6 +146,11 @@ audiences:
   id still differs. It installs only to a board already running termapy's
   device code for that board, so it never changes what runtime a board
   runs.
+- **BOARD-UPDATE** `/board.update` brings a board config's profile and
+  device code up to what this termapy ships, after a yes. A config named
+  for a board, such as `pico`, is only ever updated from that board's
+  starter: naming another board is refused, and nothing changes. A config
+  with any other name says which board it is by naming it.
 
 ## 5. Non-functional (NFR)
 

@@ -23,13 +23,17 @@
  *                         JSON has no spaces
  *   #ready <name>      -> TermapyMonitor_Ready(name)
  *   #noresets          -> TermapyMonitor_SetResets(NULL, NULL)
+ *   #facts             -> TermapyMonitor_SetInfo(sFacts, ...)
+ *   #bad-facts <n>     -> TermapyMonitor_SetInfo with bad fact set n of
+ *                         sBadFacts; prints "refused" or "installed"
  *
  * reset soft is TermapyMonitor_Restart, as an Arduino sketch's is; reset hard
  * writes "[hard reset]" where a board would restart its chip.
  *
  * The table is a device's: led (a switch), level (a number from 0 to 255),
  * pair (two words), rgb (an array), temp (a float) and MEM.R, a native
- * command that writes text lines of its own and the line it was given.
+ * command that writes text lines of its own and the line it was given.  Its
+ * facts, sFacts, are text and a number, keys of different lengths.
  */
 
 #include <stdio.h>
@@ -134,6 +138,24 @@ static const TermapyMonitor_Command sCommands[] = {
 	{ "MEM.R", "read memory: MEM.R <addr> <len>, the address in hex", MemNative, true },
 };
 
+static const TermapyMonitor_Fact sFacts[] = {
+	{ "board", "Test Board", false },
+	{ "cpu_mhz", "133", true },
+	{ "language", "C", false },
+};
+
+/* Each set is refused for one reason, in this order. */
+#define BAD_FACT_SETS 7
+static const TermapyMonitor_Fact sBadFacts[BAD_FACT_SETS][2] = {
+	{ { "cpu_mhz", "13.5", true }, { "board", "Test Board", false } }, /* not whole     */
+	{ { "cpu_mhz", "0133", true }, { "board", "Test Board", false } }, /* leading 0     */
+	{ { "cpu_mhz", "", true }, { "board", "Test Board", false } },     /* no digits     */
+	{ { "board", "A", false }, { "board", "B", false } },              /* key twice     */
+	{ { "board", NULL, false }, { "chip", "X", false } },              /* no value      */
+	{ { "", "A", false }, { "chip", "X", false } },                    /* no key        */
+	{ { "board", "A", false }, { "build", "X", false } },              /* the monitor's */
+};
+
 /* Its second row's name is the #reserved directive's. */
 static TermapyMonitor_Command sBadTable[] = {
 	{ "led", "the LED", CmdLed, false },
@@ -215,6 +237,12 @@ int main(void)
 			strncpy(reserved, line[9] == ' ' ? line + 10 : "help", sizeof reserved - 1u);
 			sBadTable[1].nameP = reserved;
 			installed = TermapyMonitor_Init(sBadTable, sizeof sBadTable / sizeof sBadTable[0]);
+			fputs(installed ? "installed\n" : "refused\n", stdout);
+		} else if (strcmp(line, "#facts") == 0) {
+			(void)TermapyMonitor_SetInfo(sFacts, sizeof sFacts / sizeof sFacts[0]);
+		} else if (strncmp(line, "#bad-facts ", 11) == 0) {
+			long set = strtol(line + 11, NULL, 10);
+			bool installed = set >= 0 && set < BAD_FACT_SETS && TermapyMonitor_SetInfo(sBadFacts[set], 2u);
 			fputs(installed ? "installed\n" : "refused\n", stdout);
 		} else if (strncmp(line, "#build ", 7) == 0) {
 			/* SetBuild keeps the pointers, so all four outlive this line. */

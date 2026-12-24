@@ -9,9 +9,11 @@ MicroPython prompt; Ctrl-D restarts it.
 
 The commands are the decorated handlers below, each with a one-line help.
 The monitor adds its own: ``help`` lists every command with its help line,
-and ``json {on|off}`` switches the reply framing.  A new command is a
-handler with an ``@commands.command(name, help)`` line.  termapy_mem.py adds
-the MEM commands that termapy's /mem.* speaks.
+``info`` says what the board is and runs (the facts in ``main()``),
+``json {on|off}`` switches the reply framing, ``reset soft|hard`` restarts
+the board, and ``build`` and ``profile`` answer what termapy_build.py gives.
+A new command is a handler with an ``@commands.command(name, help)`` line.
+termapy_mem.py adds the MEM commands that termapy's /mem.* speaks.
 
 ``objects={"machine": machine}`` puts MicroPython's machine module on the
 link with no handler written: ``machine`` lists its names, and
@@ -36,7 +38,7 @@ import asyncio
 import esp32
 import machine
 import neopixel
-from termapy_json import CommandError, CommandSet, Monitor, int_arg, on_off_arg
+from termapy_json import CommandError, CommandSet, Monitor, int_arg, on_off_arg, runtime_facts
 from termapy_mem import direct
 
 # The build id, revision, date and profile termapy writes beside this file,
@@ -46,6 +48,10 @@ try:
     from termapy_build import BUILD, DATE, PROFILE, REV
 except ImportError:
     BUILD = REV = DATE = PROFILE = None
+
+# This firmware, as info names it: the starter's name until a project
+# renames it.  Its version and date are termapy_build.py's REV and DATE.
+FIRMWARE = "esp32s3"
 
 # The DevKitC-1's addressable RGB LED, "driven by GPIO48" (Espressif's
 # ESP32-S3-DevKitC-1 v1.0 user guide); one pixel, a red, a green and a
@@ -91,12 +97,29 @@ def cmd_temp(args):
     return esp32.mcu_temperature()
 
 
-@commands.command("id", "the chip's unique ID in hex, its factory MAC address")
-def cmd_id(args):
+def unique_id():
+    """The chip's unique ID in hex, as id and info answer it."""
     return "".join(f"{byte:02X}" for byte in machine.unique_id())
 
 
+@commands.command("id", "the chip's unique ID in hex, its factory MAC address")
+def cmd_id(args):
+    return unique_id()
+
+
 async def main():
+    # What info answers, in this order: the hardware, the language it runs,
+    # this firmware; the monitor adds its version, date and build.
+    info = (
+        (
+            ("board", "ESP32-S3 DevKitC-1"),
+            ("chip", "ESP32-S3"),
+            ("id", unique_id()),
+            ("cpu_mhz", machine.freq() // 1000000),
+        )
+        + runtime_facts()
+        + (("firmware", FIRMWARE),)
+    )
     # The MEM commands for termapy's /mem.*: pure reads and writes of any address.
     # termapy checks addresses against the part's JSON; this board's own rules,
     # if it needs any, are a guard(addr, count, write) passed to direct().
@@ -109,6 +132,7 @@ async def main():
         rev=REV,
         date=DATE,
         profile=PROFILE,
+        info=info,
     )
     # The line termapy waits for after a reset, to know the board is up.
     monitor.ready("ESP32-S3 DevKitC-1")

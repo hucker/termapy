@@ -10,10 +10,10 @@ hardware; the simulator is `/demo`.
 
 | Board             | Runs        | Device code                                                                                  | Board commands                                                                                    |
 | ----------------- | ----------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `pico`            | MicroPython | `main.py`, `termapy_json.py`, `termapy_mem.py`, `termapy_xmodem.py`, `termapy_build.py`      | `help`, `led`, `temp`, `id`, `machine`, `json`, `reset`, `build`, `profile`, `xmodem`, `MEM.*`    |
-| `esp32s3`         | MicroPython | `main.py`, `termapy_json.py`, `termapy_mem.py`, `termapy_xmodem.py`, `termapy_build.py`      | `help`, `led`, `led_rgb`, `temp`, `id`, `machine`, `json`, `reset`, `build`, `profile`, `xmodem`, `MEM.*` |
-| `pico-arduino`    | Arduino     | `firmware.ino`, `termapy_monitor.c`, `termapy_json.c`, `termapy_mem.c` and their `.h`, `termapy_build.h` | `help`, `led`, `temp`, `id`, `json`, `reset`, `build`, `profile`, `MEM.*`                         |
-| `esp32s3-arduino` | Arduino     | `firmware.ino`, `termapy_monitor.c`, `termapy_json.c`, `termapy_mem.c` and their `.h`, `termapy_build.h` | `help`, `led`, `led_rgb`, `temp`, `id`, `json`, `reset`, `build`, `profile`, `MEM.*`              |
+| `pico`            | MicroPython | `main.py`, `termapy_json.py`, `termapy_mem.py`, `termapy_xmodem.py`, `termapy_build.py`      | `help`, `info`, `led`, `temp`, `id`, `machine`, `json`, `reset`, `build`, `profile`, `xmodem`, `MEM.*`    |
+| `esp32s3`         | MicroPython | `main.py`, `termapy_json.py`, `termapy_mem.py`, `termapy_xmodem.py`, `termapy_build.py`      | `help`, `info`, `led`, `led_rgb`, `temp`, `id`, `machine`, `json`, `reset`, `build`, `profile`, `xmodem`, `MEM.*` |
+| `pico-arduino`    | Arduino     | `firmware.ino`, `termapy_monitor.c`, `termapy_json.c`, `termapy_mem.c` and their `.h`, `termapy_build.h` | `help`, `info`, `led`, `temp`, `id`, `json`, `reset`, `build`, `profile`, `MEM.*`                         |
+| `esp32s3-arduino` | Arduino     | `firmware.ino`, `termapy_monitor.c`, `termapy_json.c`, `termapy_mem.c` and their `.h`, `termapy_build.h` | `help`, `info`, `led`, `led_rgb`, `temp`, `id`, `json`, `reset`, `build`, `profile`, `MEM.*`              |
 
 The `xmodem recv` / `xmodem send` commands make a MicroPython board an XMODEM
 peer: pair them with the host's [`/xfer.xmodem.*`](file-transfer.md) to move a
@@ -153,10 +153,11 @@ static const TermapyMonitor_Command kCommands[] = {
 };
 ```
 
-The monitor answers `help` from the table, and `json on|off`,
+The monitor answers `help` from the table, and `info`, `json on|off`,
 `reset soft|hard`, `build` and `profile` itself. The sketch gives the
 monitor its two restarts with `TermapyMonitor_SetResets`, its build id,
-revision, date and profile with `TermapyMonitor_SetBuild`, and its name with
+revision, date and profile with `TermapyMonitor_SetBuild`, what `info`
+says with `TermapyMonitor_SetInfo`, and its name with
 `TermapyMonitor_Ready`. `MEM.*` reads and writes only inside the sketch's memory map (`kRegions`,
 which `MEM.INFO` lists): the Pico's boot ROM and SRAM, the ESP32-S3's data
 RAM. Elsewhere it answers `ERR range`.
@@ -193,7 +194,7 @@ its revision and date. In JSON framing the answer is an object with `id`,
 
 ```text
 pico> build
-A9D313C9 rev 1.8.0 2026-12-24
+03155357 rev 1.9.0 2026-12-24
 pico> /profile.load cmd=profile
 ```
 
@@ -203,7 +204,7 @@ profile among them. The revision and date are the profile's
 board's firmware. termapy writes all three and the profile into the device
 code: `termapy_build.py` on MicroPython, `termapy_build.h` in a sketch. The
 board's ready line names the revision too:
-`termapy monitor ready: Raspberry Pi Pico, rev 1.8.0 of 2026-12-24`.
+`termapy monitor ready: Raspberry Pi Pico, rev 1.9.0 of 2026-12-24`.
 
 The same files always give the same id, and a change to any of them gives
 another. So a board whose `build` differs from what `/board.firmware` writes
@@ -211,6 +212,37 @@ runs older device code. The build is what termapy wrote: a sketch you edit
 and build yourself still answers the id and revision it started from.
 `/profile.load cmd=profile` loads the profile the board holds, in text or
 JSON framing.
+
+## What a board is and runs
+
+Every starter answers `info` with what the board is and what runs on it,
+in the same order on every board:
+
+```text
+pico> info
+board             Raspberry Pi Pico
+chip              RP2040
+id                E66548545710822C
+cpu_mhz           125
+language          Python
+runtime           MicroPython
+runtime_version   1.29.0
+firmware          pico
+firmware_version  1.9.0
+firmware_date     2026-12-24
+build             03155357
+pico> info cpu_mhz
+125
+```
+
+An Arduino board adds `sdk` and `sdk_version` after `runtime_version`:
+ESP-IDF on the ESP32-S3, the Pico SDK on the Pico. The versions come from
+the runtime itself, read when the sketch is built or when MicroPython
+starts. `firmware` is the board's name in `/board.list`. The last three
+keys are the revision, date and build id that `build` answers. In JSON
+framing, `info` is one object, and `cpu_mhz` is a number. `info <key>`
+answers one value, and an unknown key is refused. The Info button on each
+starter's config sends `info`.
 
 ## Memory
 
@@ -290,6 +322,8 @@ Each board answers one command per line:
 | ---------------- | ----------------------------------- | ---------------------------------- |
 | `help`           | one `name  help` line per command   | `{"result":{"led":"the onboard LED...",...}}` |
 | `help <command>` | that command's help line            | `{"result":"the on-chip temperature in degrees C"}` |
+| `info`           | what the board is and runs, one `key  value` line each | `{"result":{"board":"Raspberry Pi Pico",...}}` |
+| `info <key>`     | that key's value                    | `{"result":125}`                   |
 | `led`            | the LED's state                     | `{"result":"on"}`                  |
 | `led on\|off\|1\|0` | the new state, and the LED follows | `{"result":"off"}`              |
 | `led_rgb`        | ESP32-S3: the levels, one per line  | `{"result":[255,0,0]}`             |
@@ -300,6 +334,8 @@ Each board answers one command per line:
 | `machine.<name> {values}` | the name's value, or its call's | `{"result":125000000}`          |
 | `json {on\|off}` | the framing, `on` or `off`          | `{"result":"on"}`                  |
 | `reset soft\|hard` | `resetting`, then the board restarts | `{"result":"resetting"}`        |
+| `build`          | the build id, revision and date     | `{"result":{"id":"03155357","rev":"1.9.0","date":"2026-12-24"}}` |
+| `profile`        | the board's own profile, as JSON    | `{"result":{"profile_version":2,...}}` |
 | `MEM.R`, `MEM.W`, `MEM.M`, `MEM.INFO` | the [memory wire spec](memory.md)'s rows, `OK` or `ERR` | the same text: MEM keeps its own |
 
 The board speaks two framings. Text, the default, is for a person: a reply
@@ -378,7 +414,7 @@ answers `ERR usage: reset soft|hard`.
 | Arduino     | starts the monitor and the sketch's state again, LED off; the chip keeps running | restarts the chip |
 
 When the board is up again, it writes one line in text:
-`termapy monitor ready: Raspberry Pi Pico, rev 1.8.0 of 2026-12-24`.
+`termapy monitor ready: Raspberry Pi Pico, rev 1.9.0 of 2026-12-24`.
 The profile's `startup_banner` matches that line. After a reset the board answers in text until it gets
 `json on` again.
 

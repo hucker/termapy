@@ -8,8 +8,9 @@
 //
 // The commands are the rows of kCommands below, each a name, a one-line
 // help and a handler; a new command is a handler and a row.  The monitor
-// (termapy_monitor.c) answers five of its own: help lists every command
-// with its help line, json {on|off} switches the reply framing, reset
+// (termapy_monitor.c) answers six of its own: help lists every command
+// with its help line, info answers what the board is and runs (kFacts),
+// json {on|off} switches the reply framing, reset
 // soft|hard restarts the board through ResetSoft and ResetHard below, and
 // build and profile answer the build id, revision, date and profile
 // termapy_build.h gives, and the ready line names the revision.  The
@@ -29,7 +30,17 @@
 #include "termapy_mem.h"
 #include "termapy_monitor.h"
 
+#include <RP2040Version.h>
 #include <hardware/regs/addressmap.h>
+#include <pico/version.h>
+
+// This firmware, as info names it: the starter's name until a project
+// renames it.  Its version and date are termapy_build.h's, which the monitor adds.
+#define FIRMWARE "pico-arduino"
+
+// The facts only known at boot, filled by setup() before the monitor starts.
+static char sId[17];
+static char sCpuMhz[8];
 
 static bool ledOn = false;
 
@@ -80,9 +91,7 @@ static void CmdTemp(const char *argsP)
 static void CmdId(const char *argsP)
 {
 	(void)argsP;
-	// The flash chip's unique ID in hex, which the core also gives USB as the
-	// board's serial number, so it is what termapy's config connects by.
-	TermapyJson_Reply(rp2040.getChipID());
+	TermapyJson_Reply(sId);
 }
 
 // -- MEM: termapy's /mem.* ----------------------------------------------------
@@ -143,6 +152,21 @@ static const TermapyMonitor_Command kCommands[] = {
 	{ "MEM.INFO", "the memory interface: block limit, address width, byte order", MemNative, true },
 };
 
+// What info answers, in this order: the hardware, the language it runs, this
+// firmware.  The versions come from the core and the SDK it was built with.
+static const TermapyMonitor_Fact kFacts[] = {
+	{ "board", "Raspberry Pi Pico", false },
+	{ "chip", "RP2040", false },
+	{ "id", sId, false },
+	{ "cpu_mhz", sCpuMhz, true },
+	{ "language", "C++", false },
+	{ "runtime", "arduino-pico", false },
+	{ "runtime_version", ARDUINO_PICO_VERSION_STR, false },
+	{ "sdk", "Pico SDK", false },
+	{ "sdk_version", PICO_SDK_VERSION_STRING, false },
+	{ "firmware", FIRMWARE, false },
+};
+
 void setup()
 {
 	static const TermapyJson_Ops jsonOps = { SerialPut, FormatFloat };
@@ -155,6 +179,10 @@ void setup()
 		kRegions,
 		(uint8_t)(sizeof kRegions / sizeof kRegions[0]),
 	};
+	// The flash chip's unique ID in hex, which the core also gives USB as the
+	// board's serial number, so it is what termapy's config connects by.
+	snprintf(sId, sizeof sId, "%s", rp2040.getChipID());
+	snprintf(sCpuMhz, sizeof sCpuMhz, "%lu", (unsigned long)(rp2040.f_cpu() / 1000000u));
 	pinMode(LED_BUILTIN, OUTPUT);
 	digitalWrite(LED_BUILTIN, LOW);
 	Serial.begin(115200);
@@ -163,6 +191,7 @@ void setup()
 	TermapyMonitor_Init(kCommands, sizeof kCommands / sizeof kCommands[0]);
 	TermapyMonitor_SetResets(ResetSoft, ResetHard);
 	TermapyMonitor_SetBuild(TERMAPY_BUILD, TERMAPY_REV, TERMAPY_DATE, TERMAPY_PROFILE);
+	TermapyMonitor_SetInfo(kFacts, sizeof kFacts / sizeof kFacts[0]);
 	// The line termapy waits for after a reset, to know the board is up.
 	TermapyMonitor_Ready("Raspberry Pi Pico");
 }

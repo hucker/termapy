@@ -29,7 +29,16 @@ import time
 from typing import TYPE_CHECKING
 
 import pytest
-from hw_board_rig import BAUD, fresh, shipped_build, value
+from hw_board_rig import (
+    BAUD,
+    exchange,
+    fresh,
+    info_build,
+    info_keys,
+    shipped_build,
+    shipped_facts,
+    value,
+)
 
 from termapy.boards import BOARDS
 from termapy.vendor.xmodem import XMODEM
@@ -103,6 +112,26 @@ def test_the_board_runs_the_build_termapy_ships(board_port) -> None:
     board, port, _id = board_port
     value(port, "json off")
     assert value(port, "build") == shipped_build(board)
+
+
+@pytest.mark.rule("BOARD-INFO")
+def test_info_answers_the_starter_s_keys_then_the_build_it_runs(board_port) -> None:
+    """In JSON, info is one object: the starter's keys in order, its own id and row, then the shipped build."""
+    # Arrange
+    board, port, board_id = board_port
+    value(port, "json off")
+
+    # Act
+    reply = json.loads(exchange(port, '{"jsonrpc":"2.0","method":"info","id":5}'))
+    one = value(port, "json off"), value(port, "info firmware")
+    facts = reply["result"]
+
+    # Assert
+    assert list(facts) == info_keys(board)
+    assert (facts["id"], facts["firmware"]) == (board_id, board.name)
+    assert info_build(facts) == shipped_facts(board), "info's build is build's"
+    assert isinstance(facts["cpu_mhz"], int), "cpu_mhz is a JSON number"
+    assert one == ("off", board.name), "info <key> in text answers that value alone"
 
 
 def _getc(port: serial.Serial):

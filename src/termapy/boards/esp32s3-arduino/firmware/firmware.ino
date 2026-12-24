@@ -8,8 +8,9 @@
 //
 // The commands are the rows of kCommands below, each a name, a one-line
 // help and a handler; a new command is a handler and a row.  The monitor
-// (termapy_monitor.c) answers five of its own: help lists every command
-// with its help line, json {on|off} switches the reply framing, reset
+// (termapy_monitor.c) answers six of its own: help lists every command
+// with its help line, info answers what the board is and runs (kFacts),
+// json {on|off} switches the reply framing, reset
 // soft|hard restarts the board through ResetSoft and ResetHard below, and
 // build and profile answer the build id, revision, date and profile
 // termapy_build.h gives, and the ready line names the revision.  The
@@ -29,8 +30,22 @@
 #include "termapy_mem.h"
 #include "termapy_monitor.h"
 
+#include <esp_arduino_version.h>
+#include <esp_idf_version.h>
 #include <esp_mac.h>
 #include <soc/soc.h>
+
+// This firmware, as info names it: the starter's name until a project
+// renames it.  Its version and date are termapy_build.h's, which the monitor adds.
+#define FIRMWARE "esp32s3-arduino"
+
+// A number macro as text: MACRO_TEXT(ESP_IDF_VERSION_MAJOR) is "5".
+#define MACRO_TEXT_OF(x) #x
+#define MACRO_TEXT(x) MACRO_TEXT_OF(x)
+
+// The facts only known at boot, filled by setup() before the monitor starts.
+static char sId[13];
+static char sCpuMhz[8];
 
 // led on sets the red, green and blue LEDs all to this level: a dim white.
 static const uint8_t ON_LEVEL = 32;
@@ -125,17 +140,20 @@ static void CmdTemp(const char *argsP)
 static void CmdId(const char *argsP)
 {
 	(void)argsP;
-	// The factory MAC address in hex, the chip's unique ID.
+	TermapyJson_Reply(sId);
+}
+
+// The factory MAC address in hex, the chip's unique ID, into sId.
+static void ReadId(void)
+{
 	uint8_t mac[6];
-	char text[13];
 	static const char hex[] = "0123456789ABCDEF";
 	esp_efuse_mac_get_default(mac);
 	for (int index = 0; index < 6; index++) {
-		text[2 * index] = hex[mac[index] >> 4];
-		text[2 * index + 1] = hex[mac[index] & 0x0F];
+		sId[2 * index] = hex[mac[index] >> 4];
+		sId[2 * index + 1] = hex[mac[index] & 0x0F];
 	}
-	text[12] = '\0';
-	TermapyJson_Reply(text);
+	sId[12] = '\0';
 }
 
 // -- MEM: termapy's /mem.* ----------------------------------------------------
@@ -197,6 +215,23 @@ static const TermapyMonitor_Command kCommands[] = {
 	{ "MEM.INFO", "the memory interface: block limit, address width, byte order", MemNative, true },
 };
 
+// What info answers, in this order: the hardware, the language it runs, this
+// firmware.  The versions come from the core and the ESP-IDF it was built on.
+static const TermapyMonitor_Fact kFacts[] = {
+	{ "board", "ESP32-S3 DevKitC-1", false },
+	{ "chip", "ESP32-S3", false },
+	{ "id", sId, false },
+	{ "cpu_mhz", sCpuMhz, true },
+	{ "language", "C++", false },
+	{ "runtime", "Arduino-ESP32", false },
+	{ "runtime_version", ESP_ARDUINO_VERSION_STR, false },
+	{ "sdk", "ESP-IDF", false },
+	{ "sdk_version",
+	  MACRO_TEXT(ESP_IDF_VERSION_MAJOR) "." MACRO_TEXT(ESP_IDF_VERSION_MINOR) "." MACRO_TEXT(ESP_IDF_VERSION_PATCH),
+	  false },
+	{ "firmware", FIRMWARE, false },
+};
+
 void setup()
 {
 	static const TermapyJson_Ops jsonOps = { SerialPut, FormatFloat };
@@ -209,6 +244,8 @@ void setup()
 		kRegions,
 		(uint8_t)(sizeof kRegions / sizeof kRegions[0]),
 	};
+	ReadId();
+	snprintf(sCpuMhz, sizeof sCpuMhz, "%lu", (unsigned long)getCpuFrequencyMhz());
 	// The LED keeps its last color through a reset; start it dark, matching levels.
 	ShowLevels();
 	Serial.begin(115200);
@@ -217,6 +254,7 @@ void setup()
 	TermapyMonitor_Init(kCommands, sizeof kCommands / sizeof kCommands[0]);
 	TermapyMonitor_SetResets(ResetSoft, ResetHard);
 	TermapyMonitor_SetBuild(TERMAPY_BUILD, TERMAPY_REV, TERMAPY_DATE, TERMAPY_PROFILE);
+	TermapyMonitor_SetInfo(kFacts, sizeof kFacts / sizeof kFacts[0]);
 	// The line termapy waits for after a reset, to know the board is up.
 	TermapyMonitor_Ready("ESP32-S3 DevKitC-1");
 }

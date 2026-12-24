@@ -1,5 +1,224 @@
 # Changelog
 
+## 0.86.0 (2026-12-23)
+
+`/port.reset.soft` and `/port.reset.hard` reset a board and show what it
+printed as it booted. `/assert` checks a variable or a field of its
+JSON, and `/run` now fails when a line of its script failed, so a CI job
+can read the exit code of `--run` and `-e`. A saved plugin reloads at
+the next command. The weekly update check can be turned off. Some names
+change: quick configs are scratch configs, the time keys of a `.pro`
+file end in `_ms`, and four `/port.chip` fields have new names.
+
+### Board resets
+
+- **`/port.reset.soft` and `/port.reset.hard` reset the board**: each
+  runs the config's new `reset_soft` or `reset_hard` key. The reply is
+  what the board printed, until the profile's `startup_banner` or a
+  timeout. A hard reset that drops the port opens it again and runs
+  `on_connect_cmd` again. Bare `/port.reset` shows both keys. Under
+  `--json` and MCP the answer is data. Both need `device_writes`.
+- **Values with `~` waits pulse a line or a bit**: `/port.rts on ~200ms
+  off`, and `/mem.write U1MODE.ON 0 ~10ms 1`. termapy checks every value
+  and wait before it sets the first.
+- **`/port.rts` reaches a USB CDC device on Windows' usbser.sys**:
+  termapy writes DTR after RTS, as esptool does. An RTS pulse now resets
+  an ESP32-S3 through its own USB.
+- **The board monitors answer `reset soft|hard`**, and print `termapy
+  monitor ready: <name>` when they start. The ESP32-S3 Arduino starter
+  ships `run/esp32s3-hard-reset.run`.
+- **The DEMO simulates an ESP32 auto-reset circuit**: RTS on with DTR
+  off for 50 ms or more resets it, and a shorter pulse does nothing. Its
+  buttons are on the right, with Soft Reset and Hard Reset.
+
+### Scripts and checks
+
+- **`/assert <name> <op> <value> {msg=<text>}` checks a variable** or a
+  field of its JSON. A miss fails the line and stops the script.
+  `/assert.soft` records a miss and goes on. `/assert.results` reports
+  every check and fails when one failed. With `--json` it lists each
+  check with the value it read. The demo ships `assert_demo.run`.
+- **`$(R.data.x)` reads a field of a JSON variable**, for example after
+  `$(R) <- /port.baud_rate --json`. `$(L.data.0.name)` reads the first
+  item of a list.
+- **`/run` fails when a line of its script failed** (behavior change).
+  The error gives the count: `checks.run: 2 lines failed`. A run that
+  stopped early also fails. So `-e "/run checks.run"` exits 1, as
+  `--run` does. In the TUI, `/run` now waits for its script to end.
+- **`/run --json` gives the result of each line**: the value is the
+  script's path, and the data lists each line and every failure.
+- **A recording replays as commands** (fix): `/run.record` wrote each
+  command without its prefix, so a replay sent `print hi` to the device
+  as text. It now writes the prefix, and records a typed device line as
+  `/term.send <line>`. Add the prefix by hand to a recording made with
+  0.85.0 or earlier.
+- **A pasted transcript asks before it runs**: a paste with a line that
+  starts with the prompt shows the commands it found, with Yes and
+  Cancel. A plain paste runs at once, as before.
+- **A `/run` line in a script takes `--json`, `--quiet` and `> file`**,
+  as a typed `/run` does.
+
+### Plugins
+
+- **A saved plugin reloads at the next command**: termapy checks the
+  plugin folders before each typed, clicked or CLI line, MCP call and
+  paste. A change prints `Reloaded plugins: <file> (<layer>, <change>)`.
+  A reload never happens inside a script or a running command.
+- **`/plugin.reload` reloads the plugins on request**, and lists each
+  one with a CHANGE column: new and changed rows are green, removed rows
+  are dim. `TERMAPY_TRUSTED_PLUGINS_ONLY` stops both kinds of reload.
+- **The demo's `/probe` runs one survey** (behavior change): it takes no
+  argument, and answers the product ID, temperature and status as a
+  record. To send one line and keep its reply, capture it: `$(T) <-
+  AT+TEMP`.
+
+### The CLI
+
+- **`termapy COM4 -e AT` sends `AT` to the port as typed**, with no
+  command system, and prints the reply until 500 ms of quiet (`--wait`).
+  A config name, a prefixed command or `--json` works as before.
+- **`-e <cmd> --json` indents and colors its envelope at a terminal**.
+  Into a pipe or a file it is one line, as before.
+- **`-e` works from Git Bash**: Git Bash changed `-e /print hi` into
+  `-e "C:/Program Files/Git/print hi"`. termapy now undoes that change.
+- The CLI runs its on-connect commands at every connect, not only at
+  start.
+
+### The TUI
+
+- **A path shows from the config root**, for example
+  `termapy_cfg\demo\dev\console.device.json`, so a screenshot does not
+  show your home folder. The hover shows the full path. The CLI, MCP,
+  JSON and the session log keep the full path.
+- **A reply that names a file links it**: a click opens the file to
+  look at it, and a `.run` file opens in the editor.
+- **A button's tooltip says what a click does**: a setting button shows
+  its value now and the value a click sets.
+- **A custom button runs one command** (behavior change): a command with
+  a line break does not run. A click shows a message, and the load names
+  the button. Put several commands in a `.run` file that the button
+  runs.
+- With no desktop (SSH, or a `--web` tab on the network), a click on a
+  file prints it, and the Log, SS and Cap buttons list their folders.
+- The title bar's tooltips look up the port when the mouse enters them.
+- The connect and disconnect messages stay on screen for 3 seconds.
+
+### Configs and names
+
+- **Quick configs are now scratch configs** (behavior change): `termapy
+  COM3` opens `scratch-COM3`, titled "Scratch Config for COM3". termapy
+  renames an old `quick-COM3` once, with its settings, log and history.
+- **A time names its unit** (behavior change): the `.pro` keys
+  `timeout`, `frame_gap`, `delay` and `flush` are now `timeout_ms`,
+  `frame_gap_ms`, `delay_ms` and `flush_ms`. A config load renames them
+  in its `proto/` folder. A time written as text needs its unit (`"2s"`,
+  `"500ms"`), and durations also take `m`, `h`, `d` and `w`.
+  `/port.break` takes a duration with its unit.
+- **A config rename never stops halfway**: if one file cannot move,
+  termapy undoes every move, and the error shows over the picker. A
+  rename or delete refuses a config that another running termapy has
+  open.
+- A `/cfg` port setting (`baud_rate`, `byte_size`, `parity`,
+  `stop_bits`, `flow_control`) changes the open port in place, in every
+  frontend. A value the driver refuses changes nothing.
+- termapy finds a config name in any case, and keeps the name as the
+  disk spells it.
+- With no config loaded, termapy counts and saves nothing in the
+  working folder.
+
+### JSON and agents
+
+- **Port facts are typed** (behavior change for `--json` and MCP
+  readers): `max_baud_rate` and `interface_number` are numbers, `in_use`
+  is a boolean with the holder in `in_use_by`, and an unknown fact is
+  null. Renamed: `/port.chip.serial` to `.serial_number`, `.negotiated`
+  to `.negotiated_mbps`, `.latency_timer` to `.latency_timer_ms` and
+  `.max_baud` to `.max_baud_rate`, with their `$(PORT.*)` variables.
+  `$(CFG.BAUD)` is `$(CFG.BAUD_RATE)`, and `/port.baud_rate` and
+  `/port.mode` data say `baud_rate`.
+- More answers are numbers, and an unknown is null: `/sym.unload`,
+  `/profile.unload`, `/grep`, `/mem.write` and `/dev.lib`.
+- A float that is NaN or infinite is null in JSON. termapy wrote `NaN`,
+  which is not JSON.
+- **`/help.page` prints a help page as text**, for an MCP agent or a
+  terminal with no desktop. Bare, it lists the pages. The wheel now
+  ships the Markdown pages.
+- A command that needs an open port answers `Disconnected.`, the title
+  bar's word. It answered `Not connected.`.
+
+### Diagnostics in 0.86.0
+
+- **`/log.fingerprint` records what makes a machine slow**: how Python
+  was built, the interpreter, the CPU count, a timed CPU check, the
+  terminal size, and any PYTHON or TEXTUAL variable. On Windows it adds
+  the CPU name, memory, GPUs and drivers, displays and scale, the
+  terminals' GPU preference, and the power source and mode.
+- **The fingerprint names no person or machine** (behavior change for
+  `--json` readers): the hostname is gone, and a path under your home
+  folder starts with `~`. The reply links the session log. With no
+  config loaded, the fingerprint shows on screen.
+- `/app.ver.info` shows everything `/app.ver` shows, and the newest
+  release. Its value is the installed version; `/app.ver.latest` gives
+  PyPI's.
+
+### Privacy and network
+
+- **The update check can be turned off**: set `"update_check": false`
+  in the app-wide `config.json` (`/app.config.edit`). A new install asks
+  nothing for a week, then once in 7 days at most. The request names
+  only "termapy".
+- **A browser showing termapy loads no font from another site**: the
+  `--web` page uses textual-serve's Roboto Mono, and an SVG screenshot
+  carries its own font.
+- **A screenshot shows the characters the device sent**: it is drawn in
+  Fira Code Plain, which does not join `->`, `!=` and `>=` into one
+  symbol.
+- `--web` works at an IPv6 address and on port 443. A port in use, or an
+  address that is not this computer's, is a one-line error, not a stack
+  trace.
+
+### Documentation in 0.86.0
+
+- The README is shorter, built on short examples of the basic jobs, and
+  shows two termapy sessions in VS Code's terminal list.
+- The help pages are rewritten in a plain-English house style.
+- `SPEC.md` states what termapy promises its user, with an id for each
+  requirement and the tests that check it.
+
+### Fixes in 0.86.0
+
+- A `.run` or `.pro` file that is not UTF-8 is refused with its line
+  and byte. It closed the TUI.
+- A capture ends at its `timeout=` in the CLI and MCP too. Only the
+  TUI's timer ended it.
+- `/run.profile.cmd` deletes its temporary script when the run ends.
+- The Run picker runs `/run`, so a script picked while another runs says
+  why it did not start.
+- A file list's EDIT column shows only in the TUI, where it can be
+  clicked.
+- On Windows, a JSON file that another process replaces reads whole. It
+  could read as missing for an instant.
+- A dialog ignores a worker's result after it closes. A late Rename or
+  Delete could close the TUI.
+- The DEMO's 50 ms reset minimum holds on Python 3.11 and 3.12 on
+  Windows, where a coarse clock could miss a reset.
+- `/help <folder>` and the Cap tooltip count no hidden files.
+- `$(CFG.NOPE)` warns that the variable is unknown, in every session.
+
+### For plugin authors in 0.86.0
+
+- `PluginContext` drops members that nothing used or that were said
+  twice: `io.notify`, `io.status_bar`, `ui.screenshot`, `plugin_cfg`,
+  the five folder properties (use `fs.folder(name)`), `script_stop()`
+  (use `script_stop_event`), `remove_post_dispatch_observer` (the add
+  returns the call that removes), `is_recording` and `capture_active`.
+  Core's own members now start with `_`.
+- `ctx.internal.run_script(name, ...)` finds a script and runs it.
+- `ctx.internal.open_scratch_config` replaces the quick-config field.
+- A folder plugin compiles from source at every load, so a save in the
+  same second as the last one is not missed.
+- `writing-plugins.md` covers `ctx.internal`.
+
 ## 0.85.0 (2026-12-11)
 
 `/ss.png` saves the screen as a PNG that looks the same on every

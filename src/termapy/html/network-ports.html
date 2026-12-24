@@ -23,18 +23,18 @@
       
       
       <link rel="icon" href="./assets/images/favicon.png">
-      <meta name="generator" content="zensical-0.1.6">
+      <meta name="generator" content="zensical-0.1.7">
     
     
       
-        <title>Network Ports - Termapy Help v0.85.0</title>
+        <title>Network Ports - Termapy Help v0.86.0</title>
       
     
     
       
         
       
-      <link rel="stylesheet" href="./assets/stylesheets/modern/main.66234c7e.min.css">
+      <link rel="stylesheet" href="./assets/stylesheets/modern/main.eb881c21.min.css">
       
         
           
@@ -91,7 +91,7 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="./index.html" title="Termapy Help v0.85.0" class="md-header__button md-logo" aria-label="Termapy Help v0.85.0" data-md-component="logo">
+    <a href="./index.html" title="Termapy Help v0.86.0" class="md-header__button md-logo" aria-label="Termapy Help v0.86.0" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
@@ -106,7 +106,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            Termapy Help v0.85.0
+            Termapy Help v0.86.0
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -178,13 +178,13 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="./index.html" title="Termapy Help v0.85.0" class="md-nav__button md-logo" aria-label="Termapy Help v0.85.0" data-md-component="logo">
+    <a href="./index.html" title="Termapy Help v0.86.0" class="md-nav__button md-logo" aria-label="Termapy Help v0.86.0" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
 
     </a>
-    Termapy Help v0.85.0
+    Termapy Help v0.86.0
   </label>
   
   <ul class="md-nav__list" data-md-scrollfix>
@@ -1825,9 +1825,9 @@
 
 
 <h1 id="network-ports">Network ports<a class="headerlink" href="#network-ports" title="Permanent link">&para;</a></h1>
-<p>A serial port does not have to be on this machine. pyserial, which opens
-every port termapy uses, reaches one across a network in two forms, and
-termapy can sit at either end:</p>
+<p>A serial port does not have to be on this machine. termapy opens every
+port through pyserial, and pyserial reaches a port across a network in two
+forms. termapy can sit at either end:</p>
 <ul>
 <li><code>rfc2217://host:port</code>: RFC 2217, Telnet with serial port control. The
   baud rate, frame, flow control, DTR, RTS and break cross the network,
@@ -1836,25 +1836,27 @@ termapy can sit at either end:</p>
 <li><code>socket://host:port</code>: raw TCP. Bytes only: the far port keeps whatever
   settings it was opened with.</li>
 </ul>
-<p>Nothing finds a port on another machine, so it is named: by its URL here,
+<p>Nothing finds a port on another machine, so you name it: by its URL here,
 and by <code>--listen</code> on the machine that shares one.</p>
 <h2 id="opening-a-network-port">Opening a network port<a class="headerlink" href="#opening-a-network-port" title="Permanent link">&para;</a></h2>
 <p>In the TUI, the port button in the title bar opens Select Serial Port.
-<strong>Network Port...</strong> swaps the list for a field: type the URL, <strong>Test</strong>
-opens the port and closes it again to see that it opens (nothing is
-sent), and <strong>Use</strong>
-takes it as a picked port. The New Config wizard has the same field. A
-port a <code>termapy --serve</code> on this machine shares is already a row, by its
-URL.</p>
+<strong>Network Port...</strong> swaps the list for a field. Type the URL in it.</p>
+<ul>
+<li><strong>Test</strong> opens the port and closes it again, to see that it opens. It
+  sends nothing.</li>
+<li><strong>Use</strong> takes the URL as a picked port.</li>
+</ul>
+<p>The New Config wizard has the same field. A port that a <code>termapy --serve</code>
+on this machine shares is already a row, by its URL.</p>
 <p>Anywhere else, the URL is the port:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>/port.connect rfc2217://192.168.1.57:2217        at the REPL
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>/port.test rfc2217://192.168.1.57:2217           open and close it, in any frontend
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>"port": "rfc2217://192.168.1.57:2217"            in a config
 </span></code></pre></div>
-<p>An open sets DTR and RTS, here or across an RFC 2217 link, so a board
-that resets on them resets on a test too. Under MCP a network port also
-needs <code>TERMAPY_MCP_NET_EGRESS=1</code> and <code>TERMAPY_ALLOWED_PORTS</code> naming the
-host exactly; see <a href="mcp-server.html">MCP server</a>.</p>
+<p>An open sets DTR and RTS, here or across an RFC 2217 link. So a board
+that resets on them resets on a test too. Under MCP, a network port also
+needs <code>TERMAPY_MCP_NET_EGRESS=1</code> and a <code>TERMAPY_ALLOWED_PORTS</code> that names
+the host exactly. See <a href="mcp-server.html">MCP server</a>.</p>
 <h3 id="when-it-does-not-answer">When it does not answer<a class="headerlink" href="#when-it-does-not-answer" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -1887,17 +1889,17 @@ host exactly; see <a href="mcp-server.html">MCP server</a>.</p>
 </tbody>
 </table>
 <h3 id="what-a-network-port-cannot-do">What a network port cannot do<a class="headerlink" href="#what-a-network-port-cannot-do" title="Permanent link">&para;</a></h3>
-<p>A <code>socket://</code> port carries bytes and nothing else: the baud rate, frame,
-flow control, DTR, RTS and break never reach the device, and CTS, DSR and
-CD always read 1. So on an open <code>socket://</code> port the commands that set
-or read them (<code>/port.baud_rate</code>, <code>byte_size</code>, <code>parity</code>, <code>stop_bits</code>,
-<code>flow_control</code>, <code>mode</code>, <code>dtr</code>, <code>rts</code>, <code>cts</code>, <code>dsr</code>, <code>ri</code>, <code>cd</code>, <code>break</code>)
-refuse with the reason instead of reporting a change that never
-happened, and a button showing one of them reads <code>-</code>. <code>rfc2217://</code>
-carries all of them.</p>
+<p>A <code>socket://</code> port carries bytes and nothing else. The baud rate, frame,
+flow control, DTR, RTS and break never reach the device. CTS, DSR and CD
+always read 1. So on an open <code>socket://</code> port, the commands that set or
+read them refuse and give the reason. They never report a change that did
+not happen. These commands are <code>/port.baud_rate</code>, <code>byte_size</code>, <code>parity</code>,
+<code>stop_bits</code>, <code>flow_control</code>, <code>mode</code>, <code>dtr</code>, <code>rts</code>, <code>cts</code>, <code>dsr</code>, <code>ri</code>,
+<code>cd</code> and <code>break</code>. A button that shows one of them reads <code>-</code>.
+<code>rfc2217://</code> carries all of them.</p>
 <p>No network keeps time: a delay stretches or vanishes on the way. So on
 either kind of network port, <code>/proto.send</code> refuses an inline <code>~Nms</code>
-delay; without one it sends as usual.</p>
+delay. Without one, it sends as usual.</p>
 <p>Connecting runs none of these commands, so a config's own settings never
 stop a network port from opening. Only a line that sets one, typed,
 clicked or in an on-connect command, answers with the refusal.</p>
@@ -1905,17 +1907,18 @@ clicked or in an on-connect command, answers with the refusal.</p>
 <p><strong>Status: prototype.</strong> <code>--serve</code> may change or be removed in any release.</p>
 <p><code>termapy --serve</code> puts serial ports on the network for another computer to
 open, over RFC 2217. It runs no TUI and none of the command system, so it
-starts in a fraction of a second. Name each port to share, each on its own
-TCP port, and the address clients connect to:</p>
+starts in a fraction of a second. Name each port to share, and the address
+that clients connect to. Each port goes on its own TCP port:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>termapy --serve COM3 --listen 192.168.1.57             rfc2217://192.168.1.57:2217
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>termapy --serve COM3 COM5 --listen 192.168.1.57        two ports
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>termapy --serve BG03U7VTA=2300 --listen 192.168.1.57   by USB serial number, on TCP port 2300
 </span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>termapy --serve DEMO --listen localhost                the simulator, this machine only
 </span></code></pre></div>
-<p>termapy never picks the address: a machine has several (Wi-Fi, Ethernet, a
-VPN, a WSL or Hyper-V adapter), and the wrong one opens the port to the
-wrong network. Leave <code>--listen</code> out and it lists them, the default route's
-marked; leave the ports out and it lists those:</p>
+<p>termapy never picks the address. A machine has several: Wi-Fi, Ethernet, a
+VPN, a WSL or Hyper-V adapter. The wrong one opens the port to the wrong
+network. If you leave <code>--listen</code> out, termapy lists the addresses, with
+the default route's marked. If you leave the ports out, it lists the
+ports:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>$ termapy --serve COM3
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>termapy: error: --serve needs --listen, the address clients connect to:
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>  --listen localhost     this machine only
@@ -1931,43 +1934,57 @@ marked; leave the ports out and it lists those:</p>
 </span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>  anyone who can reach this address can drive these ports.
 </span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>  Stop with Ctrl+C, or from any termapy: /app.stop serve (termapy --stop serve).
 </span></code></pre></div>
-<p>On the other computer the URL is the port, as in
-<a href="#opening-a-network-port">Opening a network port</a>, and the baud rate,
-frame, DTR, RTS and break set there reach the real port.</p>
+<p>On the other computer, the URL is the port, as in
+<a href="#opening-a-network-port">Opening a network port</a>. The baud rate, frame,
+DTR, RTS and break set there reach the real port.</p>
 <ul>
 <li><strong>The ports you name, and no others.</strong> Unnamed ports stay free on this
-  machine. A port's TCP number is fixed by its place in the list or by
-  <code>=TCPPORT</code>, so a client's URL never changes.</li>
-<li><strong>Opened as a session opens one.</strong> <code>TERMAPY_ALLOWED_PORTS</code> applies, a
-  port open elsewhere is refused, and a port that will not open stops the
-  run before anything listens.</li>
-<li><strong>One client per port at a time.</strong> Another is refused at once, and the
-  server prints who holds the port. A client that vanishes without closing,
-  a laptop gone to sleep or off the network, is dropped within about a
-  minute while the line is idle, so it never holds the port for good. If
-  the device keeps sending to it, it goes when the network gives up
-  resending: in about a minute on Linux too, on Windows and macOS when
-  their own TCP limits run out. One that takes nothing for
-  five seconds, a paused terminal or a stalled tunnel, is dropped too, and
-  the server says so; a slow link that keeps moving is not.</li>
-<li><strong>Unplugged or reset, it comes back.</strong> The server notices within about
-  a second, whether or not a client is connected: a client is dropped, and
-  the port is tried again about once a second while its URL keeps listening.
-  Name the port by its USB serial number, so a board that comes back as a
-  new COM number is still found.</li>
+  machine. A port's place in the list, or its <code>=TCPPORT</code>, fixes its TCP
+  number. So a client's URL never changes.</li>
+<li><strong>Opened as a session opens one.</strong> <code>TERMAPY_ALLOWED_PORTS</code> applies. A
+  port that is open elsewhere is refused. A port that will not open stops
+  the run before anything listens.</li>
+<li>
+<p><strong>One client per port at a time.</strong> Another is refused at once, and the
+  server prints who holds the port. A client that vanishes or stalls does
+  not keep the port:</p>
+</li>
+<li>
+<p>A client vanishes without closing while the line is idle, such as a
+    laptop gone to sleep or off the network. It is dropped within about a
+    minute, so it never holds the port for good.</p>
+</li>
+<li>The device keeps sending to a client that vanished. The client goes
+    when the network gives up resending. On Linux, that also takes about a
+    minute. On Windows and macOS, it takes until their own TCP limits run
+    out.</li>
+<li>
+<p>A client takes nothing for five seconds, such as a paused terminal or
+    a stalled tunnel. It is dropped too, and the server says so. A slow
+    link that keeps moving is not dropped.</p>
+</li>
+<li>
+<p><strong>Unplugged or reset, it comes back.</strong> The server notices within about
+  a second, whether or not a client is connected. It drops the client, if
+  one is connected. Then it tries the port again about once a second,
+  while its URL keeps listening. Name the port by its USB serial number,
+  so that the server still finds a board that comes back as a new COM
+  number.</p>
+</li>
 <li><strong>No login.</strong> <code>--listen</code> with this machine's address opens the ports to
   anyone who can reach it. <code>--listen localhost</code> keeps them to this machine.
-  A host name listens on every address it names: <code>localhost</code> on both <code>::1</code>
-  and <code>127.0.0.1</code>, so a client tries no address that is not listening.</li>
-<li><strong>A session kind of its own.</strong> <code>--alive</code> lists it as <code>serve</code> with every
-  port it holds, where each answers and who is connected to it, a TUI that
-  tries one of them is told the server holds it, and <code>/app.stop serve</code> or
-  <code>termapy --stop serve</code> stops every port server.</li>
+  A host name listens on every address it names. For example, <code>localhost</code>
+  listens on both <code>::1</code> and <code>127.0.0.1</code>. So a client tries no address that
+  is not listening.</li>
+<li><strong>A session kind of its own.</strong> <code>--alive</code> lists it as <code>serve</code>, with every
+  port it holds, where each answers and who is connected to it. A TUI that
+  tries one of these ports is told that the server holds it.
+  <code>/app.stop serve</code> or <code>termapy --stop serve</code> stops every port server.</li>
 </ul>
 <h3 id="in-the-background-detach">In the background: <code>--detach</code><a class="headerlink" href="#in-the-background-detach" title="Permanent link">&para;</a></h3>
 <p>To run it in the background, add <code>--detach</code>. termapy starts the server as
-a process of its own, with no window, waits until it listens, and
-returns:</p>
+a process of its own, with no window. It waits until the server listens,
+then returns:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>$ termapy --serve COM7 --listen 192.168.1.57 --detach
 </span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>termapy --serve is running in the background, PID 11120:
 </span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>  COM7  -&gt;  rfc2217://192.168.1.57:2217
@@ -1975,17 +1992,20 @@ returns:</p>
 </span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>  Its output: C:\Users\you\AppData\Local\termapy\log\20261124_164358-serve.log
 </span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>  Stop it with: termapy --stop serve
 </span></code></pre></div>
-<p>Closing the window it was started from does not stop it. Its banner and
-every event go to the output file, which the diagnostic log's own pruning
-removes in time. A server that cannot start, a port that will not open or
-a TCP port in use, prints its reason there and here, and <code>--detach</code> exits
-with its code. To start one at every logon, register the same command as a
-Task Scheduler task on Windows or a systemd unit on Linux or a Raspberry Pi.</p>
+<p>The server keeps running when you close the window that started it. Its
+banner and every event go to the output file. The diagnostic log's own
+pruning removes that file in time.</p>
+<p>A server can fail to start because a port will not open or a TCP port is
+in use. It then prints its reason in the output file and here, and
+<code>--detach</code> exits with its code.</p>
+<p>To start one at every logon, register the same command with the system.
+On Windows, make it a Task Scheduler task. On Linux or a Raspberry Pi,
+make it a systemd unit.</p>
 <h2 id="secure-setups">Secure setups<a class="headerlink" href="#secure-setups" title="Permanent link">&para;</a></h2>
 <h3 id="through-an-ssh-tunnel">Through an SSH tunnel<a class="headerlink" href="#through-an-ssh-tunnel" title="Permanent link">&para;</a></h3>
-<p><code>--serve</code> has no login and no encryption. SSH supplies both: serve on
-<code>localhost</code> on the machine with the device, and carry the port to yours
-through a tunnel.</p>
+<p><code>--serve</code> has no login and no encryption. SSH supplies both. Serve on
+<code>localhost</code> on the machine with the device. Then carry the port to your
+machine through a tunnel.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>on the machine with the device:   termapy --serve COM4 --listen localhost
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>on yours:                         ssh -L 2217:localhost:2217 user@device-machine
 </span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>then open:                        rfc2217://localhost:2217
@@ -1994,18 +2014,19 @@ through a tunnel.</p>
 listens on the network but SSH.</p>
 <h3 id="wsl-docker-and-virtual-machines">WSL, Docker and virtual machines<a class="headerlink" href="#wsl-docker-and-virtual-machines" title="Permanent link">&para;</a></h3>
 <p>A Linux program in WSL cannot see Windows' COM ports. <code>--serve</code> shares one
-without taking it from Windows: WSL reaches Windows at the address of
-Windows' WSL adapter (<code>ipconfig</code> names it <code>vEthernet (WSL)</code>; it is
-<code>172.18.208.1</code> in the list above), so serve on that address and open
-<code>rfc2217://172.18.208.1:2217</code> inside WSL. With WSL's mirrored networking
-mode, <code>--listen localhost</code> reaches it too. A container or a virtual
-machine reaches the host the same way, at its virtual adapter's address.</p>
+without taking it from Windows. WSL reaches Windows at the address of
+Windows' WSL adapter. <code>ipconfig</code> names that adapter <code>vEthernet (WSL)</code>, and
+in the list above its address is <code>172.18.208.1</code>. So serve on that address.
+Then open <code>rfc2217://172.18.208.1:2217</code> inside WSL. With WSL's mirrored
+networking mode, <code>--listen localhost</code> reaches it too. A container or a
+virtual machine reaches the host the same way, at its virtual adapter's
+address.</p>
 <h2 id="other-programs">Other programs<a class="headerlink" href="#other-programs" title="Permanent link">&para;</a></h2>
-<p>Anything built on pyserial opens the same URLs: pyserial's own terminal
-(<code>python -m serial.tools.miniterm rfc2217://host:2217</code>) and <code>esptool</code>
-(<code>--port rfc2217://host:2217</code>), so a board on another machine can be
-flashed across the network. Most other terminals, PuTTY and Tera Term
-among them, do not speak RFC 2217.</p>
+<p>Anything built on pyserial opens the same URLs. Examples are pyserial's
+own terminal (<code>python -m serial.tools.miniterm rfc2217://host:2217</code>) and
+<code>esptool</code> (<code>--port rfc2217://host:2217</code>). So <code>esptool</code> can flash a board
+on another machine across the network. Most other terminals do not speak
+RFC 2217, PuTTY and Tera Term among them.</p>
 
 
 
@@ -2104,7 +2125,7 @@ among them, do not speak RFC 2217.</p>
       <script id="__config" type="application/json">{"annotate":null,"base":".","features":["navigation.footer"],"redirect":null,"search":"./assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
     
     
-      <script src="./assets/javascripts/bundle.6e080b7b.min.js"></script>
+      <script src="./assets/javascripts/bundle.40ef154a.min.js"></script>
       
       
     

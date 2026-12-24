@@ -23,18 +23,18 @@
       
       
       <link rel="icon" href="./assets/images/favicon.png">
-      <meta name="generator" content="zensical-0.1.6">
+      <meta name="generator" content="zensical-0.1.7">
     
     
       
-        <title>REPL Commands - Termapy Help v0.85.0</title>
+        <title>REPL Commands - Termapy Help v0.86.0</title>
       
     
     
       
         
       
-      <link rel="stylesheet" href="./assets/stylesheets/modern/main.66234c7e.min.css">
+      <link rel="stylesheet" href="./assets/stylesheets/modern/main.eb881c21.min.css">
       
         
           
@@ -91,7 +91,7 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="./index.html" title="Termapy Help v0.85.0" class="md-header__button md-logo" aria-label="Termapy Help v0.85.0" data-md-component="logo">
+    <a href="./index.html" title="Termapy Help v0.86.0" class="md-header__button md-logo" aria-label="Termapy Help v0.86.0" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
@@ -106,7 +106,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            Termapy Help v0.85.0
+            Termapy Help v0.86.0
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -178,13 +178,13 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="./index.html" title="Termapy Help v0.85.0" class="md-nav__button md-logo" aria-label="Termapy Help v0.85.0" data-md-component="logo">
+    <a href="./index.html" title="Termapy Help v0.86.0" class="md-nav__button md-logo" aria-label="Termapy Help v0.86.0" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
 
     </a>
-    Termapy Help v0.85.0
+    Termapy Help v0.86.0
   </label>
   
   <ul class="md-nav__list" data-md-scrollfix>
@@ -1684,23 +1684,31 @@
 synopsis, filtering as you type:</p>
 <p><img alt="The / command picker" src="img/doc_24_cmd_picker.svg" /></p>
 <blockquote>
-<p><strong>NOTE:</strong> If the device you are communicating with uses <code>/</code> commands that conflict with termapy's, you can change the prefix by setting <code>cmd_prefix</code> in your config (e.g. <code>cmd_prefix: "!"</code>). With <code>!</code> as the prefix, <code>!help</code> runs the local help command and <code>/foo</code> gets sent verbatim to the device.</p>
+<p><strong>NOTE:</strong> If your device's own commands start with <code>/</code> and conflict with termapy's, the <code>cmd_prefix</code> config key changes the prefix (e.g. <code>cmd_prefix: "!"</code>). With <code>!</code> as the prefix, <code>!help</code> runs the local help command, and termapy sends <code>/foo</code> verbatim to the device.</p>
 </blockquote>
-<p>A selection of the most-used commands.  <code>/help</code> prints the landscape: the
-terminal commands in full, and every other group folded to one clickable
-row naming what it holds, so a first session reads a dozen rows rather
-than forty.  <code>/help.group &lt;name&gt;</code> expands one, <code>/help.group *</code> expands them
-all, <code>/help.group</code> lists them, and <code>/help &lt;cmd&gt;</code> is the man-page detail for one command.</p>
+<p>A selection of the most-used commands. <code>/help</code> prints the landscape. It shows
+the terminal commands in full and folds every other group to one clickable
+row that names what the group holds. So a first session reads a dozen rows
+rather than forty. <code>/help.group &lt;name&gt;</code> expands one group, and
+<code>/help.group *</code> expands them all. <code>/help.group</code> lists the groups.
+<code>/help &lt;cmd&gt;</code> is the man-page detail for one command.</p>
 <p><img alt="One group, expanded" src="img/doc_02b_help_group.svg" /></p>
 <p>Folding is display only: a folded command still runs, still completes and
-still answers <code>/help</code>.  Each command declares its own group, so a plugin
-you write joins whichever group fits -- including the terminal one, where
-it sits among the built-ins.  Nothing about where a command came from
-decides where it appears.</p>
+still answers <code>/help</code>. Each command declares its own group. So a plugin you
+write joins whichever group fits, the terminal group included. There it sits
+among the built-ins. Nothing about where a command came from decides where it
+appears.</p>
 <h2 id="boolean-values">Boolean values<a class="headerlink" href="#boolean-values" title="Permanent link">&para;</a></h2>
-<p>Every boolean termapy reads from text, whether typed at the prompt, in a
-<code>.run</code> script, as a <code>key=value</code> keyword, in a <code>$(env.X)</code>-templated config
-key or in an environment variable, uses one vocabulary, case-insensitive:</p>
+<p>Every boolean termapy reads from text uses one vocabulary, case-insensitive.
+It is the same for text:</p>
+<ul>
+<li>typed at the prompt</li>
+<li>in a <code>.run</code> script</li>
+<li>as a <code>key=value</code> keyword</li>
+<li>in a <code>$(env.X)</code>-templated config key</li>
+<li>in an environment variable</li>
+</ul>
+<p>The vocabulary:</p>
 <table>
 <thead>
 <tr>
@@ -1716,18 +1724,20 @@ key or in an environment variable, uses one vocabulary, case-insensitive:</p>
 </tbody>
 </table>
 <p>A setting command (<code>/term.echo</code>, <code>/term.hex</code>, <code>/term.completion</code>, ...) also
-takes the verb <code>toggle</code>, and a bare invocation shows the current value
-without changing it.  Leaving an optional boolean out means its documented
-default.  Any other word is an error that names the accepted tokens, never
-a silent off: <code>Invalid echo: maybe (use on/off/true/false/yes/no/1/0/y/n/t/f)</code>.</p>
-<p>A setting with several values takes <code>cycle</code> the same way: it moves to the next
-value, in the order the synopsis lists them, and wraps at the end.  Any command
-takes <code>--json</code> for a JSON answer to that one call, and <code>--silent</code>, <code>--quiet</code>,
-<code>--normal</code> or <code>--verbose</code> for how much that call prints; each also works as a
-suffix on the name (<code>/port.list.json</code>, <code>/port.list.quiet</code>).  <code>/help.idioms</code> lists
-these words, and <code>/help cycle</code> opens a page on one, with the commands that take it.
-<code>/help capability</code> lists what a command may need from where it runs (a desktop, a
-terminal, an open port), and <code>/help gui_apps</code> opens one with the commands that need it.</p>
+takes the verb <code>toggle</code>. A bare invocation shows the current value without
+changing it. Leaving an optional boolean out means its documented default.
+Any other word is an error that names the accepted tokens, never a silent
+off: <code>Invalid echo: maybe (use on/off/true/false/yes/no/1/0/y/n/t/f)</code>.</p>
+<p>A setting with several values takes <code>cycle</code> the same way. <code>cycle</code> moves to the
+next value, in the order the synopsis lists them, and wraps at the end.</p>
+<p>Any command takes <code>--json</code> for a JSON answer to that one call. It also takes
+<code>--silent</code>, <code>--quiet</code>, <code>--normal</code> or <code>--verbose</code> for how much that call
+prints. Each of these also works as a suffix on the name (<code>/port.list.json</code>,
+<code>/port.list.quiet</code>). <code>/help.idioms</code> lists these words. <code>/help cycle</code> opens the
+page on one of them, with the commands that take it.</p>
+<p><code>/help capability</code> lists what a command may need from where it runs, such as
+a desktop, a terminal or an open port. <code>/help gui_apps</code> opens the page on one
+capability, with the commands that need it.</p>
 <p>A command that opens a file of a known type takes the name with or without
 its extension: <code>/run hex_view</code> runs <code>run/hex_view.run</code>. The same holds for
 <code>/proto.run</code>, <code>/profile.load</code>, <code>/sym.load</code> and a folder's <code>.dump</code> and
@@ -1737,8 +1747,8 @@ finds <code>v1.2.run</code>. <code>.rename</code> changes the name and never the
 because its folders hold different types of file.</p>
 <h2 id="name-patterns">Name patterns<a class="headerlink" href="#name-patterns" title="Permanent link">&para;</a></h2>
 <p>A command that filters a list by name reads its pattern one way. Plain
-text lists the names that contain it, and a wildcard makes a glob that
-has to match the whole name. Case never matters. With
+text lists the names that contain it. A wildcard makes a glob that has
+to match the whole name. Case never matters. With
 <code>/proto.crc.list</code>:</p>
 <table>
 <thead>
@@ -1767,22 +1777,38 @@ has to match the whole name. Case never matters. With
 </tbody>
 </table>
 <p>A pattern that matches nothing gives an empty list, not an error. The
-filters are <code>/env</code>, <code>/dev.lib</code>, <code>/proto.crc.list</code>, <code>/port.chip.list</code>,
-<code>termapy --ports</code> (which reads every field of each
-row) and <code>/sym.search</code>, which shows an exact name alone before it reads
-the text as a pattern.</p>
-<p>A command that deletes or rewrites files takes a pattern the same way,
-but plain text there is one file's name, and a pattern that matches
-nothing is an error: <code>/cap.delete adc_*</code>. Only the
-folders termapy writes (<code>ss/</code>, <code>cap/</code>, <code>prof/</code>) delete by pattern; a
-script or plugin you wrote is deleted one name at a time, after a yes.</p>
+filters are:</p>
+<ul>
+<li><code>/env</code></li>
+<li><code>/dev.lib</code></li>
+<li><code>/proto.crc.list</code></li>
+<li><code>/port.chip.list</code></li>
+<li><code>termapy --ports</code>, which reads every field of each row</li>
+<li><code>/sym.search</code>, which shows an exact name alone before it reads the text
+  as a pattern</li>
+</ul>
+<p>A command that deletes or rewrites files takes a pattern the same way, as
+in <code>/cap.delete adc_*</code>. There, plain text is one file's name, and a pattern
+that matches nothing is an error. Only the folders termapy writes (<code>ss/</code>,
+<code>cap/</code>, <code>prof/</code>) delete by pattern. termapy deletes a script or plugin you
+wrote one name at a time, after a yes.</p>
 <p>A name that names nothing suggests the names you most likely meant, with
-case ignored: a command, a config key or config, a symbol or register, a
-device or library part, and any file a command looks for, where the rest
-of the path you typed is kept. In the TUI each suggestion is a link. One
-that only shows or opens something (a help page, a listing, an editor)
-runs when you click it; one that acts (runs a script, writes a file,
-sends to the device) waits in the input line for Enter.</p>
+case ignored. Suggestions cover:</p>
+<ul>
+<li>a command</li>
+<li>a config key or config</li>
+<li>a symbol or register</li>
+<li>a device or library part</li>
+<li>any file a command looks for, where the suggestion keeps the rest of the
+  path you typed</li>
+</ul>
+<p>In the TUI, each suggestion is a link:</p>
+<ul>
+<li>A link that only shows or opens something (a help page, a listing, an
+  editor) runs when you click it.</li>
+<li>A link that acts (runs a script, writes a file, sends to the device)
+  waits in the input line for Enter.</li>
+</ul>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>/dev.use pic32cm51641e00100
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>  Error: Unknown library part: pic32cm51641e00100 -- did you mean pic32cm5164le00100?
 </span></code></pre></div>
@@ -1812,7 +1838,7 @@ sends to the device) waits in the input line for Enter.</p>
 </tr>
 <tr>
 <td><code>/cap</code></td>
-<td>Open the cap/ folder (same as the Cap button and <code>/cap.explore</code>)</td>
+<td>Open the cap/ folder, or list it with no desktop (the Cap button)</td>
 </tr>
 <tr>
 <td><code>/cap.bin &lt;f&gt; ...</code></td>
@@ -1856,7 +1882,7 @@ sends to the device) waits in the input line for Enter.</p>
 </tr>
 <tr>
 <td><code>/cfg.delete &lt;name&gt;</code></td>
-<td>Delete a config and its whole folder after asking; the active one leaves no config loaded; never under MCP</td>
+<td>Delete a config and its whole folder after asking; the active one leaves no config loaded; refused while another termapy has it loaded; never under MCP</td>
 </tr>
 <tr>
 <td><code>/cfg.dump</code></td>
@@ -1896,7 +1922,7 @@ sends to the device) waits in the input line for Enter.</p>
 </tr>
 <tr>
 <td><code>/cfg.rename &lt;name&gt; &lt;new&gt;</code></td>
-<td>Rename a config, folder and file together; the active one loads under its new name</td>
+<td>Rename a config, folder and file together; the active one loads under its new name; refused while another termapy has it loaded</td>
 </tr>
 <tr>
 <td><code>/cfg.show</code></td>
@@ -2015,6 +2041,14 @@ sends to the device) waits in the input line for Enter.</p>
 <td>List the words commands share: <code>--json</code>, <code>--quiet</code>, <code>toggle</code>, <code>cycle</code>, ...</td>
 </tr>
 <tr>
+<td><code>/help.page</code></td>
+<td>List the help pages, each a link</td>
+</tr>
+<tr>
+<td><code>/help.page &lt;page&gt; {section}</code></td>
+<td>Print a help page, or one section of it, as text (<code>--json</code> names its sections)</td>
+</tr>
+<tr>
 <td><code>/help.group</code></td>
 <td>List the groups, each with its commands</td>
 </tr>
@@ -2048,7 +2082,7 @@ sends to the device) waits in the input line for Enter.</p>
 </tr>
 <tr>
 <td><code>/log</code></td>
-<td>Open the session log (same as the Log button and <code>/log.show</code>)</td>
+<td>Open the session log, or print its end with no desktop (the Log button)</td>
 </tr>
 <tr>
 <td><code>/log.delete</code></td>
@@ -2136,7 +2170,7 @@ sends to the device) waits in the input line for Enter.</p>
 </tr>
 <tr>
 <td><code>/mem.write &lt;target&gt; &lt;value&gt;</code></td>
-<td>Write a value to a named symbol, register or field, or hex bytes at an address (audited)</td>
+<td>Write a value to a named symbol, register or field, or hex bytes at an address (audited); <code>0 ~10ms 1</code> writes values in order</td>
 </tr>
 <tr>
 <td><code>/mem.xor &lt;target&gt; &lt;mask&gt;</code></td>
@@ -2155,7 +2189,7 @@ sends to the device) waits in the input line for Enter.</p>
 <td>Show or set baud rate (hardware only): a standard one, or any from 300 with <code>custom=true</code>; <code>cycle</code> steps to the next standard rate</td>
 </tr>
 <tr>
-<td><code>/port.break {ms}</code></td>
+<td><code>/port.break {duration}</code></td>
 <td>Send break signal (default 250ms)</td>
 </tr>
 <tr>
@@ -2183,8 +2217,8 @@ sends to the device) waits in the input line for Enter.</p>
 <td>Show DSR state (read-only)</td>
 </tr>
 <tr>
-<td><code>/port.dtr {on\|off\|toggle}</code></td>
-<td>Show or set DTR line</td>
+<td><code>/port.dtr {on\|off\|toggle\|~delay}...</code></td>
+<td>Show or set DTR line; <code>on ~200ms off</code> sets values in order</td>
 </tr>
 <tr>
 <td><code>/port.flow_control {none\|rtscts\|xonxoff\|manual\|cycle}</code></td>
@@ -2215,8 +2249,8 @@ sends to the device) waits in the input line for Enter.</p>
 <td>Show RI state (read-only)</td>
 </tr>
 <tr>
-<td><code>/port.rts {on\|off\|toggle}</code></td>
-<td>Show or set RTS line</td>
+<td><code>/port.rts {on\|off\|toggle\|~delay}...</code></td>
+<td>Show or set RTS line; <code>on ~200ms off</code> sets values in order</td>
 </tr>
 <tr>
 <td><code>/port.stop_bits {1\|1.5\|2\|cycle}</code></td>
@@ -2236,7 +2270,7 @@ sends to the device) waits in the input line for Enter.</p>
 </tr>
 <tr>
 <td><code>/profile.info</code></td>
-<td>Show metadata of the active profile (plus cfg-vs-profile transport drift)</td>
+<td>Show metadata of the active profile</td>
 </tr>
 <tr>
 <td><code>/profile.load &lt;path&gt;</code></td>
@@ -2316,7 +2350,7 @@ sends to the device) waits in the input line for Enter.</p>
 </tr>
 <tr>
 <td><code>/proto.list</code></td>
-<td>List .pro files in proto/, newest first, with size, age and each one's <code>name</code>; a name runs, its edit cell opens the editor</td>
+<td>List .pro files in proto/, newest first, with size, age and each one's <code>name</code>; in the TUI a name runs, its edit cell opens the editor</td>
 </tr>
 <tr>
 <td><code>/proto.run &lt;file&gt;</code></td>
@@ -2352,7 +2386,7 @@ sends to the device) waits in the input line for Enter.</p>
 </tr>
 <tr>
 <td><code>/run.list</code></td>
-<td>List .run files in run/, newest first, with size, age and title; a name runs, its edit cell opens the editor</td>
+<td>List .run files in run/, newest first, with size, age and title; in the TUI a name runs, its edit cell opens the editor</td>
 </tr>
 <tr>
 <td><code>/search &lt;term&gt;</code></td>
@@ -2376,7 +2410,7 @@ sends to the device) waits in the input line for Enter.</p>
 </tr>
 <tr>
 <td><code>/ss</code></td>
-<td>Open the screenshot folder (same as the SS button and <code>/ss.explore</code>)</td>
+<td>Open the screenshot folder, or list it with no desktop (the SS button)</td>
 </tr>
 <tr>
 <td><code>/ss.svg {name}</code></td>
@@ -2585,8 +2619,8 @@ sends to the device) waits in the input line for Enter.</p>
 </tbody>
 </table>
 <p><strong>Line counts:</strong> <code>/ss.txt</code>, <code>/log.dump</code>, and <code>/log.diag.dump</code> take an
-optional <code>N</code>. <code>N&gt;0</code> saves/prints the <strong>last N</strong> lines (most recent),
-<code>N&lt;0</code> the <strong>first N</strong> (oldest); omit it for everything.</p>
+optional <code>N</code>. <code>N&gt;0</code> saves or prints the <strong>last N</strong> lines (most recent).
+<code>N&lt;0</code> saves or prints the <strong>first N</strong> (oldest). For everything, omit <code>N</code>.</p>
 <h2 id="script-profiling">Script profiling<a class="headerlink" href="#script-profiling" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -2609,12 +2643,22 @@ optional <code>N</code>. <code>N&gt;0</code> saves/prints the <strong>last N</st
 <p>The CSVs in <code>prof/</code> have the per-folder file commands below
 (<code>/run.profile.list</code>, <code>.dump</code>, <code>.show</code>, ...).</p>
 <h2 id="per-folder-file-commands">Per-folder file commands<a class="headerlink" href="#per-folder-file-commands" title="Permanent link">&para;</a></h2>
-<p>Every per-config data folder has an owning command (<code>/run</code> for <code>run/</code>,
-<code>/proto</code> for <code>proto/</code>, <code>/cap</code> for <code>cap/</code>, <code>/ss</code> for <code>ss/</code>, <code>/plugin</code> for
-<code>plugin/</code>, <code>/run.profile</code> for <code>prof/</code>, <code>/sym</code> for <code>sym/</code>, <code>/dev</code> for <code>dev/</code>,
-<code>/dev.lib</code> for <code>lib/</code>, <code>/proto.viz</code> for <code>viz/</code>, <code>/firmware</code> for <code>firmware/</code>)
-with one consistent family of file subcommands, declared once per folder in
-termapy's folder table:</p>
+<p>Every per-config data folder has an owning command:</p>
+<ul>
+<li><code>/run</code> for <code>run/</code></li>
+<li><code>/proto</code> for <code>proto/</code></li>
+<li><code>/cap</code> for <code>cap/</code></li>
+<li><code>/ss</code> for <code>ss/</code></li>
+<li><code>/plugin</code> for <code>plugin/</code></li>
+<li><code>/run.profile</code> for <code>prof/</code></li>
+<li><code>/sym</code> for <code>sym/</code></li>
+<li><code>/dev</code> for <code>dev/</code></li>
+<li><code>/dev.lib</code> for <code>lib/</code></li>
+<li><code>/proto.viz</code> for <code>viz/</code></li>
+<li><code>/firmware</code> for <code>firmware/</code></li>
+</ul>
+<p>Each owning command has one consistent family of file subcommands. termapy's
+folder table declares the family once per folder:</p>
 <table>
 <thead>
 <tr>
@@ -2666,10 +2710,10 @@ termapy's folder table:</p>
 </tr>
 </tbody>
 </table>
-<p>What a plugin ships beside a folder is a noun of its own, so the plain verbs
-always mean the config's folder: <code>/firmware.lib</code> is the device code termapy
-ships (<code>/firmware.copy</code> puts it in <code>firmware/</code>), <code>/dev.lib</code> the parts a config
-picks from (<code>/dev.use</code> adds one to <code>dev/</code>).</p>
+<p>What a plugin ships beside a folder is a noun of its own. So the plain verbs
+always mean the config's folder. <code>/firmware.lib</code> is the device code termapy
+ships, and <code>/firmware.copy</code> puts it in <code>firmware/</code>. <code>/dev.lib</code> is the parts a
+config picks from, and <code>/dev.use</code> adds one to <code>dev/</code>.</p>
 <p>Examples:</p>
 <ul>
 <li><code>/run.list</code>: list scripts with size, age and title; in the TUI a name runs the script and its edit cell opens it in the editor</li>
@@ -2783,7 +2827,7 @@ picks from (<code>/dev.use</code> adds one to <code>dev/</code>).</p>
       <script id="__config" type="application/json">{"annotate":null,"base":".","features":["navigation.footer"],"redirect":null,"search":"./assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
     
     
-      <script src="./assets/javascripts/bundle.6e080b7b.min.js"></script>
+      <script src="./assets/javascripts/bundle.40ef154a.min.js"></script>
       
       
     

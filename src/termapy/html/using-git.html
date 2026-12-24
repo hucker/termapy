@@ -23,18 +23,18 @@
       
       
       <link rel="icon" href="./assets/images/favicon.png">
-      <meta name="generator" content="zensical-0.1.6">
+      <meta name="generator" content="zensical-0.1.7">
     
     
       
-        <title>Using with Git - Termapy Help v0.85.0</title>
+        <title>Using with Git - Termapy Help v0.86.0</title>
       
     
     
       
         
       
-      <link rel="stylesheet" href="./assets/stylesheets/modern/main.66234c7e.min.css">
+      <link rel="stylesheet" href="./assets/stylesheets/modern/main.eb881c21.min.css">
       
         
           
@@ -91,7 +91,7 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="./index.html" title="Termapy Help v0.85.0" class="md-header__button md-logo" aria-label="Termapy Help v0.85.0" data-md-component="logo">
+    <a href="./index.html" title="Termapy Help v0.86.0" class="md-header__button md-logo" aria-label="Termapy Help v0.86.0" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
@@ -106,7 +106,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            Termapy Help v0.85.0
+            Termapy Help v0.86.0
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -178,13 +178,13 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="./index.html" title="Termapy Help v0.85.0" class="md-nav__button md-logo" aria-label="Termapy Help v0.85.0" data-md-component="logo">
+    <a href="./index.html" title="Termapy Help v0.86.0" class="md-nav__button md-logo" aria-label="Termapy Help v0.86.0" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
 
     </a>
-    Termapy Help v0.85.0
+    Termapy Help v0.86.0
   </label>
   
   <ul class="md-nav__list" data-md-scrollfix>
@@ -1670,10 +1670,11 @@
 
 <h1 id="using-with-git">Using with git<a class="headerlink" href="#using-with-git" title="Permanent link">&para;</a></h1>
 <p>Termapy configs are self-contained folders. Add one to your project
-repo and the whole team shares the same serial setup -- scripts,
-protocol files, plugins, and all. Termapy auto-generates a <code>.gitignore</code>
-in each config folder so transient data stays out of version control.</p>
-<p>Launch termapy from your project root pointing at the config:</p>
+repo, and the whole team shares the same serial setup. That setup
+includes the scripts, the protocol files, the plugins and everything else.
+termapy auto-generates a <code>.gitignore</code> in each config folder, so transient
+data stays out of version control.</p>
+<p>From your project root, launch termapy with the path to the config:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>termapy termapy_cfg/main_board/main_board.cfg
 </span></code></pre></div>
 <p>This takes you straight to the right config. A shell alias keeps it
@@ -1715,8 +1716,8 @@ Items marked <em>ignored</em> stay local to each developer:</p>
 </span><span id="__span-2-28"><a id="__codelineno-2-28" name="__codelineno-2-28" href="#__codelineno-2-28"></a>    └── plugin/
 </span></code></pre></div>
 <p>Data folders appear on first use, so a fresh config has none of them
-yet; the <code>.gitignore</code> names <code>ss/</code>, <code>cap/</code> and <code>prof/</code> up front so they
-stay local from the moment they appear.  <code>lib/</code> is committed on
+yet. The <code>.gitignore</code> names <code>ss/</code>, <code>cap/</code> and <code>prof/</code> up front, so they
+stay local from the moment they appear. <code>lib/</code> is committed on
 purpose: a config folder that carries its own parts resolves its <code>dev/</code>
 references on any machine (see <a href="devices.html">Devices</a>).</p>
 <h2 id="environment-variables">Environment variables<a class="headerlink" href="#environment-variables" title="Permanent link">&para;</a></h2>
@@ -1728,22 +1729,26 @@ a fallback default so the same config works on every checkout:</p>
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">    </span><span class="nt">"default_ui"</span><span class="p">:</span><span class="w"> </span><span class="s2">"$(env.TERMAPY_UI|tui)"</span>
 </span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="p">}</span>
 </span></code></pre></div>
-<p>Each developer sets <code>MAIN_PORT</code> on their machine. The <code>|COM4</code> fallback
-is used when the variable is not set. The checked-in config keeps the
-raw template -- expansion happens in memory at load time, so the file
-in your repo always has <code>$(env.MAIN_PORT|COM4)</code>. The fallback is optional
-and really only useful on machines that might have a default port.
-If you don't need a fallback, just use <code>$(env.MAIN_PORT)</code>.</p>
-<p>Use any variable name that fits your project. Multiple boards? Use
-descriptive names like <code>MAIN_PORT</code>, <code>DEBUG_PORT</code>, <code>AUX_PORT</code>, etc.</p>
-<p>The above also shows setting the default UI mode with an environment variable
-defaulting to the <code>tui</code>. You can use this technique for any config value -- paths, flags, whatever. Just make sure to document the expected variables for your team, and
-consider providing a <code>.env</code> file or setup script to make it easy to get started.</p>
+<p>Each developer sets <code>MAIN_PORT</code> on their machine. When the variable is
+not set, termapy uses the <code>|COM4</code> fallback. The checked-in config keeps
+the raw template. Expansion happens in memory at load time, so the file
+in your repo always has <code>$(env.MAIN_PORT|COM4)</code>. The fallback is
+optional, and really only useful on machines that might have a default
+port. If you don't need a fallback, use <code>$(env.MAIN_PORT)</code>.</p>
+<p>Use any variable name that fits your project. If you have multiple
+boards, use descriptive names like <code>MAIN_PORT</code>, <code>DEBUG_PORT</code>, <code>AUX_PORT</code>,
+etc.</p>
+<p>The example above also sets the default UI mode from an environment
+variable, with <code>tui</code> as the fallback. This technique works for any config
+value, such as paths or flags. Document the expected variables for your
+team. Consider providing a <code>.env</code> file or setup script to make it easy to
+get started.</p>
 <h3 id="setting-the-variable">Setting the variable<a class="headerlink" href="#setting-the-variable" title="Permanent link">&para;</a></h3>
 <p><strong>Windows (permanent):</strong></p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>setx MAIN_PORT COM7
 </span></code></pre></div>
-<p>Restart your terminal after <code>setx</code> -- it does not affect the current session.</p>
+<p>After <code>setx</code>, restart your terminal. <code>setx</code> does not affect the current
+session.</p>
 <p><strong>Windows (current session only):</strong></p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>set MAIN_PORT=COM7
 </span></code></pre></div>
@@ -1851,7 +1856,7 @@ related commands.</p>
       <script id="__config" type="application/json">{"annotate":null,"base":".","features":["navigation.footer"],"redirect":null,"search":"./assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
     
     
-      <script src="./assets/javascripts/bundle.6e080b7b.min.js"></script>
+      <script src="./assets/javascripts/bundle.40ef154a.min.js"></script>
       
       
     

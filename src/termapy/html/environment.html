@@ -23,18 +23,18 @@
       
       
       <link rel="icon" href="./assets/images/favicon.png">
-      <meta name="generator" content="zensical-0.1.6">
+      <meta name="generator" content="zensical-0.1.7">
     
     
       
-        <title>Environment & compatibility - Termapy Help v0.85.0</title>
+        <title>Environment & compatibility - Termapy Help v0.86.0</title>
       
     
     
       
         
       
-      <link rel="stylesheet" href="./assets/stylesheets/modern/main.66234c7e.min.css">
+      <link rel="stylesheet" href="./assets/stylesheets/modern/main.eb881c21.min.css">
       
         
           
@@ -91,7 +91,7 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="./index.html" title="Termapy Help v0.85.0" class="md-header__button md-logo" aria-label="Termapy Help v0.85.0" data-md-component="logo">
+    <a href="./index.html" title="Termapy Help v0.86.0" class="md-header__button md-logo" aria-label="Termapy Help v0.86.0" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
@@ -106,7 +106,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            Termapy Help v0.85.0
+            Termapy Help v0.86.0
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -178,13 +178,13 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="./index.html" title="Termapy Help v0.85.0" class="md-nav__button md-logo" aria-label="Termapy Help v0.85.0" data-md-component="logo">
+    <a href="./index.html" title="Termapy Help v0.86.0" class="md-nav__button md-logo" aria-label="Termapy Help v0.86.0" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
 
     </a>
-    Termapy Help v0.85.0
+    Termapy Help v0.86.0
   </label>
   
   <ul class="md-nav__list" data-md-scrollfix>
@@ -2157,36 +2157,36 @@
 
 
 <h1 id="environment-and-compatibility">Environment and compatibility<a class="headerlink" href="#environment-and-compatibility" title="Permanent link">&para;</a></h1>
-<p>Termapy runs on Windows, macOS, and Linux.  The core features (serial
-I/O, REPL, scripting, capture, screenshots) behave the same on every
-platform -- but some terminal hosts add their own quirks that are
-worth knowing about.</p>
+<p>termapy runs on Windows, macOS, and Linux. The core features behave the
+same on every platform: serial I/O, the REPL, scripting, capture and
+screenshots. But some terminal hosts add their own quirks, which are worth
+knowing about.</p>
 <p>This page collects the environment-specific tips in one place.</p>
 <h2 id="operating-systems">Operating systems<a class="headerlink" href="#operating-systems" title="Permanent link">&para;</a></h2>
 <h3 id="windows">Windows<a class="headerlink" href="#windows" title="Permanent link">&para;</a></h3>
-<p>Fully supported.  Standard install via <code>uv tool install termapy</code>.
-Serial ports appear as <code>COM3</code>, <code>COM10</code>, etc.  Detected ports are
-listed with <code>termapy --ports</code>.</p>
+<p>Fully supported. The standard install is <code>uv tool install termapy</code>.
+Serial ports appear as <code>COM3</code>, <code>COM10</code> and so on. <code>termapy --ports</code> lists
+the detected ports.</p>
 <p>Known quirks:</p>
 <ul>
-<li>Some USB-serial drivers (especially generic CH340 clones) don't
-  emit a stable USB serial number, so the device's COM number can
-  change after replug.  Mitigate by putting the SN in your config's
-  <code>serial.port</code>: <code>"&lt;SN&gt;|COM3"</code> — see <a href="ports.html">Serial ports</a> for the full
+<li>Some USB-serial drivers don't emit a stable USB serial number,
+  especially generic CH340 clones. So the device's COM number can change
+  after replug. To reduce the problem, put the SN in your config's
+  <code>serial.port</code>: <code>"&lt;SN&gt;|COM3"</code>. See <a href="ports.html">Serial ports</a> for the full
   grammar.</li>
-<li><code>termapy --web</code> opens a browser-based TUI; in some configurations
-  the Windows firewall prompts for permission the first time.</li>
+<li><code>termapy --web</code> opens a browser-based TUI. In some configurations, the
+  Windows firewall prompts for permission the first time.</li>
 </ul>
 <h3 id="macos">macOS<a class="headerlink" href="#macos" title="Permanent link">&para;</a></h3>
-<p>Fully supported.  Standard install via <code>uv tool install termapy</code>.
+<p>Fully supported. The standard install is <code>uv tool install termapy</code>.
 Serial ports appear as <code>/dev/cu.usbserial-*</code> or similar.</p>
 <p>Known quirks:</p>
 <ul>
-<li>The OS exposes both <code>/dev/tty.*</code> and <code>/dev/cu.*</code> per device; termapy
-  defaults to <code>cu.*</code> (non-blocking open), which is what you want for
-  interactive use.</li>
-<li>Alt-key bindings depend on terminal's Option-key handling (see the
-  <a href="#alt-key-fallbacks">Alt bindings</a> section below).</li>
+<li>The OS exposes both <code>/dev/tty.*</code> and <code>/dev/cu.*</code> per device. termapy
+  defaults to <code>cu.*</code>, which opens without blocking. That is what you want
+  for interactive use.</li>
+<li>Alt-key bindings depend on the terminal's Option-key handling. See the
+  <a href="#alt-key-fallbacks">Alt bindings</a> section below.</li>
 </ul>
 <h3 id="linux">Linux<a class="headerlink" href="#linux" title="Permanent link">&para;</a></h3>
 <p>Fully supported.  Serial ports appear as <code>/dev/ttyUSB*</code>, <code>/dev/ttyACM*</code>,
@@ -2194,15 +2194,15 @@ or <code>/dev/ttyS*</code>.</p>
 <p>Known quirks:</p>
 <ul>
 <li>Access to <code>/dev/tty*</code> typically requires membership in the <code>dialout</code>
-  group (or <code>uucp</code> on some distros).  <code>sudo usermod -aG dialout $USER</code>
-  then log out and back in.  This is a general serial-on-Linux gotcha,
-  not termapy-specific.</li>
-<li>Some terminals (especially older ones) don't emit mouse events or
-  don't support 24-bit color — cosmetic degradation only.</li>
+  group, or <code>uucp</code> on some distros. To join <code>dialout</code>, run
+  <code>sudo usermod -aG dialout $USER</code>. Then log out and back in. This is a
+  general serial-on-Linux gotcha, not one specific to termapy.</li>
+<li>Some terminals, especially older ones, don't emit mouse events or don't
+  support 24-bit color. The loss is cosmetic only.</li>
 </ul>
 <h2 id="terminal-emulators">Terminal emulators<a class="headerlink" href="#terminal-emulators" title="Permanent link">&para;</a></h2>
-<p>Termapy is built on Textual, so it inherits Textual's terminal
-compatibility.  Most modern terminals work out of the box; a few have
+<p>termapy is built on Textual, so it inherits Textual's terminal
+compatibility. Most modern terminals work out of the box. A few have
 specific quirks.</p>
 <h3 id="fully-tested">Fully tested<a class="headerlink" href="#fully-tested" title="Permanent link">&para;</a></h3>
 <ul>
@@ -2220,7 +2220,7 @@ specific quirks.</p>
 <li><strong>VS Code integrated terminal</strong> — see the dedicated section below</li>
 <li><strong>tmux / screen</strong> — works; some clear-screen edge cases in older
   versions</li>
-<li><strong>Powershell ISE</strong> — limited; use PowerShell 7+ in Windows Terminal
+<li><strong>PowerShell ISE</strong> — limited; use PowerShell 7+ in Windows Terminal
   instead</li>
 <li><strong>cmd.exe</strong> — works but ANSI color support is minimal; prefer
   Windows Terminal</li>
@@ -2233,17 +2233,17 @@ specific quirks.</p>
 </ul>
 <h2 id="vs-code-integrated-terminal">VS Code integrated terminal<a class="headerlink" href="#vs-code-integrated-terminal" title="Permanent link">&para;</a></h2>
 <p>The VS Code integrated terminal is the single most common source of
-"why doesn't my TUI act like it does in other terminals" questions.
-Two distinct issues:</p>
+"why doesn't my TUI act like it does in other terminals" questions. It
+has two distinct issues:</p>
 <h3 id="text-selection">Text selection<a class="headerlink" href="#text-selection" title="Permanent link">&para;</a></h3>
 <p>The TUI captures mouse events, so the terminal's own click-and-drag
-selection does not work while termapy has focus.  It does not need
-to: drag across the output window to select, and <strong>Ctrl+C</strong> copies the
-selection through the terminal's OSC 52 channel (see <strong>Copying text</strong>
-on the Toolbar page).  With nothing selected, <strong>Ctrl+C</strong> goes to the
-device instead.  If the copy does nothing, the terminal does not
-relay OSC 52; then bypass the TUI's mouse capture and use the
-terminal's own selection:</p>
+selection does not work while termapy has focus. It does not need to. To
+select, drag across the output window. <strong>Ctrl+C</strong> then copies the
+selection through the terminal's OSC 52 channel. See <strong>Copying text</strong> on
+the Toolbar page. With nothing selected, <strong>Ctrl+C</strong> goes to the device
+instead.</p>
+<p>If the copy does nothing, the terminal does not relay OSC 52. In that
+case, bypass the TUI's mouse capture with the terminal's own selection:</p>
 <ol>
 <li>Hold <strong>Alt+Shift</strong> and drag to select.</li>
 <li>While still holding the left mouse button, <strong>right-click</strong> to copy
@@ -2253,20 +2253,24 @@ terminal's own selection:</p>
 usually accept plain <strong>Shift+click</strong> for the same bypass.  If your
 terminal keeps <strong>Shift+PageUp</strong> and <strong>Shift+PageDown</strong> for its own
 scrollback, keyboard selection still works with <strong>Shift</strong> and the
-arrow keys.  For the
-whole session, the config's log file holds everything; <code>Ctrl+S</code>
-saves an SVG image of the screen and <code>Ctrl+T</code> the output pane's
-whole text.</p>
+arrow keys. For the whole session, the config's log file holds
+everything. <code>Ctrl+S</code> saves an SVG image of the screen, and <code>Ctrl+T</code> saves
+the output pane's whole text.</p>
 <h3 id="ctrl-key-capture-windows-linux">Ctrl-key capture (Windows + Linux)<a class="headerlink" href="#ctrl-key-capture-windows-linux" title="Permanent link">&para;</a></h3>
-<p>VS Code's integrated terminal on Windows and Linux captures
-<code>Ctrl+P</code> (Quick Open), <code>Ctrl+S</code> (Save), <code>Ctrl+T</code> (Go to Symbol in
-Workspace) and <code>Ctrl+F</code> (the terminal's own find) before they reach the
-shell.  Inside termapy that means those shortcuts never fire unless you
-rebind them in VS Code.</p>
+<p>On Windows and Linux, VS Code's integrated terminal captures these keys
+before they reach the shell:</p>
+<ul>
+<li><code>Ctrl+P</code> (Quick Open)</li>
+<li><code>Ctrl+S</code> (Save)</li>
+<li><code>Ctrl+T</code> (Go to Symbol in Workspace)</li>
+<li><code>Ctrl+F</code> (the terminal's own find)</li>
+</ul>
+<p>So inside termapy, those shortcuts never fire unless you rebind them in
+VS Code.</p>
 <p><strong>macOS VS Code</strong> uses <code>Cmd+*</code> for those shortcuts, so <code>Ctrl+*</code>
-passes through normally there -- no fallback needed.</p>
+passes through normally there. No fallback is needed.</p>
 <h4 id="alt-key-fallbacks">Alt-key fallbacks<a class="headerlink" href="#alt-key-fallbacks" title="Permanent link">&para;</a></h4>
-<p>Termapy binds <strong>Alt+*</strong> alternates for each captured key on every
+<p>termapy binds an <strong>Alt+*</strong> alternate for each captured key, on every
 platform:</p>
 <table>
 <thead>
@@ -2306,10 +2310,10 @@ platform:</p>
 </table>
 <p>VS Code rarely captures Alt-key combos, so the fallbacks survive.
 When termapy starts inside VS Code's terminal on Windows or Linux,
-a green banner appears at the top of the output reminding you.</p>
+a green banner at the top of the output reminds you.</p>
 <h4 id="releasing-the-ctrl-keys-optional">Releasing the Ctrl keys (optional)<a class="headerlink" href="#releasing-the-ctrl-keys-optional" title="Permanent link">&para;</a></h4>
-<p>If you'd rather keep your <code>Ctrl+*</code> muscle memory, edit your VS Code
-<code>keybindings.json</code> to release the keys when the terminal has focus:</p>
+<p>If you'd rather keep your <code>Ctrl+*</code> muscle memory, release the keys when
+the terminal has focus. To do so, edit your VS Code <code>keybindings.json</code>:</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="p">[</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="p">{</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">    </span><span class="nt">"key"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ctrl+p"</span><span class="p">,</span>
@@ -2336,9 +2340,9 @@ a green banner appears at the top of the output reminding you.</p>
 <p>The <code>-</code> prefix unbinds the command <em>only</em> when the terminal has focus.
 Clicking into an editor tab restores VS Code's default behavior.</p>
 <h2 id="macos-alt-key-behavior">macOS Alt-key behavior<a class="headerlink" href="#macos-alt-key-behavior" title="Permanent link">&para;</a></h2>
-<p>On macOS, the <strong>Option</strong> key (physically where Alt would be on a
-Windows keyboard) behaves one of two ways, depending on your
-terminal's settings:</p>
+<p>On macOS, the <strong>Option</strong> key sits where Alt would be on a Windows
+keyboard. It behaves one of two ways, depending on your terminal's
+settings:</p>
 <ul>
 <li><strong>"Option as Meta"</strong>: Option sends <code>ESC+&lt;key&gt;</code>, which Textual
   interprets as an <code>alt+&lt;key&gt;</code> binding.  Termapy's Alt fallbacks
@@ -2351,11 +2355,11 @@ terminal's settings:</p>
 <ul>
 <li><strong>iTerm2</strong>: Profiles → Keys → "Left Option key: <strong>Esc+</strong>"</li>
 <li><strong>Terminal.app</strong>: Profiles → Keyboard → "Use Option as Meta key"</li>
-<li><strong>Alacritty / Kitty / WezTerm</strong>: check the terminal's docs; most
-  default to Meta behavior that works.</li>
+<li><strong>Alacritty / Kitty / WezTerm</strong>: check the terminal's docs. Most
+  default to a Meta behavior that works.</li>
 </ul>
-<p>On Mac with the default Ctrl+* bindings all passing through anyway,
-you rarely <em>need</em> the Alt fallbacks.  Flip this only if you're
+<p>On a Mac, the default Ctrl+* bindings all pass through anyway, so you
+rarely <em>need</em> the Alt fallbacks. Change this setting only if you're
 regularly pairing with Windows/Linux muscle memory.</p>
 <h2 id="kvm-and-cross-platform-keyboards">KVM and cross-platform keyboards<a class="headerlink" href="#kvm-and-cross-platform-keyboards" title="Permanent link">&para;</a></h2>
 <p>If you use a KVM switch with a single keyboard across Mac + Windows,
@@ -2364,9 +2368,9 @@ example: a Windows keyboard on a Mac places "Alt" where macOS expects
 "Command" and vice versa.</p>
 <p>Your keyboard says:    <code>| Ctrl | Win | Alt | Space | ... |</code></p>
 <p>macOS sees:            <code>| Ctrl | Alt | Cmd | Space | ... |</code></p>
-<p>So pressing what your keyboard labels "Alt" + P actually sends Cmd+P
-to macOS — which VS Code captures, exactly the thing we're trying to
-avoid.</p>
+<p>So when you press what your keyboard labels "Alt" + P, macOS actually
+gets Cmd+P. VS Code captures Cmd+P, which is exactly the thing we're
+trying to avoid.</p>
 <p>The clean fix is per-keyboard modifier remapping:</p>
 <ol>
 <li>System Settings → Keyboard → Keyboard Shortcuts → <strong>Modifier Keys</strong></li>
@@ -2374,77 +2378,88 @@ avoid.</p>
    dropdown</li>
 <li>Swap <code>Option (⌥)</code> and <code>Command (⌘)</code></li>
 </ol>
-<p>Your MacBook's internal keyboard keeps the Mac layout; the Windows
-keyboard behaves like a Windows keyboard.  Termapy's Alt fallbacks
-then fire where you expect.</p>
+<p>Your MacBook's internal keyboard keeps the Mac layout. The Windows
+keyboard behaves like a Windows keyboard. termapy's Alt fallbacks then
+fire where you expect.</p>
 <p>For more surgical control (e.g. per-app remaps), use
 <a href="https://karabiner-elements.pqrs.org/">Karabiner-Elements</a>.</p>
 <h2 id="remote-and-non-interactive-environments">Remote and non-interactive environments<a class="headerlink" href="#remote-and-non-interactive-environments" title="Permanent link">&para;</a></h2>
 <h3 id="ssh">SSH<a class="headerlink" href="#ssh" title="Permanent link">&para;</a></h3>
-<p>Termapy runs fine over SSH.  Make sure the remote terminal type is
-set (<code>TERM=xterm-256color</code> is a good default).  All mouse / color
-features work as long as the local terminal supports them and SSH is
-forwarding escape codes verbatim.</p>
-<p>Over SSH without X11 forwarding there is no desktop to open a file or
-folder on, so the commands that would (<code>/edit</code>, <code>/help.open</code>, the
-picker's folder button) are disabled.  termapy guesses this from
-<code>SSH_CONNECTION</code> / <code>SSH_TTY</code> and <code>DISPLAY</code> / <code>WAYLAND_DISPLAY</code>; when the
-guess is wrong (mosh, tmux inside SSH, WSLg), set <code>TERMAPY_GUI</code> to any
-boolean token (<code>1</code>, <code>0</code>, <code>on</code>, <code>off</code>, ...) to override it.</p>
+<p>termapy runs fine over SSH. Make sure the remote terminal type is set.
+<code>TERM=xterm-256color</code> is a good default. All mouse and color features
+work if the local terminal supports them and SSH forwards escape codes
+verbatim.</p>
+<p>Over SSH without X11 forwarding, there is no desktop to open a file or
+folder on. So termapy disables the commands that would: <code>/edit</code>,
+<code>/help.open</code> and the picker's folder button. What can show in the
+terminal does:</p>
+<ul>
+<li>A click on a file prints it in the log window. This works for a
+  capture, a file in <code>/cfg.info</code>'s tree and a log in <code>/log.list</code>.</li>
+<li>The <strong>Log</strong> button and bare <code>/log</code> print the log's newest lines.</li>
+<li><strong>SS</strong> and <strong>Cap</strong> (bare <code>/ss</code>, <code>/cap</code>) list their folders.</li>
+<li><code>/help.page</code> prints a help page as text.</li>
+</ul>
+<p>termapy guesses this from <code>SSH_CONNECTION</code> / <code>SSH_TTY</code> and <code>DISPLAY</code> /
+<code>WAYLAND_DISPLAY</code>. The guess can be wrong, for example under mosh, tmux
+inside SSH or WSLg. To override it, set <code>TERMAPY_GUI</code> to any boolean
+token (<code>1</code>, <code>0</code>, <code>on</code>, <code>off</code>, ...).</p>
 <h3 id="browser-termapy-web">Browser (<code>termapy --web</code>)<a class="headerlink" href="#browser-termapy-web" title="Permanent link">&para;</a></h3>
-<p>Served in a browser tab, the TUI is the same app without the terminal it
-runs in, so <code>/app.cli</code> and <code>/app.vt100</code> have nothing to switch to.  Served on this
-machine (<code>termapy --web</code>, which listens on <code>localhost</code>), the browser is on
-the desktop the TUI runs on, so <code>/help.open</code>, the <code>.show</code> and <code>.explore</code>
-commands and the pickers' folder links open things here as on a terminal.
-Served on a network address (<code>--web 192.168.1.50</code>), a remote viewer cannot
-see this desktop, so those are disabled as over SSH; <code>TERMAPY_GUI=1</code> in the
-server's shell says the viewer is sitting at it after all.  A remote viewer
-also reaches the port with no login, so the session keeps its files inside
-the config folder as an MCP server does: an absolute path or <code>..</code> in a
-capture, a redirect or a load is refused, and <code>TERMAPY_WEB_FS_UNCONFINED=1</code>
-in the server's shell lifts that.  The banner <code>--web</code> prints lists what the
-session lacks, and <code>/help &lt;command&gt;</code> says so under AVAILABLE, in a WEB
-column, for a command that needs any of it.</p>
+<p>In a browser tab, the TUI is the same app without the terminal it runs
+in. So <code>/app.cli</code> and <code>/app.vt100</code> have nothing to switch to.</p>
+<p><code>termapy --web</code> serves on this machine, on <code>localhost</code>. There, the browser
+is on the desktop the TUI runs on. So <code>/help.open</code>, the <code>.show</code> and
+<code>.explore</code> commands and the pickers' folder links open things here, as on
+a terminal.</p>
+<p>On a network address (<code>--web 192.168.1.50</code>), a remote viewer cannot see
+this desktop. So termapy disables those, as over SSH. If the viewer is
+sitting at this desktop after all, set <code>TERMAPY_GUI=1</code> in the server's
+shell.</p>
+<p>A remote viewer also reaches the port with no login. So the session keeps
+its files inside the config folder, as an MCP server does. It refuses an
+absolute path or <code>..</code> in a capture, a redirect or a load. To lift that
+limit, set <code>TERMAPY_WEB_FS_UNCONFINED=1</code> in the server's shell.</p>
+<p>The banner that <code>--web</code> prints lists what the session lacks. For a command
+that needs any of it, <code>/help &lt;command&gt;</code> says so under AVAILABLE, in a WEB
+column.</p>
 <h3 id="taking-capabilities-away-termapy_withhold">Taking capabilities away (<code>TERMAPY_WITHHOLD</code>)<a class="headerlink" href="#taking-capabilities-away-termapy_withhold" title="Permanent link">&para;</a></h3>
-<p><code>TERMAPY_WITHHOLD</code>, set in the shell termapy starts from, names
-capabilities the session does not get, separated by commas or spaces.  It
-is how a <code>--web</code> session lets a remote viewer use the bench without
-changing it:</p>
+<p><code>TERMAPY_WITHHOLD</code> names capabilities the session does not get, separated
+by commas or spaces. Set it in the shell termapy starts from. It is how a
+<code>--web</code> session lets a remote viewer use the bench without changing it:</p>
 <div class="language-sh highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nv">TERMAPY_WITHHOLD</span><span class="o">=</span>edit_files,device_writes<span class="w"> </span>termapy<span class="w"> </span>--web<span class="w"> </span><span class="m">192</span>.168.1.50
 </span></code></pre></div>
 <ul>
 <li><code>edit_files</code> is writing what a person authors: configs, scripts,
-  protocols, device files, device code in <code>firmware/</code>, termapy's own
-  settings.  Without it the editors stay shut, the pickers grey out Edit
-  and New, and <code>/cfg.save</code>, <code>/firmware.copy</code>, <code>/board.update</code> and their
-  kin are refused.  Captures, screenshots and logs are still written:
-  they are what using a session makes.</li>
+  protocols, device files, device code in <code>firmware/</code> and termapy's own
+  settings. Without it, the editors stay shut and the pickers grey out
+  Edit and New. termapy also refuses <code>/cfg.save</code>, <code>/firmware.copy</code>,
+  <code>/board.update</code> and their kin. Captures, screenshots and logs are still
+  written. They are what using a session makes.</li>
 <li><code>device_writes</code> is changing the device: <code>/mem.write</code> and the other
   <code>/mem</code> writes, <code>/xfer.*.send</code>, and a command the device's profile marks
-  <code>safety: destructive</code>.  Device text the profile does not know still goes
-  through, since termapy cannot tell what it does.</li>
+  <code>safety: destructive</code>. Device text that the profile does not know still
+  goes through, because termapy cannot tell what it does.</li>
 </ul>
-<p>Any capability <code>/help capability</code> lists as a frontend's can be named
-(<code>manage_files</code>, <code>os_shell</code>, <code>env_access</code>, ...).  The list only takes
-away: no name gives a session something its frontend lacks.  A name
-termapy does not know refuses to start, so a typo never leaves a
-capability on.  A refusal says <code>withheld by TERMAPY_WITHHOLD</code>, and the
-<code>--web</code> banner lists what is withheld.  The browser's own TUI processes
-inherit the variable from the server's shell, and it applies the same
-way to the TUI, the CLI and an MCP server.</p>
+<p>You can name any capability that <code>/help capability</code> lists as a
+frontend's, such as <code>manage_files</code>, <code>os_shell</code> and <code>env_access</code>. The list
+only takes away: no name gives a session something its frontend lacks.
+termapy refuses to start on a name it does not know, so a typo never
+leaves a capability on. A refusal says <code>withheld by TERMAPY_WITHHOLD</code>, and
+the <code>--web</code> banner lists what is withheld. The browser's own TUI processes
+inherit the variable from the server's shell. The variable applies the
+same way to the TUI, the CLI and an MCP server.</p>
 <h3 id="wsl-windows-subsystem-for-linux">WSL (Windows Subsystem for Linux)<a class="headerlink" href="#wsl-windows-subsystem-for-linux" title="Permanent link">&para;</a></h3>
-<p>Full support.  Serial ports aren't exposed from Windows to WSL 2 by
-default -- use <code>usbipd</code> or run termapy from native Windows for serial
-access.</p>
+<p>Full support. By default, Windows does not expose serial ports to WSL 2.
+For serial access, use <code>usbipd</code> or run termapy from native Windows.</p>
 <h3 id="containers">Containers<a class="headerlink" href="#containers" title="Permanent link">&para;</a></h3>
-<p>Termapy runs in a container.  Mount the serial device via
-<code>--device /dev/ttyUSB0</code>.  The Docker volume mount handles the /dev
-node; group membership isn't needed if the container runs as root
-(which it does by default).</p>
+<p>termapy runs in a container. Mount the serial device with
+<code>--device /dev/ttyUSB0</code>. The Docker volume mount handles the /dev node.
+If the container runs as root, as it does by default, group membership
+isn't needed.</p>
 <h3 id="ci-headless">CI / headless<a class="headerlink" href="#ci-headless" title="Permanent link">&para;</a></h3>
-<p><code>--check</code>, <code>--run</code>, and <code>-e</code>/<code>--exec</code> work without an attached TTY (<code>--run</code> and <code>--exec</code> imply <code>--cli</code>).  Don't use
-the TUI headlessly — it needs a real terminal to render into.</p>
+<p><code>--check</code>, <code>--run</code>, and <code>-e</code>/<code>--exec</code> work without an attached TTY.
+<code>--run</code> and <code>--exec</code> imply <code>--cli</code>. Don't use the TUI headlessly. It needs
+a real terminal to render into.</p>
 <h2 id="reporting-environment-issues">Reporting environment issues<a class="headerlink" href="#reporting-environment-issues" title="Permanent link">&para;</a></h2>
 <p>If you hit something not documented here, the useful diagnostic
 bundle is:</p>
@@ -2457,11 +2472,11 @@ bundle is:</p>
   VS Code; <code>"Apple_Terminal"</code> under Terminal.app; etc.)</li>
 <li>Screenshot of the misbehavior (<code>Ctrl+S</code> inside termapy saves an
   SVG that captures the exact render)</li>
-<li>The run's diagnostic log (<code>/log.diag</code> opens it, <code>/log.diag.list</code>
-  shows them all), <code>termapy_cfg/log/&lt;date&gt;_&lt;time&gt;-&lt;pid&gt;.log</code>
-  (the app state folder's <code>log/</code> when there is no <code>termapy_cfg/</code>): it
-  holds the command line and any traceback, with termapy's version
-  before the first one, and no device traffic</li>
+<li>The run's diagnostic log, <code>termapy_cfg/log/&lt;date&gt;_&lt;time&gt;-&lt;pid&gt;.log</code>.
+  When there is no <code>termapy_cfg/</code>, it is in the app state folder's
+  <code>log/</code>. <code>/log.diag</code> opens it, and <code>/log.diag.list</code> shows every
+  diagnostic log. The run's log holds the command line and any traceback,
+  with termapy's version before the first one. It holds no device traffic.</li>
 </ul>
 <p>Most environment issues reduce to "terminal doesn't forward the key"
 or "terminal doesn't support this escape sequence."  The diagnostic
@@ -2564,7 +2579,7 @@ bundle usually points straight at the culprit.</p>
       <script id="__config" type="application/json">{"annotate":null,"base":".","features":["navigation.footer"],"redirect":null,"search":"./assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
     
     
-      <script src="./assets/javascripts/bundle.6e080b7b.min.js"></script>
+      <script src="./assets/javascripts/bundle.40ef154a.min.js"></script>
       
       
     

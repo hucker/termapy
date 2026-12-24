@@ -23,18 +23,18 @@
       
       
       <link rel="icon" href="./assets/images/favicon.png">
-      <meta name="generator" content="zensical-0.1.6">
+      <meta name="generator" content="zensical-0.1.7">
     
     
       
-        <title>Scripting - Termapy Help v0.85.0</title>
+        <title>Scripting - Termapy Help v0.86.0</title>
       
     
     
       
         
       
-      <link rel="stylesheet" href="./assets/stylesheets/modern/main.66234c7e.min.css">
+      <link rel="stylesheet" href="./assets/stylesheets/modern/main.eb881c21.min.css">
       
         
           
@@ -91,7 +91,7 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="./index.html" title="Termapy Help v0.85.0" class="md-header__button md-logo" aria-label="Termapy Help v0.85.0" data-md-component="logo">
+    <a href="./index.html" title="Termapy Help v0.86.0" class="md-header__button md-logo" aria-label="Termapy Help v0.86.0" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
@@ -106,7 +106,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            Termapy Help v0.85.0
+            Termapy Help v0.86.0
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -178,13 +178,13 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="./index.html" title="Termapy Help v0.85.0" class="md-nav__button md-logo" aria-label="Termapy Help v0.85.0" data-md-component="logo">
+    <a href="./index.html" title="Termapy Help v0.86.0" class="md-nav__button md-logo" aria-label="Termapy Help v0.86.0" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
 
     </a>
-    Termapy Help v0.85.0
+    Termapy Help v0.86.0
   </label>
   
   <ul class="md-nav__list" data-md-scrollfix>
@@ -1161,6 +1161,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#while-a-script-runs" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        While a script runs
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#recording-a-session" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1187,6 +1198,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         Script commands
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#checking-values-assert" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Checking values: <code>/assert</code>
       </span>
     </span>
   </a>
@@ -1695,6 +1717,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#while-a-script-runs" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        While a script runs
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#recording-a-session" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1721,6 +1754,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         Script commands
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#checking-values-assert" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Checking values: <code>/assert</code>
       </span>
     </span>
   </a>
@@ -1789,10 +1833,10 @@
 
 
 <h1 id="scripting">Scripting<a class="headerlink" href="#scripting" title="Permanent link">&para;</a></h1>
-<p>Click the <strong>Run</strong> button in the title bar or use <code>/run &lt;filename&gt;</code> to work
-with scripts (bare <code>/run</code> in the CLI lists them).  The picker lists
-scripts newest first with size, last-updated age, and each script's
-title, and has six actions:</p>
+<p>To work with scripts, click the <strong>Run</strong> button in the title bar or use
+<code>/run &lt;filename&gt;</code>. In the CLI, bare <code>/run</code> lists them. The picker lists
+scripts newest first, with size, last-updated age and each script's title.
+It has six actions:</p>
 <ul>
 <li><strong>Run:</strong> execute the highlighted script</li>
 <li><strong>Edit:</strong> open the highlighted script in the editor</li>
@@ -1801,14 +1845,14 @@ title, and has six actions:</p>
 <li><strong>Delete:</strong> delete the highlighted script, after a yes: it runs <code>/run.delete &lt;name&gt;</code></li>
 <li><strong>Cancel:</strong> close the picker</li>
 </ul>
-<p>Rename and Delete leave the picker open: the list refreshes in place, the
-highlight on the renamed script or on the next one after a delete, so
-several scripts can be tidied in one visit.  The Proto picker works the
-same way.</p>
+<p>Rename and Delete leave the picker open. The list refreshes in place. The
+highlight sits on the renamed script, or on the next one after a delete. So
+you can tidy several scripts in one visit. The Proto picker works the same
+way.</p>
 <p><img alt="Script picker" src="img/doc_21_script_picker.svg" /></p>
 <p>The script editor provides syntax highlighting (bash-style) for comments
-and a name field. Scripts are saved with a <code>.run</code> extension in the per-config
-<code>run/</code> folder.</p>
+and a name field. termapy saves scripts with a <code>.run</code> extension in the
+per-config <code>run/</code> folder.</p>
 <p><img alt="Script editor with template" src="img/doc_22_script_editor.svg" /></p>
 <h2 id="script-file-format">Script file format<a class="headerlink" href="#script-file-format" title="Permanent link">&para;</a></h2>
 <ul>
@@ -1818,16 +1862,23 @@ and a name field. Scripts are saved with a <code>.run</code> extension in the pe
 <li>Blank lines (ignored)</li>
 <li>Sequence counters with <code>{seqN+}</code> for auto-incrementing values</li>
 </ul>
-<p>A leading <code>#</code> comment block (lines 1..N, ending at the first blank or
-non-comment line) is the script's docstring: the first line is its title
-(<code># Status Check</code>), shown beside the name by <code>/run.list</code> and the Run picker;
-the lines after it describe the script, and the whole block is what
-<code>/run.help &lt;script&gt;</code> prints. A <code>.pro</code> file opens the same way, and declares
-its title again as <code>name = "..."</code> for <code>/proto.run</code>.</p>
+<p>A leading <code>#</code> comment block is the script's docstring. The block is lines
+1..N, and ends at the first blank or non-comment line:</p>
+<ul>
+<li>The first line is the script's title (<code># Status Check</code>). <code>/run.list</code> and
+  the Run picker show it beside the name.</li>
+<li>The lines after it describe the script.</li>
+<li><code>/run.help &lt;script&gt;</code> prints the whole block.</li>
+</ul>
+<p>A <code>.pro</code> file opens the same way, and declares its title again as
+<code>name = "..."</code> for <code>/proto.run</code>.</p>
+<p>Scripts are UTF-8 text. termapy neither runs nor edits a <code>.run</code> or <code>.pro</code>
+file saved another way, and names the line to look at:
+<code>bad.run is not UTF-8 text (line 2, byte 0xB0); save it as UTF-8</code>.</p>
 <h2 id="watching-a-run-run-echo">Watching a run: <code>/run --echo</code><a class="headerlink" href="#watching-a-run-run-echo" title="Permanent link">&para;</a></h2>
-<p>A script runs quiet: its command lines are not echoed, only their output,
-so a script does not flood the prompt with its own text. To follow along,
-add <code>--echo</code> and each line prints as it runs, as if typed:</p>
+<p>A script runs quiet: termapy shows the output of its command lines, but does
+not echo the lines. So a script does not flood the prompt with its own text.
+To follow along, add <code>--echo</code>. Each line then prints as it runs, as if typed:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>/run --echo smoke_test
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>demo&gt; /print one
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>  one
@@ -1835,52 +1886,93 @@ add <code>--echo</code> and each line prints as it runs, as if typed:</p>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>  1B 00 ...
 </span></code></pre></div>
 <p><code>--echo</code> turns command echo on for that run only, regardless of the
-session's <code>echo_repl</code> setting, and restores it when the script ends. It
-pairs with <code>/run.verbose</code>, which adds a per-line <code>[step/total] (time)</code>
-progress line, and with the output level, so <code>/run.verbose --echo</code> shows
-the command, its full verbose output, and the timing. Useful when a script
+session's <code>echo_repl</code> setting. It restores the setting when the script ends.
+It pairs with <code>/run.verbose</code>, which adds a per-line <code>[step/total] (time)</code>
+progress line, and with the output level. So <code>/run.verbose --echo</code> shows the
+command, its full verbose output and the timing. This helps when a script
 misbehaves and you need to see which line did what.</p>
+<h2 id="while-a-script-runs">While a script runs<a class="headerlink" href="#while-a-script-runs" title="Permanent link">&para;</a></h2>
+<p><code>/run</code> ends when its script does. When a line failed, <code>/run</code> fails with the
+count (<code>Error: checks.run: 2 lines failed</code>), in the TUI as at the CLI. A run
+that a stop, a script error or a Ctrl+C ended early fails too:
+<code>Error: checks.run did not finish</code>. With <code>--json</code>, the run is data: the
+count, whether it finished, each line it ran and every failure:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>{"path": "...checks.run", "failed": 1, "finished": true, "total": 2, "ran": 2,
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a> "csv": null,
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a> "lines": [{"line": 2, "cmd": "AT+INFO", "success": true,
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>            "elapsed_s": 0.116, "error": null},
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>           {"line": 4, "cmd": "/assert V contains v78 msg=Version",
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>            "success": false, "elapsed_s": 0.0002,
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>            "error": "Assert failed: Version: got \"Bassomatic v77\""}],
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a> "failures": [{"path": "...checks.run", "line": 4,
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>               "cmd": "/assert V contains v78 msg=Version",
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>               "error": "Assert failed: Version: got \"Bassomatic v77\""}]}
+</span></code></pre></div>
+<p><code>line</code> is the line in the file, and <code>cmd</code> the line as written, before
+<code>$(...)</code> expands. A device line's time runs until its reply has been quiet
+for 100 ms. A device's error reply fails its line only in JSON mode
+(<code>/term.request on</code>), or with the line's own <code>--json</code>. <code>failures</code> holds a
+nested script's failed lines too, each with its own <code>path</code>. So a script can
+capture a run and judge it: <code>$(R) &lt;- /run inner --json</code>, then
+<code>/assert R.data.failed == 0</code>, or read <code>R.data.failures.0.error</code>. A nested
+run's failed lines count once, in the run that holds it.</p>
+<p>In the TUI, a command you start meanwhile, from a clicked link, waits for the
+script and then runs. So it never lands between the script's lines:
+<code>/port.info runs when checks.run finishes.</code> One waits at a time. Escape stops
+the script and drops the waiting command, which stays in the history. A line
+entered just after a connect waits the same way for the config's on-connect
+commands. A connect inside a script sends them before the script's next line.</p>
 <h2 id="recording-a-session">Recording a session<a class="headerlink" href="#recording-a-session" title="Permanent link">&para;</a></h2>
 <p>The fastest way to make a <code>.run</code> script is to record what you typed.</p>
 <ul>
-<li><strong>TUI:</strong> click the <strong>Record</strong> button next to the REPL prompt, enter
-  a filename, run the commands, click <strong>Stop</strong>.  Hide the button with
-  <code>record_enabled: false</code> in your config.</li>
-<li><strong>CLI / MCP:</strong> <code>/run.record &lt;filename&gt;</code> starts, bare <code>/run.record</code>
-  stops.  Same lifecycle, no button.</li>
+<li>
+<p><strong>TUI:</strong></p>
+</li>
+<li>
+<p>Click the <strong>Record</strong> button next to the REPL prompt.</p>
+</li>
+<li>Enter a filename.</li>
+<li>Run the commands.</li>
+<li>Click <strong>Stop</strong>.</li>
 </ul>
-<p>Only successful dispatches land in the file -- failed commands,
-typos, and <code>/run.record</code> itself are skipped.  The target file is
-refused if it already exists (delete or pick a new name).  Add a <code>#</code>
-docstring at the top of the recorded file and it becomes self-describing
-in <code>/run.list</code> and <code>/run.help</code>.</p>
+<p>To hide the button, set <code>record_enabled: false</code> in your config.
+- <strong>CLI / MCP:</strong> <code>/run.record &lt;filename&gt;</code> starts, and bare <code>/run.record</code>
+  stops. The lifecycle is the same, with no button.</p>
+<p>Only successful dispatches land in the file. termapy skips failed commands,
+typos and <code>/run.record</code> itself. It refuses a target file that already
+exists: delete it, or pick a new name. When you add a <code>#</code> docstring at the
+top of the recorded file, the file becomes self-describing in <code>/run.list</code>
+and <code>/run.help</code>.</p>
+<p>Each command goes in the file with its <code>/</code>, as a script spells it. A
+device line you type goes in as <code>/term.send &lt;line&gt;</code>, so the replay sends
+the same line.</p>
 <h2 id="replaying-what-you-typed-runlast">Replaying what you typed: <code>/run.last</code><a class="headerlink" href="#replaying-what-you-typed-runlast" title="Permanent link">&para;</a></h2>
 <p>To run the last few commands again without retyping them or writing a
 script, list them with bare <code>/run.last</code>:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>demo&gt; /run.last
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>  typed in demo - 4 lines
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>  #  COMMAND     RESULT
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>  -  ----------  -----------------------
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>  3  /port.info  ok
-</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>  2  AT+VER      ok
-</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>     /nosuch     Unknown command: nosuch
-</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>  1  AT+STATUS   ok
+<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>demo&gt; /run.last
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>  typed in demo - 4 lines
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>  #  COMMAND     RESULT
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>  -  ----------  -----------------------
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>  3  /port.info  ok
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>  2  AT+VER      ok
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>     /nosuch     Unknown command: nosuch
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>  1  AT+STATUS   ok
 </span></code></pre></div>
-<p><code>/run.last 2</code> runs lines 2 and 1 again, in the order you typed them. Each
-command is echoed as it runs, as <code>/run --echo</code> does; a device line echoes
+<p><code>/run.last 2</code> runs lines 2 and 1 again, in the order you typed them. termapy
+echoes each command as it runs, as <code>/run --echo</code> does. A device line echoes
 as your <code>echo</code> setting says, as it did when you typed it. Escape stops the
-replay, and so does the first line that fails. In the TUI, clicking a
-number puts <code>/run.last N</code> in the prompt for you to run.</p>
+replay, and so does the first line that fails. In the TUI, clicking a number
+puts <code>/run.last N</code> in the prompt for you to run.</p>
 <p>The list is what you typed, line for line. A typed <code>/run my_script</code> is one
 line: replaying it runs the script again, and the script runs its own
-steps. The lines inside a script are never listed, nor a paste, nor
+steps. The list never holds the lines inside a script, a paste, or
 <code>/run.last</code> itself.</p>
-<p><code>/run.last</code> is a convenience for the prompt, not a script command: a
-script that runs it is refused (<code>Not available in a script.</code>), and so is
-a replay inside a replay.</p>
+<p><code>/run.last</code> is a convenience for the prompt, not a script command. termapy
+refuses it in a script (<code>Not available in a script.</code>), and refuses a replay
+inside a replay.</p>
 <p>Only a line that succeeded gets a number. A failed one is listed with its
-error and never replays: fix it from the Up-arrow history instead. Each
-config keeps its own list while termapy runs; a restart starts every list
+error, and never replays: fix it from the Up-arrow history instead. Each
+config keeps its own list while termapy runs. A restart starts every list
 empty.</p>
 <h2 id="script-commands">Script commands<a class="headerlink" href="#script-commands" title="Permanent link">&para;</a></h2>
 <table>
@@ -1904,6 +1996,18 @@ empty.</p>
 <td>Same, but both patterns are regexes.</td>
 </tr>
 <tr>
+<td><code>/assert &lt;name&gt; &lt;op&gt; &lt;value&gt; {msg=&lt;text&gt;}</code></td>
+<td>Check a variable or a field of its JSON. A miss fails the line and stops the script; see <a href="#checking-values-assert">Checking values</a>.</td>
+</tr>
+<tr>
+<td><code>/assert.soft &lt;name&gt; &lt;op&gt; &lt;value&gt; {msg=&lt;text&gt;}</code></td>
+<td>The same check; a miss fails the line too, but the script goes on.</td>
+</tr>
+<tr>
+<td><code>/assert.results</code></td>
+<td>Report the checks since the script started; fails when one failed.</td>
+</tr>
+<tr>
 <td><code>/confirm {message}</code></td>
 <td>Ask Yes/Cancel: a dialog in the TUI, a y/n prompt at a CLI terminal, yes under <code>-y</code>, no under <code>--no</code>, else no. Canceling stops the script.</td>
 </tr>
@@ -1921,26 +2025,92 @@ empty.</p>
 </tr>
 </tbody>
 </table>
-<p>Keywords use <code>key=value</code> syntax (spaces around <code>=</code> are OK). <code>match=</code> must be
-last -- everything after it is the pattern.</p>
-<p><code>/expect</code> also searches lines that arrived before it ran, so a fast reply is
-not missed, back to the start of the script: output from before the script
-never answers it. A match consumes the output up to and including the
-matched line: two <code>AT</code> / <code>/expect match=OK</code> pairs in a row each wait for
+<p>Keywords use <code>key=value</code> syntax (spaces around <code>=</code> are OK). Put <code>match=</code>
+last: everything after it is the pattern.</p>
+<p><code>/expect</code> also searches lines that arrived before it ran, back to the start
+of the script, so it does not miss a fast reply. Output from before the
+script never answers it. A match consumes the output up to and including the
+matched line. So two <code>AT</code> / <code>/expect match=OK</code> pairs in a row each wait for
 their own <code>OK</code>.</p>
-<p><code>fail=</code> ends the wait on an error reply instead of waiting out the timeout:
+<p><code>fail=</code> ends the wait on an error reply, instead of waiting out the timeout.
 <code>/expect timeout=5s fail=ERROR match=OK</code> fails the moment the device answers
 <code>ERROR</code>, and the message names the line. A line that contains both fails, so
-<code>ERROR: not OK</code> is an error. The <code>fail=</code> text cannot hold a space (keywords
-split on spaces); in <code>/expect.regex</code> write <code>\s</code> for one, as in
-<code>fail=\+CME\sERROR</code>. Regex covers the other shapes: <code>^OK$</code> is the whole
-line, <code>OK$</code> its end, <code>ERROR|FAIL</code> either. Each line is compared as the
-device sent it, without its line ending.</p>
+<code>ERROR: not OK</code> is an error. The <code>fail=</code> text cannot hold a space, because
+keywords split on spaces. In <code>/expect.regex</code>, write <code>\s</code> for one, as in
+<code>fail=\+CME\sERROR</code>. Regex covers the other shapes: <code>^OK$</code> is the whole line,
+<code>OK$</code> its end, <code>ERROR|FAIL</code> either. termapy compares each line as the device
+sent it, without its line ending.</p>
+<h2 id="checking-values-assert">Checking values: <code>/assert</code><a class="headerlink" href="#checking-values-assert" title="Permanent link">&para;</a></h2>
+<p><code>/assert</code> checks a captured value, or a field of a captured JSON answer,
+and prints <code>PASS</code> when it holds:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>$(B) &lt;- /port.baud_rate
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>/assert B == 115200
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>$(R) &lt;- /port.baud_rate --json
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>/assert R.success == true
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>/assert R.data.baud_rate &gt;= 9600 msg=Baud rate set
+</span></code></pre></div>
+<ul>
+<li><strong>Name:</strong> a variable, written without <code>$( )</code>. A dotted path reads a
+  field of its JSON, and a number is a list position counted from 0:
+  <code>R.data.cells.1</code> is the second cell.</li>
+<li><strong>Operator:</strong> <code>==</code> <code>!=</code> <code>&lt;</code> <code>&lt;=</code> <code>&gt;</code> <code>&gt;=</code> <code>matches</code> <code>contains</code>. The
+  ordering operators take numbers, <code>matches</code> searches text for a regex,
+  and <code>contains</code> finds a substring, a list item or an object's key.</li>
+<li><strong>Value:</strong> runs to <code>msg=</code> and expands <code>$(NAME)</code>. A JSON value compares
+  in its own type (<code>true</code>, <code>null</code>, a number, a string). When you write the
+  value as a number or a boolean, termapy reads a plain variable as that
+  type. So a captured <code>on</code> equals <code>true</code>, and <code>0x2580</code> equals <code>9600</code>.</li>
+<li><strong><code>msg=</code>:</strong> names the check, to the end of the line.</li>
+</ul>
+<p>A check is one comparison, so quote a value that holds an operator such as
+<code>==</code>. Other words are text, so <code>/assert V == not ready</code> needs no quotes.
+A miss fails the line and stops the script. A miss of <code>/assert.soft</code> fails
+the line too, but the script goes on. <code>/assert.results</code> reports every check,
+and fails when one failed:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a># Device Check
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>$(V) &lt;- AT+INFO
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>/assert.soft V contains Bassomatic msg=Device answers
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>$(T) &lt;- AT+TEMP
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>/assert.soft T matches TEMP: \d+\.\dC msg=Temperature reads
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>$(R) &lt;- /port.baud_rate --json
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>/assert.soft R.data.baud_rate == 115200 msg=Baud rate
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>/assert.results
+</span></code></pre></div>
+<p>The record starts empty with each script (a nested <code>/run</code> adds to its
+caller's), each config load and <code>/assert.reset</code>. <code>termapy --run &lt;script&gt;</code>
+and <code>termapy -e "/run &lt;script&gt;"</code> exit 1 in these cases:</p>
+<ul>
+<li>a check failed, hard or soft</li>
+<li>any other line failed</li>
+<li>the run ended early</li>
+</ul>
+<p>So a pytest test or a CI step can run a script and read the exit status.</p>
+<p>For an agent or a station record, <code>/assert.results --json</code> lists every check
+in the order it ran, passed or not, beside the counts. <code>actual</code> is what the
+check read: a JSON field in its own type, a variable's text as text. These
+are <code>null</code>:</p>
+<ul>
+<li>the reason, for a pass</li>
+<li>the message, for a check without <code>msg=</code></li>
+<li>the actual, for a path that led nowhere</li>
+</ul>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>{"passed": 1, "failed": 1, "total": 2, "checks": [
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>  {"passed": true, "msg": "Device answers", "check": "V contains Bassomatic",
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>   "actual": "Bassomatic v77", "reason": null},
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>  {"passed": false, "msg": "Baud rate", "check": "R.data.baud_rate == 9600",
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>   "actual": 115200, "reason": "got 115200"}]}
+</span></code></pre></div>
 <h2 id="profiling">Profiling<a class="headerlink" href="#profiling" title="Permanent link">&para;</a></h2>
 <p>Run a script with per-line timing to find slow spots:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>/run.profile smoke_test
+<div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>/run.profile smoke_test
 </span></code></pre></div>
-<p>This saves a CSV to the <code>prof/</code> folder with elapsed time for each line.</p>
+<p>This saves a CSV, named for the config, to the <code>prof/</code> folder, with the time
+of each line. With <code>--json</code>, the run's data is <code>/run</code>'s, with the file as
+<code>csv</code>. <code>&gt; file</code> keeps it:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>/run.profile smoke_test --json &gt; smoke_test.json
+</span></code></pre></div>
+<p>writes the envelope to <code>cap/smoke_test.json</code>. <code>/run.profile.cmd</code> answers
+the command's time as its value.</p>
 <table>
 <thead>
 <tr>
@@ -1959,10 +2129,10 @@ device sent it, without its line ending.</p>
 </tr>
 </tbody>
 </table>
-<p>The CSVs are listed, printed and opened with the per-folder file commands
-(<code>/run.profile.list</code>, <code>.dump</code>, <code>.show</code>); see the command reference.</p>
+<p>The per-folder file commands (<code>/run.profile.list</code>, <code>.dump</code>, <code>.show</code>) list,
+print and open the CSVs. See the command reference.</p>
 <h2 id="output-levels">Output levels<a class="headerlink" href="#output-levels" title="Permanent link">&para;</a></h2>
-<p>A single dial controls how loud commands are. Four monotonic levels:</p>
+<p>A single dial controls how loud commands are. It has four monotonic levels:</p>
 <table>
 <thead>
 <tr>
@@ -2008,81 +2178,100 @@ device sent it, without its line ending.</p>
 <code>/var.quiet</code> is the variable table and <code>/port.mode.quiet</code> is <code>115200 8N1</code>.</p>
 <p>Set the session default with <code>/term.output &lt;level&gt;</code>. Override for a single
 call with <code>cmd --&lt;level&gt;</code> or <code>cmd.&lt;level&gt;</code>:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>/term.output quiet              # session default
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>/cfg baud_rate                  # shows 115200
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>/help port --verbose            # one call back to verbose
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>/cap.dump capture.bin --silent  # run, drop output, only value returns
+<div class="language-text highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>/term.output quiet              # session default
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>/cfg baud_rate                  # shows 115200
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>/help port --verbose            # one call back to verbose
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>/cap.dump capture.bin --silent  # run, drop output, only value returns
 </span></code></pre></div>
-<p>The flag and the suffix mean the same. A silent call is not echoed either
-way, and a connect or disconnect banner (<code>Connected: COM9</code>) is the command's
-output, so <code>/port.disconnect --quiet</code> closes the port without one. The
-session log keeps the banner.</p>
+<p>The flag and the suffix mean the same. Either way, termapy does not echo a
+silent call. A connect or disconnect banner (<code>Connected: COM9</code>) is the
+command's output, so <code>/port.disconnect --quiet</code> closes the port without one.
+The session log keeps the banner.</p>
 <p>Set the level at startup with <code>--silent</code>, <code>--quiet</code>, or <code>--verbose</code> on the
 <code>termapy</code> command line.</p>
 <h2 id="json-output-termrequest-on-or-json-per-call">JSON output: <code>/term.request on</code>, or <code>--json</code> per call<a class="headerlink" href="#json-output-termrequest-on-or-json-per-call" title="Permanent link">&para;</a></h2>
 <p><code>/term.request on</code> is the session's structured dial: <strong>everything</strong> answers
-in JSON -- bare device commands as request/response envelopes, termapy
-commands as result envelopes.  The device/termapy demarcation is deliberately
-invisible; the session is either in JSON mode or in prose mode.</p>
+in JSON. Bare device commands answer as request/response envelopes, and
+termapy commands as result envelopes. The device/termapy demarcation is
+deliberately invisible: the session is either in JSON mode or in prose mode.</p>
 <p>For a single call in a prose-mode session, every command also accepts
-<code>--json</code>, or a <code>.json</code> suffix on its name (<code>/port.list.json</code>, as <code>.quiet</code> is
-for <code>--quiet</code>), which renders that one result as an envelope:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>/port.list --json
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>{"cmd": "/port.list", "success": true, "error": "", "value": 2,
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a> "data": [{"device": "COM3", ...}], "output_lines": [], "elapsed_s": 0.02}
+<code>--json</code>. It also accepts a <code>.json</code> suffix on its name (<code>/port.list.json</code>, as
+<code>.quiet</code> is for <code>--quiet</code>). Either one renders that one result as an
+envelope:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>/port.list --json
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>{"cmd": "/port.list", "success": true, "error": "", "value": 2,
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a> "data": [{"device": "COM3", ...}], "output_lines": [], "elapsed_s": 0.02}
 </span></code></pre></div>
 <p><code>value</code> is one scalar in its own type: a list's row count as a number, a
 switch as a boolean, text as a string.  <code>data</code> carries the structured form,
 with no rows of text beside it:</p>
 <ul>
-<li><strong>Every list</strong> (<code>/port.list</code>, <code>/port.chip.list</code>, <code>/proto.crc.list</code>, the
-  folder listings <code>/run.list</code> / <code>/cap.list</code> / <code>/ss.list</code> / <code>/proto.list</code> /
-  <code>/plugin.list</code> as <code>{name, bytes, mtime, age_s}</code> records, <code>mtime</code> ISO-8601
-  and <code>age_s</code> seconds, ...) is a list of records -- except where each item
-  is one value under a unique name: <code>/env.list</code> is <code>{NAME: value}</code> and
-  <code>/port.chip.&lt;field&gt; *</code> is <code>{device: value}</code>, so you look a name up.</li>
+<li><strong>Every list</strong> is a list of records: <code>/port.list</code>, <code>/port.chip.list</code>,
+  <code>/proto.crc.list</code>, and so on. The folder listings (<code>/run.list</code> /
+  <code>/cap.list</code> / <code>/ss.list</code> / <code>/proto.list</code> / <code>/plugin.list</code>) are
+  <code>{name, bytes, mtime, age_s}</code> records, with <code>mtime</code> ISO-8601 and <code>age_s</code> in
+  seconds. The exception is a list where each item is one value under a
+  unique name. <code>/env.list</code> is <code>{NAME: value}</code> and <code>/port.chip.&lt;field&gt; *</code> is
+  <code>{device: value}</code>, so you look a name up.</li>
 <li><strong>Every status page</strong> (<code>/mcp.info</code> with the server's <code>pid</code>, <code>/term.info</code>,
   <code>/port.info</code>, <code>/mem.info</code>, <code>/sym.info</code>, <code>/profile.info</code>, <code>/seq</code>, ...) is
-  one record of real values; <code>/port.chip *</code> is a list of them.</li>
-<li><strong>A query or measurement with more than one fact</strong> is one record:
-  <code>/port.mode</code> and <code>/port.baud_rate</code> (<code>{"baud": 115200, "custom": false, ...}</code>),
-  <code>/ping</code> (every round trip, <code>null</code> for a timeout, and the stats over the
-  replies), <code>/cap.wire</code> (both directions as counts, hex and text),
-  <code>/expect.regex</code> (the line and its <code>groups</code> and <code>named</code> captures), and
-  <code>/proto.crc.detect</code> (crcglot's own result).</li>
-<li><code>/cfg &lt;key&gt;</code> answers the key's value with its JSON type, a container as
-  the structure itself.</li>
+  one record of real values. <code>/port.chip *</code> is a list of them.</li>
+<li>
+<p><strong>A query or measurement with more than one fact</strong> is one record:</p>
+</li>
+<li>
+<p><code>/port.mode</code> and <code>/port.baud_rate</code> (<code>{"baud_rate": 115200, "custom": false, ...}</code>)</p>
+</li>
+<li><code>/ping</code>: every round trip, <code>null</code> for a timeout, and the stats over the
+    replies</li>
+<li><code>/cap.wire</code>: both directions as counts, hex and text</li>
+<li><code>/expect.regex</code>: the line and its <code>groups</code> and <code>named</code> captures</li>
+<li><code>/proto.crc.detect</code>: crcglot's own result</li>
+<li>
+<p><code>/run</code>: the script's full <code>path</code>, its <code>failed</code> lines and whether it
+    <code>finished</code></p>
+</li>
+<li>
+<p><code>/cfg &lt;key&gt;</code> answers the key's value with its JSON type, a container as
+  the structure itself.</p>
+</li>
 <li><code>/var</code>, <code>/port.usb</code> and profile-mapped device commands have their own shapes.</li>
 </ul>
-<p>For everything else it
-is <code>null</code> and the command's rendered answer arrives in <code>output_lines</code> (markup
-flattened to plain text) -- <code>/help --json</code> is one envelope containing the
-help text, nothing printed outside it.  Errors arrive in the <code>error</code> field
-rather than as a separate red line.  The level flags decide how much, the
-flag only the shape: <code>--json --quiet</code> prints the envelope with only the
-answer's lines in <code>output_lines</code>, and <code>--json --silent</code> prints nothing
-(scripts still read <code>value</code>).
-From a shell, <code>termapy -e "/port.list --json"</code> pipes cleanly to <code>jq</code>.</p>
+<p>In every shape, a fact termapy does not have is <code>null</code>, and so is a float
+that is not a number. <code>/mem.read 0x1000 f32</code> on erased flash prints <code>nan</code>,
+and its JSON says <code>null</code> with the bytes in <code>bytes_hex</code>.</p>
+<p>For everything else, <code>data</code> is <code>null</code>, and the command's rendered answer
+arrives in <code>output_lines</code> (markup flattened to plain text). For example,
+<code>/help --json</code> is one envelope containing the help text, with nothing printed
+outside it. Errors arrive in the <code>error</code> field, rather than as a separate red
+line. The level flags decide how much, and the flag only the shape:</p>
+<ul>
+<li><code>--json --quiet</code> prints the envelope with only the answer's lines in
+  <code>output_lines</code>.</li>
+<li><code>--json --silent</code> prints nothing (scripts still read <code>value</code>).</li>
+</ul>
+<p>From a shell, <code>termapy -e "/port.list --json"</code> pipes cleanly to <code>jq</code>.</p>
 <p>On a bare device line, <code>--json</code> is the one-call form of the request/response
-dial: <code>MEM.R 0x1000 2 --json</code> sends the line, waits for the reply, and returns
-it in <code>value</code> -- exactly what <code>/term.request on</code> does for every line.  Without
-the flag a bare line is a plain send, and the reply arrives in the scrollback.
-In the TUI and a script's transcript the request shows above the envelope as
-<code>{"cmd": ...}</code>; a <code>termapy -e</code> one-shot prints the envelope alone.</p>
+dial. <code>MEM.R 0x1000 2 --json</code> sends the line, waits for the reply, and returns
+it in <code>value</code>. That is exactly what <code>/term.request on</code> does for every line.
+Without the flag, a bare line is a plain send, and the reply arrives in the
+scrollback. In the TUI and a script's transcript, the request shows above the
+envelope as <code>{"cmd": ...}</code>. A <code>termapy -e</code> one-shot prints the envelope
+alone.</p>
 <p>For plugin authors: <code>ctx.result()</code> is the answer, <code>ctx.output()</code> is bulk
-data, <code>ctx.status()</code> is progress chatter. Each gates on the active level.
-Handlers that produce scriptable data must call <code>CmdResult.ok(value=...)</code>
-so silent mode is useful.</p>
+data, <code>ctx.status()</code> is progress chatter. Each gates on the active level. A
+handler that produces scriptable data must call <code>CmdResult.ok(value=...)</code>,
+so that silent mode is useful.</p>
 <h2 id="example-script">Example script<a class="headerlink" href="#example-script" title="Permanent link">&para;</a></h2>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a># smoke_test.run -- quick device check
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>AT
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>/expect match=OK
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>AT+INFO
-</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>/expect timeout=2s match=Bassomatic
-</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>AT+TEMP
-</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>/expect.regex timeout=2s match=\d+\.\d+C
-</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>AT+STATUS
-</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>/ss.svg smoke_{seq1+}
+<div class="language-text highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a># smoke_test.run -- quick device check
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>AT
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>/expect match=OK
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>AT+INFO
+</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>/expect timeout=2s match=Bassomatic
+</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>AT+TEMP
+</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>/expect.regex timeout=2s match=\d+\.\d+C
+</span><span id="__span-10-8"><a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>AT+STATUS
+</span><span id="__span-10-9"><a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a>/ss.svg smoke_{seq1+}
 </span></code></pre></div>
 
 
@@ -2182,7 +2371,7 @@ so silent mode is useful.</p>
       <script id="__config" type="application/json">{"annotate":null,"base":".","features":["navigation.footer"],"redirect":null,"search":"./assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
     
     
-      <script src="./assets/javascripts/bundle.6e080b7b.min.js"></script>
+      <script src="./assets/javascripts/bundle.40ef154a.min.js"></script>
       
       
     

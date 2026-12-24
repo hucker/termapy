@@ -23,18 +23,18 @@
       
       
       <link rel="icon" href="./assets/images/favicon.png">
-      <meta name="generator" content="zensical-0.1.6">
+      <meta name="generator" content="zensical-0.1.7">
     
     
       
-        <title>Protocol Testing - Termapy Help v0.85.0</title>
+        <title>Protocol Testing - Termapy Help v0.86.0</title>
       
     
     
       
         
       
-      <link rel="stylesheet" href="./assets/stylesheets/modern/main.66234c7e.min.css">
+      <link rel="stylesheet" href="./assets/stylesheets/modern/main.eb881c21.min.css">
       
         
           
@@ -91,7 +91,7 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="./index.html" title="Termapy Help v0.85.0" class="md-header__button md-logo" aria-label="Termapy Help v0.85.0" data-md-component="logo">
+    <a href="./index.html" title="Termapy Help v0.86.0" class="md-header__button md-logo" aria-label="Termapy Help v0.86.0" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
@@ -106,7 +106,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            Termapy Help v0.85.0
+            Termapy Help v0.86.0
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -178,13 +178,13 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="./index.html" title="Termapy Help v0.85.0" class="md-nav__button md-logo" aria-label="Termapy Help v0.85.0" data-md-component="logo">
+    <a href="./index.html" title="Termapy Help v0.86.0" class="md-nav__button md-logo" aria-label="Termapy Help v0.86.0" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
 
     </a>
-    Termapy Help v0.85.0
+    Termapy Help v0.86.0
   </label>
   
   <ul class="md-nav__list" data-md-scrollfix>
@@ -1939,14 +1939,14 @@
 Each step sends data, waits for a response, and reports PASS/FAIL.</p>
 <p>For interactive sending and CRC commands, see <a href="serial-tools.html">Serial Tools</a>.</p>
 <h2 id="protocol-test-scripts">Protocol test scripts<a class="headerlink" href="#protocol-test-scripts" title="Permanent link">&para;</a></h2>
-<p>Create <code>.pro</code> files in the per-config <code>proto/</code> folder.  A script is
-TOML: a header of defaults, then one <code>[[test]]</code> table per send/expect
-step.  The Proto picker lists them newest first with size and age, and
-<code>/proto.rename</code> renames one.</p>
+<p>Create <code>.pro</code> files in the per-config <code>proto/</code> folder. A script is TOML: a
+header of defaults, then one <code>[[test]]</code> table per send/expect step. The Proto
+picker lists them newest first, with size and age. <code>/proto.rename</code> renames
+one.</p>
 <div class="language-toml highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># example.pro</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Modbus smoke test"</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">timeout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"1000ms"</span><span class="w">          </span><span class="c1"># default expect timeout</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="n">frame_gap</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"50ms"</span><span class="w">          </span><span class="c1"># silence that ends a frame</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">timeout_ms</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1000</span><span class="w">           </span><span class="c1"># default expect timeout</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="n">frame_gap_ms</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">50</span><span class="w">           </span><span class="c1"># silence that ends a frame</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="n">setup</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"/term.hex on"</span><span class="p">]</span><span class="w">    </span><span class="c1"># commands run before the first test</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="n">teardown</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"/term.hex off"</span><span class="p">]</span>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>
@@ -1959,7 +1959,7 @@ step.  The Proto picker lists them newest first with size and age, and
 </span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Write register"</span>
 </span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="n">send</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"01 06 00 01 00 03 98 0B"</span>
 </span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="n">expect</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"01 06 00 01 00 03 98 0B"</span>
-</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="n">timeout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"500ms"</span><span class="w">           </span><span class="c1"># per-test override</span>
+</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="n">timeout_ms</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"0.5s"</span><span class="w">         </span><span class="c1"># per-test override, as a time with its unit</span>
 </span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>
 </span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="c1"># Text protocols work too: quote the text; \r \n \t \0 \" \\ and \xNN escapes are honored</span>
 </span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a><span class="k">[[test]]</span>
@@ -1969,20 +1969,27 @@ step.  The Proto picker lists them newest first with size and age, and
 </span><span id="__span-0-24"><a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a><span class="n">send_fmt</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Title:AT_Command Command:S1-*"</span><span class="w">      </span><span class="c1"># optional inline format specs</span>
 </span><span id="__span-0-25"><a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a><span class="n">expect_fmt</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Title:AT_Response Response:S1-*"</span><span class="w">  </span><span class="c1"># (see the format spec language below)</span>
 </span></code></pre></div>
-<p>Run with <code>/proto.run example.pro</code>. Each test reports PASS/FAIL, and the
-command fails when any test fails (<code>2 of 5 tests failed</code>), so a <code>.run</code>
-script or an agent can branch on it as <code>termapy --proto</code> does on its exit
-code. Escape stops a run after the current test (the script-level teardown
-is then skipped). <code>/proto.run example.pro --json</code> returns the results document
-described under <a href="#headless-runs">Headless runs</a> instead of the prose,
-which is also what an MCP client receives.</p>
+<p>Run with <code>/proto.run example.pro</code>. Each test reports PASS/FAIL. The command
+fails when any test fails (<code>2 of 5 tests failed</code>). So a <code>.run</code> script or an
+agent can branch on it, as <code>termapy --proto</code> does on its exit code. Escape
+stops a run after the current test. termapy then skips the script-level
+teardown. <code>/proto.run example.pro --json</code> returns the results document
+described under <a href="#headless-runs">Headless runs</a> instead of the prose. An MCP
+client receives that document too.</p>
 <p><img alt="Protocol test results" src="img/doc_11_proto_run.svg" /></p>
 <h2 id="script-keys">Script keys<a class="headerlink" href="#script-keys" title="Permanent link">&para;</a></h2>
+<p>A key that holds a time ends with its unit (<code>_ms</code>). It holds a number of
+milliseconds (<code>timeout_ms = 500</code>) or text with its own unit
+(<code>timeout_ms = "2s"</code>). Text with no unit (<code>"500"</code>) is refused. A file from
+before 2026-12-20 used <code>timeout</code> and <code>frame_gap</code>. When a config loads, termapy
+renames those keys in the <code>.pro</code> files of its <code>proto/</code> folder and keeps their
+values. A file elsewhere that uses an old name is refused, and the error names
+the new key.</p>
 <p>Header (defaults for every test):</p>
 <ul>
 <li><code>name</code>: script display name</li>
-<li><code>timeout</code>: default expect timeout (default 1000ms)</li>
-<li><code>frame_gap</code>: silence gap that ends a frame (default 50ms)</li>
+<li><code>timeout_ms</code>: default expect timeout (default 1000)</li>
+<li><code>frame_gap_ms</code>: silence gap that ends a frame (default 50)</li>
 <li><code>strip_ansi</code>: strip ANSI escape sequences from responses before matching
   (a TOML boolean, <code>true</code>/<code>false</code>; a quoted string is refused at load)</li>
 <li><code>quiet</code>: hide setup/teardown output (a TOML boolean too)</li>
@@ -1990,28 +1997,28 @@ which is also what an MCP client receives.</p>
 <li><code>viz</code>: visualizer names allowed in the debug screen's dropdown (empty = all)</li>
 <li><code>send_fmt</code> / <code>expect_fmt</code>: default inline format specs for TX / RX data</li>
 <li><code>json_file</code>: after <code>/proto.run</code>, write the results document to this
-  file in <code>test/</code> beside the script. A filename template: <code>{name}</code> (the
-  config), <code>{proto_name}</code> (the script's stem), <code>{datetime}</code>, <code>{date}</code>,
-  <code>{time}</code>. It may name a subfolder (<code>nightly/{name}.json</code>), but a name
-  that leaves <code>test/</code> (<code>../x.json</code>, a full path) is refused.
-  The debug screen and <code>termapy --proto</code> write one whether or not the key
-  is set; there it overrides the <code>proto_results_template</code> config value,
-  which names a file the same way. Under MCP the results go in the
-  config's <code>proto/test/</code> wherever the script came from</li>
+  file in <code>test/</code> beside the script. It is a filename template: <code>{name}</code>
+  (the config), <code>{proto_name}</code> (the script's stem), <code>{datetime}</code>, <code>{date}</code>,
+  <code>{time}</code>. It may name a subfolder (<code>nightly/{name}.json</code>). termapy refuses
+  a name that leaves <code>test/</code> (<code>../x.json</code>, a full path). The debug screen
+  and <code>termapy --proto</code> write a results file whether or not the key is set.
+  There, the key overrides the <code>proto_results_template</code> config value, which
+  names a file the same way. Under MCP, the results go in the config's
+  <code>proto/test/</code>, wherever the script came from</li>
 </ul>
 <p>Per <code>[[test]]</code>:</p>
 <ul>
 <li><code>name</code>: test name</li>
 <li><code>send</code>: hex bytes (<code>01 03 ...</code>) or quoted text (<code>'"AT\r"'</code>); nothing is appended</li>
 <li><code>expect</code>: pattern to match (<code>**</code> = any byte); hex or quoted text</li>
-<li><code>timeout</code>: per-test override</li>
+<li><code>timeout_ms</code>: per-test override</li>
 <li><code>setup</code> / <code>teardown</code>: commands around this one test</li>
 <li><code>viz</code>: force one visualizer for this test in the debug screen</li>
 <li><code>send_fmt</code> / <code>expect_fmt</code>: inline format specs for this test</li>
 </ul>
 <h3 id="inline-format-specs">Inline format specs<a class="headerlink" href="#inline-format-specs" title="Permanent link">&para;</a></h3>
-<p><code>send_fmt</code> and <code>expect_fmt</code> on a test decode its bytes into named columns, and
-the debug screen shows the decoded values side by side with pass/fail
+<p><code>send_fmt</code> and <code>expect_fmt</code> on a test decode its bytes into named columns.
+The debug screen shows the decoded values side by side, with pass/fail
 highlighting, so opaque hex reads as fields:</p>
 <div class="language-toml highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="k">[[test]]</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Read 5 registers from addr 100"</span>
@@ -2026,36 +2033,49 @@ highlighting, so opaque hex reads as fields:</p>
 (bit-field extraction and binary display). The language is under
 <a href="#format-spec-language">Format spec language</a>.</p>
 <h3 id="legacy-flat-format">Legacy flat format<a class="headerlink" href="#legacy-flat-format" title="Permanent link">&para;</a></h3>
-<p>Older scripts use a colon-keyed flat format: header directives
-<code>@name &lt;text&gt;</code>, <code>@timeout &lt;dur&gt;</code>, <code>@frame_gap &lt;dur&gt;</code>, <code>@strip_ansi {on|off}</code>
-(bare is on), <code>@quiet</code>, <code>@loud</code>, then <code>label:</code>, <code>send:</code>, <code>expect:</code>, <code>timeout:</code>,
-<code>delay:</code>, <code>flush:</code>, <code>cmd:</code> steps. It is still parsed when a file is not
-valid TOML, but JSON result output (<code>json_file</code>, <code>--json</code>, <code>--proto</code>)
-needs the TOML form.</p>
+<p>Older scripts use a colon-keyed flat format:</p>
+<ul>
+<li>header directives <code>@name &lt;text&gt;</code>, <code>@timeout_ms &lt;time&gt;</code>,
+  <code>@frame_gap_ms &lt;time&gt;</code>, <code>@strip_ansi {on|off}</code> (bare is on), <code>@quiet</code>,
+  <code>@loud</code></li>
+<li>then <code>label:</code>, <code>send:</code>, <code>expect:</code>, <code>timeout_ms:</code>, <code>delay_ms:</code>, <code>flush_ms:</code>,
+  <code>cmd:</code> steps</li>
+</ul>
+<p>A time there is a number of milliseconds (<code>delay_ms: 10</code>) or a time with its
+unit (<code>delay_ms: 0.5s</code>).</p>
+<p>termapy still parses it when a file is not valid TOML. But JSON result output
+(<code>json_file</code>, <code>--json</code>, <code>--proto</code>) needs the TOML form.</p>
 <h3 id="headless-runs">Headless runs<a class="headerlink" href="#headless-runs" title="Permanent link">&para;</a></h3>
 <div class="language-sh highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>termapy<span class="w"> </span>--proto<span class="w"> </span>smoke.pro<span class="w"> </span>my_device<span class="w">    </span><span class="c1"># no TUI; exit 0 when every test passed</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>termapy<span class="w"> </span>--proto<span class="w"> </span>smoke.pro<span class="w"> </span>--demo<span class="w">       </span><span class="c1"># against the demo device</span>
 </span></code></pre></div>
-<p><code>--proto</code> runs one TOML script against the config's port and exits:
-0 when every test passed, 1 when any failed, 2 on a config, script, or
-port error. One summary line goes to stdout; the results document goes
-to <code>proto/test/</code> in the config's data folder, named by the
-<code>proto_results_template</code> config value unless the script sets
-<code>json_file</code>. The document has four keys: <code>meta</code> (script, config, port,
-baud rate, encoding, timestamp), <code>summary</code> (<code>total</code>, <code>passed</code>,
-<code>failed</code>, <code>elapsed_ms</code>), <code>tests</code> (one record per test that ran:
-<code>index</code>, <code>name</code>, <code>passed</code>, <code>elapsed_ms</code>, <code>send_hex</code>, <code>expect_hex</code>,
-<code>actual_hex</code>, the text forms, any <code>send_fmt</code>/<code>expect_fmt</code>, and <code>error</code>
-on a timeout), and <code>source</code> (the script text). The same document is
-what <code>/proto.run --json</code> returns and what the debug screen's JSON
-checkbox writes.</p>
+<p><code>--proto</code> runs one TOML script against the config's port, and exits:</p>
+<ul>
+<li>0 when every test passed</li>
+<li>1 when any failed</li>
+<li>2 on a config, script or port error</li>
+</ul>
+<p>One summary line goes to stdout. The results document goes to <code>proto/test/</code>
+in the config's data folder. The <code>proto_results_template</code> config value names
+it, unless the script sets <code>json_file</code>. The document has four keys:</p>
+<ul>
+<li><code>meta</code>: script, config, port, baud rate, encoding, timestamp</li>
+<li><code>summary</code>: <code>total</code>, <code>passed</code>, <code>failed</code>, <code>elapsed_ms</code></li>
+<li><code>tests</code>: one record per test that ran. A record holds <code>index</code>, <code>name</code>,
+  <code>passed</code>, <code>elapsed_ms</code>, <code>timeout_ms</code>, <code>timed_out</code>, <code>send_hex</code>,
+  <code>expect_hex</code>, <code>actual_hex</code>, the text forms, any <code>send_fmt</code>/<code>expect_fmt</code>,
+  and <code>error</code> on a timeout.</li>
+<li><code>source</code>: the script text</li>
+</ul>
+<p><code>/proto.run --json</code> returns the same document, and the debug screen's JSON
+checkbox writes it.</p>
 <h2 id="the-debug-screen">The debug screen<a class="headerlink" href="#the-debug-screen" title="Permanent link">&para;</a></h2>
 <p><code>/proto.debug &lt;script&gt;</code> opens the screen the Proto button opens: the
 script's tests on the left, and the controls for one run across the top.</p>
 <p><img alt="Interactive proto debug screen" src="img/doc_17_proto_debug.svg" /></p>
-<p>Three lists, each worked the same way -- click a row, or arrow to it and
-press Space. A row marked <code>X</code> is on, a blank row is off. Hovering a row
-says what it is: an option's effect, a visualizer's description, or a
+<p>The screen has three lists. Work each the same way: click a row, or arrow to
+it and press Space. A row marked <code>X</code> is on, and a blank row is off. Hovering
+a row says what it is: an option's effect, a visualizer's description, or a
 test's name and the bytes it sends.</p>
 <table>
 <thead>
@@ -2088,22 +2108,29 @@ test's name and the bytes it sends.</p>
 <li><strong>Compact</strong> -- fewer blank lines per test, for a long run.</li>
 <li><strong>JSON</strong> -- also write the results to the file named beside it.</li>
 </ul>
-<p><strong>Run settings</strong>, under the lists: <code>Repeat</code> runs the whole set that many
-times, <code>Delay (ms)</code> waits between tests, and <code>JSON file</code> names the
-results file in the config's <code>proto/test/</code>. In that name <code>{name}</code> stands
-for the config and <code>{proto_name}</code> for the script, so the default
-<code>{name}_results.json</code> writes <code>demo_results.json</code> under the demo config.
-The name is checked as you type: one that leaves <code>proto/test/</code> or names
-an unknown placeholder turns the field red, and the status line says why. The file
-is only written when the JSON option is on. The results pane can be
-selected with the mouse and copied with Ctrl+C.</p>
-<p>The buttons: <strong>Setup</strong> and <strong>Teardown</strong> run the script's own setup and
-teardown blocks on their own (disabled when the script has none), <strong>Run</strong>
-runs the checked tests, <strong>Stop</strong> ends the run after the test in flight,
-<strong>Log</strong> opens the debug log in your system viewer, and <strong>Help</strong> opens
-this page.</p>
+<p><strong>Run settings</strong> sit under the lists:</p>
+<ul>
+<li><code>Repeat</code> runs the whole set that many times.</li>
+<li><code>Delay (ms)</code> waits between tests.</li>
+<li><code>JSON file</code> names the results file in the config's <code>proto/test/</code>.</li>
+</ul>
+<p>In that name, <code>{name}</code> stands for the config and <code>{proto_name}</code> for the
+script. So the default <code>{name}_results.json</code> writes <code>demo_results.json</code> under
+the demo config. termapy checks the name as you type. A name that leaves
+<code>proto/test/</code> or names an unknown placeholder turns the field red, and the
+status line says why. termapy writes the file only when the JSON option is
+on. You can select the results pane with the mouse, and copy it with Ctrl+C.</p>
+<p>The buttons:</p>
+<ul>
+<li><strong>Setup</strong> and <strong>Teardown</strong> run the script's own setup and teardown blocks
+  on their own. They are disabled when the script has none.</li>
+<li><strong>Run</strong> runs the checked tests.</li>
+<li><strong>Stop</strong> ends the run after the test in flight.</li>
+<li><strong>Log</strong> opens the debug log in your system viewer.</li>
+<li><strong>Help</strong> opens this page.</li>
+</ul>
 <h3 id="in-the-session-log">In the session log<a class="headerlink" href="#in-the-session-log" title="Permanent link">&para;</a></h3>
-<p>A run is logged like any other traffic, one block per test, so a log tells
+<p>termapy logs a run like any other traffic, one block per test. So a log tells
 what was sent and what came back:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>================================================================================
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>[2026-03-12 22:28:14] Script: Demo AT Command Test | Tests: 4 | Repeat: 1
@@ -2121,12 +2148,17 @@ what was sent and what came back:</p>
 </span></code></pre></div>
 <h2 id="packet-visualizers">Packet visualizers<a class="headerlink" href="#packet-visualizers" title="Permanent link">&para;</a></h2>
 <p>The proto debug screen uses pluggable visualizers to decode packet bytes into
-named columns. Built-in visualizers (Hex, Text, Modbus) ship with termapy. Add
-your own by dropping a <code>.py</code> file into <code>termapy_cfg/&lt;config&gt;/viz/</code>: <code>/proto.viz</code>
-lists that folder, <code>/proto.viz.edit &lt;name&gt;</code> (also <code>/edit.viz</code>) opens one,
-<code>.explore</code> opens the folder, and <code>.show</code>, <code>.dump</code>, <code>.rename</code> and <code>.delete</code> are
-the <a href="commands.html#per-folder-file-commands">file commands every data folder has</a>.</p>
-<p>Several can be active at once: check them in the Visualizations list, and
+named columns. Built-in visualizers (Hex, Text, Modbus) ship with termapy. To
+add your own, drop a <code>.py</code> file into <code>termapy_cfg/&lt;config&gt;/viz/</code>. These
+commands work on that folder:</p>
+<ul>
+<li><code>/proto.viz</code> lists it.</li>
+<li><code>/proto.viz.edit &lt;name&gt;</code> (also <code>/edit.viz</code>) opens one visualizer.</li>
+<li><code>.explore</code> opens the folder.</li>
+<li><code>.show</code>, <code>.dump</code>, <code>.rename</code> and <code>.delete</code> are the
+  <a href="commands.html#per-folder-file-commands">file commands every data folder has</a>.</li>
+</ul>
+<p>Several can be active at once. Check them in the Visualizations list, and
 each draws its own table under every test.</p>
 <p><strong>Selecting visualizers in .pro files:</strong></p>
 <p>Use <code>viz</code> in the script header to limit which visualizers appear in the dropdown.
@@ -2141,10 +2173,10 @@ Use <code>viz</code> in a <code>[[test]]</code> section to force that visualizer
 </span></code></pre></div>
 <h2 id="format-spec-language">Format spec language<a class="headerlink" href="#format-spec-language" title="Permanent link">&para;</a></h2>
 <p>Format specs decode raw bytes into named, typed fields. One line defines your
-entire packet layout. Used in protocol testing (<code>.pro</code> files), data capture
-(<code>/cap.struct</code>, <code>/cap.hex</code>), and the proto debug screen.</p>
+entire packet layout. termapy uses them in protocol testing (<code>.pro</code> files),
+data capture (<code>/cap.struct</code>, <code>/cap.hex</code>) and the proto debug screen.</p>
 <h3 id="syntax">Syntax<a class="headerlink" href="#syntax" title="Permanent link">&para;</a></h3>
-<p>Each field: <code>Name:TypeByteRange</code>. Fields separated by spaces.</p>
+<p>Each field is <code>Name:TypeByteRange</code>. Spaces separate the fields.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>"ID:H1 Temp:U2-3 Signed:I4-5 Status:H6"
 </span></code></pre></div>
 <p>Given the bytes <code>01 00 C8 FF FE 0A</code>, this decodes to:</p>
@@ -2236,15 +2268,16 @@ shows per-column pass/fail:</p>
 </table>
 <!-- format-types:end -->
 
-<p>Lowercase shows the pieces: <code>h</code> spaces each byte (and a protocol diff marks
-the mismatched bytes individually), <code>b</code> prints the bits as a binary string.
+<p>Lowercase shows the pieces. <code>h</code> spaces each byte. In an <code>h</code> column, a
+protocol diff marks each mismatched byte. <code>b</code> prints the bits as a binary
+string.
 Only <code>h</code> and <code>b</code> have lowercase forms.</p>
 <p>Integers support 1, 2, 3, 4, and 8 byte widths. Floats are 4-byte (F32) or
 8-byte (F64). Byte indexing is 1-based: <code>U0</code> is an error, not the first
 byte. <code>H7-*</code> = wildcard to end of packet. A column that reaches past the
 data shows <code>?</code> rather than a value.</p>
 <h3 id="endianness">Endianness<a class="headerlink" href="#endianness" title="Permanent link">&para;</a></h3>
-<p>Byte order in the spec IS the endianness - no separate flags needed:</p>
+<p>Byte order in the spec IS the endianness, so no separate flags are needed:</p>
 <ul>
 <li><code>U2-3</code> = bytes 2 then 3 = big-endian: <code>00 C8</code> = 200</li>
 <li><code>U3-2</code> = bytes 3 then 2 = little-endian: <code>C8 00</code> = 51200</li>
@@ -2252,19 +2285,27 @@ data shows <code>?</code> rather than a value.</p>
 <li><code>I5-4</code> = little-endian signed: <code>FE FF</code> = -257</li>
 </ul>
 <p>You read the spec the same way you read the protocol datasheet. Modbus
-devices are big-endian (<code>U2-3</code>), x86-based devices are little-endian (<code>U3-2</code>).</p>
-<p>CRC fields don't take byte indices -- they use the algorithm's natural
-wire order by default (low byte first for <code>refout=True</code> algorithms like
-Modbus, USB, CRC-32; high byte first for <code>refout=False</code> like XMODEM,
-CCITT-FALSE). Add <code>_le</code> or <code>_be</code> only when your protocol wires the CRC
-opposite to that natural order: <code>CRC:crc16-modbus_be</code> would mean
-"Modbus CRC, but the bytes go high-first on this particular wire."</p>
-<p>The CRC covers every byte before it. When a protocol leaves bytes out (a
-sync byte, say), give the range: <code>CRC:crc16-modbus(2-7)</code> computes over
-bytes 2-7, 1-based and inclusive. In a protocol diff the CRC column is
-<code>match</code> when the CRC the packet carries verifies over that range (and
-agrees with the expect pattern wherever the pattern spells the CRC bytes
-out instead of wildcarding them), <code>mismatch</code> otherwise.</p>
+devices are big-endian (<code>U2-3</code>), and x86-based devices are little-endian
+(<code>U3-2</code>).</p>
+<p>CRC fields don't take byte indices. By default, they use the algorithm's
+natural wire order:</p>
+<ul>
+<li>low byte first for <code>refout=True</code> algorithms like Modbus, USB, CRC-32</li>
+<li>high byte first for <code>refout=False</code> algorithms like XMODEM, CCITT-FALSE</li>
+</ul>
+<p>Add <code>_le</code> or <code>_be</code> only when your protocol wires the CRC opposite to that
+natural order. <code>CRC:crc16-modbus_be</code> would mean "Modbus CRC, but the bytes go
+high-first on this particular wire."</p>
+<p>The CRC covers every byte before it. When a protocol leaves bytes out (a sync
+byte, say), give the range. <code>CRC:crc16-modbus(2-7)</code> computes over bytes 2-7,
+1-based and inclusive. In a protocol diff, the CRC column is <code>match</code> when
+both of these hold:</p>
+<ul>
+<li>The CRC the packet carries verifies over that range.</li>
+<li>Where the expect pattern spells the CRC bytes out instead of wildcarding
+  them, the CRC agrees with it.</li>
+</ul>
+<p>Otherwise, the column is <code>mismatch</code>.</p>
 <h3 id="bit-fields">Bit fields<a class="headerlink" href="#bit-fields" title="Permanent link">&para;</a></h3>
 <p>Extract individual bits or bit ranges from bytes:</p>
 <ul>
@@ -2273,11 +2314,11 @@ out instead of wildcarding them), <code>mismatch</code> otherwise.</p>
 <li><code>B4.5-7</code> - bits 5-7 of byte 4 (3-bit value)</li>
 <li><code>B4-5.0-15</code> - 16-bit range across bytes 4-5</li>
 <li><code>B.15</code> - no byte range: bit 15 of a register word. Only a reader that
-  knows the word binds it (the <a href="memory.html#typed-reads-and-bits">memory</a>
-  commands); in a packet spec it is an error</li>
+  knows the word binds it: the <a href="memory.html#typed-reads-and-bits">memory</a>
+  commands. In a packet spec it is an error</li>
 </ul>
-<p><code>b</code> takes the same references but prints the bits. An ascending range reads
-like a datasheet, bit 7 leftmost (<code>b4.0-7</code> on <code>06</code> gives <code>00000110</code>); a
+<p><code>b</code> takes the same references, but prints the bits. An ascending range reads
+like a datasheet, bit 7 leftmost (<code>b4.0-7</code> on <code>06</code> gives <code>00000110</code>). A
 descending range reverses it, bit 0 leftmost (<code>b4.7-0</code> gives <code>01100000</code>).</p>
 <p>Example: a status byte where each bit means something:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>"Temp:U1-2 Humid:U3 MotorOn:B4.0 AlarmHi:B4.1 AlarmLo:B4.2 Mode:B4.5-7"
@@ -2392,7 +2433,7 @@ Reg0:200 Reg1:500 CRC:pass</p>
       <script id="__config" type="application/json">{"annotate":null,"base":".","features":["navigation.footer"],"redirect":null,"search":"./assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
     
     
-      <script src="./assets/javascripts/bundle.6e080b7b.min.js"></script>
+      <script src="./assets/javascripts/bundle.40ef154a.min.js"></script>
       
       
     

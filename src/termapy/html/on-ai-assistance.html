@@ -23,18 +23,18 @@
       
       
       <link rel="icon" href="./assets/images/favicon.png">
-      <meta name="generator" content="zensical-0.1.6">
+      <meta name="generator" content="zensical-0.1.7">
     
     
       
-        <title>On AI Assistance - Termapy Help v0.85.0</title>
+        <title>On AI Assistance - Termapy Help v0.86.0</title>
       
     
     
       
         
       
-      <link rel="stylesheet" href="./assets/stylesheets/modern/main.66234c7e.min.css">
+      <link rel="stylesheet" href="./assets/stylesheets/modern/main.eb881c21.min.css">
       
         
           
@@ -91,7 +91,7 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="./index.html" title="Termapy Help v0.85.0" class="md-header__button md-logo" aria-label="Termapy Help v0.85.0" data-md-component="logo">
+    <a href="./index.html" title="Termapy Help v0.86.0" class="md-header__button md-logo" aria-label="Termapy Help v0.86.0" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
@@ -106,7 +106,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            Termapy Help v0.85.0
+            Termapy Help v0.86.0
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -178,13 +178,13 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="./index.html" title="Termapy Help v0.85.0" class="md-nav__button md-logo" aria-label="Termapy Help v0.85.0" data-md-component="logo">
+    <a href="./index.html" title="Termapy Help v0.86.0" class="md-nav__button md-logo" aria-label="Termapy Help v0.86.0" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
 
     </a>
-    Termapy Help v0.85.0
+    Termapy Help v0.86.0
   </label>
   
   <ul class="md-nav__list" data-md-scrollfix>
@@ -1663,9 +1663,9 @@
 <p>Thousands of tests, with the engine, capture, dispatch, and protocol layers heavily covered. The prompt evaporates when the response comes back; the tests don't. They're the only thing in the loop that isn't a fuzzy translation of an idea.</p>
 <h2 id="what-i-bring-that-the-llm-doesnt">What I bring that the LLM doesn't<a class="headerlink" href="#what-i-bring-that-the-llm-doesnt" title="Permanent link">&para;</a></h2>
 <p>Not knowledge. Claude knows plenty about serial ports and USB and timing. What I bring is <em>what matters to me</em> in this specific project, and the willingness to push back when the code doesn't reflect it.</p>
-<p><code>proto_frame_gap_ms</code> defaults to 50. Not arbitrary: 30ms is the perception floor when a user is waiting for a response, USB Full Speed runs on 1ms frames with OS scheduling jitter on top, and the cost is asymmetric: too long is invisible, too short interleaves the next prompt into the device's response. The LLM could derive most of those facts on request. It can't tell me which ones to weight, or that "interleaved output looks broken to a user" is the failure mode I care about more than the others. That's the part I have to bring.</p>
+<p><code>proto_frame_gap_ms</code> defaults to 50. Not arbitrary. 30ms is the perception floor when a user is waiting for a response. USB Full Speed runs on 1ms frames, with OS scheduling jitter on top. And the cost is asymmetric: too long is invisible, too short interleaves the next prompt into the device's response. The LLM could derive most of those facts on request. It can't tell me which ones to weight. It also can't tell me that "interleaved output looks broken to a user" is the failure mode I care about more than the others. That's the part I have to bring.</p>
 <h2 id="how-this-started">How this started<a class="headerlink" href="#how-this-started" title="Permanent link">&para;</a></h2>
-<p>One-night hack for a work project that needed ANSI-colored serial output, and had to run on both Mac and Windows. That ruled out most of the existing terminals before I even started. I had a TUI working by morning. Here's what nobody tells you about 1-kloc TUIs: they're toys. The moment you try to <em>use</em> one, you find out what's missing. Config picker, script editor, port picker, confirm dialog, protocol debug screen. Most of termapy is the stuff I added after the hack night, because I was using it daily for the work project and was too stubborn to live with the rough edges.</p>
+<p>One-night hack for a work project that needed ANSI-colored serial output, and had to run on both Mac and Windows. That ruled out most of the existing terminals before I even started. I had a TUI working by morning. Here's what nobody tells you about 1-kloc TUIs: they're toys. The moment you try to <em>use</em> one, you find out what's missing. Config picker, script editor, port picker, confirm dialog, protocol debug screen. Most of termapy is the stuff I added after the hack night. That's because I was using termapy daily for the work project and was too stubborn to live with the rough edges.</p>
 <p>That's why the AI angle works. Claude can write a plugin in one shot. Claude can't tell me the prompt feels laggy after a long protocol test or that the script picker sorts wrong. I had to use the thing to find out.</p>
 <p>If you're skeptical of LLM-built projects, read <code>test_serial_engine.py</code> and decide for yourself.</p>
 
@@ -1766,7 +1766,7 @@
       <script id="__config" type="application/json">{"annotate":null,"base":".","features":["navigation.footer"],"redirect":null,"search":"./assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
     
     
-      <script src="./assets/javascripts/bundle.6e080b7b.min.js"></script>
+      <script src="./assets/javascripts/bundle.40ef154a.min.js"></script>
       
       
     

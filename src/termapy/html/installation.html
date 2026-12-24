@@ -23,18 +23,18 @@
       
       
       <link rel="icon" href="./assets/images/favicon.png">
-      <meta name="generator" content="zensical-0.1.6">
+      <meta name="generator" content="zensical-0.1.7">
     
     
       
-        <title>Installation - Termapy Help v0.85.0</title>
+        <title>Installation - Termapy Help v0.86.0</title>
       
     
     
       
         
       
-      <link rel="stylesheet" href="./assets/stylesheets/modern/main.66234c7e.min.css">
+      <link rel="stylesheet" href="./assets/stylesheets/modern/main.eb881c21.min.css">
       
         
           
@@ -91,7 +91,7 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="./index.html" title="Termapy Help v0.85.0" class="md-header__button md-logo" aria-label="Termapy Help v0.85.0" data-md-component="logo">
+    <a href="./index.html" title="Termapy Help v0.86.0" class="md-header__button md-logo" aria-label="Termapy Help v0.86.0" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
@@ -106,7 +106,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            Termapy Help v0.85.0
+            Termapy Help v0.86.0
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -178,13 +178,13 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="./index.html" title="Termapy Help v0.85.0" class="md-nav__button md-logo" aria-label="Termapy Help v0.85.0" data-md-component="logo">
+    <a href="./index.html" title="Termapy Help v0.86.0" class="md-nav__button md-logo" aria-label="Termapy Help v0.86.0" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
 
     </a>
-    Termapy Help v0.85.0
+    Termapy Help v0.86.0
   </label>
   
   <ul class="md-nav__list" data-md-scrollfix>
@@ -344,6 +344,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         pip
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-update-check" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The update check
       </span>
     </span>
   </a>
@@ -1712,6 +1723,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-update-check" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The update check
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what-all-includes" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1823,17 +1845,23 @@
 
 
 <h1 id="installation">Installation<a class="headerlink" href="#installation" title="Permanent link">&para;</a></h1>
-<p>Install, upgrade, and uninstall for each package manager.
-We strongly recommend <a href="https://docs.astral.sh/uv/">uv</a>; pip works but
-installs into whichever Python interpreter you run it with.</p>
-<p>⚠️ <strong>Exit any running termapy before upgrading.</strong>  The running program
-holds its own binary open, so the package manager can't replace the
-files cleanly.  On Windows the upgrade will fail outright with a
-file-in-use error.  On macOS and Linux the upgrade command will
-usually succeed, but you'll keep running the old code in the live
-process until you exit and relaunch -- confusing if you're expecting
-a fix or feature from the new release.  Close every termapy window,
-run the upgrade command, then relaunch.</p>
+<p>This page shows how to install, upgrade and uninstall termapy. We recommend
+<a href="https://docs.astral.sh/uv/">uv</a>. pip also works, but it installs termapy into
+the Python interpreter that runs pip.</p>
+<p>⚠️ <strong>Close every termapy before you upgrade.</strong> A running termapy holds its own
+program files open, so the package manager cannot replace them cleanly:</p>
+<ul>
+<li>On Windows, the upgrade fails with a file-in-use error.</li>
+<li>On macOS and Linux, the upgrade usually succeeds. But a running termapy keeps
+  the old code until you start it again. Until then, a fix or feature from the
+  new release is not there.</li>
+</ul>
+<p>To upgrade:</p>
+<ol>
+<li>Close every termapy window.</li>
+<li>Run the upgrade command for your package manager, below.</li>
+<li>Start termapy again.</li>
+</ol>
 <h2 id="uv-recommended">uv (recommended)<a class="headerlink" href="#uv-recommended" title="Permanent link">&para;</a></h2>
 <p>Install:</p>
 <div class="language-sh highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>uv<span class="w"> </span>tool<span class="w"> </span>install<span class="w"> </span><span class="s2">"termapy[all]"</span>
@@ -1848,16 +1876,43 @@ run the upgrade command, then relaunch.</p>
 <p>Upgrade:</p>
 <div class="language-sh highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--upgrade<span class="w"> </span><span class="s2">"termapy[all]"</span>
 </span></code></pre></div>
+<h2 id="the-update-check">The update check<a class="headerlink" href="#the-update-check" title="Permanent link">&para;</a></h2>
+<p>The full-screen terminal asks pypi.org if a newer termapy is available. When
+there is one, it shows the <strong>Update</strong> button. This check is the only web
+request termapy makes on its own:</p>
+<ul>
+<li>It runs at most once in 7 days, a failed attempt included, and never in the
+  first 7 days after you install.</li>
+<li>It sends one request for termapy's public page, with <code>User-Agent: termapy</code>.
+  The request holds no version, no identifier and nothing about your devices.
+  PyPI sees your network address, as it does when you install.</li>
+<li>termapy reads only the version number and its date from the answer. It
+  downloads and installs nothing.</li>
+<li>If termapy cannot reach PyPI, or PyPI answers with something else, nothing
+  shows on screen. termapy writes one line to the diagnostic log that says why,
+  and tries again a week later.</li>
+</ul>
+<p>To turn the check off, run <code>/app.config.edit</code>. In the file it opens, set
+<code>update_check</code> to <code>false</code>:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="p">{</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">    </span><span class="nt">"update_check"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="p">}</span>
+</span></code></pre></div>
+<p>The change takes effect the next time termapy starts, in every project on this
+machine. To turn the check off on many machines, write that file before
+termapy first runs. <code>/app.config</code> prints its path. A file termapy cannot read
+counts as off. <code>/app.ver.info</code> says whether the check is on.</p>
+<p><code>/app.ver.latest</code> and <code>/app.ver.info</code> ask PyPI when you run them, whatever the
+setting says.</p>
 <h2 id="what-all-includes">What <code>[all]</code> includes<a class="headerlink" href="#what-all-includes" title="Permanent link">&para;</a></h2>
-<p><code>[all]</code> is a catch-all that bundles every optional extra so you don't
-have to think about it.  Lazy imports inside termapy mean unused deps
-cost nothing at runtime: TUI/CLI users never load pydantic, and <code>--mcp</code>
-users never load Textual.  The only tradeoff is disk footprint --
-<code>[all]</code> adds ~16 MB (almost all of it the <code>[mcp]</code> extra) on top of the base install -- which is rounding
-error on any modern dev machine.</p>
+<p><code>[all]</code> installs every optional extra. An extra you do not use costs nothing at
+run time. termapy loads a library only when it needs it: the TUI and CLI never
+load pydantic, and <code>--mcp</code> never loads Textual. The cost is disk space. <code>[all]</code>
+adds about 16 MB to the base install, almost all of it the <code>[mcp]</code> extra. On a
+modern development machine, that is very little.</p>
 <h2 id="slim-installs">Slim installs<a class="headerlink" href="#slim-installs" title="Permanent link">&para;</a></h2>
-<p>If you specifically need a smaller footprint (embedded targets, slim
-containers, paranoid security review), pick individual extras:</p>
+<p>If you need a smaller install, pick the extras one by one. This suits an
+embedded target, a slim container or a strict security review:</p>
 <table>
 <thead>
 <tr>
@@ -1888,20 +1943,21 @@ containers, paranoid security review), pick individual extras:</p>
 </tr>
 </tbody>
 </table>
-<p><code>--mcp</code> requires the <code>[mcp]</code> extra (or <code>[all]</code>) and exits with an
-install hint if it's missing.  Same for <code>--web</code> and <code>[web]</code>.  Without
-<code>[png]</code>, <code>/ss.png</code> answers with the same kind of hint and the SVG and
-text screenshots work as before.</p>
+<p><code>--mcp</code> needs the <code>[mcp]</code> extra, or <code>[all]</code>. Without it, <code>--mcp</code> exits with a
+hint that says what to install. <code>--web</code> and <code>[web]</code> work the same way. Without
+<code>[png]</code>, <code>/ss.png</code> gives the same kind of hint, and the SVG and text
+screenshots still work.</p>
 <h2 id="desktop-launcher">Desktop launcher<a class="headerlink" href="#desktop-launcher" title="Permanent link">&para;</a></h2>
-<p>Termapy can create a per-config desktop / menu icon so non-CLI users
-can double-click into a terminal with the cfg preloaded.</p>
+<p>termapy can make a desktop or menu icon for a config. Double-click the icon to
+open termapy in a terminal with that config loaded, with no command line
+needed.</p>
 <h3 id="two-ways-to-add-one">Two ways to add one<a class="headerlink" href="#two-ways-to-add-one" title="Permanent link">&para;</a></h3>
-<p><strong>Easiest -- tick the checkbox in the New Config dialog.</strong>
-When you create a config via Quick Setup, check <strong>Add a desktop /
-menu launcher for this config</strong> before clicking <strong>Connect</strong>.  The
-launcher is created right after the cfg is saved.</p>
-<p><strong>From the REPL -- type <code>/cfg.icon</code>.</strong> Works for any cfg already on
-disk; load the cfg first, then run the command.  Same outcome as the
+<p><strong>Easiest: tick the checkbox in the New Config dialog.</strong> When you make a config
+with Quick Setup, check <strong>Add a desktop / menu launcher for this config</strong>
+before you click <strong>Connect</strong>. termapy makes the launcher right after it saves
+the config.</p>
+<p><strong>From the REPL: type <code>/cfg.icon</code>.</strong> This works for any config already on disk.
+First load the config. Then run <code>/cfg.icon</code>. The result is the same as the
 checkbox.</p>
 <h3 id="where-the-launcher-lands">Where the launcher lands<a class="headerlink" href="#where-the-launcher-lands" title="Permanent link">&para;</a></h3>
 <table>
@@ -1928,31 +1984,31 @@ checkbox.</p>
 </table>
 <h3 id="sub-commands">Sub-commands<a class="headerlink" href="#sub-commands" title="Permanent link">&para;</a></h3>
 <ul>
-<li><code>/cfg.icon --force</code> -- overwrite an existing launcher</li>
-<li><code>/cfg.icon.remove</code> -- delete the launcher for the current cfg</li>
-<li><code>/cfg.icon.list</code> -- enumerate every termapy launcher this OS sees
-  (no cfg needs to be loaded)</li>
+<li><code>/cfg.icon --force</code>: replace a launcher that already exists.</li>
+<li><code>/cfg.icon.remove</code>: delete the launcher for the current config.</li>
+<li><code>/cfg.icon.list</code>: list every termapy launcher on this computer. No config
+  needs to be loaded.</li>
 </ul>
-<p>The launcher embeds the absolute path to the cfg file, so rerun
-<code>/cfg.icon</code> if you move the project.  Deleting a cfg (<strong>Cfg picker →
-Delete</strong> or <code>/cfg.delete</code>) or renaming one also removes any matching
-launcher, so no orphan icons are left behind.</p>
+<p>The launcher holds the full path to the config file. If you move the project,
+run <code>/cfg.icon</code> again. When you delete a config (<strong>Cfg picker → Delete</strong> or
+<code>/cfg.delete</code>) or rename one, termapy also removes its launcher. So no orphan
+icons stay behind.</p>
 <h3 id="quick-demo-no-hardware-needed">Quick demo (no hardware needed)<a class="headerlink" href="#quick-demo-no-hardware-needed" title="Permanent link">&para;</a></h3>
-<div class="language-sh highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>termapy<span class="w"> </span>--demo<span class="w">                </span><span class="c1"># launches the demo cfg</span>
+<div class="language-sh highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>termapy<span class="w"> </span>--demo<span class="w">                </span><span class="c1"># launches the demo cfg</span>
 </span></code></pre></div>
-<p>Then in the REPL:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>/cfg.icon          # creates the launcher
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>/cfg.icon.list     # lists every termapy launcher on this OS
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>/cfg.icon.remove   # deletes it
+<p>Then type these in the REPL:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>/cfg.icon          # creates the launcher
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>/cfg.icon.list     # lists every termapy launcher on this OS
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>/cfg.icon.remove   # deletes it
 </span></code></pre></div>
-<p>The launcher appears on your Desktop (Windows), in <code>~/Applications</code>
-(macOS), or in your application menu (Linux).  Double-click it to
-relaunch termapy with the demo cfg preloaded.</p>
+<p>The launcher appears on your Desktop (Windows), in <code>~/Applications</code> (macOS), or
+in your application menu (Linux). Double-click it to start termapy with the
+demo config loaded.</p>
 <h2 id="uninstall">Uninstall<a class="headerlink" href="#uninstall" title="Permanent link">&para;</a></h2>
-<div class="language-sh highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>uv<span class="w"> </span>tool<span class="w"> </span>uninstall<span class="w"> </span>termapy
+<div class="language-sh highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>uv<span class="w"> </span>tool<span class="w"> </span>uninstall<span class="w"> </span>termapy
 </span></code></pre></div>
-<p>Or, if installed with pip:</p>
-<div class="language-sh highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>pip<span class="w"> </span>uninstall<span class="w"> </span>termapy
+<p>If you installed with pip:</p>
+<div class="language-sh highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>pip<span class="w"> </span>uninstall<span class="w"> </span>termapy
 </span></code></pre></div>
 
 
@@ -2052,7 +2108,7 @@ relaunch termapy with the demo cfg preloaded.</p>
       <script id="__config" type="application/json">{"annotate":null,"base":".","features":["navigation.footer"],"redirect":null,"search":"./assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
     
     
-      <script src="./assets/javascripts/bundle.6e080b7b.min.js"></script>
+      <script src="./assets/javascripts/bundle.40ef154a.min.js"></script>
       
       
     

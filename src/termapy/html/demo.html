@@ -23,18 +23,18 @@
       
       
       <link rel="icon" href="./assets/images/favicon.png">
-      <meta name="generator" content="zensical-0.1.6">
+      <meta name="generator" content="zensical-0.1.7">
     
     
       
-        <title>Demo Mode - Termapy Help v0.85.0</title>
+        <title>Demo Mode - Termapy Help v0.86.0</title>
       
     
     
       
         
       
-      <link rel="stylesheet" href="./assets/stylesheets/modern/main.66234c7e.min.css">
+      <link rel="stylesheet" href="./assets/stylesheets/modern/main.eb881c21.min.css">
       
         
           
@@ -91,7 +91,7 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="./index.html" title="Termapy Help v0.85.0" class="md-header__button md-logo" aria-label="Termapy Help v0.85.0" data-md-component="logo">
+    <a href="./index.html" title="Termapy Help v0.86.0" class="md-header__button md-logo" aria-label="Termapy Help v0.86.0" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
@@ -106,7 +106,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            Termapy Help v0.85.0
+            Termapy Help v0.86.0
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -178,13 +178,13 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="./index.html" title="Termapy Help v0.85.0" class="md-nav__button md-logo" aria-label="Termapy Help v0.85.0" data-md-component="logo">
+    <a href="./index.html" title="Termapy Help v0.86.0" class="md-nav__button md-logo" aria-label="Termapy Help v0.86.0" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
 
     </a>
-    Termapy Help v0.85.0
+    Termapy Help v0.86.0
   </label>
   
   <ul class="md-nav__list" data-md-scrollfix>
@@ -416,6 +416,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         GPS / NMEA
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#control-lines-and-reset" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Control lines and reset
       </span>
     </span>
   </a>
@@ -1802,6 +1813,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#control-lines-and-reset" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Control lines and reset
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#modbus-rtu-binary" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1914,7 +1936,9 @@
 
 <h1 id="demo-mode">Demo mode<a class="headerlink" href="#demo-mode" title="Permanent link">&para;</a></h1>
 <p>The demo device is a simulated serial device for exploring termapy
-without hardware. See <a href="installation.html">Installation</a> for how to start it.</p>
+without hardware. See <a href="installation.html">Installation</a> for how to start it.
+It also gives the test suite a deterministic target. The suite drives it end
+to end, through the same code paths a real device uses.</p>
 <h2 id="entering-demo-mode">Entering demo mode<a class="headerlink" href="#entering-demo-mode" title="Permanent link">&para;</a></h2>
 <div class="language-sh highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>termapy<span class="w"> </span>--demo<span class="w">                   </span><span class="c1"># from the command line</span>
 </span></code></pre></div>
@@ -1923,14 +1947,14 @@ without hardware. See <a href="installation.html">Installation</a> for how to st
 <li><code>/demo</code>: switch to the demo config (creates it if needed)</li>
 <li><code>/demo.force</code>: reset demo to defaults and switch to it</li>
 </ul>
-<p><code>--demo</code> and <code>/demo</code> keep the demo as you left it: a setting you saved, or a
+<p><code>--demo</code> and <code>/demo</code> keep the demo as you left it. A setting you saved, or a
 script you edited, is still there next time. A file the demo ships and you
 removed comes back. <code>/demo.force</code> puts every shipped file back as it was.</p>
 <h2 id="vt100-demo-interactive-ansi-ui">VT100 demo (interactive ANSI UI)<a class="headerlink" href="#vt100-demo-interactive-ansi-ui" title="Permanent link">&para;</a></h2>
 <div class="language-sh highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>termapy<span class="w"> </span>--vt100<span class="w"> </span>--demo
 </span></code></pre></div>
-<p>Paired with <code>--vt100</code>, <code>--demo</code> connects to a different simulated device (the
-reserved <code>DEMO_VT100</code> port): instead of the line-oriented AT device above, it
+<p>With <code>--vt100</code>, <code>--demo</code> connects to a different simulated device, on the
+reserved <code>DEMO_VT100</code> port. It is not the line-oriented AT device above. It
 draws a colored, cursor-addressed <strong>menu</strong> (arrow keys / <code>j</code>/<code>k</code> to move, Enter
 to open) and a live <strong>status dashboard</strong> (<code>q</code> returns). It exists to show what
 VT100 passthrough renders that plain line output can't. Quit with Ctrl-]. See
@@ -1941,16 +1965,20 @@ VT100 passthrough renders that plain line output can't. Quit with Ctrl-]. See
 <ul>
 <li>A simulated device called <strong><a href="https://en.wikipedia.org/wiki/Bass-O-Matic">BASSOMATIC-77</a></strong> (the natural successor to Dan Aykroyd's '76) that responds to AT
   commands, GPS/NMEA queries, and binary Modbus RTU frames</li>
-<li><strong>Toolbar buttons</strong>: Demo Help, AT Demo, Info, Probe, TempPlot</li>
-<li><strong>Scripts</strong>: welcome, at_demo, gps_demo, smoke_test, status_check, var_demo, expect_test, crc_tour, zmodem_demo, doc_screenshots</li>
+<li><strong>Buttons</strong> in a column on the right: Demo Help, AT Demo, Info, Probe, TempPlot,
+  Timestamps (shows whether timestamps are on), Soft Reset and Hard Reset</li>
+<li><strong>Scripts</strong>: welcome, at_demo, gps_demo, smoke_test, status_check, var_demo, expect_test, assert_demo, crc_tour, zmodem_demo, doc_screenshots, demo-hard-reset</li>
 <li><strong>Protocol test files</strong>: at_test, bitfield_inline, modbus_inline</li>
-<li><strong>Plugins</strong>: cmd (custom shortcut), probe (device query), temp_plot (sparkline), traffic (RX/TX byte tap)</li>
+<li><strong>Plugins</strong>: cmd (<code>/crcsend</code>, text with a CRC-16), probe (device query), temp_plot (sparkline), traffic (RX/TX byte tap)</li>
 <li><strong>Symbol table</strong>: sym/demo.symbols.json, names for the <code>mem</code> addresses (try <code>/sym main</code>, <code>/sym 0x2010</code>, <code>/sym.search g*</code>), with two constants the build holds (<code>/sym kBaud</code>, <code>/sym CONSOLE</code>)</li>
-<li><strong>Device file</strong>: dev/console.device.json, the UART block as a part; the <code>CONSOLE</code> pointer constant points at it, so the block's registers also answer to the firmware's name (try <code>/sym CONSOLE_MODE</code>, <code>/mem.read CONSOLE_MODE.ON</code>, <code>/sym.info</code>)</li>
+<li><strong>Device file</strong>: dev/console.device.json, the UART block as a part. The <code>CONSOLE</code> pointer constant points at it, so the block's registers also answer to the firmware's name (try <code>/sym CONSOLE_MODE</code>, <code>/mem.read CONSOLE_MODE.ON</code>, <code>/sym.info</code>)</li>
 <li><strong>Profile</strong>: demo.profile.json, the device's commands, which the config's <code>profile_path</code> loads at connect, so the welcome lists them (try <code>/help.target</code>, <code>/profile.info</code>)</li>
-<li><strong>Memory</strong>: 16 KB of RAM behind the full <code>MEM.R</code> / <code>MEM.W</code> / <code>MEM.M</code> / <code>MEM.INFO</code> spec (try <code>/mem.dump gTemp 16</code>, <code>/mem.read U1MODE</code>, <code>/mem.write U1MODE.ON 0</code>, <code>/mem.str sBanner</code>, <code>/mem.or gFlags 0x10</code>); the same bytes through the legacy <code>mem &lt;addr&gt; [count]</code> / <code>mem &lt;addr&gt; =&lt;hex&gt;</code> grammar after <code>/profile.load demo_legacy.profile.json</code></li>
+<li><strong>Memory</strong>: 16 KB of RAM behind the full <code>MEM.R</code> / <code>MEM.W</code> / <code>MEM.M</code> / <code>MEM.INFO</code> spec (try <code>/mem.dump gTemp 16</code>, <code>/mem.read U1MODE</code>, <code>/mem.write U1MODE.ON 0</code>, <code>/mem.str sBanner</code>, <code>/mem.or gFlags 0x10</code>). After <code>/profile.load demo_legacy.profile.json</code>, the legacy <code>mem &lt;addr&gt; [count]</code> / <code>mem &lt;addr&gt; =&lt;hex&gt;</code> grammar reaches the same bytes</li>
 </ul>
 <h2 id="device-commands">Device commands<a class="headerlink" href="#device-commands" title="Permanent link">&para;</a></h2>
+<blockquote>
+<p><strong>Note:</strong> The demo command sets (AT, NMEA, Modbus) are not validated protocol implementations. They simulate familiar interfaces so you can explore termapy's features without hardware.</p>
+</blockquote>
 <p>The simulated device supports three protocols:</p>
 <h3 id="at-commands-text">AT commands (text)<a class="headerlink" href="#at-commands-text" title="Permanent link">&para;</a></h3>
 <table>
@@ -1983,11 +2011,11 @@ VT100 passthrough renders that plain line output can't. Quit with Ctrl-]. See
 </tr>
 <tr>
 <td><code>AT+NAME?</code> / <code>AT+NAME=val</code></td>
-<td>Query or set device name</td>
+<td>Query or set device name (max 32 chars)</td>
 </tr>
 <tr>
 <td><code>AT+BAUD?</code> / <code>AT+BAUD=val</code></td>
-<td>Query or set baud rate</td>
+<td>Query or set baud rate (9600, 19200, 38400, 57600, 115200)</td>
 </tr>
 <tr>
 <td><code>AT+EOL?</code> / <code>AT+EOL=cr\|lf\|crlf</code></td>
@@ -2043,11 +2071,12 @@ VT100 passthrough renders that plain line output can't. Quit with Ctrl-]. See
 </tr>
 <tr>
 <td><code>mem &lt;addr&gt; [len]</code></td>
-<td>Hex memory dump</td>
+<td>Hex memory dump (deterministic, max 256 bytes)</td>
 </tr>
 </tbody>
 </table>
 <h3 id="gps-nmea">GPS / NMEA<a class="headerlink" href="#gps-nmea" title="Permanent link">&para;</a></h3>
+<p>The device responds to standard NMEA queries and PMTK configuration commands. The position is fixed at the 50-yard line of Lumen Field, Seattle.</p>
 <table>
 <thead>
 <tr>
@@ -2072,25 +2101,49 @@ VT100 passthrough renders that plain line output can't. Quit with Ctrl-]. See
 <td><code>$GPGSV</code></td>
 <td>Satellites in view</td>
 </tr>
+<tr>
+<td><code>$PMTK220,1000</code></td>
+<td>Set update rate (acknowledged, no effect)</td>
+</tr>
+<tr>
+<td><code>$PMTK314,...</code></td>
+<td>Configure sentence output (acknowledged)</td>
+</tr>
 </tbody>
 </table>
+<h3 id="control-lines-and-reset">Control lines and reset<a class="headerlink" href="#control-lines-and-reset" title="Permanent link">&para;</a></h3>
+<p>DTR and RTS reach the demo device as they reach an ESP32 dev board through its
+auto-reset circuit. RTS on with DTR off holds the chip in reset, where it reads
+nothing. When the hold ends, the chip boots and prints <code>[ROM] Chip reset (RTS)</code>
+before its boot lines. The port opens with both lines on, which does not reset
+the chip.</p>
+<p>The demo also simulates a real system's reset time. A real chip needs its reset
+line held for a minimum time, which its datasheet gives. The demo's minimum is
+50 ms. A shorter hold does not reset the chip, and it keeps reading. The reset
+script holds RTS for 100 ms, twice the minimum.</p>
+<p>The demo config sets both reset keys. <code>/port.reset.soft</code> sends <code>AT+RESET</code>, and
+<code>/port.reset.hard</code> runs <code>run/demo-hard-reset.run</code>:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>/port.dtr off
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>/port.rts on ~100ms off
+</span></code></pre></div>
+<p>See <a href="ports.html#resetting-the-device">Resetting the device</a>.</p>
 <h3 id="modbus-rtu-binary">Modbus RTU (binary)<a class="headerlink" href="#modbus-rtu-binary" title="Permanent link">&para;</a></h3>
 <p>Use <code>/proto.send</code> with hex bytes (CRC included):</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>/proto.send 01 03 00 00 00 01 84 0A       # read 1 register
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>/proto.send 01 06 00 05 04 D2 1B 56       # write register 5 = 1234
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>/proto.send 01 03 00 05 00 01 94 0B       # read back register 5
+<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>/proto.send 01 03 00 00 00 01 84 0A       # read 1 register
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>/proto.send 01 06 00 05 04 D2 1B 56       # write register 5 = 1234
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>/proto.send 01 03 00 05 00 01 94 0B       # read back register 5
 </span></code></pre></div>
-<p>Supports function codes 0x03 (read holding registers) and 0x06
-(write single register) with CRC16 enforced.</p>
+<p>The device supports function codes 0x03 (read holding registers) and 0x06
+(write single register), and enforces CRC16.</p>
 <h2 id="data-capture-commands">Data capture commands<a class="headerlink" href="#data-capture-commands" title="Permanent link">&para;</a></h2>
 <h3 id="text-capture">Text capture<a class="headerlink" href="#text-capture" title="Permanent link">&para;</a></h3>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>/cap.text readings.txt timeout=3s cmd=AT+TEXTDUMP 50
+<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>/cap.text readings.txt timeout=3s cmd=AT+TEXTDUMP 50
 </span></code></pre></div>
 <h3 id="binary-capture-mixed-record-to-csv">Binary capture: mixed record to CSV<a class="headerlink" href="#binary-capture-mixed-record-to-csv" title="Permanent link">&para;</a></h3>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>/cap.struct mixed.csv fmt=Label:S1-10 Counter:U11 Val16:U13-12 Val32:U17-14 Temp:F21-18 records=20 cmd=AT+BINDUMP 20
+<div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>/cap.struct mixed.csv fmt=Label:S1-10 Counter:U11 Val16:U13-12 Val32:U17-14 Temp:F21-18 records=20 cmd=AT+BINDUMP 20
 </span></code></pre></div>
 <h3 id="binary-capture-single-type">Binary capture: single type<a class="headerlink" href="#binary-capture-single-type" title="Permanent link">&para;</a></h3>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>/cap.struct u16_data.csv fmt=Value:U2-1 records=50 cmd=AT+BINDUMP u16 50
+<div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>/cap.struct u16_data.csv fmt=Value:U2-1 records=50 cmd=AT+BINDUMP u16 50
 </span></code></pre></div>
 <h2 id="demo-plugins">Demo plugins<a class="headerlink" href="#demo-plugins" title="Permanent link">&para;</a></h2>
 <table>
@@ -2104,13 +2157,13 @@ VT100 passthrough renders that plain line output can't. Quit with Ctrl-]. See
 <tbody>
 <tr>
 <td>cmd.py</td>
-<td><code>/cmd</code></td>
-<td>Custom shortcut, wraps a device command</td>
+<td><code>/crcsend</code></td>
+<td>Send text with an XMODEM CRC-16 appended</td>
 </tr>
 <tr>
 <td>probe.py</td>
 <td><code>/probe</code></td>
-<td>Device survey, send/receive cycle with output</td>
+<td>Device survey: three queries answered as one record</td>
 </tr>
 <tr>
 <td>temp_plot.py</td>
@@ -2124,11 +2177,13 @@ VT100 passthrough renders that plain line output can't. Quit with Ctrl-]. See
 </tr>
 </tbody>
 </table>
-<p><code>probe.py</code> is the best starting template for plugins that send and parse a single
-device response.  <code>traffic.py</code> is the template for plugins that need to <em>watch</em>
-the byte stream without disrupting normal operation -- it demonstrates the
-<code>ctx.serial.rx_observer()</code> / <code>ctx.serial.tx_observer()</code> context managers (see
-<a href="writing-plugins.html">Writing Plugins</a> for the full pattern).</p>
+<p><code>probe.py</code> is the best starting template for plugins that send queries to the
+device and report the replies. It answers with a record and fails when the
+device is silent, so a copy starts with both habits. <code>traffic.py</code> is the
+template for plugins that need to <em>watch</em> the byte stream without disrupting
+normal operation. It demonstrates the
+<code>ctx.serial.rx_observer()</code> / <code>ctx.serial.tx_observer()</code> context managers.
+See <a href="writing-plugins.html">Writing Plugins</a> for the full pattern.</p>
 <h3 id="traffic-subcommands"><code>/traffic.*</code> subcommands<a class="headerlink" href="#traffic-subcommands" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -2162,20 +2217,20 @@ the byte stream without disrupting normal operation -- it demonstrates the
 </tbody>
 </table>
 <p>Examples against the demo:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>demo&gt; /traffic.count AT+RAMP
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>demo&gt; AT+RAMP
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>0.0
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>  TX: 8  RX: 5  bytes
+<div class="language-text highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>demo&gt; /traffic.count AT+RAMP
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>demo&gt; AT+RAMP
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>0.0
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>  TX: 8  RX: 5  bytes
 </span></code></pre></div>
-<p><code>AT+RAMP\r</code> is the 8 bytes sent and <code>0.0\r\n</code> the 5 received.  A device that
-takes longer than 50ms to start answering needs a bigger gap,
-<code>/traffic.count wait_gap=200ms AT+INFO</code>; with <code>wait_gap=0ms</code> the reply arrives
+<p><code>AT+RAMP\r</code> is the 8 bytes sent, and <code>0.0\r\n</code> the 5 received. A device that
+takes longer than 50ms to start answering needs a bigger gap:
+<code>/traffic.count wait_gap=200ms AT+INFO</code>. With <code>wait_gap=0ms</code>, the reply arrives
 after the count and lands in whatever is measuring next.</p>
-<p><code>/traffic.rate 3s</code> counts whatever moves during the window, so on the idle
-demo it reports zero; run it while something streams.
+<p><code>/traffic.rate 3s</code> counts whatever moves during the window. So on the idle
+demo it reports zero. Run it while something streams.
 <code>/traffic.hexdump capture.log 10s</code> writes ten seconds of both directions to
-<code>cap/capture.log</code>.  <code>/traffic.snoop 4F 4B timeout=2s</code> waits for <code>OK</code> in the
-received bytes; it blocks, so it runs only in a <code>.run</code> script.</p>
+<code>cap/capture.log</code>. <code>/traffic.snoop 4F 4B timeout=2s</code> waits for <code>OK</code> in the
+received bytes. It blocks, so it runs only in a <code>.run</code> script.</p>
 <hr />
 
 
@@ -2275,7 +2330,7 @@ received bytes; it blocks, so it runs only in a <code>.run</code> script.</p>
       <script id="__config" type="application/json">{"annotate":null,"base":".","features":["navigation.footer"],"redirect":null,"search":"./assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
     
     
-      <script src="./assets/javascripts/bundle.6e080b7b.min.js"></script>
+      <script src="./assets/javascripts/bundle.40ef154a.min.js"></script>
       
       
     

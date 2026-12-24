@@ -23,18 +23,18 @@
       
       
       <link rel="icon" href="./assets/images/favicon.png">
-      <meta name="generator" content="zensical-0.1.6">
+      <meta name="generator" content="zensical-0.1.7">
     
     
       
-        <title>Memory - Termapy Help v0.85.0</title>
+        <title>Memory - Termapy Help v0.86.0</title>
       
     
     
       
         
       
-      <link rel="stylesheet" href="./assets/stylesheets/modern/main.66234c7e.min.css">
+      <link rel="stylesheet" href="./assets/stylesheets/modern/main.eb881c21.min.css">
       
         
           
@@ -91,7 +91,7 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="./index.html" title="Termapy Help v0.85.0" class="md-header__button md-logo" aria-label="Termapy Help v0.85.0" data-md-component="logo">
+    <a href="./index.html" title="Termapy Help v0.86.0" class="md-header__button md-logo" aria-label="Termapy Help v0.86.0" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
@@ -106,7 +106,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            Termapy Help v0.85.0
+            Termapy Help v0.86.0
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -178,13 +178,13 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="./index.html" title="Termapy Help v0.85.0" class="md-nav__button md-logo" aria-label="Termapy Help v0.85.0" data-md-component="logo">
+    <a href="./index.html" title="Termapy Help v0.86.0" class="md-nav__button md-logo" aria-label="Termapy Help v0.86.0" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
 
     </a>
-    Termapy Help v0.85.0
+    Termapy Help v0.86.0
   </label>
   
   <ul class="md-nav__list" data-md-scrollfix>
@@ -1793,9 +1793,9 @@
 <p><strong>Status: preview.</strong> This works and is used daily, but it is still being developed: its commands, files and behavior may change in any release.</p>
 </blockquote>
 <p><code>/mem.dump</code> and <code>/mem.write</code> peek and poke a device's memory by address
-or by name, on any architecture, through two monitor commands the device
-implements. The device only ever moves bytes; names come from the
-<a href="symbols.html">symbol table</a>, and widths, byte order and bit fields are
+or by name, on any architecture. They work through two monitor commands
+that the device implements. The device only ever moves bytes. Names come
+from the <a href="symbols.html">symbol table</a>. Widths, byte order and bit fields are
 termapy's job.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>/mem.dump gTemp 16
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>1B 00 40 06 7D 44 05 00  00 00 0C 00 00 00 00 00  |..@.}D..........|  gTemp
@@ -1803,8 +1803,8 @@ termapy's job.</p>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>Set gFlags = 7
 </span></code></pre></div>
 <p>Addresses take every <code>/sym</code> form: <code>0x1000</code>, <code>1000h</code>, <code>1000</code> (decimal),
-<code>gTemp</code>, <code>main+0x10</code>, <code>tick@adc.c</code>. Dump rows are annotated with the
-symbol that contains them when a table is loaded.</p>
+<code>gTemp</code>, <code>main+0x10</code>, <code>tick@adc.c</code>. When a table is loaded, termapy
+annotates each dump row with the symbol that contains it.</p>
 <h2 id="how-much-each-command-shows">How much each command shows<a class="headerlink" href="#how-much-each-command-shows" title="Permanent link">&para;</a></h2>
 <p>The <code>/mem.*</code> commands follow termapy's output level, so they read the same
 way as the rest of the prompt. The level is the session default
@@ -1836,13 +1836,16 @@ way as the rest of the prompt. The level is the session default
 </tr>
 </tbody>
 </table>
-<p>The headline cases: <code>/mem.dump.quiet gTemp 16</code> is a clean byte grid to copy
-or script, and <code>/mem.dump.verbose</code> is the full annotated hexdump. The
-address column, the <code>(word .. at ..)</code> locator and the <code>(was ..)</code> before-value
-are verbose detail; the value itself prints at every level above silent, so a
-script in quiet mode still gets it. <code>addr=on</code> / <code>ascii=on</code> force a dump column
-on even at a level that would hide it (the flag raises what the level set,
-never lowers it).</p>
+<p>The headline cases:</p>
+<ul>
+<li><code>/mem.dump.quiet gTemp 16</code> is a clean byte grid to copy or script.</li>
+<li><code>/mem.dump.verbose</code> is the full annotated hexdump.</li>
+</ul>
+<p>The address column, the <code>(word .. at ..)</code> locator and the <code>(was ..)</code>
+before-value are verbose detail. The value itself prints at every level above
+silent, so a script in quiet mode still gets it. <code>addr=on</code> / <code>ascii=on</code> force
+a dump column on, even at a level that would hide it. The flag raises what
+the level set, and never lowers it.</p>
 <h2 id="commands">Commands<a class="headerlink" href="#commands" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1885,56 +1888,72 @@ never lowers it).</p>
 </tr>
 </tbody>
 </table>
-<p><code>/mem.dump</code> returns the bytes as one hex string (<code>$(B) &lt;- /mem.dump gTemp 2</code>
-captures <code>1B00</code>); <code>/mem.write</code> returns the value it stored at a named
-target and the byte count otherwise. In JSON mode the dump carries <code>rows</code>
-(<code>addr</code>, <code>addr_hex</code>, <code>hex</code>, <code>ascii</code>, <code>symbolic</code>) and the write carries
-<code>before_hex</code> / <code>after_hex</code>, plus <code>type</code>, <code>value</code> and <code>before</code> at a named
-target.</p>
-<p><strong>Every write is audited.</strong> The session log (the TUI's <code>&lt;name&gt;.log</code>, the
-MCP server's log; the one-shot CLI keeps none) gets one line per write:</p>
+<p><code>/mem.dump</code> returns the bytes as one hex string: <code>$(B) &lt;- /mem.dump gTemp 2</code>
+captures <code>1B00</code>. At a named target, <code>/mem.write</code> returns the value it stored.
+At any other target, it returns the byte count. In JSON mode:</p>
+<ul>
+<li>The dump carries <code>rows</code> (<code>addr</code>, <code>addr_hex</code>, <code>hex</code>, <code>ascii</code>, <code>symbolic</code>).</li>
+<li>The write carries <code>before_hex</code> / <code>after_hex</code>, plus <code>type</code>, <code>value</code> and
+  <code>before</code> at a named target.</li>
+</ul>
+<p><strong>Every write is audited.</strong> The session log is the TUI's <code>&lt;name&gt;.log</code> or the
+MCP server's log; the one-shot CLI keeps none. It gets one line per write:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a># MEM.W 0x00001008 before=05000000 after=07000000 origin=cli
 </span></code></pre></div>
-<p>A write into peripheral space adds <code>regs=</code> naming every register the span
-touches -- the same field the read log carries, so a grep for a register
-finds its writes as well as its reads. <code>before=?</code> means the pre-read was
-skipped: the register is write-only, or reading it has a side effect.</p>
+<p>A write into peripheral space adds <code>regs=</code>, which names every register the
+span touches. The read log carries the same field, so a grep for a register
+finds its writes as well as its reads. <code>before=?</code> means termapy skipped the
+pre-read: the register is write-only, or reading it has a side effect.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a># MEM.W 0xBF806000 before=08800000 after=09800000 regs=UMODE origin=cli
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a># MEM.W 0xBF806018 before=? after=41000000 regs=UTXREG origin=cli
 </span></code></pre></div>
-<p>Over the <a href="mcp-server.html">MCP server</a> <code>/mem.write</code> is a destructive
-command: it refuses to run until the client passes <code>confirm=true</code>, the
-same gate a destructive profile entry gets.</p>
+<p>Over the <a href="mcp-server.html">MCP server</a>, <code>/mem.write</code> is a destructive command.
+It refuses to run until the client passes <code>confirm=true</code>, the same gate a
+destructive profile entry gets.</p>
 <h2 id="typed-reads-and-bits">Typed reads and bits<a class="headerlink" href="#typed-reads-and-bits" title="Permanent link">&para;</a></h2>
-<p>The symbol table's <code>type</code> gives bytes meaning: <code>/mem.read gTemp</code> decodes
-the seeded <code>u16</code> to <code>27</code>, <code>/mem.read gPressure</code> the <code>f32</code> to <code>1013.25</code>.
-A register typed with a format spec shows its named fields, and each
-field is addressable -- readable and writable -- by name:</p>
+<p>The symbol table's <code>type</code> gives bytes meaning. <code>/mem.read gTemp</code> decodes the
+seeded <code>u16</code> to <code>27</code>, and <code>/mem.read gPressure</code> decodes the <code>f32</code> to
+<code>1013.25</code>. A register typed with a format spec shows its named fields. You
+can read and write each field by name:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>/mem.read U1MODE            -&gt;   ON = 1   UEN = 0   BRGH = 1
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>/mem.read U1MODE.ON         -&gt;   U1MODE.ON = 1   (the word and its address at .verbose)
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>/mem.write U1MODE.ON 0      -&gt;   Set U1MODE.ON = 0  (0x00008008 -&gt; 0x00000008)
 </span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>/mem.write gFlags.4-6 5     -&gt;   a three-bit slice, LSB0
 </span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>/mem.or gFlags 0x10         -&gt;   OR 0x00000010 at 0x00001008  gFlags  (0x00000005 -&gt; 0x00000015)
 </span></code></pre></div>
-<p>Register field specs use the format-spec language from protocol testing
-in its register form: a <code>B</code> column with no byte range names bits of the
-<strong>register word</strong>, so <code>"ON:B.15 UEN:B.8-9 BRGH:B.3"</code> is bit 15, bits 8-9
-and bit 3 of U1MODE. The word's width is the symbol's size and its byte
-order is the device's (<code>/mem.info</code>), the same fact the scalar types use,
-so a spec never spells an endianness and reads right on either kind of
-core. Bit numbers are LSB0 over the logical word, the hardware
-convention. The packet form with explicit bytes (<code>"ON:B4-1.15"</code>) is still
-accepted, but it pins a byte order, so device files never use it.</p>
-<p>Bit and mask writes are one masked word operation: atomic on the device
-(<code>MEM.M</code>) when it advertises one, otherwise a host-side read +
-write-back that can race an ISR touching the same register (<code>/mem.xor</code>
-always takes that path -- XOR is not expressible as AND/OR masks). A
-symbol marked <code>"rmw": false</code> (write-1-to-clear and self-clearing
-registers) refuses every masked form: write the whole word instead.
-Every mutation is audited in the session log with the word before and
-after.</p>
+<p>To pulse a bit, give <code>/mem.write</code> several values with <code>~</code> waits between
+them. It writes them in order, as <code>/port.rts on ~200ms off</code> sets a line:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>/mem.write U1MODE.ON 0 ~10ms 1   -&gt;   Set U1MODE.ON = 0
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>                                      Set U1MODE.ON = 1
+</span></code></pre></div>
+<p>A wait is a duration with a unit, the same form <code>/proto.send</code> uses. termapy
+checks every value and wait before the first write, so a bad one writes
+nothing. A stop during a wait still writes the last value. The target then
+ends where the whole line leaves it. Each write is audited, and the answer is
+the last write's. A network port refuses a wait, because the network changes
+the timing.</p>
+<p>Register field specs use the format-spec language from protocol testing, in
+its register form. A <code>B</code> column with no byte range names bits of the
+<strong>register word</strong>. So <code>"ON:B.15 UEN:B.8-9 BRGH:B.3"</code> is bit 15, bits 8-9 and
+bit 3 of U1MODE. The word's width is the symbol's size. Its byte order is the
+device's (<code>/mem.info</code>), the same fact the scalar types use. So a spec never
+spells an endianness, and reads right on either kind of core. Bit numbers are
+LSB0 over the logical word, the hardware convention. termapy still accepts
+the packet form with explicit bytes (<code>"ON:B4-1.15"</code>). But that form pins a
+byte order, so device files never use it.</p>
+<p>A bit or mask write is one masked word operation:</p>
+<ul>
+<li>When the device advertises <code>MEM.M</code>, the operation is atomic on the device.</li>
+<li>Otherwise, it is a host-side read + write-back. That can race an ISR that
+  touches the same register.</li>
+</ul>
+<p><code>/mem.xor</code> always takes the read + write-back path, because XOR is not
+expressible as AND/OR masks. A symbol marked <code>"rmw": false</code> (write-1-to-clear
+and self-clearing registers) refuses every masked form. For such a symbol,
+write the whole word instead. termapy audits every mutation in the session
+log, with the word before and after.</p>
 <h2 id="named-targets-stay-inside-their-symbol">Named targets stay inside their symbol<a class="headerlink" href="#named-targets-stay-inside-their-symbol" title="Permanent link">&para;</a></h2>
-<p>A symbol knows how big it is, so a name is honored at its size and its
+<p>A symbol knows how big it is, so termapy honors a name at its size and its
 access:</p>
 <table>
 <thead>
@@ -1985,42 +2004,41 @@ access:</p>
 <p>An untyped symbol of a scalar's size is the linker-map case: a map gives
 every name its size and nothing else. An ELF import types arrays by their
 element and structs by a layout of their members (see
-<a href="symbols.html#types-from-the-debug-info">Symbols</a>), and <code>/mem.read</code> of a
-struct shows each member, with its value in the JSON record's <code>fields</code>. A type wider than the symbol is
-refused (<code>/mem.read gTemp u32</code> would read the next variable), and so are
-bytes that run past its end. A literal address names nothing, so it is
-not bounded.</p>
-<p>A number takes the address grammar's vocabulary, <code>300</code>, <code>0x12C</code> or
-<code>12Ch</code>; bare digits are always decimal, so <code>0100</code> is one hundred, and
-hex bytes (<code>2C01</code>) are refused on a named scalar rather than read as
-some number. A negative value is stored two's complement (<code>-1</code> into a
-<code>u16</code> is <code>FF FF</code>); a value out of range is refused with the range.</p>
-<p>A symbol in <code>text</code> or <code>rodata</code>, code or a constant, is <code>access: ro</code>
-unless its table says otherwise, and every writing command refuses it,
-the same refusal a register gets when its device file marks it
-read-only.</p>
+<a href="symbols.html#types-from-the-debug-info">Symbols</a>). <code>/mem.read</code> of a struct
+shows each member, with its value in the JSON record's <code>fields</code>. termapy
+refuses a type wider than the symbol: <code>/mem.read gTemp u32</code> would read the
+next variable. It also refuses bytes that run past the symbol's end. A
+literal address names nothing, so it is not bounded.</p>
+<p>A number takes the address grammar's vocabulary: <code>300</code>, <code>0x12C</code> or <code>12Ch</code>.
+Bare digits are always decimal, so <code>0100</code> is one hundred. On a named scalar,
+termapy refuses hex bytes (<code>2C01</code>) rather than read them as some number.
+termapy stores a negative value as two's complement (<code>-1</code> into a <code>u16</code> is
+<code>FF FF</code>). It refuses a value out of range, and names the range.</p>
+<p>A symbol in <code>text</code> or <code>rodata</code>, code or a constant, is <code>access: ro</code> unless
+its table says otherwise. Every writing command refuses it. A register gets
+the same refusal when its device file marks it read-only.</p>
 <h2 id="strings">Strings<a class="headerlink" href="#strings" title="Permanent link">&para;</a></h2>
-<p><code>/mem.str &lt;target&gt; {max}</code> reads a NUL-terminated string -- the C string
-at <code>sBanner</code> is a value, not sixteen hex pairs. <code>$(V) &lt;- /mem.str
-sBanner</code> captures the text; the display escapes non-printables; without
-a NUL inside the cap (default 256) the result is marked truncated.
+<p><code>/mem.str &lt;target&gt; {max}</code> reads a NUL-terminated string. The C string at
+<code>sBanner</code> is a value, not sixteen hex pairs. <code>$(V) &lt;- /mem.str sBanner</code>
+captures the text. The display escapes non-printables. Without a NUL inside
+the cap (default 256), termapy marks the result truncated.
 <code>/mem.read &lt;target&gt; char</code> renders one byte as <code>'A' (0x41)</code>.</p>
 <h2 id="two-bargains-your-variables-and-the-silicon">Two bargains: your variables, and the silicon<a class="headerlink" href="#two-bargains-your-variables-and-the-silicon" title="Permanent link">&para;</a></h2>
 <p><code>/mem.*</code> reads two different kinds of address, and they do not come with
 the same guarantee.</p>
-<p><strong>Your build's symbols</strong> -- the RAM and flash a <a href="symbols.html">symbol table</a>
-names -- are the low-cost bargain termapy is built around. Reading
+<p><strong>Your build's symbols</strong> are the RAM and flash a <a href="symbols.html">symbol table</a>
+names. They are the low-cost bargain termapy is built around. Reading
 <code>gTemp</code> observes a variable your firmware already keeps. It has no side
 effect, nothing else is watching that byte, and reading it twice gives
 the same answer twice.</p>
 <p><strong>A <a href="devices.html">device file</a>'s registers</strong> are not that. They are an intrusive probe
 on live silicon, usually through a driver that assumes it is the only
 thing on the bus. Reading a FIFO data port pops a byte the driver never
-receives; reading some status registers clears the flags an interrupt
-was waiting on. The syntax is identical, which is exactly the problem:
-the damage does not look like a terminal error, it looks like a flaky
-<em>device</em>, days later.</p>
-<p>So reads into peripheral space are treated differently:</p>
+receives. Reading some status registers clears the flags an interrupt was
+waiting on. The syntax is identical, and that is exactly the problem. The
+damage does not look like a terminal error. It looks like a flaky <em>device</em>,
+days later.</p>
+<p>So termapy treats reads into peripheral space differently:</p>
 <table>
 <thead>
 <tr>
@@ -2051,161 +2069,185 @@ the damage does not look like a terminal error, it looks like a flaky
 </tr>
 </tbody>
 </table>
-<p><code>/mem.dump UMODE</code> reads UMODE and stops: a dump with no length takes the
+<p><code>/mem.dump UMODE</code> reads UMODE and stops. A dump with no length takes the
 symbol's own size, so naming a register does not sweep its neighbors.</p>
 <p>The count is <strong>distinct registers, not names.</strong> SVD describes a peripheral
-once per operating mode, so a SERCOM's <code>CTRLA</code> arrives as six definitions
-at one address -- <code>I2CM_CTRLA</code>, <code>I2CS_CTRLA</code>, <code>SPIM_CTRLA</code>, <code>SPIS_CTRLA</code>,
-<code>USART_INT_CTRLA</code>, <code>USART_EXT_CTRLA</code>. They are six names for the same four
+once per operating mode. So a SERCOM's <code>CTRLA</code> arrives as six definitions at
+one address: <code>I2CM_CTRLA</code>, <code>I2CS_CTRLA</code>, <code>SPIM_CTRLA</code>, <code>SPIS_CTRLA</code>,
+<code>USART_INT_CTRLA</code> and <code>USART_EXT_CTRLA</code>. They are six names for the same four
 bytes, so reading any one of them counts as one register, not six. The same
-holds across widths: an RTC's <code>MODE0_COUNT</code> (32-bit) and <code>MODE1_COUNT</code>
-(16-bit) share an address, so registers that share any byte count once.
-Neighbors that share none -- <code>DIR</code> and <code>DIRCLR</code> -- count separately, which
-is the sweep.</p>
+holds across widths. An RTC's <code>MODE0_COUNT</code> (32-bit) and <code>MODE1_COUNT</code>
+(16-bit) share an address. So registers that share any byte count once.
+Neighbors that share none, such as <code>DIR</code> and <code>DIRCLR</code>, count separately, and
+that is the sweep.</p>
 <p>Naming a register is a deliberate act and stays allowed, on the same
-principle as writing: <strong>once you name it, it is your call.</strong> What is
-refused is the <em>sweep</em> -- a <code>/mem.dump</code> over a peripheral range reads
-every address in it precisely because it does not know what is there,
-and that is the one move guaranteed to hit something that minds.</p>
-<p>Every allowed peripheral read is logged, beside the write audit:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a># MEM.R 0xBF806000 len=4 regs=UMODE origin=cli
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a># MEM.R 0xBF806014 len=4 regs=UDATA read_effect=UDATA origin=cli
+principle as writing: <strong>once you name it, it is your call.</strong> What termapy
+refuses is the <em>sweep</em>. A <code>/mem.dump</code> over a peripheral range reads every
+address in it, precisely because it does not know what is there. That is the
+one move guaranteed to hit something that minds.</p>
+<p>termapy logs every allowed peripheral read, beside the write audit:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a># MEM.R 0xBF806000 len=4 regs=UMODE origin=cli
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a># MEM.R 0xBF806014 len=4 regs=UDATA read_effect=UDATA origin=cli
 </span></code></pre></div>
-<p>Reads of ordinary memory are not logged -- they have no side effect, and
-logging them would bury the lines that matter. The <code>read_effect=</code> note
-marks a register whose file says reading it changes device state, which
-is what makes a later "what happened on Tuesday?" answerable.</p>
+<p>termapy does not log reads of ordinary memory. They have no side effect, and
+logging them would bury the lines that matter. The <code>read_effect=</code> note marks
+a register whose file says reading it changes device state. That note is
+what makes a later "what happened on Tuesday?" answerable.</p>
 <p>"Every read" includes the one a whole-word <code>/mem.write</code> makes to fill in
-<code>before=</code>: it is logged like any other, and when the target is write-only
-or <code>read_effect</code> it is skipped instead and the audit line says
-<code>before=?</code>. A masked write's read half is recorded by its own audit
-line's <code>before=</code>.</p>
-<p>These gates need no per-register knowledge beyond what a device file
-already carries, which is deliberate. The eight PIC32CM-LE SVDs checked
-populate <code>access</code> but carry no <code>readAction</code> -- the tag that would say
-<em>which</em> registers are destructive to read -- and no
-<code>modifiedWriteValues</code>. Where a vendor's file has them, on a register or
-on a field, the import sets <code>read_effect</code> and <code>rmw: false</code>; where it does
-not, that knowledge lives only in datasheet prose, so termapy refuses the
-sweep rather than pretending to a safety list it cannot have.</p>
-<p>They do need a device file. The gates know only the registers a loaded
-file describes; with none loaded, <code>/mem.dump 0x40000000 0x1000</code> is an
-ungated sweep of whatever sits there. Load the part (<code>/dev.use</code>) before
-handing <code>/mem.*</code> to an agent.</p>
+<code>before=</code>. termapy logs it like any other. When the target is write-only or
+<code>read_effect</code>, termapy skips that read instead, and the audit line says
+<code>before=?</code>. A masked write's own audit line records its read half, in
+<code>before=</code>.</p>
+<p>These gates need no per-register knowledge beyond what a device file already
+carries. This is deliberate. The eight PIC32CM-LE SVDs checked populate
+<code>access</code>, but carry no <code>readAction</code> and no <code>modifiedWriteValues</code>.
+<code>readAction</code> is the tag that would say <em>which</em> registers are destructive to
+read. Where a vendor's file has these tags, on a register or on a field, the import
+sets <code>read_effect</code> and <code>rmw: false</code>. Where it does not, that knowledge lives
+only in datasheet prose. So termapy refuses the sweep, rather than pretend to
+a safety list it cannot have.</p>
+<p>They do need a device file. The gates know only the registers a loaded file
+describes. With none loaded, <code>/mem.dump 0x40000000 0x1000</code> is an ungated
+sweep of whatever sits there. Before you hand <code>/mem.*</code> to an agent, load the
+part (<code>/dev.use</code>).</p>
 <h2 id="the-wire-spec">The wire spec<a class="headerlink" href="#the-wire-spec" title="Permanent link">&para;</a></h2>
-<p>A device supports <code>/mem.*</code> by answering three line-oriented commands.
-This is the whole contract; a drop-in reference implementation ships with
+<p>A device supports <code>/mem.*</code> by answering three line-oriented commands. This
+is the whole contract. A drop-in reference implementation ships with
 termapy: <code>/firmware.copy mem</code> writes <code>termapy_mem.c</code> and its header into
-your tree (see <a href="firmware.html">Firmware</a>). It owns only the wire
-grammar: you hand it a <code>TermapyMem_Ops</code> with two byte operations --
-<code>read(addr, dst, count)</code> and <code>write(addr, src, count)</code> -- an optional
-IRQ-mask <code>lock</code>/<code>unlock</code> pair (that is all <code>MEM.M</code> needs), a
-putchar-compatible output, and the part's memory map -- a table of
-<code>{name, start, size, writable}</code> regions -- once, with <code>TermapyMem_Init</code>;
-each received line then goes to <code>TermapyMem_Cmd</code>. The module checks every
-read against the map and every write against its writable regions before
-a byte op runs, and reports the map in <code>MEM.INFO</code>. Flat-MCU
-implementations of the two ops ship as <code>TermapyMem_DirectRead/Write</code>,
-pure width-aware movers; banked parts, external memories and host tests
-supply their own (the repo's own test drives the module on the host that
-way). The block size, address width and row width are <code>-D</code> knobs in
-<code>termapy_mem.h</code>, which also gives the line-buffer size a full <code>MEM.W</code>
-needs (<code>TERMAPY_MEM_LINE_SIZE</code>). No allocation, no printf.</p>
+your tree (see <a href="firmware.html">Firmware</a>).</p>
+<p>The module owns only the wire grammar. Once, with <code>TermapyMem_Init</code>, you
+hand it:</p>
+<ul>
+<li>a <code>TermapyMem_Ops</code> with two byte operations: <code>read(addr, dst, count)</code> and
+  <code>write(addr, src, count)</code></li>
+<li>an optional IRQ-mask <code>lock</code>/<code>unlock</code> pair (that is all <code>MEM.M</code> needs)</li>
+<li>a putchar-compatible output</li>
+<li>the part's memory map: a table of <code>{name, start, size, writable}</code> regions</li>
+</ul>
+<p>Then each received line goes to <code>TermapyMem_Cmd</code>. Before a byte op runs, the
+module checks every read against the map, and every write against its
+writable regions. It reports the map in <code>MEM.INFO</code>. Flat-MCU implementations
+of the two ops ship as <code>TermapyMem_DirectRead/Write</code>, pure width-aware
+movers. Banked parts, external memories and host tests supply their own. The
+repo's own test drives the module on the host that way. The block size,
+address width and row width are <code>-D</code> knobs in <code>termapy_mem.h</code>. That header
+also gives the line-buffer size a full <code>MEM.W</code> needs
+(<code>TERMAPY_MEM_LINE_SIZE</code>). The module uses no allocation and no printf.</p>
 <p>A MicroPython board gets the same verbs from <code>termapy_mem.py</code>, which the
-ESP32-S3 <a href="boards.html">starter</a> ships. It reads and writes whatever address
-it is given, through <code>machine.mem8/16/32</code> with the same width-aware access,
-and carries no memory map: checking the address is termapy's side. A board
-that needs its own rules passes in a guard, <code>guard(addr, count, write)</code>,
-which sees every access first and refuses it with <code>ERR range</code>.</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>MEM.R &lt;addr&gt; &lt;len&gt;      -&gt;  &lt;ADDR&gt;: &lt;XX XX XX ...&gt;     one or more rows
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>                            OK
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>MEM.W &lt;addr&gt; &lt;hex&gt;      -&gt;  OK
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>MEM.M &lt;addr&gt; &lt;and&gt; &lt;or&gt; -&gt;  &lt;ADDR&gt;: &lt;old word bytes&gt;    the PRE-modify word
-</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>                            OK
-</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>MEM.INFO                -&gt;  {"max_block": 64, "address_bits": 32,
-</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>                             "endian": "le", "modify": true,
-</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>                             "regions": [{"name": "flash", "start": "0x00000000",
-</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>                                          "size": 524288, "w": false},
-</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>                                         {"name": "sram", "start": "0x20000000",
-</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>                                          "size": 65536, "w": true}]}
-</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>                            OK
-</span><span id="__span-5-13"><a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a>any failure             -&gt;  ERR &lt;reason&gt;
+ESP32-S3 <a href="boards.html">starter</a> ships. It reads and writes whatever address it
+is given, through <code>machine.mem8/16/32</code> with the same width-aware access. It
+carries no memory map: checking the address is termapy's side. A board that
+needs its own rules passes in a guard, <code>guard(addr, count, write)</code>. The guard
+sees every access first and refuses it with <code>ERR range</code>.</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>MEM.R &lt;addr&gt; &lt;len&gt;      -&gt;  &lt;ADDR&gt;: &lt;XX XX XX ...&gt;     one or more rows
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>                            OK
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>MEM.W &lt;addr&gt; &lt;hex&gt;      -&gt;  OK
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>MEM.M &lt;addr&gt; &lt;and&gt; &lt;or&gt; -&gt;  &lt;ADDR&gt;: &lt;old word bytes&gt;    the PRE-modify word
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>                            OK
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>MEM.INFO                -&gt;  {"max_block": 64, "address_bits": 32,
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>                             "endian": "le", "modify": true,
+</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>                             "regions": [{"name": "flash", "start": "0x00000000",
+</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>                                          "size": 524288, "w": false},
+</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>                                         {"name": "sram", "start": "0x20000000",
+</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>                                          "size": 65536, "w": true}]}
+</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a>                            OK
+</span><span id="__span-6-13"><a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a>any failure             -&gt;  ERR &lt;reason&gt;
 </span></code></pre></div>
 <ul>
-<li><code>&lt;addr&gt;</code> is sent as <code>0x</code>-prefixed hex; <code>&lt;len&gt;</code> is decimal; <code>&lt;hex&gt;</code> is
-  contiguous hex pairs (<code>1B00</code>). Parse the address with <code>strtoul(s, 0, 16)</code>
-  and it accepts either form.</li>
+<li>termapy sends <code>&lt;addr&gt;</code> as <code>0x</code>-prefixed hex. <code>&lt;len&gt;</code> is decimal. <code>&lt;hex&gt;</code> is
+  contiguous hex pairs (<code>1B00</code>). Parse the address with <code>strtoul(s, 0, 16)</code>,
+  which accepts either form.</li>
 <li>A row is the address of its first byte in upper-case hex (8 digits on a
-  32-bit part), a colon, then hex pairs separated by spaces. Rows may be
-  any length; 16 bytes is conventional. termapy checks that consecutive
-  rows are contiguous and that they add up to <code>&lt;len&gt;</code>.</li>
-<li>Every successful command ends with a line reading exactly <code>OK</code>. Any
-  failure is a single line <code>ERR &lt;reason&gt;</code>; the demo device and the
-  reference module use <code>usage</code>, <code>length</code> (more than <code>max_block</code> bytes) and
-  <code>range</code> (outside the memory map, or a write to a read-only region).</li>
-<li>Lines that are none of row / <code>OK</code> / <code>ERR</code> are ignored, so a monitor that
-  echoes the command or prints a prompt is fine.</li>
-<li><code>MEM.M</code> is optional: an atomic masked write, <code>word = (word &amp; and) | or</code>
-  with interrupts masked, width from the masks' digit count (2/4/8 hex
-  digits = u8/u16/u32, address aligned to the width). Its reply is one
-  row carrying the PRE-modify word, so the host's audit line gets a true
-  "before" without a separate racy read. Without it, termapy's bit and
-  mask writes fall back to read + write-back, which can race an ISR.</li>
+  32-bit part). Then come a colon and hex pairs separated by spaces. A row
+  may be any length; 16 bytes is conventional. termapy checks that
+  consecutive rows are contiguous and that they add up to <code>&lt;len&gt;</code>.</li>
+<li>
+<p>Every successful command ends with a line reading exactly <code>OK</code>. Any
+  failure is a single line <code>ERR &lt;reason&gt;</code>. The demo device and the reference
+  module use these reasons:</p>
+</li>
+<li>
+<p><code>usage</code></p>
+</li>
+<li><code>length</code> (more than <code>max_block</code> bytes)</li>
+<li>
+<p><code>range</code> (outside the memory map, or a write to a read-only region)</p>
+</li>
+<li>
+<p>termapy ignores lines that are none of row / <code>OK</code> / <code>ERR</code>. So a monitor
+  that echoes the command or prints a prompt is fine.</p>
+</li>
+<li><code>MEM.M</code> is optional. It is an atomic masked write,
+  <code>word = (word &amp; and) | or</code>, with interrupts masked. The width comes from
+  the masks' digit count: 2/4/8 hex digits = u8/u16/u32, with the address
+  aligned to the width. Its reply is one row carrying the PRE-modify word. So
+  the host's audit line gets a true "before" without a separate racy read.
+  Without <code>MEM.M</code>, termapy's bit and mask writes fall back to read +
+  write-back, which can race an ISR.</li>
 <li><code>MEM.INFO</code> is optional. When the device answers it, termapy learns the
   block limit, address width, byte order and whether <code>MEM.M</code> exists
-  (<code>"modify": true</code>) from the device itself and no profile block is
-  needed. Without it, the defaults are 64 / 32 / <code>le</code> / no.</li>
-<li><code>regions</code> in <code>MEM.INFO</code> is optional too: the device's memory map, one
-  object per region in the device's order, <code>start</code> as <code>0x</code> plus the
-  address width's hex digits, <code>size</code> in decimal bytes, <code>w</code> whether
-  <code>MEM.W</code> and <code>MEM.M</code> may write there. termapy stores it with the rest of
-  the <code>MEM.INFO</code> record (<code>/mem.info</code>'s <code>device_info</code>) and does not act on
-  it; a device without it loses nothing.</li>
-<li>The copy loop should store at the natural width when the length is 2 or
-  4 and the address is aligned: a byte store to a peripheral register is a
-  bus fault on PIC32 and Cortex-M.</li>
+  (<code>"modify": true</code>). It learns them from the device itself, and needs no
+  profile block. Without <code>MEM.INFO</code>, the defaults are 64 / 32 / <code>le</code> / no.</li>
+<li>
+<p><code>regions</code> in <code>MEM.INFO</code> is optional too. It is the device's memory map,
+  one object per region in the device's order:</p>
+</li>
+<li>
+<p><code>start</code> is <code>0x</code> plus the address width's hex digits.</p>
+</li>
+<li><code>size</code> is in decimal bytes.</li>
+<li><code>w</code> says whether <code>MEM.W</code> and <code>MEM.M</code> may write there.</li>
 </ul>
-<p>The demo device (<code>termapy --demo</code>) is the reference implementation: it
-serves 16 KB of memory from <code>0x0000</code> and the UART SFR window at <code>0xBF806000</code>,
-seeded so the demo symbol table's names read as real values (<code>gTemp</code> is
-27, <code>U1MODE</code> has <code>ON</code> and <code>BRGH</code> set). Its older <code>mem &lt;addr&gt; [count]</code> /
-<code>mem &lt;addr&gt; =&lt;hex&gt;</code> command serves the same bytes through a typical
-monitor's own grammar -- the worked example for the template dialect below.</p>
+<p>termapy stores the map with the rest of the <code>MEM.INFO</code> record
+  (<code>/mem.info</code>'s <code>device_info</code>), and does not act on it. A device without it
+  loses nothing.</p>
+<ul>
+<li>When the length is 2 or 4 and the address is aligned, make the copy loop
+  store at the natural width. A byte store to a peripheral register is a bus
+  fault on PIC32 and Cortex-M.</li>
+</ul>
+<p>The demo device (<code>termapy --demo</code>) is the reference implementation. It
+serves 16 KB of memory from <code>0x0000</code>, and the UART SFR window at
+<code>0xBF806000</code>. The demo seeds both, so that the demo symbol table's names
+read as real values: <code>gTemp</code> is 27, and <code>U1MODE</code> has <code>ON</code> and <code>BRGH</code> set. Its
+older <code>mem &lt;addr&gt; [count]</code> / <code>mem &lt;addr&gt; =&lt;hex&gt;</code> command serves the same
+bytes through a typical monitor's own grammar. It is the worked example for
+the template dialect below.</p>
 <h2 id="the-profile-block">The profile block<a class="headerlink" href="#the-profile-block" title="Permanent link">&para;</a></h2>
 <p>When the device has no <code>MEM.INFO</code>, or you want to pin the facts, add a
 <code>memory</code> block to the <a href="authoring-profiles.html">profile</a>:</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nt">"memory"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span><span class="nt">"dialect"</span><span class="p">:</span><span class="w"> </span><span class="s2">"termapy"</span><span class="p">,</span>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">  </span><span class="nt">"max_block"</span><span class="p">:</span><span class="w"> </span><span class="mi">64</span><span class="p">,</span>
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">  </span><span class="nt">"address_bits"</span><span class="p">:</span><span class="w"> </span><span class="mi">32</span><span class="p">,</span>
-</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">  </span><span class="nt">"endian"</span><span class="p">:</span><span class="w"> </span><span class="s2">"le"</span>
-</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="p">}</span>
-</span></code></pre></div>
-<p>Explicit profile values win over <code>MEM.INFO</code>, which wins over the
-defaults; <code>/mem.info</code> shows which source each fact came from. <code>dialect</code>
-names the wire grammar: <code>termapy</code> is the spec above. An unrecognized
-dialect loads but <code>/mem.*</code> refuse to guess.</p>
-<p>With no profile block at all, a connected device that never answers
-<code>MEM.INFO</code> is remembered as having <strong>no memory interface</strong> for the rest
-of the connection: every <code>/mem.*</code> refuses immediately with the recorded
-reason (no per-command timeouts) until <code>/mem.info</code> retries the probe or
-you reconnect. A profile block is the author vouching for the device,
-so its presence always proceeds. A template block whose <code>write</code> is
-omitted is <strong>read-only</strong>: writes and bit operations refuse before
-touching the device.</p>
-<h2 id="a-device-with-its-own-grammar-the-template-dialect">A device with its own grammar: the template dialect<a class="headerlink" href="#a-device-with-its-own-grammar-the-template-dialect" title="Permanent link">&para;</a></h2>
-<p>Most monitors already have a peek/poke command. Describe it and <code>/mem.*</code>
-speak it -- names, chunking, the audit line and the MCP gate all stay:</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nt">"memory"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">  </span><span class="nt">"dialect"</span><span class="p">:</span><span class="w"> </span><span class="s2">"template"</span><span class="p">,</span>
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">  </span><span class="nt">"read"</span><span class="p">:</span><span class="w"> </span><span class="s2">"mem {addr:X} {len}"</span><span class="p">,</span>
-</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">  </span><span class="nt">"write"</span><span class="p">:</span><span class="w"> </span><span class="s2">"mem {addr:X} ={byte:02X}"</span><span class="p">,</span>
-</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">  </span><span class="nt">"ack"</span><span class="p">:</span><span class="w"> </span><span class="s2">"^ok\\b"</span><span class="p">,</span>
-</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="w">  </span><span class="nt">"error"</span><span class="p">:</span><span class="w"> </span><span class="s2">"(?i)^\\s*err\\b"</span><span class="p">,</span>
-</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="w">  </span><span class="nt">"max_block"</span><span class="p">:</span><span class="w"> </span><span class="mi">256</span><span class="p">,</span>
-</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="w">  </span><span class="nt">"address_bits"</span><span class="p">:</span><span class="w"> </span><span class="mi">32</span><span class="p">,</span>
-</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="w">  </span><span class="nt">"endian"</span><span class="p">:</span><span class="w"> </span><span class="s2">"le"</span>
-</span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a><span class="p">}</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">  </span><span class="nt">"dialect"</span><span class="p">:</span><span class="w"> </span><span class="s2">"termapy"</span><span class="p">,</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">  </span><span class="nt">"max_block"</span><span class="p">:</span><span class="w"> </span><span class="mi">64</span><span class="p">,</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">  </span><span class="nt">"address_bits"</span><span class="p">:</span><span class="w"> </span><span class="mi">32</span><span class="p">,</span>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">  </span><span class="nt">"endian"</span><span class="p">:</span><span class="w"> </span><span class="s2">"le"</span>
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="p">}</span>
+</span></code></pre></div>
+<p>Explicit profile values win over <code>MEM.INFO</code>, which wins over the defaults.
+<code>/mem.info</code> shows which source each fact came from. <code>dialect</code> names the wire
+grammar: <code>termapy</code> is the spec above. An unrecognized dialect loads, but
+<code>/mem.*</code> refuse to guess.</p>
+<p>With no profile block at all, a connected device may never answer
+<code>MEM.INFO</code>. If so, termapy remembers it as having <strong>no memory interface</strong> for
+the rest of the connection. Every <code>/mem.*</code> refuses immediately with the
+recorded reason, with no per-command timeouts. This lasts until <code>/mem.info</code>
+retries the probe, or you reconnect. A profile block is the author vouching for the
+device, so when one is present, <code>/mem.*</code> always proceeds. A template block
+without <code>write</code> is <strong>read-only</strong>. Writes and bit operations refuse before
+they touch the device.</p>
+<h2 id="a-device-with-its-own-grammar-the-template-dialect">A device with its own grammar: the template dialect<a class="headerlink" href="#a-device-with-its-own-grammar-the-template-dialect" title="Permanent link">&para;</a></h2>
+<p>Most monitors already have a peek/poke command. When you describe it,
+<code>/mem.*</code> speak it. Names, chunking, the audit line and the MCP gate all stay:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nt">"memory"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">  </span><span class="nt">"dialect"</span><span class="p">:</span><span class="w"> </span><span class="s2">"template"</span><span class="p">,</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="w">  </span><span class="nt">"read"</span><span class="p">:</span><span class="w"> </span><span class="s2">"mem {addr:X} {len}"</span><span class="p">,</span>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="w">  </span><span class="nt">"write"</span><span class="p">:</span><span class="w"> </span><span class="s2">"mem {addr:X} ={byte:02X}"</span><span class="p">,</span>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="w">  </span><span class="nt">"ack"</span><span class="p">:</span><span class="w"> </span><span class="s2">"^ok\\b"</span><span class="p">,</span>
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="w">  </span><span class="nt">"error"</span><span class="p">:</span><span class="w"> </span><span class="s2">"(?i)^\\s*err\\b"</span><span class="p">,</span>
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="w">  </span><span class="nt">"max_block"</span><span class="p">:</span><span class="w"> </span><span class="mi">256</span><span class="p">,</span>
+</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="w">  </span><span class="nt">"address_bits"</span><span class="p">:</span><span class="w"> </span><span class="mi">32</span><span class="p">,</span>
+</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a><span class="w">  </span><span class="nt">"endian"</span><span class="p">:</span><span class="w"> </span><span class="s2">"le"</span>
+</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a><span class="p">}</span>
 </span></code></pre></div>
 <table>
 <thead>
@@ -2254,17 +2296,18 @@ speak it -- names, chunking, the audit line and the MCP gate all stay:</p>
 <tr>
 <td><code>settle_ms</code></td>
 <td>100</td>
-<td>Idle gap that ends a reply</td>
+<td>Idle gap that ends a reply: ms, or a time with its unit (<code>"50ms"</code>)</td>
 </tr>
 </tbody>
 </table>
-<p>Reads are chunked to <code>max_block</code> (the device's count limit); a <code>{byte}</code>
+<p>termapy chunks reads to <code>max_block</code> (the device's count limit). A <code>{byte}</code>
 write template sends one command per byte, so a 4-byte write is four
-exchanges. The device's own error line is reported as
+exchanges. termapy reports the device's own error line as
 <code>Device error: err: address range ... not mapped</code>. The demo ships
-<code>demo_legacy.profile.json</code> with exactly this block: <code>/profile.load
-demo_legacy.profile.json</code> then <code>/mem.dump gTemp 16</code> reads the same bytes
-through the legacy <code>mem</code> grammar; <code>/profile.unload</code> returns to the spec.</p>
+<code>demo_legacy.profile.json</code> with exactly this block. After
+<code>/profile.load demo_legacy.profile.json</code>, <code>/mem.dump gTemp 16</code> reads the same
+bytes through the legacy <code>mem</code> grammar. <code>/profile.unload</code> returns to the
+spec.</p>
 <p>See also: <a href="symbols.html">Symbols</a> for the address grammar and the symbol
 table, <a href="mcp-server.html">MCP server</a> for the confirm gate.</p>
 
@@ -2365,7 +2408,7 @@ table, <a href="mcp-server.html">MCP server</a> for the confirm gate.</p>
       <script id="__config" type="application/json">{"annotate":null,"base":".","features":["navigation.footer"],"redirect":null,"search":"./assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
     
     
-      <script src="./assets/javascripts/bundle.6e080b7b.min.js"></script>
+      <script src="./assets/javascripts/bundle.40ef154a.min.js"></script>
       
       
     

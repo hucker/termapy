@@ -23,18 +23,18 @@
       
       
       <link rel="icon" href="./assets/images/favicon.png">
-      <meta name="generator" content="zensical-0.1.6">
+      <meta name="generator" content="zensical-0.1.7">
     
     
       
-        <title>Data Capture - Termapy Help v0.85.0</title>
+        <title>Data Capture - Termapy Help v0.86.0</title>
       
     
     
       
         
       
-      <link rel="stylesheet" href="./assets/stylesheets/modern/main.66234c7e.min.css">
+      <link rel="stylesheet" href="./assets/stylesheets/modern/main.eb881c21.min.css">
       
         
           
@@ -91,7 +91,7 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="./index.html" title="Termapy Help v0.85.0" class="md-header__button md-logo" aria-label="Termapy Help v0.85.0" data-md-component="logo">
+    <a href="./index.html" title="Termapy Help v0.86.0" class="md-header__button md-logo" aria-label="Termapy Help v0.86.0" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
@@ -106,7 +106,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            Termapy Help v0.85.0
+            Termapy Help v0.86.0
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -178,13 +178,13 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="./index.html" title="Termapy Help v0.85.0" class="md-nav__button md-logo" aria-label="Termapy Help v0.85.0" data-md-component="logo">
+    <a href="./index.html" title="Termapy Help v0.86.0" class="md-nav__button md-logo" aria-label="Termapy Help v0.86.0" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
 
     </a>
-    Termapy Help v0.85.0
+    Termapy Help v0.86.0
   </label>
   
   <ul class="md-nav__list" data-md-scrollfix>
@@ -1774,18 +1774,27 @@ file, its size and, for text and structured captures, its lines:
 value is the bytes written, and its data the file, bytes, lines and seconds.
 The line is its answer, so <code>/cap.stop --json</code> holds it in <code>output_lines</code> and
 <code>--silent</code> prints nothing. With no capture running it says so.</p>
-<p>While a capture runs, its file is the capture's. A <code>&gt;</code> or <code>&gt;&gt;</code>, <code>/cap.out</code>,
-<code>/cap.poll --overwrite</code>, <code>/cap.rename</code> or <code>/cap.delete</code> that names it fails
-with <code>File in use: log.txt (the running capture writes it)</code> and changes
-nothing; <code>/cap.stop</code> frees it.</p>
+<p>While a capture runs, its file is the capture's. These fail if they name
+that file:</p>
+<ul>
+<li>a <code>&gt;</code> or <code>&gt;&gt;</code></li>
+<li><code>/cap.out</code></li>
+<li><code>/cap.poll --overwrite</code></li>
+<li><code>/cap.rename</code></li>
+<li><code>/cap.delete</code></li>
+</ul>
+<p>Each fails with <code>File in use: log.txt (the running capture writes it)</code> and
+changes nothing. <code>/cap.stop</code> frees the file. Closing the port ends the
+capture too.</p>
 <h2 id="text-capture-timed">Text capture (timed)<a class="headerlink" href="#text-capture-timed" title="Permanent link">&para;</a></h2>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>/cap.text &lt;file&gt; timeout=&lt;dur&gt; {mode=new|append} {echo=on|off} {cmd=... (must be last)}
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>/cap.stop
 </span></code></pre></div>
-<p>File is always the first argument. All keywords can appear in any order
-except <code>cmd=</code> which must be last (it consumes everything after it).
+<p>File is always the first argument. All keywords can appear in any order,
+except <code>cmd=</code>. <code>cmd=</code> must be last, because it consumes everything after it.
 Mode defaults to <code>new</code>. Duration: e.g. <code>2s</code>, <code>500ms</code>.
-Data is written as ANSI-stripped text, one line at a time.</p>
+The capture ends when that time is up, even if the device sends nothing.
+termapy writes the data as ANSI-stripped text, one line at a time.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>/cap.text log.txt timeout=3s cmd=AT+INFO
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>/cap.text session.txt timeout=10s mode=append
 </span></code></pre></div>
@@ -1793,7 +1802,8 @@ Data is written as ANSI-stripped text, one line at a time.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>/cap.bin &lt;file&gt; bytes=&lt;N&gt; {mode=new|append} {timeout=&lt;dur&gt;} {cmd=... (must be last)}
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>/cap.stop
 </span></code></pre></div>
-<p>Captures raw binary bytes straight to a file.</p>
+<p>Captures raw binary bytes straight to a file. It ends at <code>bytes=</code>, or when
+<code>timeout=</code> runs out, with the bytes that came by then.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>/cap.bin raw.bin bytes=256 cmd=read_all
 </span></code></pre></div>
 <p>This records what the device sends for one capture. To log every byte in both directions for a whole session, see <a href="ports.html#logging-the-raw-traffic">Logging the raw traffic</a>.</p>
@@ -1834,8 +1844,8 @@ Byte ranges are 1-based. Omit names for unnamed columns.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>/cap.poll {count=N} {delay=&lt;dur&gt;} {file=&lt;name&gt;} {labels=&lt;names&gt;} {regex=&lt;pattern&gt;} {fmt=csv|json} {timeout=&lt;dur&gt;} {--overwrite} {--notime} cmd=&lt;commands&gt;
 </span></code></pre></div>
 <p>Runs commands on a schedule and collects their responses. Unlike the
-other <code>/cap.*</code> variants (which passively capture device output), <code>/cap.poll</code>
-actively issues commands and records each response as a row.</p>
+other <code>/cap.*</code> variants, <code>/cap.poll</code> actively issues commands and records
+each response as a row. The others passively capture device output.</p>
 <p>Without <code>file=</code>, results go only to the terminal. With <code>file=</code>, results
 also stream to a CSV or JSONL file.</p>
 <p>Simplest form -- 60 samples at 1s intervals, terminal only:</p>
@@ -1847,76 +1857,108 @@ also stream to a CSV or JSONL file.</p>
 <p>Extract a number from a prose response with a regex:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>/cap.poll count=10 regex=[-\d.]+ cmd=AT+TEMP
 </span></code></pre></div>
-<p>Defaults: <code>count=60</code>, <code>delay=1s</code>, <code>fmt=csv</code>, <code>timeout=1s</code>. Use <code>delay=0</code>
-to go as fast as possible. Without <code>regex=</code>, the first sample must be a
-numeric value or the command aborts.</p>
+<p>Defaults: <code>count=60</code>, <code>delay=1s</code>, <code>fmt=csv</code>, <code>timeout=1s</code>. To go as fast
+as possible, use <code>delay=0</code>. Without <code>regex=</code>, the first sample must be a
+numeric value, or the command aborts.</p>
 <h2 id="a-commands-output-to-a-file-capout-and">A command's output to a file: <code>/cap.out</code>, <code>&gt;</code> and <code>&gt;&gt;</code><a class="headerlink" href="#a-commands-output-to-a-file-capout-and" title="Permanent link">&para;</a></h2>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>/cfg.list &gt; configs.txt
 </span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>/term.info --json &gt;&gt; info.jsonl
 </span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>/cap.out &lt;file&gt; {mode=new|append} cmd=&lt;command&gt;
 </span></code></pre></div>
 <p>End a termapy line with <code>&gt; file</code> to write what the command prints to that
-file in <code>cap/</code> instead of the screen, or <code>&gt;&gt; file</code> to add to its end. The
-line is <code>/cap.out file mode=new cmd=&lt;line&gt;</code> (<code>mode=append</code> for <code>&gt;&gt;</code>), and
-the reply names the file in full. An absolute path, or one with <code>..</code>, writes
-where it says; a confined session (MCP, a <code>--web</code> session served to the
-network) refuses it. <code>$(X) &lt;- line &gt; file</code> writes the file too, and the
-variable keeps its path. A file name some OS cannot hold, such as <code>nul</code>,
-<code>aux.txt</code> or <code>a:b</code>, is refused on every OS, here and for every capture; see
-<a href="config.html#creating-a-new-config">Creating a new config</a>.</p>
-<p>The command runs as typed and keeps its own flags: <code>--json</code> writes its JSON
-envelope, one line per run, so a file of appended runs is JSON Lines, and a
-flag before <code>cmd=</code> is <code>/cap.out</code>'s own (<code>/cap.out --silent ...</code> prints no
-reply). A <code>&gt;</code> inside quotes or inside a word is text, and so is any <code>&gt;</code> in a
-line for the device or in a command that takes its text as written
-(<code>/term.send ls &gt; out.txt</code> goes to the device's shell). The line runs at
-normal unless it names a level, whatever the session's. A command that fails
-before printing leaves the file as it was. A device's reply is
+file in <code>cap/</code> instead of the screen. To add to the file's end instead, end
+the line with <code>&gt;&gt; file</code>. The line is <code>/cap.out file mode=new cmd=&lt;line&gt;</code> (<code>mode=append</code>
+for <code>&gt;&gt;</code>). The reply names the file in full.</p>
+<p>An absolute path, or one with <code>..</code>, writes where it says. A confined
+session (MCP, a <code>--web</code> session served to the network) refuses it.
+<code>$(X) &lt;- line &gt; file</code> writes the file too, and the variable keeps its path.
+termapy refuses a file name some OS cannot hold, such as <code>nul</code>, <code>aux.txt</code>
+or <code>a:b</code>. It refuses such a name on every OS, here and for every capture;
+see <a href="config.html#creating-a-new-config">Creating a new config</a>.</p>
+<p>The command runs as typed and keeps its own flags. <code>--json</code> writes its JSON
+envelope, one line per run, so a file of appended runs is JSON Lines. A
+flag before <code>cmd=</code> is <code>/cap.out</code>'s own: <code>/cap.out --silent ...</code> prints no
+reply.</p>
+<p>A <code>&gt;</code> inside quotes or inside a word is text. So is any <code>&gt;</code> in a line for
+the device, or in a command that takes its text as written. For example,
+<code>/term.send ls &gt; out.txt</code> goes to the device's shell. The line runs at
+normal unless it names a level, whatever the session's level is. A command
+that fails before printing leaves the file as it was. A device's reply is
 <code>/cap.text cmd=</code>'s, not <code>/cap.out</code>'s.</p>
 <h2 id="format-spec-quick-reference">Format spec quick reference<a class="headerlink" href="#format-spec-quick-reference" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
-<th>Spec</th>
+<th>Format spec</th>
+<th>C type</th>
 <th>Meaning</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>U1</code></td>
-<td>1-byte unsigned</td>
+<td><code>uint8_t</code></td>
+<td>1 unsigned byte</td>
 </tr>
 <tr>
 <td><code>U1-2</code></td>
+<td><code>uint16_t</code></td>
 <td>2-byte unsigned, big-endian</td>
 </tr>
 <tr>
 <td><code>U2-1</code></td>
+<td><code>uint16_t</code></td>
 <td>2-byte unsigned, little-endian</td>
 </tr>
 <tr>
 <td><code>U1-4</code></td>
-<td>4-byte unsigned</td>
+<td><code>uint32_t</code></td>
+<td>4-byte unsigned, big-endian</td>
+</tr>
+<tr>
+<td><code>U1-8</code></td>
+<td><code>uint64_t</code></td>
+<td>8-byte unsigned, big-endian</td>
+</tr>
+<tr>
+<td><code>I1</code></td>
+<td><code>int8_t</code></td>
+<td>1 signed byte</td>
 </tr>
 <tr>
 <td><code>I1-2</code></td>
-<td>2-byte signed integer</td>
+<td><code>int16_t</code></td>
+<td>2-byte signed, big-endian</td>
+</tr>
+<tr>
+<td><code>I1-4</code></td>
+<td><code>int32_t</code></td>
+<td>4-byte signed, big-endian</td>
+</tr>
+<tr>
+<td><code>I1-8</code></td>
+<td><code>int64_t</code></td>
+<td>8-byte signed, big-endian</td>
 </tr>
 <tr>
 <td><code>F1-4</code></td>
+<td><code>float</code></td>
 <td>4-byte IEEE 754 float</td>
 </tr>
 <tr>
 <td><code>F1-8</code></td>
-<td>8-byte double</td>
+<td><code>double</code></td>
+<td>8-byte IEEE 754 double</td>
 </tr>
 <tr>
 <td><code>S1-10</code></td>
+<td><code>char[10]</code></td>
 <td>10-byte ASCII string</td>
 </tr>
 <tr>
 <td><code>H1-4</code></td>
-<td>4 bytes as combined hex</td>
+<td></td>
+<td>4 bytes as hex (e.g. <code>0A1BFF03</code>)</td>
 </tr>
 </tbody>
 </table>
@@ -1950,14 +1992,17 @@ tracks the last-used number across sessions, with rollover.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>/cap.text log_$(n000).txt timeout=3s cmd=AT+INFO
 </span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a># → log_000.txt, log_001.txt, log_002.txt, ...
 </span></code></pre></div>
-<p>Bare filenames are saved to the per-config <code>cap/</code> directory.
+<p>termapy saves bare filenames to the per-config <code>cap/</code> directory.
 A progress bar and Stop button overlay the toolbar during capture:</p>
 <p><img alt="Capture in progress" src="img/doc_13_cap_progress.svg" /></p>
 <p>When a capture ends, the completion line reports the file, its size, and
-the wall time it ran, e.g. <code>Capture complete: cap/log.txt (2.0 KB in 3.2s)</code>.</p>
+the wall time it ran, e.g. <code>Capture complete: cap/log.txt (2.0 KB in 3.2s)</code>.
+In the TUI, the file's name is a link. A click opens the file in your
+viewer. With no desktop to open it on (over SSH), a click prints it in the
+log window.</p>
 <p><code>/cap.list</code> lists the folder newest first with size and age (records under
-<code>--json</code>), <code>/cap.rename &lt;old&gt; &lt;new&gt;</code> renames a file, and the <strong>Cap</strong> button
-opens the cap/ folder.</p>
+<code>--json</code>). <code>/cap.rename &lt;old&gt; &lt;new&gt;</code> renames a file. The <strong>Cap</strong> button
+opens the cap/ folder, or lists it where there is no desktop.</p>
 
 
 
@@ -2056,7 +2101,7 @@ opens the cap/ folder.</p>
       <script id="__config" type="application/json">{"annotate":null,"base":".","features":["navigation.footer"],"redirect":null,"search":"./assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
     
     
-      <script src="./assets/javascripts/bundle.6e080b7b.min.js"></script>
+      <script src="./assets/javascripts/bundle.40ef154a.min.js"></script>
       
       
     

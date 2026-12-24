@@ -23,18 +23,18 @@
       
       
       <link rel="icon" href="./assets/images/favicon.png">
-      <meta name="generator" content="zensical-0.1.6">
+      <meta name="generator" content="zensical-0.1.7">
     
     
       
-        <title>Configuration - Termapy Help v0.85.0</title>
+        <title>Configuration - Termapy Help v0.86.0</title>
       
     
     
       
         
       
-      <link rel="stylesheet" href="./assets/stylesheets/modern/main.66234c7e.min.css">
+      <link rel="stylesheet" href="./assets/stylesheets/modern/main.eb881c21.min.css">
       
         
           
@@ -91,7 +91,7 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="./index.html" title="Termapy Help v0.85.0" class="md-header__button md-logo" aria-label="Termapy Help v0.85.0" data-md-component="logo">
+    <a href="./index.html" title="Termapy Help v0.86.0" class="md-header__button md-logo" aria-label="Termapy Help v0.86.0" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
@@ -106,7 +106,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            Termapy Help v0.85.0
+            Termapy Help v0.86.0
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -178,13 +178,13 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="./index.html" title="Termapy Help v0.85.0" class="md-nav__button md-logo" aria-label="Termapy Help v0.85.0" data-md-component="logo">
+    <a href="./index.html" title="Termapy Help v0.86.0" class="md-nav__button md-logo" aria-label="Termapy Help v0.86.0" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
 
     </a>
-    Termapy Help v0.85.0
+    Termapy Help v0.86.0
   </label>
   
   <ul class="md-nav__list" data-md-scrollfix>
@@ -1806,101 +1806,161 @@
 <code>~/.config/termapy</code> on Linux (respects <code>XDG_CONFIG_HOME</code>).</p>
 <h2 id="creating-a-new-config">Creating a new config<a class="headerlink" href="#creating-a-new-config" title="Permanent link">&para;</a></h2>
 <p>When you create a new config (first run, or <strong>Cfg → New</strong>), termapy shows
-a quick-setup dialog where you pick a name, a serial port, and a baud
-rate.  Hit <strong>Connect</strong> to save and connect, or <strong>Advanced</strong> to drop into
-the full JSON editor for fine-grained control.</p>
-<p>A config's name is its folder's and its file's, and a config travels in
-git, so termapy refuses a name any OS it supports cannot hold, on every
-OS: Windows' device names in any case and with any extension (<code>CON</code>,
-<code>NUL</code>, <code>AUX</code>, <code>PRN</code>, <code>CONIN$</code>, <code>CONOUT$</code>, <code>COM0</code> to <code>COM9</code> and <code>LPT0</code> to
-<code>LPT9</code>, and <code>COM¹</code> to <code>COM³</code> and <code>LPT¹</code> to <code>LPT³</code> with superscript
-digits), the characters <code>&lt; &gt; : " | ? *</code>, and a name ending in a dot.
-This holds for a rename too, for a file renamed in a data folder, and for
-every file termapy makes from a name you type: a capture or a <code>&gt;</code>
-redirect, <code>/cap.poll</code>, <code>/profile.save</code>, the session log, <code>/run.record</code>
-and the script and protocol editors' Save.  On Windows such a file would
-be the device: <code>&gt; nul</code> would answer with a path and keep nothing.  A
-device name is no config on any OS: termapy neither lists nor opens one,
-so <code>termapy COM7</code> is always the port.  A config made before with one of
-the characters still opens.</p>
+a quick-setup dialog. In it, you pick a name, a serial port and a baud rate.
+To save the config and connect, click <strong>Connect</strong>. For fine-grained control,
+click <strong>Advanced</strong> to open the full JSON editor.</p>
+<p>A config's name is also the name of its folder and its file, and a config
+travels in git. So, on every OS, termapy refuses a name that any OS it
+supports cannot hold:</p>
+<ul>
+<li>
+<p>Windows' device names, in any case and with any extension:</p>
+</li>
+<li>
+<p><code>CON</code>, <code>NUL</code>, <code>AUX</code>, <code>PRN</code>, <code>CONIN$</code> and <code>CONOUT$</code></p>
+</li>
+<li><code>COM0</code> to <code>COM9</code> and <code>LPT0</code> to <code>LPT9</code></li>
+<li>
+<p><code>COM¹</code> to <code>COM³</code> and <code>LPT¹</code> to <code>LPT³</code>, with superscript digits</p>
+</li>
+<li>
+<p>the characters <code>&lt; &gt; : " | ? *</code></p>
+</li>
+<li>a name ending in a dot</li>
+</ul>
+<p>termapy also refuses such a name for a rename, and for a file renamed in a
+data folder. It refuses one too for every file it makes from a name you
+type:</p>
+<ul>
+<li>a capture or a <code>&gt;</code> redirect</li>
+<li><code>/cap.poll</code></li>
+<li><code>/profile.save</code></li>
+<li>the session log</li>
+<li><code>/run.record</code></li>
+<li>the script and protocol editors' Save</li>
+</ul>
+<p>On Windows, such a file would be the device: <code>&gt; nul</code> would answer with a
+path and keep nothing. A device name is no config on any OS. termapy neither
+lists nor opens one, so <code>termapy COM7</code> is always the port. A config made
+before with one of the characters still opens.</p>
+<p>On every OS, termapy reads a name you type to open a config in any case.
+<code>/cfg.load demo</code> and <code>termapy DEMO</code> both open <code>demo/DEMO.cfg</code>. The session
+keeps the name as the disk spells it, so <code>/cfg.list</code> marks it.</p>
 <p><img alt="New config quick-setup dialog" src="img/doc_30_new_cfg.png" /></p>
 <h2 id="json-config-file">JSON config file<a class="headerlink" href="#json-config-file" title="Permanent link">&para;</a></h2>
-<p>Each configuration is stored as a JSON file at <code>&lt;config_dir&gt;/&lt;name&gt;/&lt;name&gt;.cfg</code>.
-On first run, <code>termapy</code> creates a default config for you. You can edit it
-from within the app by clicking the center title bar button or using <code>/cfg</code>.</p>
-<p>The keys are kept in one order, grouped by what they set: identity, port,
-connecting, line text, display, device replies, device profile, files,
-protocol tests, startup and frontends, buttons. termapy writes every
-config that way, the editor's Save included, so a key you add anywhere
-moves to its group.</p>
-<p><strong>Finding a key.</strong> The editor's <strong>Find</strong> button, or <strong>Ctrl+F</strong> (<strong>Alt+F</strong>
-in VS Code, whose terminal keeps Ctrl+F for its own find), opens a find
-bar under the text. It matches any text, keys or values, as typed:
-literal and case-insensitive, so <code>$(CFG)</code> finds the prompt template.
-Enter or Down selects the next match and Up the previous, wrapping at
-either end; the help panel follows the selection, so finding a key shows
-its help. Escape closes the bar and leaves the cursor on the match.</p>
-<p><strong>Who uses a key.</strong> <code>/help &lt;key&gt;</code> (<code>/help baud_rate</code>, <code>/help serial.port</code>)
-shows what a key means, its current value, the config file it lives in
-and how it is spelled there, and the commands that use it, each with how;
-a command's own <code>/help</code> page lists the keys it depends on in a CONFIG
-section; and the editor's help line names the commands that use the key
-under the cursor. Every command named there is bold: rest the mouse on one
-for its help in brief and how it uses the key, with <code>/help &lt;command&gt;</code> for
-the rest. A key whose value is a list or an object (<code>custom_buttons</code>,
-<code>serial</code>) shows its kind and size on the Value line, <code>JSON list, 4 items</code>,
-since the line under the cursor holds only its opening bracket.
-A change by <code>/cfg &lt;key&gt; &lt;value&gt;</code> or a <code>/term.*</code> setter
-lasts the session; <code>/cfg.save</code> writes it to the file, in every frontend, as
-the editor's Save does in the TUI.</p>
-<p><strong>Lists and sections from the REPL.</strong> <code>/cfg</code> reads a list key's value as
-JSON, the rest of the line, and sets the whole list for the session:
+<p>termapy stores each configuration as a JSON file at
+<code>&lt;config_dir&gt;/&lt;name&gt;/&lt;name&gt;.cfg</code>. On first run, <code>termapy</code> creates a default
+config for you. To edit it in the app, click the center title bar button or
+use <code>/cfg</code>.</p>
+<p>termapy keeps the keys in one order, grouped by what they set:</p>
+<ul>
+<li>identity</li>
+<li>port</li>
+<li>connecting</li>
+<li>line text</li>
+<li>display</li>
+<li>device replies</li>
+<li>device profile</li>
+<li>files</li>
+<li>protocol tests</li>
+<li>startup and frontends</li>
+<li>buttons</li>
+</ul>
+<p>termapy writes every config in that order, the editor's Save included. So a
+key you add anywhere moves to its group.</p>
+<p><strong>Finding a key.</strong> To open a find bar under the text, click the editor's
+<strong>Find</strong> button or press <strong>Ctrl+F</strong>. In VS Code, press <strong>Alt+F</strong>, because
+VS Code's terminal keeps Ctrl+F for its own find. The bar matches any text,
+keys or values, as typed. The match is literal and case-insensitive, so
+<code>$(CFG)</code> finds the prompt template. Enter or Down selects the next match, and
+Up the previous one. The selection wraps at either end. The help panel
+follows the selection, so finding a key shows its help. Escape closes the
+bar and leaves the cursor on the match.</p>
+<p><strong>Who uses a key.</strong> Three places show it:</p>
+<ul>
+<li><code>/help &lt;key&gt;</code> (<code>/help baud_rate</code>, <code>/help serial.port</code>) shows what a key
+  means and its current value. It also shows the config file the key lives
+  in, how it is spelled there, and the commands that use it, each with how.</li>
+<li>A command's own <code>/help</code> page lists the keys it depends on, in a CONFIG
+  section.</li>
+<li>The editor's help line names the commands that use the key under the
+  cursor.</li>
+</ul>
+<p>Every command the help line names is bold. Rest the mouse on one to see its
+help in brief and how it uses the key. <code>/help &lt;command&gt;</code> shows the rest. A
+key whose value is a list or an object (<code>custom_buttons</code>, <code>serial</code>) shows
+its kind and size on the Value line: <code>JSON list, 4 items</code>. This is because
+the line under the cursor holds only the opening bracket.</p>
+<p>A change by <code>/cfg &lt;key&gt; &lt;value&gt;</code> or a <code>/term.*</code> setter lasts for the
+session. <code>/cfg.save</code> writes it to the file, in every frontend, as the
+editor's Save does in the TUI.</p>
+<p><strong>Lists and sections from the REPL.</strong> For a list key, <code>/cfg</code> reads the rest
+of the line as JSON, and sets the whole list for the session:
 <code>/cfg custom_buttons [{"enabled": true, "name": "Info", "command": "/cfg.info", "tooltip": "Project info"}]</code>.
-It answers with the list as one line of JSON, the text
-<code>$(X) &lt;- /cfg custom_buttons</code> captures and <code>/cfg custom_buttons $(X)</code> takes
-back. Text that is not JSON, or JSON that is not a list of objects, is
-refused and the list stays as it was. A section (<code>serial</code>, <code>json_fmt</code>,
-<code>ndjson_field_routing</code>) is set one key at a time (<code>/cfg json_fmt.indent 4</code>),
-so each key keeps its own check.</p>
+It answers with the list as one line of JSON. <code>$(X) &lt;- /cfg custom_buttons</code>
+captures that text, and <code>/cfg custom_buttons $(X)</code> takes it back. termapy
+refuses text that is not JSON, or JSON that is not a list of objects, and the
+list stays as it was. <code>/cfg</code> sets a section (<code>serial</code>, <code>json_fmt</code>,
+<code>ndjson_field_routing</code>) one key at a time (<code>/cfg json_fmt.indent 4</code>), so each
+key keeps its own check.</p>
 <p><strong>When a change takes effect.</strong> Each key says when a change to it first
-shows, on its <code>/help &lt;key&gt;</code> page, in the editor's help panel and in the
-Takes effect column of the field reference below: <strong>now</strong>; <strong>at the next
-connect</strong>, for a key read when the port opens (the port settings, the
-on-connect commands); <strong>at the next load</strong>, for a key read while a config
-loads, as a start does (<code>auto_connect</code>); or <strong>at the next start</strong>, for a
-key read once, when termapy starts (<code>default_ui</code>, <code>max_lines</code>). In the TUI,
-<code>/cfg</code> reconnects a connected port at once when it changes a port setting,
-and the editor's Save is a load that keeps a connected port, so after a
-Save only a start key still waits.</p>
-<p><strong>Unsaved session settings.</strong> A setting button whose value the session changed
-from the file ends in <code>*</code> (<code>Echo on*</code>). Exiting, loading a config and the editor's
-Save (a load) each end the session's changes, so in the TUI, when the session holds
-any, Exit (the button, Ctrl+Q, <code>/exit</code>), a config load (the picker, <code>/cfg.load</code>,
-the New Config wizard) and opening the editor first list them, the file's value
-beside the session's, and ask: <strong>Save and Exit</strong> (or Load, or Edit) writes just
-those keys into the file, a <code>$(env.NAME)</code> template in any other key staying as
-written; <strong>Exit Without Saving</strong> goes on and drops them; <strong>Cancel</strong> keeps the
-session. The CLI asks the same at its prompt, as a yes or no, for <code>/exit</code>,
-<code>/quit</code>, Ctrl+D, Ctrl+C, <code>/app.tui</code> and a config load: <code>-y</code> or <code>--no</code> answers
-it, else someone at its terminal does; with neither, and at the end of piped
-input, it leaves without asking. A script is never asked, nor MCP, so a
-script that changes a setting and loads a config runs unattended. What you asked for at launch
-(<code>--no-color</code>, <code>--quiet</code>) is never counted as a change.</p>
-<p><strong>One check.</strong> A value is judged the same way wherever it comes from: a load
-warns about a bad one, the editor shows it red and its Save refuses, and <code>/cfg</code>
-refuses it (<code>Invalid max_lines: 0 (must be a positive integer)</code>).
-<code>termapy_cfg_ver</code> is termapy's to write, so <code>/cfg</code> refuses that too. A non-standard
-baud rate is flagged everywhere and allowed, since some hardware needs one.</p>
+shows. Its <code>/help &lt;key&gt;</code> page says so, and so do the editor's help panel and
+the Takes effect column of the field reference below. There are four values:</p>
+<ul>
+<li><strong>now</strong></li>
+<li><strong>at the next connect</strong>, for a key read when the port opens (the port
+  settings, the on-connect commands)</li>
+<li><strong>at the next load</strong>, for a key read while a config loads, as a start does
+  (<code>auto_connect</code>)</li>
+<li><strong>at the next start</strong>, for a key read once, when termapy starts
+  (<code>default_ui</code>, <code>max_lines</code>)</li>
+</ul>
+<p>In the TUI, when <code>/cfg</code> changes a port setting, it reconnects a connected
+port at once. The editor's Save is a load that keeps a connected port. So
+after a Save, only a start key still waits.</p>
+<p><strong>Unsaved session settings.</strong> A setting button ends in <code>*</code> (<code>Echo on*</code>) when
+the session changed its value from the file's. Exiting, loading a config and
+the editor's Save (a load) each end the session's changes. So in the TUI,
+when the session holds any, termapy lists them before each of these actions:</p>
+<ul>
+<li>Exit (the button, Ctrl+Q, <code>/exit</code>)</li>
+<li>a config load (the picker, <code>/cfg.load</code>, the New Config wizard)</li>
+<li>opening the editor</li>
+</ul>
+<p>The list shows the file's value beside the session's. termapy then asks:</p>
+<ul>
+<li><strong>Save and Exit</strong> (or Load, or Edit) writes just those keys into the file.
+  A <code>$(env.NAME)</code> template in any other key stays as written.</li>
+<li><strong>Exit Without Saving</strong> goes on and drops them.</li>
+<li><strong>Cancel</strong> keeps the session.</li>
+</ul>
+<p>The CLI asks the same at its prompt, as a yes or no. It asks for <code>/exit</code>,
+<code>/quit</code>, Ctrl+D, Ctrl+C, <code>/app.tui</code> and a config load. <code>-y</code> or <code>--no</code>
+answers it. Without a flag, someone at its terminal answers. With neither a
+flag nor a person, and at the end of piped input, the CLI leaves without
+asking. termapy never asks a script, nor MCP. So a script that changes a
+setting and loads a config runs unattended. What you asked for at launch
+(<code>--no-color</code>, <code>--quiet</code>) never counts as a change.</p>
+<p><strong>One check.</strong> termapy judges a value the same way wherever it comes from:</p>
+<ul>
+<li>A load warns about a bad value.</li>
+<li>The editor shows it red, and its Save refuses it.</li>
+<li><code>/cfg</code> refuses it (<code>Invalid max_lines: 0 (must be a positive integer)</code>).</li>
+</ul>
+<p><code>termapy_cfg_ver</code> is termapy's to write, so <code>/cfg</code> refuses that too. termapy
+flags a non-standard baud rate everywhere, but allows it, since some hardware
+needs one.</p>
 <p><strong>Notes and versions.</strong> A key that starts with <code>_</code> is yours, a note such as
-<code>"_comment": "bench rig, slow baud"</code>: termapy never warns about it, and every
-save keeps it. A config a newer termapy wrote is refused at load with the command
-that upgrades this one, and its file is left as written, so an older termapy
-never drops what it does not know.</p>
-<p><strong>What makes a file a config.</strong> A <code>.cfg</code> file holding a JSON object with an
-integer <code>termapy_cfg_ver</code>. Anything else named as a config is refused before
-termapy changes anything, with the reason (<code>Not a termapy config: package.json
-(a config is a .cfg file)</code>), so a JSON file named by mistake is never rewritten.
-A load renames a <code>config_version</code> key to <code>termapy_cfg_ver</code>.</p>
+<code>"_comment": "bench rig, slow baud"</code>. termapy never warns about it, and every
+save keeps it. termapy refuses to load a config that a newer termapy wrote.
+The refusal names the command that upgrades this termapy. The file stays as
+written, so an older termapy never drops what it does not know.</p>
+<p><strong>What makes a file a config.</strong> A config is a <code>.cfg</code> file holding a JSON
+object with an integer <code>termapy_cfg_ver</code>. When you name anything else as a
+config, termapy refuses it before it changes anything. The refusal gives the
+reason (<code>Not a termapy config: package.json (a config is a .cfg file)</code>). So
+termapy never rewrites a JSON file named by mistake. A load renames a
+<code>config_version</code> key to <code>termapy_cfg_ver</code>.</p>
 <p>Here is an example config for a device called <code>iot_device</code>:</p>
 <!-- validate-config-keys -->
 <div class="language-json highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="p">{</span>
@@ -1922,83 +1982,91 @@ A load renames a <code>config_version</code> key to <code>termapy_cfg_ver</code>
 </span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="w">    </span><span class="nt">"tui_on_connect_cmd"</span><span class="p">:</span><span class="w"> </span><span class="s2">""</span><span class="p">,</span>
 </span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="w">    </span><span class="nt">"cli_on_connect_cmd"</span><span class="p">:</span><span class="w"> </span><span class="s2">""</span><span class="p">,</span>
 </span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="w">    </span><span class="nt">"mcp_on_connect_cmd"</span><span class="p">:</span><span class="w"> </span><span class="s2">""</span><span class="p">,</span>
-</span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a><span class="w">    </span><span class="nt">"encoding"</span><span class="p">:</span><span class="w"> </span><span class="s2">"utf-8"</span><span class="p">,</span>
-</span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a><span class="w">    </span><span class="nt">"eol"</span><span class="p">:</span><span class="w"> </span><span class="s2">"\r"</span><span class="p">,</span>
-</span><span id="__span-0-22"><a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a><span class="w">    </span><span class="nt">"tx_char_delay_ms"</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
-</span><span id="__span-0-23"><a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a><span class="w">    </span><span class="nt">"tx_line_delay_ms"</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
-</span><span id="__span-0-24"><a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a><span class="w">    </span><span class="nt">"tx_chunking"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
-</span><span id="__span-0-25"><a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a><span class="w">    </span><span class="nt">"eol_rx"</span><span class="p">:</span><span class="w"> </span><span class="s2">"auto"</span><span class="p">,</span>
-</span><span id="__span-0-26"><a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a><span class="w">    </span><span class="nt">"eol_markers"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
-</span><span id="__span-0-27"><a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a><span class="w">    </span><span class="nt">"send_bare_enter"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
-</span><span id="__span-0-28"><a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a><span class="w">    </span><span class="nt">"cmd_delay_ms"</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
-</span><span id="__span-0-29"><a id="__codelineno-0-29" name="__codelineno-0-29" href="#__codelineno-0-29"></a><span class="w">    </span><span class="nt">"multiline_paste"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
-</span><span id="__span-0-30"><a id="__codelineno-0-30" name="__codelineno-0-30" href="#__codelineno-0-30"></a><span class="w">    </span><span class="nt">"multiline_paste_delay_ms"</span><span class="p">:</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span>
-</span><span id="__span-0-31"><a id="__codelineno-0-31" name="__codelineno-0-31" href="#__codelineno-0-31"></a><span class="w">    </span><span class="nt">"control_keys"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
-</span><span id="__span-0-32"><a id="__codelineno-0-32" name="__codelineno-0-32" href="#__codelineno-0-32"></a><span class="w">    </span><span class="nt">"echo"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
-</span><span id="__span-0-33"><a id="__codelineno-0-33" name="__codelineno-0-33" href="#__codelineno-0-33"></a><span class="w">    </span><span class="nt">"echo_fmt"</span><span class="p">:</span><span class="w"> </span><span class="s2">"[purple]$(CFG)&gt; {cmd}[/]"</span><span class="p">,</span>
-</span><span id="__span-0-34"><a id="__codelineno-0-34" name="__codelineno-0-34" href="#__codelineno-0-34"></a><span class="w">    </span><span class="nt">"timestamps"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
-</span><span id="__span-0-35"><a id="__codelineno-0-35" name="__codelineno-0-35" href="#__codelineno-0-35"></a><span class="w">    </span><span class="nt">"line_no"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
-</span><span id="__span-0-36"><a id="__codelineno-0-36" name="__codelineno-0-36" href="#__codelineno-0-36"></a><span class="w">    </span><span class="nt">"hex"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
-</span><span id="__span-0-37"><a id="__codelineno-0-37" name="__codelineno-0-37" href="#__codelineno-0-37"></a><span class="w">    </span><span class="nt">"color"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
-</span><span id="__span-0-38"><a id="__codelineno-0-38" name="__codelineno-0-38" href="#__codelineno-0-38"></a><span class="w">    </span><span class="nt">"output_level"</span><span class="p">:</span><span class="w"> </span><span class="s2">"normal"</span><span class="p">,</span>
-</span><span id="__span-0-39"><a id="__codelineno-0-39" name="__codelineno-0-39" href="#__codelineno-0-39"></a><span class="w">    </span><span class="nt">"max_lines"</span><span class="p">:</span><span class="w"> </span><span class="mi">10000</span><span class="p">,</span>
-</span><span id="__span-0-40"><a id="__codelineno-0-40" name="__codelineno-0-40" href="#__codelineno-0-40"></a><span class="w">    </span><span class="nt">"max_grep_lines"</span><span class="p">:</span><span class="w"> </span><span class="mi">100</span><span class="p">,</span>
-</span><span id="__span-0-41"><a id="__codelineno-0-41" name="__codelineno-0-41" href="#__codelineno-0-41"></a><span class="w">    </span><span class="nt">"protocol"</span><span class="p">:</span><span class="w"> </span><span class="s2">"text"</span><span class="p">,</span>
-</span><span id="__span-0-42"><a id="__codelineno-0-42" name="__codelineno-0-42" href="#__codelineno-0-42"></a><span class="w">    </span><span class="nt">"ndjson_field_routing"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-0-43"><a id="__codelineno-0-43" name="__codelineno-0-43" href="#__codelineno-0-43"></a><span class="w">        </span><span class="nt">"response_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"id"</span><span class="p">,</span>
-</span><span id="__span-0-44"><a id="__codelineno-0-44" name="__codelineno-0-44" href="#__codelineno-0-44"></a><span class="w">        </span><span class="nt">"error_field"</span><span class="p">:</span><span class="w"> </span><span class="s2">"error"</span><span class="p">,</span>
-</span><span id="__span-0-45"><a id="__codelineno-0-45" name="__codelineno-0-45" href="#__codelineno-0-45"></a><span class="w">        </span><span class="nt">"event_field"</span><span class="p">:</span><span class="w"> </span><span class="s2">"event"</span>
-</span><span id="__span-0-46"><a id="__codelineno-0-46" name="__codelineno-0-46" href="#__codelineno-0-46"></a><span class="w">    </span><span class="p">},</span>
-</span><span id="__span-0-47"><a id="__codelineno-0-47" name="__codelineno-0-47" href="#__codelineno-0-47"></a><span class="w">    </span><span class="nt">"request_mode"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
-</span><span id="__span-0-48"><a id="__codelineno-0-48" name="__codelineno-0-48" href="#__codelineno-0-48"></a><span class="w">    </span><span class="nt">"request_err_pattern"</span><span class="p">:</span><span class="w"> </span><span class="s2">"(?i)^(ERROR|ERR|FAULT)\\b"</span><span class="p">,</span>
-</span><span id="__span-0-49"><a id="__codelineno-0-49" name="__codelineno-0-49" href="#__codelineno-0-49"></a><span class="w">    </span><span class="nt">"strip_device_echo"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
-</span><span id="__span-0-50"><a id="__codelineno-0-50" name="__codelineno-0-50" href="#__codelineno-0-50"></a><span class="w">    </span><span class="nt">"json_fmt"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-0-51"><a id="__codelineno-0-51" name="__codelineno-0-51" href="#__codelineno-0-51"></a><span class="w">        </span><span class="nt">"highlight"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
-</span><span id="__span-0-52"><a id="__codelineno-0-52" name="__codelineno-0-52" href="#__codelineno-0-52"></a><span class="w">        </span><span class="nt">"indent"</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span>
-</span><span id="__span-0-53"><a id="__codelineno-0-53" name="__codelineno-0-53" href="#__codelineno-0-53"></a><span class="w">    </span><span class="p">},</span>
-</span><span id="__span-0-54"><a id="__codelineno-0-54" name="__codelineno-0-54" href="#__codelineno-0-54"></a><span class="w">    </span><span class="nt">"profile_path"</span><span class="p">:</span><span class="w"> </span><span class="s2">""</span><span class="p">,</span>
-</span><span id="__span-0-55"><a id="__codelineno-0-55" name="__codelineno-0-55" href="#__codelineno-0-55"></a><span class="w">    </span><span class="nt">"validate_typed_args"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
-</span><span id="__span-0-56"><a id="__codelineno-0-56" name="__codelineno-0-56" href="#__codelineno-0-56"></a><span class="w">    </span><span class="nt">"default_response_timeout_ms"</span><span class="p">:</span><span class="w"> </span><span class="mi">1000</span><span class="p">,</span>
-</span><span id="__span-0-57"><a id="__codelineno-0-57" name="__codelineno-0-57" href="#__codelineno-0-57"></a><span class="w">    </span><span class="nt">"log_file"</span><span class="p">:</span><span class="w"> </span><span class="s2">""</span><span class="p">,</span>
-</span><span id="__span-0-58"><a id="__codelineno-0-58" name="__codelineno-0-58" href="#__codelineno-0-58"></a><span class="w">    </span><span class="nt">"file_xfer_root"</span><span class="p">:</span><span class="w"> </span><span class="s2">""</span><span class="p">,</span>
-</span><span id="__span-0-59"><a id="__codelineno-0-59" name="__codelineno-0-59" href="#__codelineno-0-59"></a><span class="w">    </span><span class="nt">"proto_frame_gap_ms"</span><span class="p">:</span><span class="w"> </span><span class="mi">50</span><span class="p">,</span>
-</span><span id="__span-0-60"><a id="__codelineno-0-60" name="__codelineno-0-60" href="#__codelineno-0-60"></a><span class="w">    </span><span class="nt">"proto_results_template"</span><span class="p">:</span><span class="w"> </span><span class="s2">"{name}_results.json"</span><span class="p">,</span>
-</span><span id="__span-0-61"><a id="__codelineno-0-61" name="__codelineno-0-61" href="#__codelineno-0-61"></a><span class="w">    </span><span class="nt">"default_ui"</span><span class="p">:</span><span class="w"> </span><span class="s2">"tui"</span><span class="p">,</span>
-</span><span id="__span-0-62"><a id="__codelineno-0-62" name="__codelineno-0-62" href="#__codelineno-0-62"></a><span class="w">    </span><span class="nt">"quiet_start"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
-</span><span id="__span-0-63"><a id="__codelineno-0-63" name="__codelineno-0-63" href="#__codelineno-0-63"></a><span class="w">    </span><span class="nt">"vt100_hint"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
-</span><span id="__span-0-64"><a id="__codelineno-0-64" name="__codelineno-0-64" href="#__codelineno-0-64"></a><span class="w">    </span><span class="nt">"cmd_prefix"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/"</span><span class="p">,</span>
-</span><span id="__span-0-65"><a id="__codelineno-0-65" name="__codelineno-0-65" href="#__codelineno-0-65"></a><span class="w">    </span><span class="nt">"cli_prompt"</span><span class="p">:</span><span class="w"> </span><span class="s2">"$(CFG)&gt; "</span><span class="p">,</span>
-</span><span id="__span-0-66"><a id="__codelineno-0-66" name="__codelineno-0-66" href="#__codelineno-0-66"></a><span class="w">    </span><span class="nt">"cli_completion"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
-</span><span id="__span-0-67"><a id="__codelineno-0-67" name="__codelineno-0-67" href="#__codelineno-0-67"></a><span class="w">    </span><span class="nt">"cfg_enabled"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
-</span><span id="__span-0-68"><a id="__codelineno-0-68" name="__codelineno-0-68" href="#__codelineno-0-68"></a><span class="w">    </span><span class="nt">"run_enabled"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
-</span><span id="__span-0-69"><a id="__codelineno-0-69" name="__codelineno-0-69" href="#__codelineno-0-69"></a><span class="w">    </span><span class="nt">"proto_enabled"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
-</span><span id="__span-0-70"><a id="__codelineno-0-70" name="__codelineno-0-70" href="#__codelineno-0-70"></a><span class="w">    </span><span class="nt">"record_enabled"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
-</span><span id="__span-0-71"><a id="__codelineno-0-71" name="__codelineno-0-71" href="#__codelineno-0-71"></a><span class="w">    </span><span class="nt">"config_read_only"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
-</span><span id="__span-0-72"><a id="__codelineno-0-72" name="__codelineno-0-72" href="#__codelineno-0-72"></a><span class="w">    </span><span class="nt">"custom_buttons_side"</span><span class="p">:</span><span class="w"> </span><span class="s2">"bottom"</span><span class="p">,</span>
-</span><span id="__span-0-73"><a id="__codelineno-0-73" name="__codelineno-0-73" href="#__codelineno-0-73"></a><span class="w">    </span><span class="nt">"custom_buttons"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
-</span><span id="__span-0-74"><a id="__codelineno-0-74" name="__codelineno-0-74" href="#__codelineno-0-74"></a><span class="w">        </span><span class="p">{</span>
-</span><span id="__span-0-75"><a id="__codelineno-0-75" name="__codelineno-0-75" href="#__codelineno-0-75"></a><span class="w">            </span><span class="nt">"enabled"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
-</span><span id="__span-0-76"><a id="__codelineno-0-76" name="__codelineno-0-76" href="#__codelineno-0-76"></a><span class="w">            </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Reset"</span><span class="p">,</span>
-</span><span id="__span-0-77"><a id="__codelineno-0-77" name="__codelineno-0-77" href="#__codelineno-0-77"></a><span class="w">            </span><span class="nt">"command"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ATZ"</span><span class="p">,</span>
-</span><span id="__span-0-78"><a id="__codelineno-0-78" name="__codelineno-0-78" href="#__codelineno-0-78"></a><span class="w">            </span><span class="nt">"tooltip"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Reset device"</span>
-</span><span id="__span-0-79"><a id="__codelineno-0-79" name="__codelineno-0-79" href="#__codelineno-0-79"></a><span class="w">        </span><span class="p">},</span>
-</span><span id="__span-0-80"><a id="__codelineno-0-80" name="__codelineno-0-80" href="#__codelineno-0-80"></a><span class="w">        </span><span class="p">{</span>
-</span><span id="__span-0-81"><a id="__codelineno-0-81" name="__codelineno-0-81" href="#__codelineno-0-81"></a><span class="w">            </span><span class="nt">"enabled"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
-</span><span id="__span-0-82"><a id="__codelineno-0-82" name="__codelineno-0-82" href="#__codelineno-0-82"></a><span class="w">            </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Init"</span><span class="p">,</span>
-</span><span id="__span-0-83"><a id="__codelineno-0-83" name="__codelineno-0-83" href="#__codelineno-0-83"></a><span class="w">            </span><span class="nt">"command"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ATZ\\nAT+BAUD=115200"</span><span class="p">,</span>
-</span><span id="__span-0-84"><a id="__codelineno-0-84" name="__codelineno-0-84" href="#__codelineno-0-84"></a><span class="w">            </span><span class="nt">"tooltip"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Reset and set baud"</span>
-</span><span id="__span-0-85"><a id="__codelineno-0-85" name="__codelineno-0-85" href="#__codelineno-0-85"></a><span class="w">        </span><span class="p">}</span>
-</span><span id="__span-0-86"><a id="__codelineno-0-86" name="__codelineno-0-86" href="#__codelineno-0-86"></a><span class="w">    </span><span class="p">]</span>
-</span><span id="__span-0-87"><a id="__codelineno-0-87" name="__codelineno-0-87" href="#__codelineno-0-87"></a><span class="p">}</span>
+</span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a><span class="w">    </span><span class="nt">"reset_soft"</span><span class="p">:</span><span class="w"> </span><span class="s2">""</span><span class="p">,</span>
+</span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a><span class="w">    </span><span class="nt">"reset_hard"</span><span class="p">:</span><span class="w"> </span><span class="s2">""</span><span class="p">,</span>
+</span><span id="__span-0-22"><a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a><span class="w">    </span><span class="nt">"encoding"</span><span class="p">:</span><span class="w"> </span><span class="s2">"utf-8"</span><span class="p">,</span>
+</span><span id="__span-0-23"><a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a><span class="w">    </span><span class="nt">"eol"</span><span class="p">:</span><span class="w"> </span><span class="s2">"\r"</span><span class="p">,</span>
+</span><span id="__span-0-24"><a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a><span class="w">    </span><span class="nt">"tx_char_delay_ms"</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+</span><span id="__span-0-25"><a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a><span class="w">    </span><span class="nt">"tx_line_delay_ms"</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+</span><span id="__span-0-26"><a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a><span class="w">    </span><span class="nt">"tx_chunking"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+</span><span id="__span-0-27"><a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a><span class="w">    </span><span class="nt">"eol_rx"</span><span class="p">:</span><span class="w"> </span><span class="s2">"auto"</span><span class="p">,</span>
+</span><span id="__span-0-28"><a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a><span class="w">    </span><span class="nt">"eol_markers"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+</span><span id="__span-0-29"><a id="__codelineno-0-29" name="__codelineno-0-29" href="#__codelineno-0-29"></a><span class="w">    </span><span class="nt">"send_bare_enter"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+</span><span id="__span-0-30"><a id="__codelineno-0-30" name="__codelineno-0-30" href="#__codelineno-0-30"></a><span class="w">    </span><span class="nt">"cmd_delay_ms"</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+</span><span id="__span-0-31"><a id="__codelineno-0-31" name="__codelineno-0-31" href="#__codelineno-0-31"></a><span class="w">    </span><span class="nt">"multiline_paste"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+</span><span id="__span-0-32"><a id="__codelineno-0-32" name="__codelineno-0-32" href="#__codelineno-0-32"></a><span class="w">    </span><span class="nt">"multiline_paste_delay_ms"</span><span class="p">:</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span>
+</span><span id="__span-0-33"><a id="__codelineno-0-33" name="__codelineno-0-33" href="#__codelineno-0-33"></a><span class="w">    </span><span class="nt">"control_keys"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+</span><span id="__span-0-34"><a id="__codelineno-0-34" name="__codelineno-0-34" href="#__codelineno-0-34"></a><span class="w">    </span><span class="nt">"echo"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+</span><span id="__span-0-35"><a id="__codelineno-0-35" name="__codelineno-0-35" href="#__codelineno-0-35"></a><span class="w">    </span><span class="nt">"echo_fmt"</span><span class="p">:</span><span class="w"> </span><span class="s2">"[purple]$(CFG)&gt; {cmd}[/]"</span><span class="p">,</span>
+</span><span id="__span-0-36"><a id="__codelineno-0-36" name="__codelineno-0-36" href="#__codelineno-0-36"></a><span class="w">    </span><span class="nt">"timestamps"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+</span><span id="__span-0-37"><a id="__codelineno-0-37" name="__codelineno-0-37" href="#__codelineno-0-37"></a><span class="w">    </span><span class="nt">"line_no"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+</span><span id="__span-0-38"><a id="__codelineno-0-38" name="__codelineno-0-38" href="#__codelineno-0-38"></a><span class="w">    </span><span class="nt">"hex"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+</span><span id="__span-0-39"><a id="__codelineno-0-39" name="__codelineno-0-39" href="#__codelineno-0-39"></a><span class="w">    </span><span class="nt">"color"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+</span><span id="__span-0-40"><a id="__codelineno-0-40" name="__codelineno-0-40" href="#__codelineno-0-40"></a><span class="w">    </span><span class="nt">"output_level"</span><span class="p">:</span><span class="w"> </span><span class="s2">"normal"</span><span class="p">,</span>
+</span><span id="__span-0-41"><a id="__codelineno-0-41" name="__codelineno-0-41" href="#__codelineno-0-41"></a><span class="w">    </span><span class="nt">"max_lines"</span><span class="p">:</span><span class="w"> </span><span class="mi">10000</span><span class="p">,</span>
+</span><span id="__span-0-42"><a id="__codelineno-0-42" name="__codelineno-0-42" href="#__codelineno-0-42"></a><span class="w">    </span><span class="nt">"max_grep_lines"</span><span class="p">:</span><span class="w"> </span><span class="mi">100</span><span class="p">,</span>
+</span><span id="__span-0-43"><a id="__codelineno-0-43" name="__codelineno-0-43" href="#__codelineno-0-43"></a><span class="w">    </span><span class="nt">"protocol"</span><span class="p">:</span><span class="w"> </span><span class="s2">"text"</span><span class="p">,</span>
+</span><span id="__span-0-44"><a id="__codelineno-0-44" name="__codelineno-0-44" href="#__codelineno-0-44"></a><span class="w">    </span><span class="nt">"ndjson_field_routing"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-0-45"><a id="__codelineno-0-45" name="__codelineno-0-45" href="#__codelineno-0-45"></a><span class="w">        </span><span class="nt">"response_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"id"</span><span class="p">,</span>
+</span><span id="__span-0-46"><a id="__codelineno-0-46" name="__codelineno-0-46" href="#__codelineno-0-46"></a><span class="w">        </span><span class="nt">"error_field"</span><span class="p">:</span><span class="w"> </span><span class="s2">"error"</span><span class="p">,</span>
+</span><span id="__span-0-47"><a id="__codelineno-0-47" name="__codelineno-0-47" href="#__codelineno-0-47"></a><span class="w">        </span><span class="nt">"event_field"</span><span class="p">:</span><span class="w"> </span><span class="s2">"event"</span>
+</span><span id="__span-0-48"><a id="__codelineno-0-48" name="__codelineno-0-48" href="#__codelineno-0-48"></a><span class="w">    </span><span class="p">},</span>
+</span><span id="__span-0-49"><a id="__codelineno-0-49" name="__codelineno-0-49" href="#__codelineno-0-49"></a><span class="w">    </span><span class="nt">"request_mode"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+</span><span id="__span-0-50"><a id="__codelineno-0-50" name="__codelineno-0-50" href="#__codelineno-0-50"></a><span class="w">    </span><span class="nt">"request_err_pattern"</span><span class="p">:</span><span class="w"> </span><span class="s2">"(?i)^(ERROR|ERR|FAULT)\\b"</span><span class="p">,</span>
+</span><span id="__span-0-51"><a id="__codelineno-0-51" name="__codelineno-0-51" href="#__codelineno-0-51"></a><span class="w">    </span><span class="nt">"strip_device_echo"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+</span><span id="__span-0-52"><a id="__codelineno-0-52" name="__codelineno-0-52" href="#__codelineno-0-52"></a><span class="w">    </span><span class="nt">"json_fmt"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-0-53"><a id="__codelineno-0-53" name="__codelineno-0-53" href="#__codelineno-0-53"></a><span class="w">        </span><span class="nt">"highlight"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+</span><span id="__span-0-54"><a id="__codelineno-0-54" name="__codelineno-0-54" href="#__codelineno-0-54"></a><span class="w">        </span><span class="nt">"indent"</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span>
+</span><span id="__span-0-55"><a id="__codelineno-0-55" name="__codelineno-0-55" href="#__codelineno-0-55"></a><span class="w">    </span><span class="p">},</span>
+</span><span id="__span-0-56"><a id="__codelineno-0-56" name="__codelineno-0-56" href="#__codelineno-0-56"></a><span class="w">    </span><span class="nt">"profile_path"</span><span class="p">:</span><span class="w"> </span><span class="s2">""</span><span class="p">,</span>
+</span><span id="__span-0-57"><a id="__codelineno-0-57" name="__codelineno-0-57" href="#__codelineno-0-57"></a><span class="w">    </span><span class="nt">"validate_typed_args"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+</span><span id="__span-0-58"><a id="__codelineno-0-58" name="__codelineno-0-58" href="#__codelineno-0-58"></a><span class="w">    </span><span class="nt">"default_response_timeout_ms"</span><span class="p">:</span><span class="w"> </span><span class="mi">1000</span><span class="p">,</span>
+</span><span id="__span-0-59"><a id="__codelineno-0-59" name="__codelineno-0-59" href="#__codelineno-0-59"></a><span class="w">    </span><span class="nt">"log_file"</span><span class="p">:</span><span class="w"> </span><span class="s2">""</span><span class="p">,</span>
+</span><span id="__span-0-60"><a id="__codelineno-0-60" name="__codelineno-0-60" href="#__codelineno-0-60"></a><span class="w">    </span><span class="nt">"file_xfer_root"</span><span class="p">:</span><span class="w"> </span><span class="s2">""</span><span class="p">,</span>
+</span><span id="__span-0-61"><a id="__codelineno-0-61" name="__codelineno-0-61" href="#__codelineno-0-61"></a><span class="w">    </span><span class="nt">"proto_frame_gap_ms"</span><span class="p">:</span><span class="w"> </span><span class="mi">50</span><span class="p">,</span>
+</span><span id="__span-0-62"><a id="__codelineno-0-62" name="__codelineno-0-62" href="#__codelineno-0-62"></a><span class="w">    </span><span class="nt">"proto_results_template"</span><span class="p">:</span><span class="w"> </span><span class="s2">"{name}_results.json"</span><span class="p">,</span>
+</span><span id="__span-0-63"><a id="__codelineno-0-63" name="__codelineno-0-63" href="#__codelineno-0-63"></a><span class="w">    </span><span class="nt">"default_ui"</span><span class="p">:</span><span class="w"> </span><span class="s2">"tui"</span><span class="p">,</span>
+</span><span id="__span-0-64"><a id="__codelineno-0-64" name="__codelineno-0-64" href="#__codelineno-0-64"></a><span class="w">    </span><span class="nt">"quiet_start"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+</span><span id="__span-0-65"><a id="__codelineno-0-65" name="__codelineno-0-65" href="#__codelineno-0-65"></a><span class="w">    </span><span class="nt">"vt100_hint"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+</span><span id="__span-0-66"><a id="__codelineno-0-66" name="__codelineno-0-66" href="#__codelineno-0-66"></a><span class="w">    </span><span class="nt">"cmd_prefix"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/"</span><span class="p">,</span>
+</span><span id="__span-0-67"><a id="__codelineno-0-67" name="__codelineno-0-67" href="#__codelineno-0-67"></a><span class="w">    </span><span class="nt">"cli_prompt"</span><span class="p">:</span><span class="w"> </span><span class="s2">"$(CFG)&gt; "</span><span class="p">,</span>
+</span><span id="__span-0-68"><a id="__codelineno-0-68" name="__codelineno-0-68" href="#__codelineno-0-68"></a><span class="w">    </span><span class="nt">"cli_completion"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+</span><span id="__span-0-69"><a id="__codelineno-0-69" name="__codelineno-0-69" href="#__codelineno-0-69"></a><span class="w">    </span><span class="nt">"cfg_enabled"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+</span><span id="__span-0-70"><a id="__codelineno-0-70" name="__codelineno-0-70" href="#__codelineno-0-70"></a><span class="w">    </span><span class="nt">"run_enabled"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+</span><span id="__span-0-71"><a id="__codelineno-0-71" name="__codelineno-0-71" href="#__codelineno-0-71"></a><span class="w">    </span><span class="nt">"proto_enabled"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+</span><span id="__span-0-72"><a id="__codelineno-0-72" name="__codelineno-0-72" href="#__codelineno-0-72"></a><span class="w">    </span><span class="nt">"record_enabled"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+</span><span id="__span-0-73"><a id="__codelineno-0-73" name="__codelineno-0-73" href="#__codelineno-0-73"></a><span class="w">    </span><span class="nt">"config_read_only"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+</span><span id="__span-0-74"><a id="__codelineno-0-74" name="__codelineno-0-74" href="#__codelineno-0-74"></a><span class="w">    </span><span class="nt">"custom_buttons_side"</span><span class="p">:</span><span class="w"> </span><span class="s2">"bottom"</span><span class="p">,</span>
+</span><span id="__span-0-75"><a id="__codelineno-0-75" name="__codelineno-0-75" href="#__codelineno-0-75"></a><span class="w">    </span><span class="nt">"custom_buttons"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+</span><span id="__span-0-76"><a id="__codelineno-0-76" name="__codelineno-0-76" href="#__codelineno-0-76"></a><span class="w">        </span><span class="p">{</span>
+</span><span id="__span-0-77"><a id="__codelineno-0-77" name="__codelineno-0-77" href="#__codelineno-0-77"></a><span class="w">            </span><span class="nt">"enabled"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+</span><span id="__span-0-78"><a id="__codelineno-0-78" name="__codelineno-0-78" href="#__codelineno-0-78"></a><span class="w">            </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Reset"</span><span class="p">,</span>
+</span><span id="__span-0-79"><a id="__codelineno-0-79" name="__codelineno-0-79" href="#__codelineno-0-79"></a><span class="w">            </span><span class="nt">"command"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ATZ"</span><span class="p">,</span>
+</span><span id="__span-0-80"><a id="__codelineno-0-80" name="__codelineno-0-80" href="#__codelineno-0-80"></a><span class="w">            </span><span class="nt">"tooltip"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Reset device"</span>
+</span><span id="__span-0-81"><a id="__codelineno-0-81" name="__codelineno-0-81" href="#__codelineno-0-81"></a><span class="w">        </span><span class="p">},</span>
+</span><span id="__span-0-82"><a id="__codelineno-0-82" name="__codelineno-0-82" href="#__codelineno-0-82"></a><span class="w">        </span><span class="p">{</span>
+</span><span id="__span-0-83"><a id="__codelineno-0-83" name="__codelineno-0-83" href="#__codelineno-0-83"></a><span class="w">            </span><span class="nt">"enabled"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+</span><span id="__span-0-84"><a id="__codelineno-0-84" name="__codelineno-0-84" href="#__codelineno-0-84"></a><span class="w">            </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Init"</span><span class="p">,</span>
+</span><span id="__span-0-85"><a id="__codelineno-0-85" name="__codelineno-0-85" href="#__codelineno-0-85"></a><span class="w">            </span><span class="nt">"command"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/run init"</span><span class="p">,</span>
+</span><span id="__span-0-86"><a id="__codelineno-0-86" name="__codelineno-0-86" href="#__codelineno-0-86"></a><span class="w">            </span><span class="nt">"tooltip"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Reset and set baud (run/init.run)"</span>
+</span><span id="__span-0-87"><a id="__codelineno-0-87" name="__codelineno-0-87" href="#__codelineno-0-87"></a><span class="w">        </span><span class="p">}</span>
+</span><span id="__span-0-88"><a id="__codelineno-0-88" name="__codelineno-0-88" href="#__codelineno-0-88"></a><span class="w">    </span><span class="p">]</span>
+</span><span id="__span-0-89"><a id="__codelineno-0-89" name="__codelineno-0-89" href="#__codelineno-0-89"></a><span class="p">}</span>
 </span></code></pre></div>
 <p>This file would be saved at <code>termapy_cfg/iot_device/iot_device.cfg</code>.</p>
-<p>A <code>$(env.NAME)</code> template may sit on a boolean key too, as in
-<code>"echo": "$(env.ECHO|false)"</code>: the expanded text is read with the
-boolean vocabulary (<code>on/off/true/false/yes/no/1/0/y/n/t/f</code>), a value
-outside it refuses the load naming the key, and a variable that does not
-resolve and has no fallback falls back to the default with a warning. A
-bare JSON string in a boolean key is never read as a token; it is
-reported as a type warning.</p>
+<p>A boolean key can hold a <code>$(env.NAME)</code> template too, as in
+<code>"echo": "$(env.ECHO|false)"</code>. termapy reads the expanded text with the
+boolean vocabulary (<code>on/off/true/false/yes/no/1/0/y/n/t/f</code>). With a value
+outside it, termapy refuses the load and names the key. When a variable does
+not resolve and has no fallback, the key falls back to the default with a
+warning. termapy never reads a bare JSON string in a boolean key as a token.
+It reports one as a type warning.</p>
+<p>A key that holds a time ends with its unit, as <code>cmd_delay_ms</code> does. It holds a
+number in that unit (<code>"cmd_delay_ms": 50</code>), or text with its own unit
+(<code>"default_response_timeout_ms": "2s"</code>). The units are <code>us</code>, <code>ms</code>, <code>s</code>, <code>m</code>,
+<code>h</code>, <code>d</code> and <code>w</code>. Text with no unit, such as <code>"50"</code>, gets a load warning, and
+the key then works at its default. <code>/cfg cmd_delay_ms 1.5m</code> keeps the text as
+typed, and <code>/cfg cmd_delay_ms 50</code> keeps the number.</p>
 <h2 id="config-field-reference">Config field reference<a class="headerlink" href="#config-field-reference" title="Permanent link">&para;</a></h2>
 <!-- config-reference:start (Field, Default and Takes effect columns and alignment are synced from CFG_KEYS by scripts/update_doc_configs.py; edit only the Description column) -->
 <table>
@@ -2032,7 +2100,7 @@ reported as a type warning.</p>
 <tr>
 <td><code>serial.baud_rate</code></td>
 <td><code>115200</code></td>
-<td>at the next connect</td>
+<td>now</td>
 <td>Serial baud rate, one of the standard rates so a mistyped one is refused: 110, 300, 600, 1200, 2400, 4800, 9600, 14400, 19200, 28800, 38400, 57600, 115200, 230400, 460800, 921600. Any other rate from 300 up needs <code>custom_baud</code></td>
 </tr>
 <tr>
@@ -2044,25 +2112,25 @@ reported as a type warning.</p>
 <tr>
 <td><code>serial.byte_size</code></td>
 <td><code>8</code></td>
-<td>at the next connect</td>
+<td>now</td>
 <td>Data bits per byte (5, 6, 7, or 8)</td>
 </tr>
 <tr>
 <td><code>serial.parity</code></td>
 <td><code>N</code></td>
-<td>at the next connect</td>
+<td>now</td>
 <td>Parity: None, Even, Odd, Mark, or Space</td>
 </tr>
 <tr>
 <td><code>serial.stop_bits</code></td>
 <td><code>1</code></td>
-<td>at the next connect</td>
+<td>now</td>
 <td>Stop bits (1, 1.5, or 2)</td>
 </tr>
 <tr>
 <td><code>serial.flow_control</code></td>
 <td><code>none</code></td>
-<td>at the next connect</td>
+<td>now</td>
 <td><code>none</code>, <code>rtscts</code>, <code>xonxoff</code>, or <code>manual</code> (shows DTR/RTS/Break buttons)</td>
 </tr>
 <tr>
@@ -2081,7 +2149,7 @@ reported as a type warning.</p>
 <td><code>on_connect_cmd</code></td>
 <td><code>""</code></td>
 <td>at the next connect</td>
-<td>One command to run after connecting (all frontends); for several, <code>/run &lt;name&gt;</code> and a <code>.run</code> file</td>
+<td>One command to run after connecting and after <code>/port.reset.*</code> (all frontends); for several, <code>/run &lt;name&gt;</code> and a <code>.run</code> file</td>
 </tr>
 <tr>
 <td><code>tui_on_connect_cmd</code></td>
@@ -2102,6 +2170,18 @@ reported as a type warning.</p>
 <td>Extra command to run after connecting in MCP mode. Common: <code>echo off</code> / <code>color off</code> to silence device at the source (MCP already strips ANSI; <code>/term.color on</code> re-enables)</td>
 </tr>
 <tr>
+<td><code>reset_soft</code></td>
+<td><code>""</code></td>
+<td>now</td>
+<td>One command that restarts the device's program, run by <code>/port.reset.soft</code>. Without the <code>/</code> prefix it is sent to the device, such as <code>reset soft</code>. See <a href="ports.html#resetting-the-device">Ports</a></td>
+</tr>
+<tr>
+<td><code>reset_hard</code></td>
+<td><code>""</code></td>
+<td>now</td>
+<td>One command that restarts the device's chip, run by <code>/port.reset.hard</code>: a device command, a line command such as <code>/port.rts on ~200ms off</code>, or <code>/run &lt;name&gt;</code> for several</td>
+</tr>
+<tr>
 <td><code>encoding</code></td>
 <td><code>utf-8</code></td>
 <td>now</td>
@@ -2117,13 +2197,13 @@ reported as a type warning.</p>
 <td><code>tx_char_delay_ms</code></td>
 <td><code>0</code></td>
 <td>now</td>
-<td>Delay in ms after each character of a line sent to the device (TeraTerm's transmit delay, msec/char), for a device that drops bytes sent back to back; <code>0</code> = off. File transfers, <code>/proto</code> and <code>/term.raw</code> are never paced</td>
+<td>Delay after each character of a line sent to the device (TeraTerm's transmit delay, msec/char), for a device that drops bytes sent back to back; <code>0</code> = off. File transfers, <code>/proto</code> and <code>/term.raw</code> are never paced</td>
 </tr>
 <tr>
 <td><code>tx_line_delay_ms</code></td>
 <td><code>0</code></td>
 <td>now</td>
-<td>Delay in ms after each line sent to the device (TeraTerm's msec/line); <code>0</code> = off</td>
+<td>Delay after each line sent to the device (TeraTerm's msec/line); <code>0</code> = off</td>
 </tr>
 <tr>
 <td><code>tx_chunking</code></td>
@@ -2141,7 +2221,7 @@ reported as a type warning.</p>
 <td><code>eol_markers</code></td>
 <td><code>false</code></td>
 <td>now</td>
-<td>Show dim <code>\r</code> <code>\n</code> markers in serial output for debugging</td>
+<td>Show dim <code>\r</code> <code>\n</code> markers in serial output for debugging; a sent command shows its line ending too. The markers are escape sequences, so turn this off when the device sends its own color</td>
 </tr>
 <tr>
 <td><code>send_bare_enter</code></td>
@@ -2153,7 +2233,7 @@ reported as a type warning.</p>
 <td><code>cmd_delay_ms</code></td>
 <td><code>0</code></td>
 <td>at the next connect</td>
-<td>Milliseconds after each of the TUI's on-connect commands</td>
+<td>Pause after each of the TUI's on-connect commands</td>
 </tr>
 <tr>
 <td><code>multiline_paste</code></td>
@@ -2165,7 +2245,7 @@ reported as a type warning.</p>
 <td><code>multiline_paste_delay_ms</code></td>
 <td><code>10</code></td>
 <td>now</td>
-<td>Delay in ms between the lines of a multi-line paste (TeraTerm's default); <code>0</code> = none</td>
+<td>Delay between the lines of a multi-line paste (TeraTerm's default); <code>0</code> = none</td>
 </tr>
 <tr>
 <td><code>control_keys</code></td>
@@ -2285,7 +2365,7 @@ reported as a type warning.</p>
 <td><code>default_response_timeout_ms</code></td>
 <td><code>1000</code></td>
 <td>now</td>
-<td>Fallback wait (ms) for a profile command lacking its own <code>response.timeout_ms</code></td>
+<td>Fallback wait for a profile command lacking its own <code>response.timeout_ms</code></td>
 </tr>
 <tr>
 <td><code>log_file</code></td>
@@ -2303,7 +2383,7 @@ reported as a type warning.</p>
 <td><code>proto_frame_gap_ms</code></td>
 <td><code>50</code></td>
 <td>now</td>
-<td>Silence gap (ms) to detect end of a binary frame</td>
+<td>Silence gap that ends a binary frame; at least 1 ms</td>
 </tr>
 <tr>
 <td><code>proto_results_template</code></td>
@@ -2321,7 +2401,7 @@ reported as a type warning.</p>
 <td><code>quiet_start</code></td>
 <td><code>true</code></td>
 <td>at the next connect</td>
-<td>Start quietly: the symbol table and device files by full path, <code>Connected: &lt;port&gt;</code> and any problem on screen; the load table, the full connect line and the resolved port go to the log (<code>/cfg.loaded</code> shows the table again). <code>false</code> shows them too</td>
+<td>Start quietly: the symbol table and device files, each a link (the TUI shows the path from the config root), <code>Connected: &lt;port&gt;</code> and any problem on screen; the load table, the full connect line and the resolved port go to the log (<code>/cfg.loaded</code> shows the table again). <code>false</code> shows them too</td>
 </tr>
 <tr>
 <td><code>vt100_hint</code></td>
@@ -2397,11 +2477,11 @@ reported as a type warning.</p>
 <p><code>auto_connect</code> and <code>auto_reconnect</code> are independent settings.
 <code>auto_connect</code> opens the port when a config loads (app startup or config
 switch). <code>auto_reconnect</code> retries the connection when the port drops or
-a manual connect attempt fails -- it does not control startup behavior.
-While reconnecting, the title bar turns amber and shows a spinner.</p>
+a manual connect attempt fails. It does not control startup behavior.
+While termapy reconnects, the title bar turns amber and shows a spinner.</p>
 <h2 id="what-a-load-resets">What a load resets<a class="headerlink" href="#what-a-load-resets" title="Permanent link">&para;</a></h2>
-<p>Loading a config puts the session where a fresh start on that config would, so
-the configs you used before cannot change how this one behaves.</p>
+<p>Loading a config puts the session where a fresh start on that config would.
+So the configs you used before cannot change how this one behaves.</p>
 <ul>
 <li><strong>Back to the config:</strong> <code>echo</code>, <code>hex</code>, <code>line_no</code>, <code>color</code>, <code>output_level</code> and
   every other key take the file's value, and <code>/term.echo_repl</code> its default.</li>
@@ -2414,43 +2494,57 @@ the configs you used before cannot change how this one behaves.</p>
 stays connected. Changing the port from the title bar or the port picker is
 not a load: nothing resets.</p>
 <p>Some inputs live outside the config, so they are the same whichever config came
-first: the global <code>termapy_cfg/plugin/</code>, <code>lib/</code> and <code>dev/</code> folders, <code>$(env.NAME)</code>
-values from the environment, <code>TERMAPY_*</code> switches, and what you asked for at
-launch, such as <code>--no-color</code> or <code>--quiet</code>.</p>
+first:</p>
+<ul>
+<li>the global <code>termapy_cfg/plugin/</code>, <code>lib/</code> and <code>dev/</code> folders</li>
+<li><code>$(env.NAME)</code> values from the environment</li>
+<li><code>TERMAPY_*</code> switches</li>
+<li>what you asked for at launch, such as <code>--no-color</code> or <code>--quiet</code></li>
+</ul>
 <h2 id="on-connect-commands">On-connect commands<a class="headerlink" href="#on-connect-commands" title="Permanent link">&para;</a></h2>
-<p><code>on_connect_cmd</code> runs after every connect, then the frontend's own
-<code>tui_</code>, <code>cli_</code> or <code>mcp_on_connect_cmd</code>. Each field holds one command, run
-as if typed. For several, put them in a <code>.run</code> file and set the field to
-<code>/run &lt;name&gt;</code>, as the demo does with <code>/run welcome</code>.</p>
-<p>Before config version 30 a field could hold several commands separated by
-<code>\n</code>. Loading such a config moves them into a script named for the field,
-<code>run/mcp_on_connect.run</code> for <code>mcp_on_connect_cmd</code>, sets the field to
-<code>/run mcp_on_connect</code>, and says so in a config warning. A script of that
-name with other content is never overwritten; the new one gets <code>_2</code>, <code>_3</code>,
-and so on.</p>
+<p><code>on_connect_cmd</code> runs after every connect. Then the frontend's own
+<code>tui_</code>, <code>cli_</code> or <code>mcp_on_connect_cmd</code> runs. Each field holds one command,
+run as if typed. For several commands, put them in a <code>.run</code> file. Then set
+the field to <code>/run &lt;name&gt;</code>, as the demo does with <code>/run welcome</code>.</p>
+<p>Before config version 30, a field could hold several commands separated by
+<code>\n</code>. When such a config loads, termapy does three things:</p>
+<ul>
+<li>It moves the commands into a script named for the field:
+  <code>run/mcp_on_connect.run</code> for <code>mcp_on_connect_cmd</code>.</li>
+<li>It sets the field to <code>/run mcp_on_connect</code>.</li>
+<li>It says so in a config warning.</li>
+</ul>
+<p>termapy never overwrites a script of that name with other content. The new
+one gets <code>_2</code>, <code>_3</code>, and so on.</p>
 <h2 id="config-management">Config management<a class="headerlink" href="#config-management" title="Permanent link">&para;</a></h2>
-<p>Click the <strong>Cfg</strong> button in the title bar, click the config name, or use the
-command palette to open the config picker. Configs are listed newest
-first with size, last-updated age, port, baud, and title.</p>
+<p>To open the config picker, do one of these:</p>
+<ul>
+<li>Click the <strong>Cfg</strong> button in the title bar.</li>
+<li>Click the config name.</li>
+<li>Use the command palette.</li>
+</ul>
+<p>The picker lists configs newest first, with size, last-updated age, port, baud
+and title.</p>
 <p><img alt="Config picker" src="img/doc_37_config_picker.svg" /></p>
 <p>The picker's actions:</p>
 <ul>
-<li><strong>Load:</strong> switch to the highlighted config. If the configured port is not available, a port picker is shown.</li>
+<li><strong>Load:</strong> switch to the highlighted config. It is <code>/cfg.load &lt;name&gt;</code>. When the config's port is not attached, a port picker asks which port to use. A typed <code>/cfg.load</code> asks too, but never in a script.</li>
 <li><strong>Edit:</strong> open the highlighted config in the JSON editor</li>
-<li><strong>New:</strong> create a new config from defaults. If one serial port is detected it is used automatically; if multiple ports are found a picker is shown before opening the editor. A name that already exists asks before its <code>.cfg</code> is replaced; the rest of its folder is kept. <code>/cfg.new &lt;name&gt; &lt;port&gt;</code> does the same from the command line.</li>
-<li><strong>Rename:</strong> rename the highlighted config, the picker staying open. The <code>termapy_cfg/&lt;name&gt;/</code> folder and the <code>&lt;name&gt;.cfg</code> inside it move together (with the command history), and a title that was the old name becomes the new one. Renaming the active config asks about unsaved settings first, as Load does, then loads it under the new name. It is <code>/cfg.rename &lt;name&gt; &lt;new&gt;</code>.</li>
-<li><strong>Delete:</strong> delete the highlighted config and its whole folder -- run scripts, profile, logs and captures -- after asking, the picker staying open. Deleting the active config leaves the session with no config loaded, as termapy starts when it finds none, so you can Load another from the same picker. It is <code>/cfg.delete &lt;name&gt;</code>; a config another program holds open is refused with nothing removed.</li>
+<li><strong>New:</strong> create a new config from defaults. If termapy detects one serial port, it uses that port automatically. If it finds several, it shows a picker before it opens the editor. If the name already exists, termapy asks before it replaces the <code>.cfg</code>, and keeps the rest of the folder. <code>/cfg.new &lt;name&gt; &lt;port&gt;</code> does the same from the command line.</li>
+<li><strong>Rename:</strong> rename the highlighted config. The picker stays open. The <code>termapy_cfg/&lt;name&gt;/</code> folder and the <code>&lt;name&gt;.cfg</code> inside it move together, with the command history. A title that was the old name becomes the new one. When you rename the active config, termapy first asks about unsaved settings, as Load does. Then it loads the config under the new name. It is <code>/cfg.rename &lt;name&gt; &lt;new&gt;</code>. termapy refuses to rename a config that another termapy has loaded, and names that session. If a file cannot move, termapy moves every file back. A failure shows over the picker.</li>
+<li><strong>Delete:</strong> after asking, delete the highlighted config and its whole folder: run scripts, profile, logs and captures. The picker stays open. When you delete the active config, the session has no config loaded, as when termapy starts and finds none. You can then Load another from the same picker. It is <code>/cfg.delete &lt;name&gt;</code>. termapy refuses to delete a config that another program holds open, and removes nothing. It also refuses a config that another termapy has loaded, and names that session.</li>
 <li><strong>Cancel:</strong> close the picker</li>
 </ul>
 <p>The JSON editor provides:</p>
 <ul>
 <li><strong>Save:</strong> write changes to the current config file</li>
-<li><strong>Save As:</strong> save as a new config: type its name, and it is written to
-  <code>termapy_cfg/&lt;name&gt;/&lt;name&gt;.cfg</code>, as <code>/cfg.new</code> writes one; a path is refused</li>
+<li><strong>Save As:</strong> save as a new config. Type its name, and termapy writes it to
+  <code>termapy_cfg/&lt;name&gt;/&lt;name&gt;.cfg</code>, as <code>/cfg.new</code> writes one. termapy refuses a
+  path.</li>
 <li><strong>Cancel:</strong> discard changes</li>
 </ul>
 <p><img alt="Config JSON editor" src="img/doc_23_config_editor.svg" /></p>
-<p>Invalid JSON is caught before saving, with the error shown inline.</p>
+<p>The editor catches invalid JSON before it saves, and shows the error inline.</p>
 <hr />
 
 
@@ -2550,7 +2644,7 @@ first with size, last-updated age, port, baud, and title.</p>
       <script id="__config" type="application/json">{"annotate":null,"base":".","features":["navigation.footer"],"redirect":null,"search":"./assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
     
     
-      <script src="./assets/javascripts/bundle.6e080b7b.min.js"></script>
+      <script src="./assets/javascripts/bundle.40ef154a.min.js"></script>
       
       
     

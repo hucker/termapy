@@ -23,18 +23,18 @@
       
       
       <link rel="icon" href="./assets/images/favicon.png">
-      <meta name="generator" content="zensical-0.1.6">
+      <meta name="generator" content="zensical-0.1.7">
     
     
       
-        <title>Toolbar & Shortcuts - Termapy Help v0.85.0</title>
+        <title>Toolbar & Shortcuts - Termapy Help v0.86.0</title>
       
     
     
       
         
       
-      <link rel="stylesheet" href="./assets/stylesheets/modern/main.66234c7e.min.css">
+      <link rel="stylesheet" href="./assets/stylesheets/modern/main.eb881c21.min.css">
       
         
           
@@ -91,7 +91,7 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="./index.html" title="Termapy Help v0.85.0" class="md-header__button md-logo" aria-label="Termapy Help v0.85.0" data-md-component="logo">
+    <a href="./index.html" title="Termapy Help v0.86.0" class="md-header__button md-logo" aria-label="Termapy Help v0.86.0" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
@@ -106,7 +106,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            Termapy Help v0.85.0
+            Termapy Help v0.86.0
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -178,13 +178,13 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="./index.html" title="Termapy Help v0.85.0" class="md-nav__button md-logo" aria-label="Termapy Help v0.85.0" data-md-component="logo">
+    <a href="./index.html" title="Termapy Help v0.86.0" class="md-nav__button md-logo" aria-label="Termapy Help v0.86.0" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
 
     </a>
-    Termapy Help v0.85.0
+    Termapy Help v0.86.0
   </label>
   
   <ul class="md-nav__list" data-md-scrollfix>
@@ -1758,7 +1758,7 @@
 
 <h1 id="toolbar-and-shortcuts">Toolbar and shortcuts<a class="headerlink" href="#toolbar-and-shortcuts" title="Permanent link">&para;</a></h1>
 <h2 id="title-bar-buttons">Title bar buttons<a class="headerlink" href="#title-bar-buttons" title="Permanent link">&para;</a></h2>
-<p>The top bar has the title-bar buttons plus a centered config name:</p>
+<p>The title bar holds these buttons, with the config name in the center:</p>
 <table>
 <thead>
 <tr>
@@ -1791,7 +1791,7 @@
 <tr>
 <td><strong>Update</strong></td>
 <td>Top-left</td>
-<td>Appears only when a newer termapy is on PyPI</td>
+<td>Appears only when the weekly check finds a newer termapy on PyPI (<a href="installation.html#the-update-check">turn it off</a>)</td>
 </tr>
 <tr>
 <td><strong>Config name</strong></td>
@@ -1815,35 +1815,36 @@
 </tr>
 </tbody>
 </table>
-<p><strong>Help</strong> (and <code>/help.open</code>) opens this guide in your browser from a small
-help server on this machine, which keeps running after termapy exits so
-an open help tab goes on working. One server serves every termapy that
-asks; it stops by itself after an hour unused, or with <code>/app.stop help</code>.</p>
-<p>The <strong>X</strong> sits top-left on macOS/Linux and top-right on Windows, matching
-each platform's window-control convention.  Cfg, Run, and Proto can be
-hidden per config via <code>cfg_enabled</code>, <code>run_enabled</code>, and <code>proto_enabled</code>.
-Typing the bare command (<code>/cfg</code>, <code>/run</code>, <code>/proto</code>, or <code>/port</code> for the
-port name) is equivalent to clicking the button; in the CLI, which has
-no pickers, it runs the matching <code>.list</code> instead.  The Cfg, Run, and
-Proto pickers list files newest first with size and age columns under a
-header row; Run adds the script's title, Proto the test's <code>name</code>, Cfg the
-port, baud, and title. The highlighted file's full path shows at the top
-right: click it to show the file in Explorer (Finder on macOS, the folder
-on Linux), or in the Cfg picker to open the config folder.</p>
-<p>Hover over any of the config, port, or status buttons to see a detailed
-tooltip with current settings and chip information.</p>
+<p><strong>Help</strong> and <code>/help.open</code> open this guide in your browser. A small help server
+on this machine serves it. The server keeps running after termapy exits, so an
+open help tab keeps working. One server serves every termapy that asks. It
+stops after an hour without use, or when you run <code>/app.stop help</code>.</p>
+<p>The <strong>X</strong> is at the top left on macOS and Linux, and at the top right on
+Windows, as each platform places its window controls. To hide Cfg, Run or Proto
+for a config, set <code>cfg_enabled</code>, <code>run_enabled</code> or <code>proto_enabled</code> to false.</p>
+<p>A bare command does what its button does: <code>/cfg</code>, <code>/run</code>, <code>/proto</code>, and
+<code>/port</code> for the port name. The CLI has no pickers, so there a bare command runs
+the matching <code>.list</code> instead.</p>
+<p>The Cfg, Run and Proto pickers list files newest first, with size and age
+columns under a header row. Run also shows each script's title, Proto each test's <code>name</code>, and Cfg
+each config's port, baud rate and title. The highlighted file's full path shows
+at the top right. Click it to show the file in Explorer (Finder on macOS, the
+folder on Linux). In the Cfg picker, click it to open the config folder.</p>
+<p>Hover over the config, port or status button to see a tooltip with the current
+settings and the chip information. Each hover reads the ports again. So when you
+plug in or remove a board, the next hover shows it.</p>
 <p><img alt="Port button tooltip with chip info" src="img/doc_33_port_tooltip.png" /></p>
 <h3 id="port-picker">Port picker<a class="headerlink" href="#port-picker" title="Permanent link">&para;</a></h3>
-<p>Clicking the port name in the title bar (or picking <strong>Select Port</strong>
-from the command palette) opens a dialog listing every connected
-serial port with its USB chip identification.  The list auto-refreshes
-about once a second, so plug / unplug events appear without re-opening
-the dialog — handy for identifying which COM port belongs to which
-physical device.  For a full tour of the port picker, the <code>/port.info</code>
-and <code>/port.chip</code> commands, the <code>termapy --info</code> CLI flag, and the rest
-of termapy's serial-port diagnostics, see <a href="ports.html">Serial ports</a>.</p>
+<p>To open the port picker, click the port name, or pick <strong>Select Port</strong> in the
+command palette. The picker lists every connected serial
+port with its USB chip. The list refreshes about once a second, so a device you
+plug in or unplug shows without reopening the picker. To find which port
+belongs to which device, unplug the device and see which port goes.</p>
+<p><a href="ports.html">Serial ports</a> covers the port picker in full, with <code>/port.info</code>,
+<code>/port.chip</code>, <code>termapy --info</code> and the other serial-port diagnostics.</p>
 <h2 id="toolbar-buttons">Toolbar buttons<a class="headerlink" href="#toolbar-buttons" title="Permanent link">&para;</a></h2>
-<p>The bottom bar has buttons. Some appear based on context:</p>
+<p>The bottom bar holds these buttons. Some show only in the condition the table
+gives:</p>
 <p><img alt="Title bar and toolbar" src="img/doc_16_toolbar.svg" /></p>
 <table>
 <thead>
@@ -1882,7 +1883,7 @@ of termapy's serial-port diagnostics, see <a href="ports.html">Serial ports</a>.
 <tr>
 <td><strong>Custom</strong></td>
 <td><code>custom_buttons</code> enabled</td>
-<td>User-defined command buttons</td>
+<td>Your own buttons; <code>custom_buttons_side</code> can move them to a column, as in the demo</td>
 </tr>
 <tr>
 <td><strong>Log</strong></td>
@@ -1906,12 +1907,18 @@ of termapy's serial-port diagnostics, see <a href="ports.html">Serial ports</a>.
 </tr>
 </tbody>
 </table>
-<p>DTR and RTS show the line's level as bare <code>/port.dtr</code> and <code>/port.rts</code> answer it,
-after every command and at a connect or disconnect; <code>-</code> means no port is open.</p>
-<p>Bare <code>/log</code>, <code>/ss</code> and <code>/cap</code> do what the Log, SS and Cap buttons do.
-<code>/help &lt;cmd&gt;</code> states a command's bare form in its SYNOPSIS.</p>
-<p>Scripts are picked and run from the <strong>Run</strong> button in the title bar
-(or <code>/run</code>); quitting is the red <strong>X</strong> in the title bar (or Ctrl+Q).</p>
+<p>DTR and RTS show each line's level, as bare <code>/port.dtr</code> and <code>/port.rts</code> report
+it. The buttons update after every command, and when the port connects or
+disconnects. <code>-</code> means that no port is open. Each tooltip says the level now
+and the level a click sets.</p>
+<p>Some sessions have no desktop to open things on: over SSH, or in a <code>--web</code> tab
+served to the network. There, three buttons print in the log window instead.
+<strong>Log</strong> prints the
+session log's newest lines, and <strong>SS</strong> and <strong>Cap</strong> list their folders. Bare
+<code>/log</code>, <code>/ss</code> and <code>/cap</code> do what the three buttons do, either way. <code>/help
+&lt;cmd&gt;</code> states a command's bare form in its SYNOPSIS.</p>
+<p>To pick and run a script, click <strong>Run</strong> in the title bar, or type <code>/run</code>. To
+quit, click the red <strong>X</strong> in the title bar, or press Ctrl+Q.</p>
 <h2 id="keyboard-shortcuts">Keyboard shortcuts<a class="headerlink" href="#keyboard-shortcuts" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1991,72 +1998,83 @@ after every command and at a connect or disconnect; <code>-</code> means no port
 </tr>
 </tbody>
 </table>
-<p>The <code>Ctrl+Shift+digit</code> and <code>Alt+letter</code> aliases work inside VS Code's
-integrated terminal, which intercepts some F-keys and Ctrl chords.
-Clearing the screen is <code>/cls</code> (or the palette's Clear Screen); the
-screenshot folder is the <strong>SS</strong> button (or <code>/ss.explore</code>).</p>
+<p>VS Code's integrated terminal takes some F-keys and Ctrl chords for itself.
+There, use the <code>Ctrl+Shift+digit</code> and <code>Alt+letter</code> aliases.</p>
+<p>To clear the screen, type <code>/cls</code>, or pick Clear Screen in the palette. To open
+the screenshot folder, click <strong>SS</strong>, or type <code>/ss.explore</code>.</p>
 <h2 id="pasting-several-lines">Pasting several lines<a class="headerlink" href="#pasting-several-lines" title="Permanent link">&para;</a></h2>
-<p>Paste a block of lines into the prompt and every line is sent, one after
-another, as if you typed it and pressed Enter, as TeraTerm does: a device
-line goes as pasted, indentation and all, a blank line sends a bare line
-ending, and a line starting with <code>/</code> runs as a command, so a pasted script
-works too.  The lines go <code>multiline_paste_delay_ms</code> apart (10 by default,
-TeraTerm's), giving a device time to take each one.  <strong>Escape</strong> stops the
-rest.  A line that fails prints its error and the next line runs, as in a
-<code>.run</code> script, so a pasted test can check error replies too; device lines
-pasted into a closed port are refused one by one.  A pasted line that connects
-the port holds the lines after it until the on-connect commands finish, so
-they never reach the device ahead of that setup.  A one-line paste lands in
-the prompt for you to edit.  Set <code>multiline_paste</code> to <code>false</code> to paste
-only the first line.</p>
-<p>Paste a <strong>transcript</strong>, text copied from the output pane, and only its
-commands run: termapy knows the prompt it puts before each command it
-echoes (<code>esp32s3&gt;</code> and a space, from <code>echo_fmt</code>), so the lines that start with it run,
-the prompt taken off, and the output between them is skipped rather than
-sent to the device.  A status line says how many of each.  Only the current
-config's prompt is recognized; a transcript from another config pastes as
-before.  It is best effort: a command wider than the window copies wrapped,
-and only its first line runs, so paste a long one by itself.</p>
+<p>When you paste several lines into the prompt, termapy sends them one after
+another, as if you typed each line and pressed Enter. TeraTerm does the same.</p>
+<ul>
+<li>A device line goes as pasted, indentation and all.</li>
+<li>A blank line sends a bare line ending.</li>
+<li>A line that starts with <code>/</code> runs as a command, so a pasted script works too.</li>
+</ul>
+<p>Each line goes <code>multiline_paste_delay_ms</code> after the one before it (10 by
+default, as in TeraTerm), so the device has time to take it. <strong>Escape</strong> stops
+the rest.</p>
+<p>A line that fails prints its error, and the next line runs, as in a <code>.run</code>
+script. So a pasted test can check error replies too. With the port closed,
+termapy refuses each pasted device line.</p>
+<p>When a pasted line connects the port, the lines after it wait for the
+on-connect commands to finish. So they never reach the device before that
+setup.</p>
+<p>A one-line paste lands in the prompt for you to edit. To paste only the first
+line of a block, set <code>multiline_paste</code> to <code>false</code>.</p>
+<p>A <strong>transcript</strong> is text copied from the output pane. When you paste one,
+termapy asks before it runs anything. termapy knows the prompt it puts before
+each command it echoes (<code>esp32s3&gt;</code> and a space, from <code>echo_fmt</code>). It lists the
+lines that start with that prompt, with the prompt taken off. <strong>Yes</strong> runs only
+those lines and skips the output between them, so the output never goes to the
+device. <strong>Cancel</strong> or <strong>Escape</strong> runs none of it, so a transcript left in the
+clipboard by accident does no harm.</p>
+<p>A transcript of a <code>/run</code> also holds the lines the script sent, with the same
+prompt. <strong>Yes</strong> would send them a second time, after the <code>/run</code> itself. The
+list shows them, so you see this before anything runs.</p>
+<p>termapy knows only the current config's prompt. A transcript from another
+config pastes as plain lines. This is best effort: a command wider than the
+window copies as wrapped lines, and only its first line runs. Paste a long
+command by itself.</p>
 <h2 id="copying-text">Copying text<a class="headerlink" href="#copying-text" title="Permanent link">&para;</a></h2>
-<p>Drag across the main output window to select text, then press
-<strong>Ctrl+C</strong> (<strong>Cmd+C</strong> on macOS) to copy it to your clipboard.  With
-nothing selected, <strong>Ctrl+C</strong> belongs to the device, as in any terminal:
-termapy sends it Ctrl-C (byte 03), the key that stops a running
-MicroPython program.  On an empty prompt <strong>Ctrl+D</strong> sends Ctrl-D and
-<strong>Ctrl+Z</strong> sends Ctrl-Z, the key an AT modem takes to send an SMS.
-<strong>Escape</strong> with nothing running clears the prompt, or sends Esc when it
-is empty. <code>/term.control_keys off</code> keeps these keys termapy's for the
-session; <code>"control_keys": false</code> in the config file keeps them so.
-<code>/term.ctrl</code> sends any control character from a script or the CLI.  The
-selection is highlighted, and the copy is the text as shown: wrapped
-lines and table rules included, colors dropped.  Click the window
-first and press <strong>Ctrl+A</strong> to select everything.  The
-copy travels over the terminal's OSC 52 channel, so it lands on the
-clipboard of whatever machine your terminal is running on — including
-over SSH.  Terminals cap how much one copy may carry, and cut a
-larger one short without saying so; the session log holds the whole
-session.  A few older terminals don't support OSC 52; if the copy
-does nothing, hold <strong>Shift</strong> (or <strong>Alt</strong> in some terminals) while
-dragging to use your terminal's own selection instead.</p>
-<p>The keyboard selects too.  From the prompt, <strong>Shift+Up</strong> selects the
-newest output line, and each further press grows the selection a line
-up.  In the output window, <strong>Shift</strong> with an arrow key moves the
-selection's end a character or a line, <strong>Shift+Home</strong> and
-<strong>Shift+End</strong> move it to the start or end of the line, and
-<strong>Shift+PageUp</strong> and <strong>Shift+PageDown</strong> move it a page; it starts
-from where you last clicked, or extends a selection you dragged.
-While anything is selected the window stops following new output, so
-the selection stays put, and catches up when it ends.  <strong>Escape</strong>
-clears the selection and returns you to the prompt, and typing any
-character does the same, typing it there.</p>
+<p>To copy text, drag across the main output window to select it. Then press
+<strong>Ctrl+C</strong> (<strong>Cmd+C</strong> on macOS). The copy is the text as shown: wrapped lines
+and table rules stay, and colors go. To select everything, click the window.
+Then press <strong>Ctrl+A</strong>.</p>
+<p>The copy goes through the terminal's OSC 52 channel. So it reaches the
+clipboard of the machine your terminal runs on, also over SSH. Terminals limit
+the size of one copy, and cut a larger copy short without a warning. The
+session log holds the whole session. A few older terminals do not support OSC
+52. If the copy does nothing, hold <strong>Shift</strong> (<strong>Alt</strong> in some terminals) while
+you drag. This uses your terminal's own selection.</p>
+<p>With nothing selected, <strong>Ctrl+C</strong> goes to the device, as in any terminal:
+termapy sends Ctrl-C (byte 03), which stops a running MicroPython program. On
+an empty prompt, <strong>Ctrl+D</strong> sends Ctrl-D, and <strong>Ctrl+Z</strong> sends Ctrl-Z, which an
+AT modem takes to send an SMS. With nothing running, <strong>Escape</strong> clears the
+prompt. On an empty prompt, it sends Esc. To keep these keys for termapy, run
+<code>/term.control_keys off</code> for the session, or set <code>"control_keys": false</code> in the
+config file. <code>/term.ctrl</code> sends any control character from a script or the
+CLI.</p>
+<p>The keyboard selects too. From the prompt, <strong>Shift+Up</strong> selects the newest
+output line, and each further press grows the selection one line up. In the
+output window, these keys move the end of the selection:</p>
+<ul>
+<li><strong>Shift</strong> and an arrow key: one character or one line.</li>
+<li><strong>Shift+Home</strong> and <strong>Shift+End</strong>: to the start or the end of the line.</li>
+<li><strong>Shift+PageUp</strong> and <strong>Shift+PageDown</strong>: one page.</li>
+</ul>
+<p>The selection starts where you last clicked, or extends a selection you
+dragged. While text is selected, the window stops following new output, so the
+selection stays in place. When the selection ends, the window catches up.
+<strong>Escape</strong> clears the selection and moves you to the prompt. Typing a character
+does the same, and types the character there.</p>
 <h2 id="command-palette">Command palette<a class="headerlink" href="#command-palette" title="Permanent link">&para;</a></h2>
-<p>Press <strong>Ctrl+P</strong> (or <strong>Alt+P</strong> if your terminal captures Ctrl+P --
-VS Code's integrated terminal does) to open the command palette.
-It drops down from the top-center of the window, like VS Code's
-command palette, with fuzzy filtering as you type and a most-recently-used
-list when opened with an empty query.</p>
+<p>To open the command palette, press <strong>Ctrl+P</strong>. If your terminal takes Ctrl+P
+for itself, as VS Code's integrated terminal does, press <strong>Alt+P</strong>.</p>
+<p>The palette drops down from the top center of the window, as in VS Code. It
+filters as you type, with fuzzy matching. With nothing typed, it lists the
+commands you used most recently.</p>
 <p><img alt="Command palette" src="img/doc_20_palette.svg" /></p>
-<p>Highlights include:</p>
+<p>Some of its commands:</p>
 <ul>
 <li>Help</li>
 <li>Find in scrollback / Grep scrollback / Search command help</li>
@@ -2171,7 +2189,7 @@ list when opened with an empty query.</p>
       <script id="__config" type="application/json">{"annotate":null,"base":".","features":["navigation.footer"],"redirect":null,"search":"./assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
     
     
-      <script src="./assets/javascripts/bundle.6e080b7b.min.js"></script>
+      <script src="./assets/javascripts/bundle.40ef154a.min.js"></script>
       
       
     

@@ -21,18 +21,18 @@
       
       
       <link rel="icon" href="./assets/images/favicon.png">
-      <meta name="generator" content="zensical-0.1.6">
+      <meta name="generator" content="zensical-0.1.7">
     
     
       
-        <title>Acknowledgments - Termapy Help v0.85.0</title>
+        <title>Acknowledgments - Termapy Help v0.86.0</title>
       
     
     
       
         
       
-      <link rel="stylesheet" href="./assets/stylesheets/modern/main.66234c7e.min.css">
+      <link rel="stylesheet" href="./assets/stylesheets/modern/main.eb881c21.min.css">
       
         
           
@@ -89,7 +89,7 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="./index.html" title="Termapy Help v0.85.0" class="md-header__button md-logo" aria-label="Termapy Help v0.85.0" data-md-component="logo">
+    <a href="./index.html" title="Termapy Help v0.86.0" class="md-header__button md-logo" aria-label="Termapy Help v0.86.0" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
@@ -104,7 +104,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            Termapy Help v0.85.0
+            Termapy Help v0.86.0
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -176,13 +176,13 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="./index.html" title="Termapy Help v0.85.0" class="md-nav__button md-logo" aria-label="Termapy Help v0.85.0" data-md-component="logo">
+    <a href="./index.html" title="Termapy Help v0.86.0" class="md-nav__button md-logo" aria-label="Termapy Help v0.86.0" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
 
     </a>
-    Termapy Help v0.85.0
+    Termapy Help v0.86.0
   </label>
   
   <ul class="md-nav__list" data-md-scrollfix>
@@ -1770,40 +1770,40 @@ deserve explicit thanks.</p>
 <h2 id="reveng-greg-cook">reveng (Greg Cook)<a class="headerlink" href="#reveng-greg-cook" title="Permanent link">&para;</a></h2>
 <p>Every named CRC algorithm in termapy is defined by the
 <a href="https://reveng.sourceforge.io/crc-catalogue/all.htm"><strong>reveng CRC catalog</strong></a>
-maintained by <strong>Greg Cook</strong> since 1999.  The reveng project documents
+maintained by <strong>Greg Cook</strong> since 1999. The reveng project documents
 the polynomial, initial value, reflection, and xor-out parameters for
-every standardized CRC in practical use -- 100+ algorithms, each with
-a canonical <code>check</code> value over the ASCII string <code>"123456789"</code> so
-implementations can be verified independently.</p>
+every standardized CRC in practical use. The catalog covers 100+
+algorithms. Each has a canonical <code>check</code> value over the ASCII string
+<code>"123456789"</code>, so anyone can verify an implementation independently.</p>
 <p>Without reveng, a tool like termapy would have had to reconstruct the
-CRC literature from datasheets one protocol at a time.  Instead,
-users get the full set correct on day one, and our test suite
+CRC literature from datasheets one protocol at a time. Instead,
+users get the full set correct on day one. Our test suite
 verifies every algorithm against the catalog's published check
 values on every commit.</p>
-<p>The reveng catalog is published as reference data -- the polynomial
-parameters describe well-documented public standards (ITU, NXP,
-IEEE, Modbus, Bluetooth SIG, etc.) rather than original creative
-work.  <a href="https://github.com/hucker/crcglot">crcglot</a>, the package behind
-<code>/proto.crc</code>, is a separate Python implementation written independently of
-reveng: it uses the catalog's parameter values and check values, and none
-of reveng's own source code.  The reveng tool itself is written in C and licensed
-GPLv3+; see the <a href="https://reveng.sourceforge.io">reveng project page</a>
-for details.</p>
+<p>The reveng catalog is published as reference data. Its polynomial
+parameters describe well-documented public standards (ITU, NXP, IEEE,
+Modbus, Bluetooth SIG, etc.), not original creative work.
+<a href="https://github.com/hucker/crcglot">crcglot</a>, the package behind
+<code>/proto.crc</code>, is a separate Python implementation written independently
+of reveng. crcglot uses the catalog's parameter values and check values, and
+none of reveng's own source code. The reveng tool itself is written in C
+and licensed GPLv3+. For details, see the
+<a href="https://reveng.sourceforge.io">reveng project page</a>.</p>
 <p>If the <code>/proto.crc.find</code> tool identifies the CRC in your packet, it's
 because Greg Cook already documented it.</p>
 <h2 id="pyserial">pyserial<a class="headerlink" href="#pyserial" title="Permanent link">&para;</a></h2>
-<p>Cross-platform serial I/O is non-trivial; termapy uses
+<p>Cross-platform serial I/O is non-trivial. termapy uses
 <a href="https://pyserial.readthedocs.io/"><strong>pyserial</strong></a> (originally by
-<strong>Chris Liechti</strong>, now community-maintained) and inherits its
-portability across Windows COM ports, macOS <code>/dev/cu.*</code> devices,
-Linux <code>/dev/tty*</code> devices, and pyserial URLs (<code>rfc2217://</code>,
+<strong>Chris Liechti</strong>, now community-maintained). termapy inherits
+pyserial's portability across Windows COM ports, macOS <code>/dev/cu.*</code>
+devices, Linux <code>/dev/tty*</code> devices, and pyserial URLs (<code>rfc2217://</code>,
 <code>loop://</code>, <code>hwgrep://</code>).</p>
 <h2 id="textual-and-rich-will-mcgugan-textualize">Textual and Rich (Will McGugan / Textualize)<a class="headerlink" href="#textual-and-rich-will-mcgugan-textualize" title="Permanent link">&para;</a></h2>
 <p>The TUI is built on <a href="https://textual.textualize.io/"><strong>Textual</strong></a> and
 all formatted output goes through <a href="https://rich.readthedocs.io/"><strong>Rich</strong></a>,
-both by <strong>Will McGugan</strong> and the Textualize team.  Textual provides
-the whole widget / layout / CSS / event-pump model; Rich handles
-colors, markup, tables, and the screenshot rendering.  Between them,
+both by <strong>Will McGugan</strong> and the Textualize team. Textual provides
+the whole widget / layout / CSS / event-pump model. Rich handles
+colors, markup, tables, and the screenshot rendering. Between them,
 they're what makes termapy feel modern instead of ncurses-from-1990.</p>
 <h2 id="prompt_toolkit-jonathan-slenders">prompt_toolkit (Jonathan Slenders)<a class="headerlink" href="#prompt_toolkit-jonathan-slenders" title="Permanent link">&para;</a></h2>
 <p>The CLI-mode REPL (history, tab completion, multi-line input,
@@ -1858,9 +1858,9 @@ Each one below is a direct runtime dependency declared in
 
 <h2 id="vendored-code">Vendored code<a class="headerlink" href="#vendored-code" title="Permanent link">&para;</a></h2>
 <p>Three packages are vendored under <code>src/termapy/vendor/</code> rather
-than being runtime dependencies -- see
-<a href="https://github.com/hucker/termapy/blob/main/src/termapy/vendor/LICENSES.md">vendor/LICENSES.md</a> for versions
-and licenses:</p>
+than being runtime dependencies. For their versions and licenses, see
+<a href="https://github.com/hucker/termapy/blob/main/src/termapy/vendor/LICENSES.md">vendor/LICENSES.md</a>.
+The three packages are:</p>
 <ul>
 <li><strong>pyserial</strong> -- vendored because upstream hasn't cut a release
   since November 2020 and we need fixes that only exist in the
@@ -1874,10 +1874,12 @@ and licenses:</p>
 </ul>
 <h2 id="shipped-font">Shipped font<a class="headerlink" href="#shipped-font" title="Permanent link">&para;</a></h2>
 <p><a href="https://github.com/tonsky/FiraCode"><strong>Fira Code</strong></a> by <strong>the Fira Code
-Project Authors</strong> is the font Rich's SVG screenshots ask for. Its
-Regular and Bold faces ship under <code>src/termapy/fonts/</code> with their SIL
-Open Font License (<code>OFL.txt</code>), and <code>/ss.png</code> draws in them, so a PNG
-screenshot reads the same on every machine.</p>
+Project Authors</strong> is the font screenshots are drawn in. Its Regular and
+Bold faces ship under <code>src/termapy/fonts/</code> with their SIL Open Font
+License (<code>OFL.txt</code>). termapy's copies differ from the originals in two
+ways: they do not join characters into one symbol, and they are named
+Fira Code Plain. <code>/ss.png</code> draws in them and an <code>/ss.svg</code> file
+carries them, so a screenshot reads the same on every machine.</p>
 <h2 id="docs-and-demo">Docs and demo<a class="headerlink" href="#docs-and-demo" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="https://zensical.org"><strong>zensical</strong></a> by <strong>the Zensical team</strong> generates
@@ -1967,7 +1969,7 @@ screenshot reads the same on every machine.</p>
       <script id="__config" type="application/json">{"annotate":null,"base":".","features":["navigation.footer"],"redirect":null,"search":"./assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
     
     
-      <script src="./assets/javascripts/bundle.6e080b7b.min.js"></script>
+      <script src="./assets/javascripts/bundle.40ef154a.min.js"></script>
       
       
     

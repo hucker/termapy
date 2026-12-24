@@ -23,18 +23,18 @@
       
       
       <link rel="icon" href="./assets/images/favicon.png">
-      <meta name="generator" content="zensical-0.1.6">
+      <meta name="generator" content="zensical-0.1.7">
     
     
       
-        <title>File Transfer - Termapy Help v0.85.0</title>
+        <title>File Transfer - Termapy Help v0.86.0</title>
       
     
     
       
         
       
-      <link rel="stylesheet" href="./assets/stylesheets/modern/main.66234c7e.min.css">
+      <link rel="stylesheet" href="./assets/stylesheets/modern/main.eb881c21.min.css">
       
         
           
@@ -91,7 +91,7 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="./index.html" title="Termapy Help v0.85.0" class="md-header__button md-logo" aria-label="Termapy Help v0.85.0" data-md-component="logo">
+    <a href="./index.html" title="Termapy Help v0.86.0" class="md-header__button md-logo" aria-label="Termapy Help v0.86.0" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
@@ -106,7 +106,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            Termapy Help v0.85.0
+            Termapy Help v0.86.0
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -178,13 +178,13 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="./index.html" title="Termapy Help v0.85.0" class="md-nav__button md-logo" aria-label="Termapy Help v0.85.0" data-md-component="logo">
+    <a href="./index.html" title="Termapy Help v0.86.0" class="md-nav__button md-logo" aria-label="Termapy Help v0.86.0" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
 
     </a>
-    Termapy Help v0.85.0
+    Termapy Help v0.86.0
   </label>
   
   <ul class="md-nav__list" data-md-scrollfix>
@@ -2203,28 +2203,28 @@
 <h1 id="file-transfer">File transfer<a class="headerlink" href="#file-transfer" title="Permanent link">&para;</a></h1>
 <p>Transfer files to and from serial devices using the XMODEM, YMODEM or
 ZMODEM protocols. XMODEM and YMODEM are widely supported by bootloaders,
-firmware updaters, and embedded systems; ZMODEM is what a Linux console
+firmware updaters, and embedded systems. ZMODEM is what a Linux console
 speaks through <code>lrzsz</code> (<code>rz</code> and <code>sz</code>). Each block reaches the driver in
-192-byte pieces (<code>tx_chunking</code>, on by default), the measured remedy for
-bytes lost at high baud; see
+192-byte pieces (<code>tx_chunking</code>, on by default). That is the measured remedy
+for bytes lost at high baud; see
 <a href="ports.html#large-sends-go-out-in-pieces">Serial ports</a>.</p>
 <h2 id="xmodem">XMODEM<a class="headerlink" href="#xmodem" title="Permanent link">&para;</a></h2>
 <h3 id="send-a-file">Send a file<a class="headerlink" href="#send-a-file" title="Permanent link">&para;</a></h3>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>/xfer.xmodem.send &lt;file&gt;
 </span></code></pre></div>
-<p>Send a file from your PC to the device. The file path is resolved
-relative to the per-config <code>cap/</code> directory, or provide an absolute path.</p>
+<p>Send a file from your PC to the device. termapy resolves the file path
+relative to the per-config <code>cap/</code> directory. Or provide an absolute path.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>/xfer.xmodem.send firmware.bin
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>/xfer.xmodem.send C:\builds\release.hex
 </span></code></pre></div>
-<p>The device must be waiting to receive via XMODEM before you run this
-command (e.g. after entering a bootloader's receive mode).</p>
+<p>Before you run this command, the device must be waiting to receive via
+XMODEM (e.g. after entering a bootloader's receive mode).</p>
 <h3 id="receive-a-file">Receive a file<a class="headerlink" href="#receive-a-file" title="Permanent link">&para;</a></h3>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>/xfer.xmodem.recv &lt;file&gt;
 </span></code></pre></div>
 <p>Receive a file from the device and save it to the <code>cap/</code> directory.
 Supports auto-numbered filenames with <code>$(n000)</code>. The data arrives as
-<code>&lt;file&gt;.part</code> and replaces <code>&lt;file&gt;</code> only when the transfer completes, so a
+<code>&lt;file&gt;.part</code>. It replaces <code>&lt;file&gt;</code> only when the transfer completes. So a
 canceled or failed receive leaves a file already at that name as it was.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>/xfer.xmodem.recv dump.bin
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>/xfer.xmodem.recv log_$(n000).bin
@@ -2236,8 +2236,9 @@ canceled or failed receive leaves a file already at that name as it was.</p>
 <li>Progress reported during transfer</li>
 </ul>
 <p>A MicroPython <a href="boards.html">dev board</a> running termapy's firmware is an XMODEM
-peer: <code>xmodem recv</code> / <code>xmodem send</code> on the board pairs with <code>/xfer.xmodem.*</code>
-here, the same way the demo device does, but over a real serial link.</p>
+peer. <code>xmodem recv</code> / <code>xmodem send</code> on the board pairs with <code>/xfer.xmodem.*</code>
+here. The board pairs the same way the demo device does, but over a real
+serial link.</p>
 <h2 id="ymodem">YMODEM<a class="headerlink" href="#ymodem" title="Permanent link">&para;</a></h2>
 <p>YMODEM extends XMODEM with batch file transfer, 1024-byte blocks,
 and automatic filename/size metadata in the protocol header.</p>
@@ -2253,11 +2254,11 @@ protocol, so the receiver knows what to expect.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>/xfer.ymodem.recv {directory}
 </span></code></pre></div>
 <p>Receive files from the device. YMODEM provides the filename
-automatically. Files are saved to the specified directory, or <code>cap/</code>
-by default. They arrive in a <code>.part-*</code> staging folder and move into place
-only when the transfer completes, under the base name the sender gave (a
-<code>../</code> in the name is dropped), so a canceled or failed receive leaves the
-folder as it was.</p>
+automatically. termapy saves the files to the specified directory, or
+<code>cap/</code> by default. They arrive in a <code>.part-*</code> staging folder and move into
+place only when the transfer completes. So a canceled or failed receive
+leaves the folder as it was. Each file takes the base name the sender gave,
+and termapy drops a <code>../</code> in the name.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>/xfer.ymodem.recv                          save to cap/
 </span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>/xfer.ymodem.recv C:\downloads             save to specific directory
 </span></code></pre></div>
@@ -2271,14 +2272,14 @@ folder as it was.</p>
 <p><strong>Status: prototype.</strong> ZMODEM is new and incomplete: its commands and
 behavior may change or be removed in any release. A receive can stop with
 <code>Data subpacket CRC-32 error</code>; nothing from a failed receive lands.</p>
-<p>ZMODEM is the protocol of a Linux serial console: <code>lrzsz</code> ships <code>rz</code>
+<p>ZMODEM is the protocol of a Linux serial console. <code>lrzsz</code> ships <code>rz</code>
 (receive) and <code>sz</code> (send) on OpenWrt, Buildroot and Yocto images and on
-any distribution. Start the device side first; termapy waits 10 seconds
+any distribution. Start the device side first. termapy waits 10 seconds
 for the first frame.</p>
 <h3 id="send-to-rz">Send to rz<a class="headerlink" href="#send-to-rz" title="Permanent link">&para;</a></h3>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>/xfer.zmodem.send &lt;file&gt; {file2} ...
 </span></code></pre></div>
-<p>Type <code>rz</code> on the device, then send one or more files. ZMODEM carries each
+<p>Type <code>rz</code> on the device. Then send one or more files. ZMODEM carries each
 file's name and size, so the device needs no name.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>/xfer.zmodem.send firmware.bin
 </span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>/xfer.zmodem.send config.json data.bin     batch send
@@ -2286,10 +2287,10 @@ file's name and size, so the device needs no name.</p>
 <h3 id="receive-from-sz">Receive from sz<a class="headerlink" href="#receive-from-sz" title="Permanent link">&para;</a></h3>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>/xfer.zmodem.recv {directory}
 </span></code></pre></div>
-<p>Type <code>sz &lt;file&gt;</code> (or <code>sz a b c</code>) on the device, then receive. Files are
-saved to the specified directory, or <code>cap/</code> by default, under the names
-the device sent; as with YMODEM they arrive in a <code>.part-*</code> staging folder
-and move into place only when the transfer completes.</p>
+<p>Type <code>sz &lt;file&gt;</code> (or <code>sz a b c</code>) on the device. Then receive. termapy
+saves the files to the specified directory, or <code>cap/</code> by default, under
+the names the device sent. As with YMODEM, they arrive in a <code>.part-*</code>
+staging folder. They move into place only when the transfer completes.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>/xfer.zmodem.recv                          save to cap/
 </span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>/xfer.zmodem.recv C:\downloads             save to specific directory
 </span></code></pre></div>
@@ -2306,14 +2307,14 @@ and move into place only when the transfer completes.</p>
 <ul>
 <li>A receive starts from zero; an interrupted transfer is not resumed</li>
 <li>A corrupted byte ends the transfer with a CRC error, reported in the
-  reply, instead of being retransmitted: use it over a clean link such as
-  a USB-serial adapter, and XMODEM or YMODEM over a noisy one</li>
+  reply, instead of being retransmitted. Use ZMODEM over a clean link such
+  as a USB-serial adapter, and XMODEM or YMODEM over a noisy one</li>
 <li>The receiver on the device must do full-duplex streaming with CRC-32,
   which <code>lrzsz</code> and every modern <code>rz</code> do</li>
 </ul>
 <h2 id="file-paths">File paths<a class="headerlink" href="#file-paths" title="Permanent link">&para;</a></h2>
-<p>By default, file paths are resolved relative to the per-config <code>cap/</code>
-directory. Absolute paths are always accepted.</p>
+<p>By default, termapy resolves file paths relative to the per-config <code>cap/</code>
+directory. It always accepts absolute paths.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>/xfer.xmodem.send firmware.bin              cap/firmware.bin
 </span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>/xfer.xmodem.send C:\builds\release.hex     absolute path
 </span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>/xfer.xmodem.recv dump.bin                  saved to cap/dump.bin
@@ -2329,9 +2330,9 @@ directory. Absolute paths are always accepted.</p>
 </span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>/xfer.root C:\builds\firmware          set a custom root
 </span></code></pre></div>
 <p>When set, both send and receive resolve relative paths against this
-directory instead of <code>cap/</code>. The transfer root is shown as a clickable
-path when a config loads (at the verbose output level).</p>
-<p>This sets the <code>file_xfer_root</code> config key, which can also be edited
+directory instead of <code>cap/</code>. When a config loads, termapy shows the
+transfer root as a full path, at the verbose output level.</p>
+<p>This sets the <code>file_xfer_root</code> config key. You can also edit that key
 directly in the JSON config file.</p>
 <p>The <code>cap/</code> directory lives inside the active config folder. For example,
 if your config is <code>termapy_cfg/mydevice/mydevice.cfg</code>, then <code>cap/</code> is
@@ -2339,7 +2340,7 @@ if your config is <code>termapy_cfg/mydevice/mydevice.cfg</code>, then <code>cap
 <p>Click the <strong>Cap</strong> button in the toolbar to open the <code>cap/</code> folder.</p>
 <h2 id="common-details">Common details<a class="headerlink" href="#common-details" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Transfers need a connected port and an interactive session (TUI or CLI); they are not available over MCP</li>
+<li>Transfers need a connected port and an interactive session (TUI or CLI). They are not available over MCP</li>
 <li>Serial display is suppressed during transfer and resumes afterward</li>
 <li>Press <strong>Esc</strong> to cancel an active transfer</li>
 <li>Progress reported during transfer</li>
@@ -2394,9 +2395,9 @@ if your config is <code>termapy_cfg/mydevice/mydevice.cfg</code>, then <code>cap
 </tbody>
 </table>
 <h2 id="demo-mode">Demo mode<a class="headerlink" href="#demo-mode" title="Permanent link">&para;</a></h2>
-<p>The demo device has a virtual filesystem pre-loaded with sample files and
-speaks all three protocols: XMODEM, YMODEM and ZMODEM (its ZMODEM peer is
-the same engine a real device runs). All examples below work in demo mode
+<p>The demo device has a virtual filesystem pre-loaded with sample files. It
+speaks all three protocols: XMODEM, YMODEM and ZMODEM. Its ZMODEM peer is
+the same engine a real device runs. All examples below work in demo mode
 (<code>termapy --demo</code>).</p>
 <h3 id="filesystem-commands">Filesystem commands<a class="headerlink" href="#filesystem-commands" title="Permanent link">&para;</a></h3>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>AT+FS.LIST                  list files with sizes
@@ -2418,16 +2419,17 @@ the same engine a real device runs). All examples below work in demo mode
 <div class="language-text highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>AT+ZMODEM=SEND firmware_v1.bin     device enters ZMODEM send mode
 </span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>/xfer.zmodem.recv                       termapy receives (name from protocol)
 </span></code></pre></div>
-<p>To push a file back, <code>AT+ZMODEM=RECV</code> then <code>/xfer.zmodem.send &lt;file&gt;</code>.</p>
+<p>To push a file back, send <code>AT+ZMODEM=RECV</code>. Then run
+<code>/xfer.zmodem.send &lt;file&gt;</code>.</p>
 <h3 id="example-pull-a-file-via-xmodem">Example: pull a file via XMODEM<a class="headerlink" href="#example-pull-a-file-via-xmodem" title="Permanent link">&para;</a></h3>
-<p>Tell the device to send first, then termapy receives.
-Both commands are needed -- one for each end of the transfer:</p>
+<p>Tell the device to send first. Then termapy receives. Both commands are
+needed, one for each end of the transfer:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>AT+XMODEM=SEND device_log.txt      device enters XMODEM send mode
 </span><span id="__span-17-2"><a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a>/xfer.xmodem.recv device_log.txt        termapy receives into cap/
 </span></code></pre></div>
 <p><img alt="XMODEM pull from the demo device" src="img/doc_15_xfer.svg" /></p>
 <h3 id="example-push-a-file-back-via-xmodem">Example: push a file back via XMODEM<a class="headerlink" href="#example-push-a-file-back-via-xmodem" title="Permanent link">&para;</a></h3>
-<p>After pulling a file (above), you can push it back under a new name.
+<p>After pulling a file (above), push it back under a new name.
 Again, tell the device first:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>AT+XMODEM=RECV log_backup.dat      device enters XMODEM receive mode
 </span><span id="__span-18-2"><a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>/xfer.xmodem.send device_log.txt        termapy sends from cap/
@@ -2552,7 +2554,7 @@ gets the name automatically:</p>
       <script id="__config" type="application/json">{"annotate":null,"base":".","features":["navigation.footer"],"redirect":null,"search":"./assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
     
     
-      <script src="./assets/javascripts/bundle.6e080b7b.min.js"></script>
+      <script src="./assets/javascripts/bundle.40ef154a.min.js"></script>
       
       
     

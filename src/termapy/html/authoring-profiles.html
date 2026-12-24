@@ -23,18 +23,18 @@
       
       
       <link rel="icon" href="./assets/images/favicon.png">
-      <meta name="generator" content="zensical-0.1.6">
+      <meta name="generator" content="zensical-0.1.7">
     
     
       
-        <title>Authoring Profiles - Termapy Help v0.85.0</title>
+        <title>Authoring Profiles - Termapy Help v0.86.0</title>
       
     
     
       
         
       
-      <link rel="stylesheet" href="./assets/stylesheets/modern/main.66234c7e.min.css">
+      <link rel="stylesheet" href="./assets/stylesheets/modern/main.eb881c21.min.css">
       
         
           
@@ -91,7 +91,7 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="./index.html" title="Termapy Help v0.85.0" class="md-header__button md-logo" aria-label="Termapy Help v0.85.0" data-md-component="logo">
+    <a href="./index.html" title="Termapy Help v0.86.0" class="md-header__button md-logo" aria-label="Termapy Help v0.86.0" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
@@ -106,7 +106,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            Termapy Help v0.85.0
+            Termapy Help v0.86.0
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -178,13 +178,13 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="./index.html" title="Termapy Help v0.85.0" class="md-nav__button md-logo" aria-label="Termapy Help v0.85.0" data-md-component="logo">
+    <a href="./index.html" title="Termapy Help v0.86.0" class="md-nav__button md-logo" aria-label="Termapy Help v0.86.0" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
 
     </a>
-    Termapy Help v0.85.0
+    Termapy Help v0.86.0
   </label>
   
   <ul class="md-nav__list" data-md-scrollfix>
@@ -985,10 +985,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#responsetimeout_ms-integer" class="md-nav__link">
+  <a href="#responsetimeout_ms-a-time" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        <code>response.timeout_ms</code> (integer)
+        <code>response.timeout_ms</code> (a time)
       </span>
     </span>
   </a>
@@ -1956,10 +1956,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#responsetimeout_ms-integer" class="md-nav__link">
+  <a href="#responsetimeout_ms-a-time" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        <code>response.timeout_ms</code> (integer)
+        <code>response.timeout_ms</code> (a time)
       </span>
     </span>
   </a>
@@ -2177,22 +2177,22 @@
 
 
 <h1 id="authoring-device-profiles">Authoring device profiles<a class="headerlink" href="#authoring-device-profiles" title="Permanent link">&para;</a></h1>
-<p>A device profile is a JSON file that tells termapy what commands a
-serial device understands and how to interpret its responses.  The
-MCP bridge consumes profiles to give LLMs structured device control:
-typed JSON in, typed JSON out, with safety gating.</p>
-<p>This page is for <strong>anyone authoring a profile</strong> — engineers writing
-one by hand, and LLMs drafting one from a help dump.  For the
-normative format specification (matching rules, timing semantics,
-and the forward-compatibility policy), see <code>docs/profile-spec.md</code>
-in the repository; this page is the practical guide.</p>
-<p>An AI client such as Claude Code can drive a device reasonably well with
-no profile at all, working from whatever help text or sample responses
-you give it.  For ongoing use a profile is worth the investment: it
-removes the trial and error, and gives the model typed commands and
-responses, so control is more robust and errors are handled better.</p>
+<p>A device profile is a JSON file that tells termapy what commands a serial
+device understands, and how to interpret its responses. The MCP bridge
+consumes profiles to give LLMs structured device control: typed JSON in,
+typed JSON out, with safety gating.</p>
+<p>This page is for <strong>anyone authoring a profile</strong>: engineers writing one by
+hand, and LLMs drafting one from a help dump. This page is the practical
+guide. For the normative format specification, see <code>docs/profile-spec.md</code>
+in the repository. The specification covers the matching rules, the timing
+semantics and the forward-compatibility policy.</p>
+<p>An AI client such as Claude Code can drive a device reasonably well with no
+profile at all. It works from whatever help text or sample responses you
+give it. For ongoing use, a profile is worth the investment. It removes the
+trial and error, and gives the model typed commands and responses. So
+control is more robust, and errors are handled better.</p>
 <p>If you control the device firmware, add a command that returns the JSON
-profile directly; users of your device are then up and running with AI
+profile directly. Users of your device are then up and running with AI
 control in minutes.</p>
 <h2 id="file-layout">File layout<a class="headerlink" href="#file-layout" title="Permanent link">&para;</a></h2>
 <p>A profile is a JSON object with these top-level keys:</p>
@@ -2207,13 +2207,13 @@ control in minutes.</p>
 </span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="p">}</span>
 </span></code></pre></div>
 <p>Only <code>commands</code> is strictly required.  Everything else is optional.</p>
-<p><strong>Wire-level settings live in cfg, not the profile.</strong>  Baud rate,
-byte size, parity, stop bits, flow control, encoding, and line
-ending are session properties — they depend on the user's USB
-adapter and hardware setup, not on the device contract.  Set them
-in your <code>termapy_cfg/&lt;name&gt;/&lt;name&gt;.cfg</code> file.  See
-<a href="config.html">Configuration</a> for the field reference.  For NDJSON devices, set <code>cfg.protocol</code>
-to <code>"ndjson"</code>; the default <code>"text"</code> covers most devices.</p>
+<p><strong>Wire-level settings live in the config, not the profile.</strong> Baud rate,
+byte size, parity, stop bits, flow control, encoding and line ending are
+session properties. They depend on the user's USB adapter and hardware
+setup, not on the device contract. Set them in your
+<code>termapy_cfg/&lt;name&gt;/&lt;name&gt;.cfg</code> file. See <a href="config.html">Configuration</a> for the
+field reference. For NDJSON devices, set <code>cfg.protocol</code> to <code>"ndjson"</code>. The
+default, <code>"text"</code>, covers most devices.</p>
 <h2 id="per-command-schema">Per-command schema<a class="headerlink" href="#per-command-schema" title="Permanent link">&para;</a></h2>
 <p>Each entry in <code>commands</code> describes one device command:</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nt">"AT+TEMP"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
@@ -2234,17 +2234,17 @@ to <code>"ndjson"</code>; the default <code>"text"</code> covers most devices.</
 <p>The kill switch.  <code>false</code> means "this entry exists in the profile but
 is hidden from the MCP catalog and not dispatched by the executor."
 A bare invocation of a disabled command falls through to literal
-<code>/term.send</code> (the same behavior you get without any profile at all).</p>
-<p><strong>When drafting a profile for a legacy device</strong> — for example after
-pasting a device's <code>help</code> output into Claude — every entry MUST start
-with <code>enabled: false</code>.  The engineer reviews each command and flips
-the flag to <code>true</code> only after auditing safety, args, and (ideally)
-testing one or two sample responses.  The default of <code>true</code> exists
-to keep curated profiles working unchanged; it is <strong>not</strong> the default
-you should emit when generating a draft.</p>
+<code>/term.send</code>. That is the same behavior you get without any profile at all.</p>
+<p><strong>When drafting a profile for a legacy device</strong>, every entry MUST start with
+<code>enabled: false</code>. An example is a draft made after pasting a device's <code>help</code>
+output into Claude. The engineer reviews each command. They flip the flag to
+<code>true</code> only after auditing safety and args, and ideally after testing one or
+two sample responses. The default of <code>true</code> exists to keep curated profiles
+working unchanged. It is <strong>not</strong> the default you should emit when generating
+a draft.</p>
 <h3 id="help-string-required"><code>help</code> (string, required)<a class="headerlink" href="#help-string-required" title="Permanent link">&para;</a></h3>
-<p>One-line description.  Shown by <code>/help &lt;cmd&gt;</code>.  Copy verbatim from
-the device's own help table when authoring from a help dump.</p>
+<p>One-line description, shown by <code>/help &lt;cmd&gt;</code>. When authoring from a help
+dump, copy it verbatim from the device's own help table.</p>
 <h3 id="args-string-optional"><code>args</code> (string, optional)<a class="headerlink" href="#args-string-optional" title="Permanent link">&para;</a></h3>
 <p>Argument syntax for human display.  Conventions:
 <code>&lt;required&gt;</code>, <code>{optional}</code>, <code>a|b|c</code> for enums.</p>
@@ -2284,21 +2284,20 @@ semantics, examples, or warnings.</p>
 </tr>
 </tbody>
 </table>
-<p><strong>Only <code>destructive</code> triggers the MCP confirmation gate.</strong>  The
-LLM cannot run a destructive command without explicit <code>confirm=true</code>
-on the tool call (which a well-behaved client elicits from the user).
-The other tiers are documentation that helps the LLM and the
-engineer reason about the device.</p>
-<p>A tier name termapy doesn't recognize is treated as <code>destructive</code>
-(confirmation required): if a future spec revision adds a stronger
-tier, older hosts gate it instead of silently running it.</p>
-<p>Because unknown fields and values load with warnings rather than
-errors, a typo (<code>"saftey"</code>) won't stop a load — the warning carries a
-did-you-mean suggestion, and <code>termapy --validate-profile &lt;path&gt;
---strict</code> turns warnings into a failing exit code for CI and
-pre-commit hooks. Run it on every profile you edit.</p>
-<p>When in doubt between <code>mutable</code> and <code>destructive</code>: <strong>err on the side
-of <code>destructive</code></strong>.  Friction is recoverable; data loss isn't.</p>
+<p><strong>Only <code>destructive</code> triggers the MCP confirmation gate.</strong> The LLM cannot
+run a destructive command without explicit <code>confirm=true</code> on the tool call.
+A well-behaved client elicits that from the user. The other tiers are
+documentation that helps the LLM and the engineer reason about the device.</p>
+<p>termapy treats a tier name it doesn't recognize as <code>destructive</code>
+(confirmation required). So if a future spec revision adds a stronger tier,
+older hosts gate it instead of silently running it.</p>
+<p>Unknown fields and values load with warnings rather than errors. So a typo
+(<code>"saftey"</code>) won't stop a load, and the warning carries a did-you-mean
+suggestion. <code>termapy --validate-profile &lt;path&gt; --strict</code> turns warnings into
+a failing exit code for CI and pre-commit hooks. Run it on every profile you
+edit.</p>
+<p>When in doubt between <code>mutable</code> and <code>destructive</code>, <strong>err on the side of
+<code>destructive</code></strong>. Friction is recoverable; data loss isn't.</p>
 <h3 id="response-object-optional"><code>response</code> (object, optional)<a class="headerlink" href="#response-object-optional" title="Permanent link">&para;</a></h3>
 <p>Describes how to parse the device's reply.  Six formats:</p>
 <table>
@@ -2342,10 +2341,10 @@ of <code>destructive</code></strong>.  Friction is recoverable; data loss isn't.
 </tr>
 </tbody>
 </table>
-<p>A format name termapy doesn't recognize degrades to <code>text</code> — the
-call still returns the raw response instead of failing, so profiles
-written for a newer spec stay usable.  Prefer <code>text</code> over the old
-catch-all <code>regex</code> pattern <code>(?s)(?P&lt;text&gt;.*)</code>.</p>
+<p>A format name termapy doesn't recognize degrades to <code>text</code>. The call still
+returns the raw response instead of failing, so profiles written for a newer
+spec stay usable. Prefer <code>text</code> over the old catch-all <code>regex</code> pattern
+<code>(?s)(?P&lt;text&gt;.*)</code>.</p>
 <p>Common patterns:</p>
 <ul>
 <li><strong>Single value with units:</strong> <code>regex</code> with <code>(?P&lt;value&gt;\d+\.\d+)V</code>,
@@ -2353,55 +2352,57 @@ catch-all <code>regex</code> pattern <code>(?s)(?P&lt;text&gt;.*)</code>.</p>
 <li><strong>Multi-line dump ending with <code>OK</code>:</strong> <code>lines</code> with <code>terminator: "^OK$"</code>.</li>
 <li><strong>Multi-line with no terminator:</strong> <code>lines</code> (idle-gap collection).</li>
 <li><strong>NDJSON device:</strong> <code>json</code>.</li>
-<li><strong>Side-effect command, no reply:</strong> <code>none</code>.  The executor waits a
-  short window (default 100 ms, override with <code>timeout_ms</code>) and fails
-  the call if the device replies anyway — catching stale profiles and
-  firmware regressions instead of silently dropping the unexpected
-  bytes.  Whitespace-only replies are ignored.  Set <code>timeout_ms: 0</code>
-  to opt out of the silence check entirely (true fire-and-forget).</li>
+<li><strong>Side-effect command, no reply:</strong> <code>none</code>. The executor waits a short
+  window (default 100 ms, override with <code>timeout_ms</code>). It fails the call if
+  the device replies anyway. This catches stale profiles and firmware
+  regressions, instead of silently dropping the unexpected bytes. The
+  executor ignores whitespace-only replies. To opt out of the silence check
+  entirely (true fire-and-forget), set <code>timeout_ms: 0</code>.</li>
 </ul>
-<h3 id="responsetimeout_ms-integer"><code>response.timeout_ms</code> (integer)<a class="headerlink" href="#responsetimeout_ms-integer" title="Permanent link">&para;</a></h3>
-<p>How long to wait for the response before timing out.  Defaults to
-<code>cfg.default_response_timeout_ms</code> (which itself defaults to 1000
-ms).  Bump for slow operations like resets, self-tests, or flash
-erases.</p>
+<h3 id="responsetimeout_ms-a-time"><code>response.timeout_ms</code> (a time)<a class="headerlink" href="#responsetimeout_ms-a-time" title="Permanent link">&para;</a></h3>
+<p>How long to wait for the response before timing out. Defaults to
+<code>cfg.default_response_timeout_ms</code>, which itself defaults to 1000 ms. For
+slow operations like resets, self-tests or flash erases, raise it.</p>
+<p>The value is a number of milliseconds (<code>"timeout_ms": 2000</code>) or text with its
+own unit (<code>"timeout_ms": "2s"</code>). Text with no unit, such as <code>"2000"</code>, fails
+validation, and so does a time above zero and under 1 ms. The same holds for
+the command-level <code>timeout_ms</code> and the memory block's <code>settle_ms</code>. The MCP
+catalog exports each as a number of milliseconds.</p>
 <h3 id="responsetypes-object-optional"><code>response.types</code> (object, optional)<a class="headerlink" href="#responsetypes-object-optional" title="Permanent link">&para;</a></h3>
-<p>Maps regex named-group names to type coercions.  Recognized type
-strings: <code>int</code>, <code>float</code>, <code>bool</code>, <code>hex</code> (parses base-16), <code>str</code>
-(default).  Failed coercions silently fall back to the raw string —
-the LLM gets <em>something</em> even on bad data.  Unrecognized coercion
-names behave as <code>str</code>.</p>
+<p>Maps regex named-group names to type coercions. Recognized type strings:
+<code>int</code>, <code>float</code>, <code>bool</code>, <code>hex</code> (parses base-16), <code>str</code> (default). A failed
+coercion silently falls back to the raw string, so the LLM gets <em>something</em>
+even on bad data. An unrecognized coercion name behaves as <code>str</code>.</p>
 <h3 id="responseunits-typed_argsunit-optional"><code>response.units</code> / <code>typed_args[].unit</code> (optional)<a class="headerlink" href="#responseunits-typed_argsunit-optional" title="Permanent link">&para;</a></h3>
 <p>Unit-of-measure metadata: <code>"units": {"mv": "mV"}</code> on a response,
-<code>"unit": "ms"</code> on an argument.  Purely descriptive — no conversion
-happens — but it is exactly what an LLM needs to interpret a bare
-number like <code>-287</code> (centi-degrees? volts?).  Declare it whenever a
-value's unit isn't obvious from the name.</p>
+<code>"unit": "ms"</code> on an argument. It is purely descriptive, and no conversion
+happens. But it is exactly what an LLM needs to interpret a bare number like
+<code>-287</code> (centi-degrees? volts?). When a value's unit isn't obvious from the
+name, declare it.</p>
 <h3 id="send_template-string-optional"><code>send_template</code> (string, optional)<a class="headerlink" href="#send_template-string-optional" title="Permanent link">&para;</a></h3>
-<p>For commands that take a single inline argument.  Use Python-format
-syntax: <code>"AT+LED {state}"</code> (note the space — the wire syntax matches
-the device, not necessarily termapy convention).  The LLM types
-<code>AT+LED on</code>; termapy matches against the template, sends it through.</p>
+<p>For commands that take a single inline argument. Use Python-format syntax:
+<code>"AT+LED {state}"</code>. Note the space: the wire syntax matches the device, not
+necessarily termapy convention. The LLM types <code>AT+LED on</code>. termapy matches it
+against the template, and sends it through.</p>
 <p>If omitted, the command is sent verbatim.</p>
 <h3 id="typed_args-array-optional"><code>typed_args</code> (array, optional)<a class="headerlink" href="#typed_args-array-optional" title="Permanent link">&para;</a></h3>
 <p>Structured argument schema used by codegen tools.  Each entry:
 <code>{"name": "...", "type": "&lt;builtin or custom name&gt;", "required": true,
 "help": "...", "enum": [...], "min": ..., "max": ...}</code>.</p>
-<p><code>type</code> accepts either a <strong>builtin</strong> (<code>int</code>, <code>float</code>, <code>bool</code>, <code>hex</code>,
-<code>str</code>) or a <strong>custom name declared in the profile's top-level <code>types</code>
-block</strong> (see below).  When the MCP dispatcher binds a <code>typed_args</code>
-entry, the validator runs before the request hits the wire — bad
-values short-circuit to a structured failure naming the rejected
-value, the violated constraint, and the canonical command name.</p>
+<p><code>type</code> accepts either a <strong>builtin</strong> (<code>int</code>, <code>float</code>, <code>bool</code>, <code>hex</code>, <code>str</code>)
+or a <strong>custom name declared in the profile's top-level <code>types</code> block</strong> (see
+below). When the MCP dispatcher binds a <code>typed_args</code> entry, the validator
+runs before the request hits the wire. A bad value short-circuits to a
+structured failure. The failure names the rejected value, the violated
+constraint and the canonical command name.</p>
 <h2 id="profile-local-types">Profile-local types<a class="headerlink" href="#profile-local-types" title="Permanent link">&para;</a></h2>
-<p>A v2 profile may declare a top-level <code>types</code> block — a map of named
-user-defined types referenced by <code>typed_args[i].type</code>.  This is how a
-device declares its own argument vocabulary (e.g. one device's
-lenient bool of <code>on/off/true/false/yes/no/1/0/high/low</code> vs. another's
-strict <code>0/1</code>) without forking the schema.</p>
-<p>The five builtins always resolve directly; custom names cannot
-shadow them (<code>bool</code>, <code>int</code>, etc. are reserved).  Six <code>kind</code> values
-are recognized:</p>
+<p>A v2 profile may declare a top-level <code>types</code> block: a map of named
+user-defined types referenced by <code>typed_args[i].type</code>. This is how a device
+declares its own argument vocabulary without forking the schema. For
+example, one device has a lenient bool of
+<code>on/off/true/false/yes/no/1/0/high/low</code>, and another a strict <code>0/1</code>.</p>
+<p>The five builtins always resolve directly. Custom names cannot shadow them
+(<code>bool</code>, <code>int</code>, etc. are reserved). termapy recognizes six <code>kind</code> values:</p>
 <table>
 <thead>
 <tr>
@@ -2463,26 +2464,26 @@ are recognized:</p>
 </span></code></pre></div>
 <p>Notes:</p>
 <ul>
-<li><strong><code>format_spec</code> is a wired-up stub.</strong>  The schema accepts it and the
-  registry parses the <code>spec</code> string via the same format-spec parser
-  used by <code>/proto.*</code> (see the protocol-testing guide).  The validator
-  is currently a pass-through — calls succeed without checking
-  individual bytes — so authors can declare binary-field types today
-  and the byte-level enforcement lands when needed.</li>
-<li><strong>Case is significant.</strong>  Enum members match exactly.  If a device
-  accepts both <code>ON</code> and <code>on</code>, list both explicitly.</li>
-<li><strong>No <code>types</code> block ⇒ no behavior change.</strong>  Existing profiles using
-  only builtin <code>typed_args.type</code> values keep working identically.</li>
-<li>The catalog emits the <code>types</code> block verbatim and inlines a
-  <code>type_info</code> field on each <code>typed_args</code> entry so an LLM reading the
-  catalog sees the full contract per arg without cross-referencing.</li>
+<li><strong><code>format_spec</code> is a wired-up stub.</strong> The schema accepts it. The registry
+  parses the <code>spec</code> string via the same format-spec parser used by
+  <code>/proto.*</code> (see the protocol-testing guide). The validator is currently a
+  pass-through: calls succeed without checking individual bytes. So authors
+  can declare binary-field types today, and the byte-level enforcement lands
+  when needed.</li>
+<li><strong>Case is significant.</strong> Enum members match exactly. If a device accepts
+  both <code>ON</code> and <code>on</code>, list both explicitly.</li>
+<li><strong>No <code>types</code> block ⇒ no behavior change.</strong> Existing profiles using only
+  builtin <code>typed_args.type</code> values keep working identically.</li>
+<li>The catalog emits the <code>types</code> block verbatim. It also inlines a
+  <code>type_info</code> field on each <code>typed_args</code> entry. So an LLM reading the catalog
+  sees the full contract per arg, without cross-referencing.</li>
 </ul>
 <h2 id="top-level-blocks">Top-level blocks<a class="headerlink" href="#top-level-blocks" title="Permanent link">&para;</a></h2>
 <h3 id="error_detection"><code>error_detection</code><a class="headerlink" href="#error_detection" title="Permanent link">&para;</a></h3>
-<p>Server-side error pattern, applied across all responses.  When the
-device returns text matching <code>pattern</code>, the executor fails the call
-with the captured <code>message</code> group as the error string.  Wins over
-<code>response.pattern</code> if both could match.</p>
+<p>Server-side error pattern, applied across all responses. When the device
+returns text matching <code>pattern</code>, the executor fails the call. The captured
+<code>message</code> group is the error string. If both could match, <code>error_detection</code>
+wins over <code>response.pattern</code>.</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nt">"error_detection"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="nt">"pattern"</span><span class="p">:</span><span class="w"> </span><span class="s2">"^ERROR(?::\\s*(?P&lt;message&gt;.+))?$"</span>
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="p">}</span>
@@ -2491,14 +2492,14 @@ with the captured <code>message</code> group as the error string.  Wins over
 <p>Documentation only: <code>name</code>, <code>vendor</code>, <code>model</code>, optional <code>prompt</code>
 string, optional <code>startup_banner</code> regex.</p>
 <h3 id="memory"><code>memory</code><a class="headerlink" href="#memory" title="Permanent link">&para;</a></h3>
-<p>How <code>/mem.*</code> talks to the device's memory.  <code>dialect</code> names the wire
-grammar (<code>termapy</code> = the <code>MEM.R</code> / <code>MEM.W</code> / <code>MEM.INFO</code> spec in
-<a href="memory.html">Memory</a>); <code>max_block</code>, <code>address_bits</code> and <code>endian</code> pin the
-facts a device without <code>MEM.INFO</code> cannot report.  Explicit values win
-over <code>MEM.INFO</code>, which wins over the defaults (64 / 32 / <code>le</code>).  A
-device with its own peek/poke grammar uses <code>"dialect": "template"</code> with
-a <code>read</code> template, an optional <code>write</code> template and <code>ack</code> / <code>error</code>
-regexes -- the field table is in <a href="memory.html">Memory</a>.</p>
+<p>How <code>/mem.*</code> talks to the device's memory. <code>dialect</code> names the wire grammar
+(<code>termapy</code> = the <code>MEM.R</code> / <code>MEM.W</code> / <code>MEM.INFO</code> spec in <a href="memory.html">Memory</a>).
+<code>max_block</code>, <code>address_bits</code> and <code>endian</code> pin the facts a device without
+<code>MEM.INFO</code> cannot report. Explicit values win over <code>MEM.INFO</code>, which wins
+over the defaults (64 / 32 / <code>le</code>). A device with its own peek/poke grammar
+uses <code>"dialect": "template"</code>. The <code>memory</code> block then gives a <code>read</code>
+template, an optional <code>write</code> template and <code>ack</code> / <code>error</code> regexes. The field
+table is in <a href="memory.html">Memory</a>.</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nt">"memory"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"dialect"</span><span class="p">:</span><span class="w"> </span><span class="s2">"termapy"</span><span class="p">,</span><span class="w"> </span><span class="nt">"max_block"</span><span class="p">:</span><span class="w"> </span><span class="mi">64</span><span class="p">,</span><span class="w"> </span><span class="nt">"address_bits"</span><span class="p">:</span><span class="w"> </span><span class="mi">32</span><span class="p">,</span><span class="w"> </span><span class="nt">"endian"</span><span class="p">:</span><span class="w"> </span><span class="s2">"le"</span><span class="p">}</span>
 </span></code></pre></div>
 <h2 id="authoring-rules-for-llms-drafting-from-a-help-dump">Authoring rules for LLMs drafting from a help dump<a class="headerlink" href="#authoring-rules-for-llms-drafting-from-a-help-dump" title="Permanent link">&para;</a></h2>
@@ -2523,8 +2524,8 @@ regexes -- the field table is in <a href="memory.html">Memory</a>.</p>
 </li>
 <li>
 <p><strong>Bump <code>response.timeout_ms</code></strong> for commands whose names or help
-   text suggest slow operations: <code>reset</code>, <code>mfg</code>, <code>standby</code>, anything
-   involving <code>flash</code>, <code>wait</code>, <code>erase</code>, <code>cal</code>.</p>
+   text suggest slow operations. Examples are <code>reset</code>, <code>mfg</code>, <code>standby</code>, and
+   anything involving <code>flash</code>, <code>wait</code>, <code>erase</code> or <code>cal</code>.</p>
 </li>
 <li>
 <p><strong>Don't invent <code>response.pattern</code> or <code>response.types</code> without
@@ -2535,8 +2536,8 @@ regexes -- the field table is in <a href="memory.html">Memory</a>.</p>
 </li>
 <li>
 <p><strong>Mark hazardous commands</strong> even when not strictly destructive.
-   GPIO writes, motor controls, RF transmits, fee-based API calls —
-   set <code>safety: destructive</code> so the gate fires and add a note.</p>
+   Examples are GPIO writes, motor controls, RF transmits and fee-based API
+   calls. Set <code>safety: destructive</code> so the gate fires. Add a note.</p>
 </li>
 <li>
 <p><strong>Add a top-level <code>_notes</code> block</strong> summarizing what was inferred
@@ -2557,28 +2558,30 @@ regexes -- the field table is in <a href="memory.html">Memory</a>.</p>
 <ol>
 <li>
 <p><strong>Never set <code>enabled: true</code> in a draft</strong>, even for commands that
-   look obviously safe like <code>version</code>.  The user toggles each one
-   themselves — that's the audit signature.</p>
+   look obviously safe like <code>version</code>. The user toggles each one
+   themselves: that's the audit signature.</p>
 </li>
 <li>
 <p><strong>Promote repeated argument vocabularies into the top-level
-    <code>types</code> block.</strong>  When you see the same vocabulary repeated across
-    commands — every toggle accepting on/off, several commands sharing
-    a <code>["1","2","tot"]</code> enum, multiple args matching <code>&lt;digits&gt;(us|ms|s)</code>
-    — declare the contract once at the top level and reference it by
-    name from each <code>typed_args</code> entry.  This gives the LLM a precise,
-    reusable vocabulary instead of forcing it to read every command's
-    inline enum.</p>
-<p>Only declare values you can see in the help output — don't extend
-the vocabulary speculatively.  Pick from the six kinds (<code>enum</code>,
-<code>int_range</code>, <code>float_range</code>, <code>str_length</code>, <code>pattern</code>, <code>format_spec</code>;
-see the "Profile-local types" section above).  Custom type names
-must NOT collide with the five builtins (<code>int</code>, <code>float</code>, <code>bool</code>,
-<code>hex</code>, <code>str</code>); pick a domain name like <code>on_off</code>, <code>channel</code>,
-<code>duration</code>.</p>
-<p>Skip dual-mode args — commands whose help text says "accepts a
-bool OR a duration" must stay as builtin <code>str</code> (or <code>bool</code>) until
-a union kind exists, or the validator will reject the second mode.</p>
+    <code>types</code> block.</strong> When you see the same vocabulary repeated across
+    commands, declare the contract once at the top level. Reference it by
+    name from each <code>typed_args</code> entry. Examples of repeated vocabularies:</p>
+<ul>
+<li>every toggle accepting on/off</li>
+<li>several commands sharing a <code>["1","2","tot"]</code> enum</li>
+<li>multiple args matching <code>&lt;digits&gt;(us|ms|s)</code></li>
+</ul>
+<p>This gives the LLM a precise, reusable vocabulary, instead of forcing it
+to read every command's inline enum.</p>
+<p>Only declare values you can see in the help output: don't extend the
+vocabulary speculatively. Pick from the six kinds (<code>enum</code>, <code>int_range</code>,
+<code>float_range</code>, <code>str_length</code>, <code>pattern</code>, <code>format_spec</code>; see the
+"Profile-local types" section above). Custom type names must NOT collide
+with the five builtins (<code>int</code>, <code>float</code>, <code>bool</code>, <code>hex</code>, <code>str</code>). Pick a
+domain name like <code>on_off</code>, <code>channel</code>, <code>duration</code>.</p>
+<p>Skip dual-mode args. A command whose help text says "accepts a bool OR a
+duration" must stay as builtin <code>str</code> (or <code>bool</code>) until a union kind
+exists. Otherwise, the validator will reject the second mode.</p>
 </li>
 </ol>
 <h2 id="drafting-a-profile-with-an-ai">Drafting a profile with an AI<a class="headerlink" href="#drafting-a-profile-with-an-ai" title="Permanent link">&para;</a></h2>
@@ -2589,14 +2592,13 @@ adds critical drafting rules.  In Claude Desktop / VS Code MCP:</p>
 <ol>
 <li>Invoke the <code>draft_profile</code> prompt (the client UI lists available
    prompts; pick this one).</li>
-<li>Paste your device help dump in the <code>help_output</code> field.  Optionally
-   add a startup banner, sample responses for a few high-value
-   commands, and any engineer notes ("RF transmits are billable, mark
-   destructive").</li>
+<li>Paste your device help dump in the <code>help_output</code> field. Optionally, add a
+   startup banner and sample responses for a few high-value commands. You can
+   also add engineer notes ("RF transmits are billable, mark destructive").</li>
 <li>The LLM reads this guide + your inputs and returns one JSON object
    with <code>enabled: false</code> on every command.</li>
-<li>Save the draft to <code>&lt;cfg&gt;/&lt;device&gt;.profile.json</code> and proceed to the
-   engineer workflow below.</li>
+<li>Save the draft to <code>&lt;cfg&gt;/&lt;device&gt;.profile.json</code>. Then follow the engineer
+   workflow below.</li>
 </ol>
 <h3 id="without-mcp-chat-only">Without MCP (chat-only)<a class="headerlink" href="#without-mcp-chat-only" title="Permanent link">&para;</a></h3>
 <p>Plain Claude / ChatGPT works fine.  Paste the prompt template below,
@@ -2664,9 +2666,9 @@ placeholders.</p>
 the LLM at it instead of (or in addition to) a help dump.  Useful
 extras to ask the LLM to extract:</p>
 <ul>
-<li><strong>Command dispatch table</strong> for the canonical command list (look for
+<li><strong>Command dispatch table</strong> for the canonical command list. Look for
   arrays of <code>{name, handler}</code> structs, sub-command routers, or a
-  central <code>if/else if (strcmp(arg, "x") == 0)</code> ladder).</li>
+  central <code>if/else if (strcmp(arg, "x") == 0)</code> ladder.</li>
 <li><strong>Argument parsers</strong> for vocabulary — <code>parseBool</code>, <code>parseChannel</code>,
   enum string tables.  These define the exact <code>types</code> block entries.</li>
 <li><strong><code>printf</code>/<code>puts</code> calls in command handlers</strong> for response shape —
@@ -2674,11 +2676,11 @@ extras to ask the LLM to extract:</p>
 <li><strong>Constants for timing</strong> — <code>#define WDT_RESET_TIME_MS 5000</code> tells
   you a precise <code>response.timeout_ms</code> for the reset command.</li>
 </ul>
-<p>Source-code drafts are typically more precise than help-dump drafts
-(you can see the actual parsers, not just the help string), but
-they're also longer to produce — the LLM has more to read.  For a
-device you already have a help dump from, prefer the help-dump flow;
-fall back to source when the help text is terse or ambiguous.</p>
+<p>Source-code drafts are typically more precise than help-dump drafts,
+because you can see the actual parsers, not just the help string. But
+they're also longer to produce, because the LLM has more to read. For a
+device you already have a help dump from, prefer the help-dump flow. When
+the help text is terse or ambiguous, fall back to source.</p>
 <h2 id="workflow-for-the-engineer">Workflow for the engineer<a class="headerlink" href="#workflow-for-the-engineer" title="Permanent link">&para;</a></h2>
 <ol>
 <li>Get a help dump from the device.</li>
@@ -2703,9 +2705,9 @@ fall back to source when the help text is terse or ambiguous.</p>
 <li><code>/profile.info</code> — inspect the active profile.</li>
 <li><code>/mcp.info</code> — see destructive count, enabled-vs-draft split.</li>
 <li><code>/profile.load cmd=&lt;command&gt;</code> — for devices that publish their own
-  profile via a wire command like <code>AT+HELP.JSON</code>.  Same destination
-  as the file path -- the active profile namespace -- so the rest of
-  the system is agnostic to where the JSON came from.</li>
+  profile via a wire command like <code>AT+HELP.JSON</code>. Its destination is the
+  same as the file path's: the active profile namespace. So the rest of the
+  system is agnostic to where the JSON came from.</li>
 </ul>
 
 
@@ -2805,7 +2807,7 @@ fall back to source when the help text is terse or ambiguous.</p>
       <script id="__config" type="application/json">{"annotate":null,"base":".","features":["navigation.footer"],"redirect":null,"search":"./assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
     
     
-      <script src="./assets/javascripts/bundle.6e080b7b.min.js"></script>
+      <script src="./assets/javascripts/bundle.40ef154a.min.js"></script>
       
       
     

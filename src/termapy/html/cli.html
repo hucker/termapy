@@ -23,18 +23,18 @@
       
       
       <link rel="icon" href="./assets/images/favicon.png">
-      <meta name="generator" content="zensical-0.1.6">
+      <meta name="generator" content="zensical-0.1.7">
     
     
       
-        <title>Command-Line Flags - Termapy Help v0.85.0</title>
+        <title>Command-Line Flags - Termapy Help v0.86.0</title>
       
     
     
       
         
       
-      <link rel="stylesheet" href="./assets/stylesheets/modern/main.66234c7e.min.css">
+      <link rel="stylesheet" href="./assets/stylesheets/modern/main.eb881c21.min.css">
       
         
           
@@ -91,7 +91,7 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="./index.html" title="Termapy Help v0.85.0" class="md-header__button md-logo" aria-label="Termapy Help v0.85.0" data-md-component="logo">
+    <a href="./index.html" title="Termapy Help v0.86.0" class="md-header__button md-logo" aria-label="Termapy Help v0.86.0" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
@@ -106,7 +106,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            Termapy Help v0.85.0
+            Termapy Help v0.86.0
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -178,13 +178,13 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="./index.html" title="Termapy Help v0.85.0" class="md-nav__button md-logo" aria-label="Termapy Help v0.85.0" data-md-component="logo">
+    <a href="./index.html" title="Termapy Help v0.86.0" class="md-nav__button md-logo" aria-label="Termapy Help v0.86.0" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
 
     </a>
-    Termapy Help v0.85.0
+    Termapy Help v0.86.0
   </label>
   
   <ul class="md-nav__list" data-md-scrollfix>
@@ -1605,6 +1605,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#a-port-and-text-sent-raw" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        A port and text: sent raw
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#how-long-it-waits-wait" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        How long it waits: <code>--wait</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#exit-code-contract" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2047,6 +2069,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#a-port-and-text-sent-raw" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        A port and text: sent raw
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#how-long-it-waits-wait" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        How long it waits: <code>--wait</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#exit-code-contract" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2091,15 +2135,14 @@
 
 
 <h1 id="command-line-flags">Command-line flags<a class="headerlink" href="#command-line-flags" title="Permanent link">&para;</a></h1>
-<p>Termapy is a TUI first, but a few things are easier from the shell: <strong>listing
+<p>termapy is a TUI first. But a few things are easier from the shell: <strong>listing
 what's plugged in, watching for changes, and inspecting a chip without
-launching the UI</strong>. Every flag in the inventory sections below prints
-plain text to stdout and exits; none of them load the TUI.  (The
-session flags at the end -- <code>--cli</code>, <code>--run</code>, <code>-e</code> -- start a session
-instead.)</p>
-<p>Because these flags skip the Textual import, they start fast — no
-config loading, no widget tree, no config directory scan.  Handy when
-you just want to answer "what's plugged in?" from the shell.</p>
+launching the UI</strong>. Every flag in the inventory sections below prints plain
+text to stdout and exits. None of them loads the TUI. The session flags at the
+end (<code>--cli</code>, <code>--run</code>, <code>-e</code>) start a session instead.</p>
+<p>These flags skip the Textual import, so they start fast: no config loading, no
+widget tree, no config directory scan. That is handy when you just want to
+answer "what's plugged in?" from the shell.</p>
 <div class="language-sh highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>termapy<span class="w"> </span>--ports<span class="w">                 </span><span class="c1"># one-line-per-port table</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>termapy<span class="w"> </span>--watch<span class="w">                 </span><span class="c1"># live log of plug/unplug/open/close</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>termapy<span class="w"> </span>--watch<span class="w"> </span>sessions<span class="w">        </span><span class="c1"># live log of the running termapys and their commands</span>
@@ -2108,7 +2151,7 @@ you just want to answer "what's plugged in?" from the shell.</p>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>termapy<span class="w"> </span>--usb<span class="w">                   </span><span class="c1"># the whole USB tree, serial ports marked</span>
 </span></code></pre></div>
 <h2 id="-ports-whats-plugged-in-right-now"><code>--ports</code>: what's plugged in right now<a class="headerlink" href="#-ports-whats-plugged-in-right-now" title="Permanent link">&para;</a></h2>
-<p>A single-line-per-port table, same schema as the in-app port picker.</p>
+<p>A single-line-per-port table, with the same schema as the in-app port picker.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>$ termapy --ports
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>PORT  MFG   VENDOR     DESCRIPTION        PRODUCT            CHIP                             SPEED       VID:PID    SERIAL #            DRIVER   LOCATION  IF
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>----  ----  ---------  -----------------  -----------------  -------------------------------  ----------  ---------  ------------------  -------  --------  --
@@ -2116,39 +2159,41 @@ you just want to answer "what's plugged in?" from the shell.</p>
 </span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>COM4  FTDI  FTDI       USB Serial Port    FT230X Basic UART  FTDI FT230X / FT231X / FT234XD   Full-Speed  0403:6015  D20JSV68A           FTSER2K  1-8.2
 </span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>COM7  FTDI  FTDI       USB Serial Port    FT232R USB UART    FTDI FT232R / FT245R             Full-Speed  0403:6001  BG03U7VTA           FTSER2K  1-8.3
 </span></code></pre></div>
-<p>On Linux and macOS the PORT column shows the short name (<code>ttyUSB0</code>,
-<code>usbserial-A50285BI</code>; see <a href="ports.html#how-termapy-writes-a-ports-name">Port names</a>),
-and <code>--json</code> keeps the path.</p>
-<p>Three columns name the device, each from a different source:
-DESCRIPTION is the name the driver gives the port (often just "USB Serial
-Device"), PRODUCT is what the device calls itself (its USB product
-string), and CHIP is termapy's own table of known chips.</p>
-<p>Columns you don't need are dropped automatically: on a machine where no
-port has a serial number, the <code>SERIAL #</code> column disappears.  On narrow
+<p>On Linux and macOS, the PORT column shows the short name (<code>ttyUSB0</code>,
+<code>usbserial-A50285BI</code>; see <a href="ports.html#how-termapy-writes-a-ports-name">Port names</a>).
+<code>--json</code> keeps the path.</p>
+<p>Three columns name the device, each from a different source:</p>
+<ul>
+<li>DESCRIPTION is the name the driver gives the port (often just "USB Serial
+  Device").</li>
+<li>PRODUCT is what the device calls itself (its USB product string).</li>
+<li>CHIP comes from termapy's own table of known chips.</li>
+</ul>
+<p>termapy drops columns you do not need automatically. For example, on a machine
+where no port has a serial number, the <code>SERIAL #</code> column disappears. On narrow
 terminals, columns drop in this order until the row fits: speed, chip,
-VID:PID, driver, vendor, PRODUCT, SERIAL #, IF, location.  PORT, MFG and
+VID:PID, driver, vendor, PRODUCT, SERIAL #, IF, location. PORT, MFG and
 DESCRIPTION always stay.</p>
-<p>Give a pattern to show only the ports with any field that contains it:
-the maker, a serial number, the chip, VID:PID or the port name.  Case is
-ignored, and a wildcard (<code>*</code>, <code>?</code>, <code>[</code>) makes a glob that must match a
-whole field:</p>
+<p>To show only the ports with any field that contains a pattern, give the
+pattern. The fields include the maker, a serial number, the chip, VID:PID and
+the port name. Case is ignored. A wildcard (<code>*</code>, <code>?</code>, <code>[</code>) makes a glob that must
+match a whole field:</p>
 <div class="language-sh highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>termapy<span class="w"> </span>--ports<span class="w"> </span>FTDI<span class="w">            </span><span class="c1"># every FTDI adapter</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>termapy<span class="w"> </span>--ports<span class="w"> </span>Microchip
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>termapy<span class="w"> </span>--ports<span class="w"> </span>BG03U7VTA<span class="w">       </span><span class="c1"># which COM is this adapter?</span>
 </span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>termapy<span class="w"> </span>--ports<span class="w"> </span><span class="s2">"COM[1]"</span><span class="w">        </span><span class="c1"># COM1 alone; plain COM1 also finds COM10-COM19</span>
 </span></code></pre></div>
-<p>Exits 0 whether or not anything matches: a pattern that matches nothing
-prints <code>(no ports found)</code>, an empty answer rather than a failure.</p>
-<p><code>--ports</code> lists physical ports only — the ones the OS reports via
-pyserial's <code>comports()</code>.  Termapy also accepts pyserial URL handlers
+<p><code>--ports</code> exits 0 whether or not anything matches. A pattern that matches
+nothing prints <code>(no ports found)</code>: an empty answer, not a failure.</p>
+<p><code>--ports</code> lists physical ports only: the ones the OS reports through
+pyserial's <code>comports()</code>. termapy also accepts pyserial URL handlers
 (<code>loop://</code>, <code>socket://host:port</code>, <code>rfc2217://host:port</code>, <code>hwgrep://...</code>)
-as the <code>port</code> config value, but those are connection methods rather
-than inventory, so they don't appear here.  See
-<a href="ports.html">Serial ports</a> for the full list.</p>
+as the <code>port</code> config value. But those are connection methods, not inventory,
+so they do not appear here. For the full list, see <a href="ports.html">Serial ports</a>.</p>
 <h2 id="-watch-live-log-of-port-events"><code>--watch</code>: live log of port events<a class="headerlink" href="#-watch-live-log-of-port-events" title="Permanent link">&para;</a></h2>
-<p>Polls five times a second and prints a log line for every change — plug,
-unplug, open, close, chip re-EEPROM. Baseline rows show what's
-present at startup; <code>Ctrl+C</code> to exit.</p>
+<p><code>--watch</code> polls five times a second, and prints a log line for every change:
+plug, unplug, open, close, chip re-EEPROM. Baseline rows show what is present
+at startup. To exit, press <code>Ctrl+C</code>.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>$ termapy --watch
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>[15:57:57] monitoring 3 port(s); Ctrl+C to exit
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>[15:57:57]    COM3    closed  MSFT       USB Serial Device   Microchip MPLAB PICkit 5 (VCOM)   High-Speed  04D8:9036  020026702RYN040952
@@ -2167,7 +2212,7 @@ present at startup; <code>Ctrl+C</code> to exit.</p>
 <li><code>15:58:01</code> — something opened COM7 (blank marker, state column
   flipped to <code>open</code>).</li>
 <li><code>15:58:02</code> / <code>15:58:06</code> — COM7 was unplugged (<code>-</code>), then plugged back
-  in (<code>+</code>); the line after the <code>+</code> shows the post-plug state.</li>
+  in (<code>+</code>). The line after the <code>+</code> shows the post-plug state.</li>
 <li><code>15:58:13</code> — a process opened COM4 (another blank-marker state
   transition).</li>
 </ul>
@@ -2199,41 +2244,45 @@ present at startup; <code>Ctrl+C</code> to exit.</p>
 </tr>
 </tbody>
 </table>
-<p>The <code>state</code> column carries <code>open</code> / <code>closed</code> on its own — no extra verb
-needed. When a port toggles from closed to open (another process grabbed
-it), the marker stays blank and the state column flips.  Plug events
-"punch out" of the stream visually because the <code>+</code> / <code>-</code> line is
-sparse.</p>
+<p>The <code>state</code> column carries <code>open</code> / <code>closed</code> on its own, so no extra verb is
+needed. When a port toggles from closed to open (another process grabbed it),
+the marker stays blank, and the state column flips. Plug events "punch out"
+of the stream visually, because the <code>+</code> / <code>-</code> line is sparse.</p>
 <h3 id="why-youd-use-it">Why you'd use it<a class="headerlink" href="#why-youd-use-it" title="Permanent link">&para;</a></h3>
-<p><code>--watch</code> is the fastest way to answer "which port is this cable?"
-without guessing.  Start <code>termapy --watch</code>, then plug the cable in:
-the <code>+</code> line tells you exactly which COM number showed up.  Unplug it
-and the <code>-</code> line confirms.  No ambiguity, no poking at Device Manager.</p>
-<p>It's also handy for diagnosing flaky connectors — if a cable
-repeatedly appears and disappears on its own, you'll see a stream of
-<code>+</code> / <code>-</code> events without touching anything.</p>
-<p>Output width is ~140 columns and doesn't reflow to fit your terminal.
-For long sessions, pipe to a file and <code>less -S</code> later:</p>
+<p><code>--watch</code> is the fastest way to answer "which port is this cable?" without
+guessing:</p>
+<ol>
+<li>Start <code>termapy --watch</code>.</li>
+<li>Plug the cable in. The <code>+</code> line tells you exactly which COM number showed
+   up.</li>
+<li>Unplug it. The <code>-</code> line confirms.</li>
+</ol>
+<p>No ambiguity, no poking at Device Manager.</p>
+<p>It is also handy for diagnosing flaky connectors. If a cable repeatedly
+appears and disappears on its own, you see a stream of <code>+</code> / <code>-</code> events
+without touching anything.</p>
+<p>Output width is ~140 columns, and does not reflow to fit your terminal. For
+long sessions, pipe the output to a file. Then read it later with <code>less -S</code>:</p>
 <div class="language-sh highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>termapy<span class="w"> </span>--watch<span class="w"> </span>&gt;<span class="w"> </span>watch.log
 </span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>less<span class="w"> </span>-S<span class="w"> </span>watch.log
 </span></code></pre></div>
 <h2 id="-info-chip-details-for-one-or-every-port"><code>--info</code>: chip details for one or every port<a class="headerlink" href="#-info-chip-details-for-one-or-every-port" title="Permanent link">&para;</a></h2>
-<p>Full multi-line per-port dump — same data the in-app <code>/port.chip</code>
-command produces, but no TUI.</p>
+<p>A full multi-line dump per port: the same data the in-app <code>/port.chip</code>
+command produces, but with no TUI.</p>
 <div class="language-sh highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>termapy<span class="w"> </span>--info<span class="w">          </span><span class="c1"># every port</span>
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>termapy<span class="w"> </span>--info<span class="o">=</span>COM4<span class="w">     </span><span class="c1"># just one</span>
 </span></code></pre></div>
-<p>Example, one known and one unknown chip:</p>
+<p>An example, with one known and one unknown chip:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>$ termapy --info
 </span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>  COM3
 </span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>  Description : USB Serial Device (COM3)
 </span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>  Manufacturer: Microsoft
 </span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>  Serial #    : 020026702RYN040952
-</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>  Location    : 1-8.3:x.1
-</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>  VID:PID     : 04D8:000A
-</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>  Model       : unknown
-</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>  USB Speed   : unknown (chip not in lookup table)
-</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>  Permissions : n/a
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>  Location    : 1-8.3
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>  Interface # : 1
+</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>  VID:PID     : 04D8:000A
+</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>  Chip        : unknown
+</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>  USB Speed   : unknown (chip not in lookup table)
 </span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>  In Use      : no
 </span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a>  (chip 04D8:000A not in termapy's lookup table -- please report at https://github.com/hucker/termapy/issues so we can add it)
 </span><span id="__span-6-13"><a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a>
@@ -2242,21 +2291,24 @@ command produces, but no TUI.</p>
 </span><span id="__span-6-16"><a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a>  Manufacturer : FTDI
 </span><span id="__span-6-17"><a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a>  Serial #     : D20JSV68A
 </span><span id="__span-6-18"><a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a>  VID:PID      : 0403:6015
-</span><span id="__span-6-19"><a id="__codelineno-6-19" name="__codelineno-6-19" href="#__codelineno-6-19"></a>  Model        : FTDI FT230X / FT231X / FT234XD
+</span><span id="__span-6-19"><a id="__codelineno-6-19" name="__codelineno-6-19" href="#__codelineno-6-19"></a>  Chip         : FTDI FT230X / FT231X / FT234XD
 </span><span id="__span-6-20"><a id="__codelineno-6-20" name="__codelineno-6-20" href="#__codelineno-6-20"></a>  USB Speed    : USB Full-Speed (1 ms min latency)
 </span><span id="__span-6-21"><a id="__codelineno-6-21" name="__codelineno-6-21" href="#__codelineno-6-21"></a>  Latency Timer: n/a (Windows - check Device Manager)
-</span><span id="__span-6-22"><a id="__codelineno-6-22" name="__codelineno-6-22" href="#__codelineno-6-22"></a>  Max Baud     : 3,000,000 baud
-</span><span id="__span-6-23"><a id="__codelineno-6-23" name="__codelineno-6-23" href="#__codelineno-6-23"></a>  Permissions  : n/a
-</span><span id="__span-6-24"><a id="__codelineno-6-24" name="__codelineno-6-24" href="#__codelineno-6-24"></a>  In Use       : no
+</span><span id="__span-6-22"><a id="__codelineno-6-22" name="__codelineno-6-22" href="#__codelineno-6-22"></a>  Max Baud Rate: up to 3,000,000 baud
+</span><span id="__span-6-23"><a id="__codelineno-6-23" name="__codelineno-6-23" href="#__codelineno-6-23"></a>  In Use       : no
 </span></code></pre></div>
-<p>The COM3 block shows what an unrecognized chip looks like: the VID:PID
-is always printed so you can identify it manually, and termapy nudges
-you to open an issue so the lookup table can grow.</p>
-<p>Exits 0 if at least one port was printed, 1 if the named port wasn't
-found or no ports are connected.</p>
+<p>The COM3 block shows what an unrecognized chip looks like. termapy always
+prints the VID:PID, so you can identify the chip manually. It also nudges you
+to open an issue, so the lookup table can grow.</p>
+<p><code>--info</code> exits 0 if it printed at least one port. It exits 1 if the named port
+was not found, or no ports are connected.</p>
 <h2 id="json-output">JSON output<a class="headerlink" href="#json-output" title="Permanent link">&para;</a></h2>
-<p><code>--json</code> emits a JSON array instead of the column table, for <code>--ports</code>
-and <code>--usb</code>.  Filter it with the tool you script in:</p>
+<p><code>--json</code> emits JSON instead of the text:</p>
+<ul>
+<li>an array for <code>--ports</code> and <code>--usb</code></li>
+<li>for <code>--info</code>, the port's record, or an array of them for every port</li>
+</ul>
+<p>Filter it with the tool you script in:</p>
 <div class="language-sh highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>termapy<span class="w"> </span>--ports<span class="w"> </span>--json<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'.[] | select(.vid_pid == "0403:6001") | .device'</span>
 </span></code></pre></div>
 <p>Each <code>--ports --json</code> record has a stable schema:</p>
@@ -2289,163 +2341,207 @@ and <code>--usb</code>.  Filter it with the tool you script in:</p>
   form (e.g. <code>"Future Technology Devices..."</code> → <code>"FTDI"</code>,
   <code>"Silicon Labs"</code> → <code>"SiLabs"</code>).</li>
 <li><code>vendor</code> — the silicon vendor resolved from the VID per USB-IF
-  assignment.  Independent of what the descriptor / INF reports.</li>
+  assignment. It does not depend on what the descriptor / INF reports.</li>
 </ul>
-<p>These often agree.  They can disagree when a device uses a generic
-driver — a Microchip USB-serial chip running on Microsoft's
-<code>usbser.sys</code> reports <code>manufacturer_raw = "Microsoft"</code> (driver INF) but
-<code>vendor = "Microchip"</code> (VID <code>0x04D8</code>).  Engineers diagnosing devices
-benefit from seeing all three.</p>
-<p>Numeric fields stay numeric; missing values are <code>null</code> (not omitted).
-<code>vid_pid</code> is the canonical uppercase-hex form (<code>10C4:EA60</code>) for literal
-matching.  <code>driver</code> is the kernel module name on Linux (<code>ftdi_sio</code>,
-<code>cdc_acm</code>, <code>ch341</code>, <code>cp210x</code>, ...) and the Windows service name
-(<code>FTDIBUS</code>, <code>usbser</code>, <code>silabser</code>, ...).  On macOS <code>driver</code> is <code>null</code> for
-now.</p>
-<p><code>session</code> is the termapy session holding the port, from the breadcrumb
-every running termapy leaves: <code>"termapy mcp, PID 17140"</code>, or <code>null</code> when
-no termapy holds it.  Only termapy sessions are seen there, on every OS,
-so <code>null</code> does not mean free: PuTTY or another program may have it.
-<code>holder</code> is that session as <code>termapy --alive --json</code> describes it: its
-mode, PID, config, port settings, when it started and from what program;
-<code>null</code> when <code>session</code> is.
-<code>in_use</code> is <code>true</code> or <code>false</code> only when something checked (the in-use
-probe <code>--ports --json</code> runs, or a session's breadcrumb), and <code>null</code> when
-nothing did.  At a terminal <code>--ports</code> colors a port another termapy
-session holds yellow.</p>
-<h3 id="hardware-free-ci-ports-demo">Hardware-free CI: <code>--ports DEMO</code><a class="headerlink" href="#hardware-free-ci-ports-demo" title="Permanent link">&para;</a></h3>
-<p><code>DEMO</code> and <code>DEMO_FAIL</code> are virtual port names that the OS doesn't
-enumerate but termapy can connect to.  Naming one explicitly returns
-a synthesized record so CI pipelines can exercise the CLI without
-plugging in real hardware:</p>
-<div class="language-sh highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>termapy<span class="w"> </span>--ports<span class="w"> </span>DEMO<span class="w"> </span>--json
-</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>termapy<span class="w"> </span>--info<span class="w"> </span>DEMO
+<p>These often agree. They can disagree when a device uses a generic driver. For
+example, a Microchip USB-serial chip running on Microsoft's <code>usbser.sys</code>
+reports <code>manufacturer_raw = "Microsoft"</code> (driver INF), but
+<code>vendor = "Microchip"</code> (VID <code>0x04D8</code>). Engineers diagnosing devices benefit
+from seeing all three.</p>
+<p>In every port document (<code>--ports</code>, <code>--info</code>, <code>--usb</code>), numbers stay numbers,
+and switches stay booleans. A missing value is <code>null</code>, not omitted.
+<code>interface_number</code> is a number (<code>0</code>, <code>1</code>) for a composite device, and <code>null</code>
+otherwise. <code>vid_pid</code> is the canonical uppercase-hex form (<code>10C4:EA60</code>), for
+literal matching. <code>driver</code> is the kernel module name on Linux (<code>ftdi_sio</code>,
+<code>cdc_acm</code>, <code>ch341</code>, <code>cp210x</code>, ...). On Windows, it is the service name
+(<code>FTDIBUS</code>, <code>usbser</code>, <code>silabser</code>, ...). On macOS, <code>driver</code> is <code>null</code> for now.</p>
+<p><code>session</code> is the termapy session that holds the port, from the breadcrumb
+every running termapy leaves. It is <code>"termapy mcp, PID 17140"</code>, or <code>null</code> when
+no termapy holds the port. Only termapy sessions show there, on every OS. So
+<code>null</code> does not mean free: PuTTY or another program may have it.</p>
+<p><code>holder</code> is that session as <code>termapy --alive --json</code> describes it: its mode,
+PID, config, port settings, when it started and from what program. It is
+<code>null</code> when <code>session</code> is.</p>
+<p><code>in_use</code> is <code>true</code> or <code>false</code> only when something checked: the in-use probe
+<code>--info</code> runs, or a session's breadcrumb. It is <code>null</code> when nothing did:
+<code>--ports</code> probes no port. At a terminal, <code>--ports</code> colors yellow a port that
+another termapy session holds.</p>
+<p><code>--info --json</code> is the same record, under the same names, followed by
+the facts only the chip page has:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="p">{</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">  </span><span class="nt">"..."</span><span class="p">:</span><span class="w"> </span><span class="s2">"every --ports field, as above"</span><span class="p">,</span>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">  </span><span class="nt">"interface"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="w">  </span><span class="nt">"negotiated_mbps"</span><span class="p">:</span><span class="w"> </span><span class="mi">480</span><span class="p">,</span>
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="w">  </span><span class="nt">"latency_timer_ms"</span><span class="p">:</span><span class="w"> </span><span class="mi">16</span><span class="p">,</span>
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="w">  </span><span class="nt">"max_baud_rate"</span><span class="p">:</span><span class="w"> </span><span class="mi">3000000</span><span class="p">,</span>
+</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="w">  </span><span class="nt">"permissions"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ok"</span><span class="p">,</span>
+</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="w">  </span><span class="nt">"in_use_by"</span><span class="p">:</span><span class="w"> </span><span class="s2">"python (PID 8842)"</span>
+</span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a><span class="p">}</span>
 </span></code></pre></div>
-<p>Bare <code>--ports</code> (no filter) does NOT include <code>DEMO</code> in the listing --
-it only appears when you specifically ask for it, the same way
-pyserial's <code>loop://</code> URL handler is reachable but not enumerated.</p>
+<ul>
+<li><code>negotiated_mbps</code> is the link speed the OS negotiated (Linux).</li>
+<li><code>latency_timer_ms</code> is the FTDI latency timer (Linux).</li>
+<li><code>max_baud_rate</code> is the chip's datasheet limit, not the rate the port runs at.</li>
+<li><code>permissions</code> is <code>"ok"</code> or <code>"denied"</code> (<code>null</code> on Windows).</li>
+<li><code>in_use_by</code> is the program the probe found holding the port (Linux and
+  macOS). It is <code>null</code> on Windows, where the probe can only tell that the port
+  is held.</li>
+</ul>
+<p><code>/port.chip --json</code> and <code>/port.info --json</code>'s <code>chip</code> are the same record.</p>
+<h3 id="hardware-free-ci-ports-demo">Hardware-free CI: <code>--ports DEMO</code><a class="headerlink" href="#hardware-free-ci-ports-demo" title="Permanent link">&para;</a></h3>
+<p><code>DEMO</code> and <code>DEMO_FAIL</code> are virtual port names that the OS does not enumerate,
+but termapy can connect to. If you name one explicitly, termapy returns a
+synthesized record. So CI pipelines can exercise the CLI without real
+hardware plugged in:</p>
+<div class="language-sh highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>termapy<span class="w"> </span>--ports<span class="w"> </span>DEMO<span class="w"> </span>--json
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>termapy<span class="w"> </span>--info<span class="w"> </span>DEMO
+</span></code></pre></div>
+<p>Bare <code>--ports</code> (no filter) does NOT include <code>DEMO</code> in the listing. <code>DEMO</code>
+appears only when you specifically ask for it. In the same way, pyserial's
+<code>loop://</code> URL handler is reachable but not enumerated.</p>
 <h2 id="-serve-share-a-port-on-the-network"><code>--serve</code>: share a port on the network<a class="headerlink" href="#-serve-share-a-port-on-the-network" title="Permanent link">&para;</a></h2>
 <p><strong>Status: prototype.</strong> It may change or be removed in any release.</p>
-<p><code>termapy --serve PORT ... --listen HOST</code> shares serial ports on the
-network over RFC 2217, each on its own TCP port, for another computer to
-open as <code>rfc2217://HOST:2217</code>; <code>--detach</code> runs it in the background. Its
-addresses, ports, one client at a time, the background and the secure
-setups are on <a href="network-ports.html#sharing-this-machines-ports">Network ports</a>.</p>
+<p><code>termapy --serve PORT ... --listen HOST</code> shares serial ports on the network
+over RFC 2217, each on its own TCP port. Another computer opens one as
+<code>rfc2217://HOST:2217</code>. <code>--detach</code> runs the server in the background.
+<a href="network-ports.html#sharing-this-machines-ports">Network ports</a> covers:</p>
+<ul>
+<li>its addresses and ports</li>
+<li>one client at a time</li>
+<li>the background</li>
+<li>the secure setups</li>
+</ul>
 <h2 id="-alive-and-stop-see-and-stop-sessions"><code>--alive</code> and <code>--stop</code>: see and stop sessions<a class="headerlink" href="#-alive-and-stop-see-and-stop-sessions" title="Permanent link">&para;</a></h2>
-<p>Every running termapy -- a TUI, a CLI, an MCP server an editor started, a
-<code>--web</code> server, a <code>--serve</code> port server -- leaves a breadcrumb in the app state folder
-(<code>%LOCALAPPDATA%\termapy\running\</code> on Windows) naming its config and the
-port it has open.  <code>--alive</code> lists them:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>$ termapy --alive
-</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>running termapys - 2 sessions
-</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>PID    MODE  CONFIG  PORT  SETTINGS    VERSION  STARTED              STARTED BY
-</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>-----  ----  ------  ----  ----------  -------  -------------------  --------------------
-</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>21552  mcp   m3_bin  COM4  115200 8N1  0.80.0   2026-10-27 16:38:45  pwsh.exe 20112
-</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>28172  tui   demo    DEMO  115200 8N1  0.80.0   2026-10-31 08:56:24  powershell.exe 17604
+<p>Every running termapy leaves a breadcrumb in the app state folder
+(<code>%LOCALAPPDATA%\termapy\running\</code> on Windows). That includes a TUI, a CLI, an
+MCP server an editor started, a <code>--web</code> server and a <code>--serve</code> port server.
+The breadcrumb names the session's config and the port it has open. <code>--alive</code>
+lists them:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>$ termapy --alive
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>running termapys - 2 sessions
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>PID    MODE  CONFIG  PORT  SETTINGS    VERSION  STARTED              STARTED BY
+</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>-----  ----  ------  ----  ----------  -------  -------------------  --------------------
+</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>21552  mcp   m3_bin  COM4  115200 8N1  0.80.0   2026-10-27 16:38:45  pwsh.exe 20112
+</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>28172  tui   demo    DEMO  115200 8N1  0.80.0   2026-10-31 08:56:24  powershell.exe 17604
 </span></code></pre></div>
-<p>SETTINGS is the open port's baud and frame.  ADDRESS appears while a
-server runs: where a <code>--serve</code> port server or a <code>--web</code> server answers,
-and for <code>--serve</code> the client on each port, so with several things running
-you can see which port is shared where and who holds it:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>PID    MODE   CONFIG  PORT        ADDRESS                                              STARTED
-</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>-----  -----  ------  ----------  ---------------------------------------------------  -------------------
-</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>64448  serve  -       COM7, COM4  192.168.1.57:2217 (192.168.1.20), 192.168.1.57:2218  2026-11-24 16:09:03
-</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>77808  web    -       -           localhost:8000                                       2026-11-24 12:27:11
+<p>SETTINGS is the open port's baud and frame. ADDRESS appears while a server
+runs. It shows where a <code>--serve</code> port server or a <code>--web</code> server answers, and
+for <code>--serve</code>, the client on each port. So with several things running, you
+can see which port is shared where, and who holds it:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>PID    MODE   CONFIG  PORT        ADDRESS                                              STARTED
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>-----  -----  ------  ----------  ---------------------------------------------------  -------------------
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>64448  serve  -       COM7, COM4  192.168.1.57:2217 (192.168.1.20), 192.168.1.57:2218  2026-11-24 16:09:03
+</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>77808  web    -       -           localhost:8000                                       2026-11-24 12:27:11
 </span></code></pre></div>
-<p>STARTED BY is the program that started the session, past python, termapy
-and uv.  A one-shot (<code>-e</code>,
-<code>--run</code>) records no version or starter, which take a tenth of a second to
-read.  A narrow terminal drops STARTED BY first.</p>
-<p>In the TUI, <code>/app.alive</code> adds a STOP column: a <code>stop</code> link on every
-session but your own, which runs <code>/app.stop &lt;pid&gt;</code> for that row and asks
-first.  The command line has nothing to click, so <code>--alive</code> leaves it out.</p>
-<p><code>--stop</code> stops them, after a yes; bare, it lists them as <code>--alive</code> does.
-Each session is asked to leave and leaves as <code>/exit</code> does: its terminal
-restored, its port closed, its session log ended.
-A TUI holding unsaved settings asks about them first, as its Exit does,
-so it may still be running when the timeout is up; answer it there.
-termapy never ends a session itself.  One still running when <code>timeout=</code>
-is up (3 s unless you give one), hung, partway through a firmware write,
-or started by an older termapy, keeps running, and the reply names the
-command that ends it (<code>taskkill -PID 22056 -F</code> on Windows, which works in
-cmd, PowerShell and Git Bash alike, <code>kill -9 22056</code> elsewhere):</p>
-<div class="language-sh highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>termapy<span class="w"> </span>--stop<span class="w"> </span>all<span class="w">      </span><span class="c1"># every termapy, say before an update</span>
-</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>termapy<span class="w"> </span>--stop<span class="w"> </span>serve<span class="w">    </span><span class="c1"># every session of that kind: tui, cli, mcp, web, vt100, serve</span>
-</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>termapy<span class="w"> </span>--stop<span class="w"> </span><span class="m">21552</span><span class="w">    </span><span class="c1"># the session with that PID, as --alive lists it</span>
-</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>termapy<span class="w"> </span>--stop<span class="w"> </span>COM4<span class="w">     </span><span class="c1"># whichever session holds COM4</span>
-</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>termapy<span class="w"> </span>--stop<span class="w"> </span>m3_bin<span class="w">   </span><span class="c1"># the sessions on that config (m3* picks several)</span>
-</span><span id="__span-12-6"><a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>termapy<span class="w"> </span>--stop<span class="w"> </span>all<span class="w"> </span><span class="nv">timeout</span><span class="o">=</span>10s<span class="w">   </span><span class="c1"># give them longer to leave</span>
-</span><span id="__span-12-7"><a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>termapy<span class="w"> </span>--stop<span class="w"> </span>all<span class="w"> </span>-y<span class="w">            </span><span class="c1"># no question: yes (-y / --yes)</span>
-</span><span id="__span-12-8"><a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a>termapy<span class="w"> </span>--stop<span class="w"> </span>all<span class="w"> </span>--no<span class="w">          </span><span class="c1"># no question: no, so it only lists them</span>
+<p>STARTED BY is the program that started the session, past python, termapy and
+uv. A one-shot (<code>-e</code>, <code>--run</code>) records no version or starter, because they
+take a tenth of a second to read. A narrow terminal drops STARTED BY first.</p>
+<p>In the TUI, <code>/app.alive</code> adds a STOP column: a <code>stop</code> link on every session
+but your own. The link runs <code>/app.stop &lt;pid&gt;</code> for that row, and asks first.
+The command line has nothing to click, so <code>--alive</code> leaves the column out.</p>
+<p><code>--stop</code> stops them, after a yes. Bare, it lists them as <code>--alive</code> does.
+termapy asks each session to leave, and the session leaves as <code>/exit</code> does:
+its terminal restored, its port closed, its session log ended. A TUI that holds
+unsaved settings asks about them first, as its Exit does. So it may still be
+running when the timeout is up. Answer it there.</p>
+<p>termapy never ends a session itself. A session can still be running when
+<code>timeout=</code> is up (3 s unless you give one). It may be hung, partway through a
+firmware write, or started by an older termapy. That session keeps running,
+and the reply names the command that ends it:</p>
+<ul>
+<li><code>taskkill -PID 22056 -F</code> on Windows, which works in cmd, PowerShell and Git
+  Bash alike</li>
+<li><code>kill -9 22056</code> elsewhere</li>
+</ul>
+<p>Examples of <code>--stop</code>:</p>
+<div class="language-sh highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>termapy<span class="w"> </span>--stop<span class="w"> </span>all<span class="w">      </span><span class="c1"># every termapy, say before an update</span>
+</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>termapy<span class="w"> </span>--stop<span class="w"> </span>serve<span class="w">    </span><span class="c1"># every session of that kind: tui, cli, mcp, web, vt100, serve</span>
+</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>termapy<span class="w"> </span>--stop<span class="w"> </span><span class="m">21552</span><span class="w">    </span><span class="c1"># the session with that PID, as --alive lists it</span>
+</span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>termapy<span class="w"> </span>--stop<span class="w"> </span>COM4<span class="w">     </span><span class="c1"># whichever session holds COM4</span>
+</span><span id="__span-13-5"><a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>termapy<span class="w"> </span>--stop<span class="w"> </span>m3_bin<span class="w">   </span><span class="c1"># the sessions on that config (m3* picks several)</span>
+</span><span id="__span-13-6"><a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>termapy<span class="w"> </span>--stop<span class="w"> </span>all<span class="w"> </span><span class="nv">timeout</span><span class="o">=</span>10s<span class="w">   </span><span class="c1"># give them longer to leave</span>
+</span><span id="__span-13-7"><a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a>termapy<span class="w"> </span>--stop<span class="w"> </span>all<span class="w"> </span>-y<span class="w">            </span><span class="c1"># no question: yes (-y / --yes)</span>
+</span><span id="__span-13-8"><a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a>termapy<span class="w"> </span>--stop<span class="w"> </span>all<span class="w"> </span>--no<span class="w">          </span><span class="c1"># no question: no, so it only lists them</span>
 </span></code></pre></div>
-<p>Inside termapy the same two are <code>/app.alive</code> and <code>/app.stop &lt;target&gt;</code>:
-<code>/app.stop others</code> stops every session but the one you type it in,
-<code>/app.stop all</code> that one too, and <code>/app.stop me</code> that one alone, which is
-<code>/exit</code>.  When a target picks the session you type it in, that one goes
-last, through <code>/exit</code>, once the others have been asked.
-<code>/app.alive.json</code> adds what does not fit a row: the config, the Python
-executable, the folder the session started in and its session log, each
-an absolute path, and the open port's serial number.</p>
-<p>A question outside the TUI is answered by <code>-y</code> (yes) or <code>--no</code> (no),
-each shown as the answer typed, else at a terminal; with no terminal to
-answer on (a pipe, or output sent to a file), the answer is no, said on
-stderr.  A pipe never answers, so <code>termapy --cli &lt; cmds.txt</code> runs every
-line as a command, and a script run for no one says <code>-y</code> or <code>--no</code>.  A
-session you
-end with <code>taskkill</code> or <code>kill</code> writes no <code>Session End</code> to its log, and a TUI
-ended that way leaves its window as the TUI had it: close the window.  A
-session started before breadcrumbs existed is not listed: end that one
-from Task Manager or <code>kill</code>, once.</p>
+<p>Inside termapy, the same two are <code>/app.alive</code> and <code>/app.stop &lt;target&gt;</code>:</p>
+<ul>
+<li><code>/app.stop others</code> stops every session but the one you type it in.</li>
+<li><code>/app.stop all</code> stops that one too.</li>
+<li><code>/app.stop me</code> stops that one alone, which is <code>/exit</code>.</li>
+</ul>
+<p>When a target picks the session you type it in, that one goes last, through
+<code>/exit</code>, once the others have been asked. <code>/app.alive.json</code> adds what does not
+fit a row:</p>
+<ul>
+<li>the config, the Python executable, the folder the session started in and
+  its session log, each an absolute path</li>
+<li>the open port's serial number</li>
+</ul>
+<p>A fact a session does not have (no config, no port open) is <code>null</code>.</p>
+<p>Outside the TUI, <code>-y</code> (yes) or <code>--no</code> (no) answers a question, and each shows
+as the answer typed. Without them, termapy asks at a terminal. With no
+terminal to answer on (a pipe, or output sent to a file), the answer is no,
+said on stderr. A pipe never answers. So <code>termapy --cli &lt; cmds.txt</code> runs every
+line as a command, and a script run for no one says <code>-y</code> or <code>--no</code>.</p>
+<p>A session you end with <code>taskkill</code> or <code>kill</code> writes no <code>Session End</code> to its
+log. A TUI ended that way leaves its window as the TUI had it: close the
+window. A session started before breadcrumbs existed is not listed. End that
+one from Task Manager or <code>kill</code>, once.</p>
 <h3 id="-watch-sessions-what-they-do-live"><code>--watch sessions</code>: what they do, live<a class="headerlink" href="#-watch-sessions-what-they-do-live" title="Permanent link">&para;</a></h3>
 <p><code>--watch sessions</code> is <code>--alive</code> kept running. It lists the sessions running
-when it starts, then prints a line whenever one starts (<code>+</code>), loads a
-config, opens or closes its port or gets a client on a served port (<code>~</code>),
-exits (<code>-</code>), or dies without cleaning up (<code>x</code>: its breadcrumb was left
-behind). Between those lines come the lines each session's log gains: what
-an MCP agent asks (<code>$</code>), what a session sends (<code>&gt;</code>) and its failures (<code>!</code>).</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>$ termapy --watch sessions
-</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>[11:02:33] monitoring 2 termapy session(s); Ctrl+C to exit
-</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>[11:02:33]    66592  mcp  esp32s3-arduino  COM8  115200 8N1
-</span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>[11:02:33]    50592  mcp  quick-COM4       -
-</span><span id="__span-13-5"><a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>[11:02:39]    66592  mcp  esp32s3-arduino  $ temp  (normal)
-</span><span id="__span-13-6"><a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>[11:02:39]    66592  mcp  esp32s3-arduino  &gt; {"cmd":"temp","id":19}
-</span><span id="__span-13-7"><a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a>[11:02:41] +  71200  tui  demo             -
-</span><span id="__span-13-8"><a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a>[11:02:42] ~  71200  tui  demo             DEMO  115200 8N1
-</span><span id="__span-13-9"><a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a>[11:02:50] -  71200  tui  demo             exited
-</span><span id="__span-13-10"><a id="__codelineno-13-10" name="__codelineno-13-10" href="#__codelineno-13-10"></a>[11:03:02] x  50592  mcp  quick-COM4       died
+when it starts. Then it prints a line whenever a session:</p>
+<ul>
+<li>starts (<code>+</code>)</li>
+<li>loads a config, opens or closes its port, or gets a client on a served port
+  (<code>~</code>)</li>
+<li>exits (<code>-</code>)</li>
+<li>dies without cleaning up (<code>x</code>: its breadcrumb was left behind)</li>
+</ul>
+<p>Between those lines come the lines each session's log gains: what an MCP agent
+asks (<code>$</code>), what a session sends (<code>&gt;</code>) and its failures (<code>!</code>).</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>$ termapy --watch sessions
+</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>[11:02:33] monitoring 2 termapy session(s); Ctrl+C to exit
+</span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>[11:02:33]    66592  mcp  esp32s3-arduino  COM8  115200 8N1
+</span><span id="__span-14-4"><a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>[11:02:33]    50592  mcp  scratch-COM4     -
+</span><span id="__span-14-5"><a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a>[11:02:39]    66592  mcp  esp32s3-arduino  $ temp  (normal)
+</span><span id="__span-14-6"><a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a>[11:02:39]    66592  mcp  esp32s3-arduino  &gt; {"cmd":"temp","id":19}
+</span><span id="__span-14-7"><a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a>[11:02:41] +  71200  tui  demo             -
+</span><span id="__span-14-8"><a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a>[11:02:42] ~  71200  tui  demo             DEMO  115200 8N1
+</span><span id="__span-14-9"><a id="__codelineno-14-9" name="__codelineno-14-9" href="#__codelineno-14-9"></a>[11:02:50] -  71200  tui  demo             exited
+</span><span id="__span-14-10"><a id="__codelineno-14-10" name="__codelineno-14-10" href="#__codelineno-14-10"></a>[11:03:02] x  50592  mcp  scratch-COM4     died
 </span></code></pre></div>
 <p><code>--verbose</code> adds what the device answered (<code>&lt;</code>) and termapy's own output
-(<code>#</code>); <code>--quiet</code> shows only the starts, changes and exits. A log line keeps
+(<code>#</code>). <code>--quiet</code> shows only the starts, changes and exits. A log line keeps
 the time the session wrote it.</p>
-<p>The watch reads what the sessions write anyway, their breadcrumbs and
-session logs, so watching costs them nothing, and it writes nothing. A TUI
-and an MCP server keep a session log; the plain CLI keeps none, so a CLI
-session shows only its start, changes and exit. A log is followed from
-where it ends when the watch starts, so nothing is replayed; a session that
-starts while you watch is shown from its start, so you see the <code>/cfg.load</code>
-an agent opens with.</p>
+<p>The watch reads what the sessions write anyway: their breadcrumbs and session
+logs. So watching costs them nothing, and the watch writes nothing. A TUI and
+an MCP server keep a session log. The plain CLI keeps none, so a CLI session
+shows only its start, changes and exit. The watch follows a log from where it
+ends when the watch starts, so nothing is replayed. A session that starts
+while you watch shows from its start. So you see the <code>/cfg.load</code> an agent
+opens with.</p>
 <h2 id="every-flag-by-job">Every flag, by job<a class="headerlink" href="#every-flag-by-job" title="Permanent link">&para;</a></h2>
-<p>The same five groups <code>termapy --help</code> prints, in the same order.  The
-flags with a section above link to it.  The common flags have a short
-form, shown first; <code>-h</code> prints the same help.  Inside termapy,
-<code>/help.cli</code> shows that same help, rendered by the parser itself, so an
-agent over MCP can read it too; and a command with a flag twin
-(<code>/port.list</code>, <code>/app.alive</code>) names its flag on its <code>/help</code> page.</p>
-<p>A command line does one job: the one the flag that chooses it names
-(<code>--ports</code>, <code>--serve</code>, <code>-e</code>, <code>--mcp</code>, ...), or, with none, a session on
-the config. It takes only the options that job reads, and names its
-config one way: a config or port, <code>--demo</code>, <code>--new</code> or <code>--board</code>.
-Anything else is a usage error (exit 2) that says so, never a flag
+<p>These are the same five groups <code>termapy --help</code> prints, in the same order. The
+flags with a section above link to it. The common flags have a short form,
+shown first. <code>-h</code> prints the same help. Inside termapy, <code>/help.cli</code> shows that
+same help, rendered by the parser itself, so an agent over MCP can read it
+too. A command with a flag twin (<code>/port.list</code>, <code>/app.alive</code>) names its flag on
+its <code>/help</code> page.</p>
+<p>A command line does one job. The flag that chooses the job names it
+(<code>--ports</code>, <code>--serve</code>, <code>-e</code>, <code>--mcp</code>, ...). With no such flag, the job is a
+session on the config. A command line takes only the options its job reads.
+It names its config one way: a config or port, <code>--demo</code>, <code>--new</code> or
+<code>--board</code>. Anything else is a usage error (exit 2) that says so, never a flag
 ignored. A usage error is one line, then where the flags are:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>$ termapy --listen localhost
-</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>termapy: error: --listen needs --serve
-</span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>(termapy --help lists every flag)
-</span><span id="__span-14-4"><a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>$ termapy --version --serve DEMO
-</span><span id="__span-14-5"><a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a>termapy: error: use --version or --serve, not both
-</span><span id="__span-14-6"><a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a>(termapy --help lists every flag)
-</span><span id="__span-14-7"><a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a>$ termapy --demo rig
-</span><span id="__span-14-8"><a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a>termapy: error: use rig or --demo to name the config, not both
-</span><span id="__span-14-9"><a id="__codelineno-14-9" name="__codelineno-14-9" href="#__codelineno-14-9"></a>(termapy --help lists every flag)
+<div class="language-text highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>$ termapy --listen localhost
+</span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>termapy: error: --listen needs --serve
+</span><span id="__span-15-3"><a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>(termapy --help lists every flag)
+</span><span id="__span-15-4"><a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a>$ termapy --version --serve DEMO
+</span><span id="__span-15-5"><a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a>termapy: error: use --version or --serve, not both
+</span><span id="__span-15-6"><a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a>(termapy --help lists every flag)
+</span><span id="__span-15-7"><a id="__codelineno-15-7" name="__codelineno-15-7" href="#__codelineno-15-7"></a>$ termapy --demo rig
+</span><span id="__span-15-8"><a id="__codelineno-15-8" name="__codelineno-15-8" href="#__codelineno-15-8"></a>termapy: error: use rig or --demo to name the config, not both
+</span><span id="__span-15-9"><a id="__codelineno-15-9" name="__codelineno-15-9" href="#__codelineno-15-9"></a>(termapy --help lists every flag)
 </span></code></pre></div>
 <h3 id="start-a-session">Start a session<a class="headerlink" href="#start-a-session" title="Permanent link">&para;</a></h3>
 <table>
@@ -2462,7 +2558,7 @@ ignored. A usage error is one line, then where the flags are:</p>
 </tr>
 <tr>
 <td><code>PORT [SETTING ...]</code></td>
-<td>Not a flag: a port where the config goes opens the port with its own config, kept beside your other configs (see <a href="getting-started.html#quick-open-just-a-port">Quick open</a>).</td>
+<td>Not a flag: a port where the config goes opens the port with its own scratch config, kept beside your other configs (see <a href="getting-started.html#scratch-configs-just-a-port">Scratch configs</a>).</td>
 </tr>
 <tr>
 <td><code>-d</code>, <code>--demo</code></td>
@@ -2490,7 +2586,7 @@ ignored. A usage error is one line, then where the flags are:</p>
 </tr>
 <tr>
 <td><code>--web [[HOST:]PORT]</code></td>
-<td>Serve the TUI in a browser: <code>http://localhost:8000</code>, this machine only, unless <code>9000</code>, <code>192.168.1.50</code> or <code>192.168.1.50:9000</code> says otherwise. A network address opens it to other computers, with no login, so files stay inside the config folder as under MCP (<a href="environment.html#browser-termapy---web">Browser</a>). A browser tab is a WEB session: the TUI without the console.</td>
+<td>Serve the TUI in a browser: <code>http://localhost:8000</code>, this machine only, unless <code>9000</code>, <code>192.168.1.50</code> or <code>192.168.1.50:9000</code> says otherwise; an IPv6 address takes its port after brackets, <code>[::1]:9000</code>. A network address opens it to other computers, with no login, so files stay inside the config folder as under MCP (<a href="environment.html#browser-termapy---web">Browser</a>). A browser tab is a WEB session: the TUI without the console.</td>
 </tr>
 <tr>
 <td><code>--serve [PORT[=TCPPORT] ...]</code></td>
@@ -2521,7 +2617,11 @@ ignored. A usage error is one line, then where the flags are:</p>
 <tbody>
 <tr>
 <td><code>-e</code>, <code>--exec CMD...</code></td>
-<td>Run one command and exit (CLI mode).  The command is the rest of the line, quotes optional, so <code>-e</code> goes last.  Implies <code>--cli</code> and <code>--no-color</code>.  See <a href="#one-shot-exec--e----exec">One-shot exec</a> below.</td>
+<td>Run one command and exit (CLI mode).  The command is the rest of the line, quotes optional, so <code>-e</code> goes last.  Implies <code>--cli</code>, and <code>--no-color</code> when stdout is a pipe or a file.  See <a href="#one-shot-exec--e----exec">One-shot exec</a> below. After a port, text without the prefix goes to the device raw (see <a href="#a-port-and-text-sent-raw">A port and text</a>).</td>
+</tr>
+<tr>
+<td><code>--wait DURATION</code></td>
+<td>With <code>-e</code>: how long the device must be quiet to end its reply, <code>500ms</code> when not given. <code>0</code> sends and exits without reading. Goes before <code>-e</code> (see <a href="#how-long-it-waits---wait"><code>--wait</code></a>).</td>
 </tr>
 <tr>
 <td><code>-r</code>, <code>--run SCRIPT</code></td>
@@ -2542,7 +2642,7 @@ ignored. A usage error is one line, then where the flags are:</p>
 </tbody>
 </table>
 <h3 id="settings">Settings<a class="headerlink" href="#settings" title="Permanent link">&para;</a></h3>
-<p>Shape a CLI run's output; each lasts this run.</p>
+<p>These flags shape a CLI run's output. Each lasts this run.</p>
 <table>
 <thead>
 <tr>
@@ -2574,11 +2674,15 @@ ignored. A usage error is one line, then where the flags are:</p>
 </tbody>
 </table>
 <h3 id="ask-about-the-machine-no-session">Ask about the machine (no session)<a class="headerlink" href="#ask-about-the-machine-no-session" title="Permanent link">&para;</a></h3>
-<p>Each of these prints and exits, and takes only what its row names:
-<code>--json</code> where the <code>--json</code> row lists it, <code>--no-color</code> with <code>--ports</code> and
-<code>--usb</code>, the output levels with <code>--watch sessions</code>, <code>-y</code>/<code>--no</code> with
-<code>--stop</code>, <code>--strict</code> with <code>--validate-profile</code>. Any other flag beside one
-is a usage error rather than an option that is never read.</p>
+<p>Each of these prints and exits, and takes only what its row names:</p>
+<ul>
+<li><code>--json</code> where the <code>--json</code> row lists it</li>
+<li><code>--no-color</code> with <code>--ports</code> and <code>--usb</code></li>
+<li>the output levels with <code>--watch sessions</code></li>
+<li><code>-y</code>/<code>--no</code> with <code>--stop</code></li>
+<li><code>--strict</code> with <code>--validate-profile</code></li>
+</ul>
+<p>Any other flag beside one is a usage error, not an option that is never read.</p>
 <table>
 <thead>
 <tr>
@@ -2593,7 +2697,7 @@ is a usage error rather than an option that is never read.</p>
 </tr>
 <tr>
 <td><code>--check</code></td>
-<td>Validate a config, named or by path, print JSON status, exit. A port is not a config, so it makes no quick config.</td>
+<td>Validate a config, named or by path, print JSON status, exit. A port is not a config, so it makes no scratch config.</td>
 </tr>
 <tr>
 <td><code>-p</code>, <code>--ports [PATTERN]</code></td>
@@ -2640,123 +2744,187 @@ is a usage error rather than an option that is never read.</p>
 </tr>
 </tbody>
 </table>
-<p>Any REPL command also accepts <code>--json</code> to render its result as a JSON
-envelope -- <code>termapy -e /port.list --json</code> pipes cleanly to <code>jq</code>: stdout
-carries the envelope alone, and every other line (a note, a warning, a
-connect message, a device's reply after a send) goes to stderr.
-The flag means JSON wherever it stands: <code>termapy --json -e /port.list</code>
-is the same command, the flag handed to it. Whatever happens, the run
-prints exactly one envelope: an unknown command, a port that will not
-open and a run that cannot start (an unknown config or port, a config
-that will not load, a usage error) answer with one carrying the error,
-the stderr line and the exit code as without <code>--json</code>. Only <code>--silent</code>
-prints nothing.
-See <a href="scripting.html#json-output-termrequest-on-or---json-per-call">Scripting</a>.</p>
+<p>Any REPL command also accepts <code>--json</code>, to render its result as a JSON
+envelope. At a terminal the envelope is indented and colored, as
+<code>json_fmt.indent</code> and <code>json_fmt.highlight</code> say. Into a pipe or a file it is
+one line, so <code>termapy -e /port.list --json</code> pipes cleanly to <code>jq</code>. stdout carries
+the envelope alone. Every other line goes to stderr: a note, a warning, a
+connect message, a device's reply after a send. The flag means JSON wherever
+it stands: <code>termapy --json -e /port.list</code> is the same command, with the flag
+handed to it.</p>
+<p>Whatever happens, the run prints exactly one envelope. These answer with an
+envelope that carries the error:</p>
+<ul>
+<li>an unknown command</li>
+<li>a port that will not open</li>
+<li>a run that cannot start (an unknown config or port, a config that will not
+  load, a usage error)</li>
+</ul>
+<p>The stderr line and the exit code are the same as without <code>--json</code>. Only
+<code>--silent</code> prints nothing. See
+<a href="scripting.html#json-output-termrequest-on-or---json-per-call">Scripting</a>.</p>
 <p><code>termapy --help</code> has the full list.</p>
 <h2 id="one-shot-exec-e-exec">One-shot exec: <code>-e</code> / <code>--exec</code><a class="headerlink" href="#one-shot-exec-e-exec" title="Permanent link">&para;</a></h2>
-<p>Run a single command, print its output to stdout, exit with status 0
-(success) or 1 (failure):</p>
-<div class="language-sh highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>termapy<span class="w"> </span>my_device<span class="w"> </span>-e<span class="w"> </span>AT+VER<span class="w">             </span><span class="c1"># send a device command</span>
-</span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>termapy<span class="w"> </span>my_device<span class="w"> </span>-e<span class="w"> </span>/help<span class="w"> </span>port<span class="w">         </span><span class="c1"># run a slash command</span>
-</span><span id="__span-15-3"><a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>termapy<span class="w"> </span>my_device<span class="w"> </span>--exec<span class="w"> </span>/proto.crc.calc<span class="w"> </span>crc16-modbus<span class="w"> </span><span class="m">01</span><span class="w"> </span><span class="m">03</span><span class="w"> </span><span class="m">00</span><span class="w"> </span><span class="m">00</span><span class="w"> </span><span class="m">00</span><span class="w"> </span><span class="m">02</span>
+<p><code>-e</code> runs a single command, prints its output to stdout, and exits with status
+0 (success) or 1 (failure):</p>
+<div class="language-sh highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>termapy<span class="w"> </span>my_device<span class="w"> </span>-e<span class="w"> </span>AT+VER<span class="w">             </span><span class="c1"># send a device command</span>
+</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>termapy<span class="w"> </span>my_device<span class="w"> </span>-e<span class="w"> </span>/help<span class="w"> </span>port<span class="w">         </span><span class="c1"># run a slash command</span>
+</span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>termapy<span class="w"> </span>my_device<span class="w"> </span>--exec<span class="w"> </span>/proto.crc.calc<span class="w"> </span>crc16-modbus<span class="w"> </span><span class="m">01</span><span class="w"> </span><span class="m">03</span><span class="w"> </span><span class="m">00</span><span class="w"> </span><span class="m">00</span><span class="w"> </span><span class="m">00</span><span class="w"> </span><span class="m">02</span>
 </span></code></pre></div>
-<p>One command per invocation: a second <code>-e</code>, or a line break inside one,
-is refused.  Several commands go in a <code>.run</code> file, run with <code>--run</code>.</p>
-<p>A one-shot opens the config's port only when its command uses it: a
-device line, or a command whose declaration says so (<code>/term.send</code>,
-<code>/term.raw</code>, <code>/expect</code>).  So <code>termapy my_device -e /port.list</code> lists the
-ports with the board unplugged, and <code>termapy my_device -e AT+VER</code> fails
-with the port error.  A command that needs the port only for some of its
-arguments (<code>/proto.crc.find</code>, <code>/proto.send</code>, <code>/cap.poll</code>, <code>$(X) &lt;- ...</code>)
-is tried with the port, and runs anyway when it will not open: <code>bin=</code> and
-<code>--dry-run</code> answer with the board unplugged, and one that needed the port
-says so with the reason it would not open.  A <code>--run</code> script always
+<p>One command per invocation: termapy refuses a second <code>-e</code>, or a line break
+inside one. Put several commands in a <code>.run</code> file, and run it with <code>--run</code>.</p>
+<p><strong>Git Bash on Windows.</strong> Before termapy starts, Git Bash turns an argument
+that starts with <code>/</code> into a path under its install folder. So <code>/print</code>
+arrives as <code>C:/Program Files/Git/print</code>. termapy puts the <code>/</code> back in the
+words after <code>-e</code>, in a command and after a <code>=</code>. So <code>-e /print hi</code> works as
+typed. Other shells pass the words unchanged.</p>
+<p>A one-shot opens the config's port only when its command uses it: a device
+line, or a command whose declaration says so (<code>/term.send</code>, <code>/term.raw</code>,
+<code>/expect</code>). So <code>termapy my_device -e /port.list</code> lists the ports with the
+board unplugged. And <code>termapy my_device -e AT+VER</code> fails with the port error.</p>
+<p>Some commands need the port only for some of their arguments
+(<code>/proto.crc.find</code>, <code>/proto.send</code>, <code>/cap.poll</code>, <code>$(X) &lt;- ...</code>). termapy tries
+such a command with the port, and runs it anyway when the port will not open.
+<code>bin=</code> and <code>--dry-run</code> answer with the board unplugged. A call that needed the
+port says so, with the reason the port would not open. A <code>--run</code> script always
 connects first.</p>
 <h3 id="worked-example">Worked example<a class="headerlink" href="#worked-example" title="Permanent link">&para;</a></h3>
-<p>The general shape is <code>termapy &lt;cfg&gt; -e &lt;command&gt;</code>.  For a
-device whose cfg is <code>my_device</code>, asking for the firmware version
-might look like:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>$ termapy my_device -e "AT+VER"
-</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>Firmware v1.4.2
-</span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>$ echo $?
-</span><span id="__span-16-4"><a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a>0
+<p>The general shape is <code>termapy &lt;cfg&gt; -e &lt;command&gt;</code>. For a device whose config
+is <code>my_device</code>, a request for the firmware version might look like this:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>$ termapy my_device -e "AT+VER"
+</span><span id="__span-17-2"><a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a>Firmware v1.4.2
+</span><span id="__span-17-3"><a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a>$ echo $?
+</span><span id="__span-17-4"><a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a>0
 </span></code></pre></div>
-<p>One line from the device, exit 0, no banner, no echo prefix, no
-ANSI -- ready to feed into <code>awk</code>, <code>grep</code>, or <code>jq</code>.</p>
-<p>If you don't have a cfg set up yet, swap the cfg name for <code>--demo</code>
-to use the bundled simulator (no hardware needed); the rest of the
+<p>One line from the device, exit 0, no banner, no echo prefix, no ANSI: ready to
+feed into <code>awk</code>, <code>grep</code> or <code>jq</code>.</p>
+<p>If you do not have a config set up yet, use the bundled simulator. Put
+<code>--demo</code> where the config name goes. It needs no hardware, and the rest of the
 shape is identical:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>$ termapy --demo -e "AT+INFO"
-</span><span id="__span-17-2"><a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a>Bassomatic v77 v1.0
-</span><span id="__span-17-3"><a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a>Uptime: 0h 0m 0s
-</span><span id="__span-17-4"><a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a>Free memory: 29135 bytes
+<div class="language-text highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>$ termapy --demo -e "AT+INFO"
+</span><span id="__span-18-2"><a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>Bassomatic v77 v1.0
+</span><span id="__span-18-3"><a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a>Uptime: 0h 0m 0s
+</span><span id="__span-18-4"><a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a>Free memory: 29135 bytes
 </span></code></pre></div>
+<h3 id="a-port-and-text-sent-raw">A port and text: sent raw<a class="headerlink" href="#a-port-and-text-sent-raw" title="Permanent link">&para;</a></h3>
+<p>Name a port instead of a config, and give text that does not start with the
+prefix. termapy then sends the text to the device and prints the reply:</p>
+<div class="language-sh highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>termapy<span class="w"> </span>COM7<span class="w"> </span>-e<span class="w"> </span>AT+VER<span class="w">             </span><span class="c1"># with the port's saved settings</span>
+</span><span id="__span-19-2"><a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a>termapy<span class="w"> </span>COM7<span class="w"> </span><span class="m">9600</span><span class="w"> </span>crlf<span class="w"> </span>-e<span class="w"> </span>AT+VER<span class="w">   </span><span class="c1"># new settings, saved for next time</span>
+</span><span id="__span-19-3"><a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a>termapy<span class="w"> </span>COM7<span class="w"> </span>--wait<span class="w"> </span><span class="m">0</span><span class="w"> </span>-e<span class="w"> </span>reset<span class="w">     </span><span class="c1"># send, and exit without reading</span>
+</span></code></pre></div>
+<p>This path loads none of the command system, so it starts fast.</p>
+<ul>
+<li>The port opens with its scratch config, as <code>termapy COM7</code> does. termapy
+  saves the settings after the port in that config.</li>
+<li>The text goes out as typed, with the config's line ending (<code>eol</code>), CR unless
+  you saved another. termapy expands no <code>$(...)</code> in it.</li>
+<li>No on-connect command runs.</li>
+<li>Each line ending that the config's <code>eol_rx</code> finds prints as your system's
+  newline. The bytes between the endings print as the device sent them, color
+  codes included.</li>
+<li>A port that does not open prints <code>termapy: Cannot open COM7: &lt;why&gt;</code> on
+  stderr, and the exit code is <code>1</code>. stdout holds only the reply.</li>
+</ul>
+<p>Text that starts with the prefix runs as a command: <code>termapy COM7 -e
+/port.info</code>. A config name or <code>--json</code> also takes the full path. There, the
+config's transforms and variables apply.</p>
+<h3 id="how-long-it-waits-wait">How long it waits: <code>--wait</code><a class="headerlink" href="#how-long-it-waits-wait" title="Permanent link">&para;</a></h3>
+<p>A one-shot that sends text to the device waits for the reply. The reply ends
+when the device has been quiet for 500 ms, counted from the send. It never
+waits longer than 60 seconds. To change the quiet, put <code>--wait</code> before <code>-e</code>:</p>
+<div class="language-sh highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>termapy<span class="w"> </span>COM7<span class="w"> </span>--wait<span class="w"> </span>100ms<span class="w"> </span>-e<span class="w"> </span>AT+VER<span class="w">    </span><span class="c1"># a fast device</span>
+</span><span id="__span-20-2"><a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a>termapy<span class="w"> </span>COM7<span class="w"> </span>--wait<span class="w"> </span>2s<span class="w"> </span>-e<span class="w"> </span>calibrate<span class="w">    </span><span class="c1"># a device that thinks before it answers</span>
+</span><span id="__span-20-3"><a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a>termapy<span class="w"> </span>my_device<span class="w"> </span>--wait<span class="w"> </span><span class="m">0</span><span class="w"> </span>-e<span class="w"> </span>reboot<span class="w">   </span><span class="c1"># send, and exit without reading</span>
+</span></code></pre></div>
+<p><code>--wait</code> takes a duration, as <code>/delay</code> does (<code>500us</code>, <code>25ms</code>, <code>1.5s</code>). A bare
+number other than <code>0</code> is refused, because it has no unit.</p>
 <h3 id="exit-code-contract">Exit code contract<a class="headerlink" href="#exit-code-contract" title="Permanent link">&para;</a></h3>
-<p>Exit <code>0</code> if termapy successfully dispatched the command, <code>1</code> if the
-dispatch itself failed.  <strong>Termapy's dispatch is what's checked, not
-the device's response.</strong>  An unknown slash command exits 1 because
-termapy can detect it locally:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>$ termapy --demo -e "/notacommand"
-</span><span id="__span-18-2"><a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>  Error: Unknown command: notacommand
-</span><span id="__span-18-3"><a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a>$ echo $?
-</span><span id="__span-18-4"><a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a>1
+<p>The exit code is <code>0</code> if termapy successfully dispatched the command, and <code>1</code>
+if the dispatch itself failed. <strong>Termapy's dispatch is what's checked, not
+the device's response.</strong> An unknown slash command exits 1, because termapy
+can detect it locally:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a>$ termapy --demo -e "/notacommand"
+</span><span id="__span-21-2"><a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a>  Error: Unknown command: notacommand
+</span><span id="__span-21-3"><a id="__codelineno-21-3" name="__codelineno-21-3" href="#__codelineno-21-3"></a>$ echo $?
+</span><span id="__span-21-4"><a id="__codelineno-21-4" name="__codelineno-21-4" href="#__codelineno-21-4"></a>1
 </span></code></pre></div>
 <p>But a device-side error text (e.g. the simulator's
-<code>"ERROR: Unknown command 'AT+NOPE'"</code>) still exits 0 -- termapy sent
-the command and got a reply -- with <code>--json</code> too, where the envelope
-says <code>success: false</code> with the reply as its <code>error</code>.  Reading device errors from exit codes
-requires a device profile that parses the response, or you can
+<code>"ERROR: Unknown command 'AT+NOPE'"</code>) still exits 0, because termapy sent the
+command and got a reply. That holds with <code>--json</code> too, where the envelope says
+<code>success: false</code>, with the reply as its <code>error</code>. To read device errors from
+exit codes, you need a device profile that parses the response. Or you can
 <code>grep -q</code> the stdout yourself.</p>
-<p><code>--run</code> follows the same contract for the whole script: exit <code>0</code> when
-every line succeeded, <code>1</code> when a line failed or the script was not
-found, <code>130</code> on Ctrl+C.  A script runs past a failing line, so the exit
-code is how a CI step learns that one did.  A Ctrl+C before any command
-runs, while plugins, the config or the port load, exits <code>130</code> too, with
-<code>termapy: interrupted</code> on stderr.</p>
-<p>Three things a one-shot never does: start a TUI (<code>-e</code> with no command
-is a usage error, exit <code>2</code>, and <code>/app.tui</code> in a one-shot or a <code>--run</code>
-script answers <code>Not available in a one-shot.</code>), wait on a
-reader that left (when the process reading stdout closes the pipe, as
-<code>| head</code> does, termapy stops quietly), or print a traceback for either.</p>
-<p><strong>Quoting.</strong> <code>-e</code> takes the rest of the command line, as <code>ssh host cmd
-args</code> does: the words after it, joined with single spaces, are the
-command, so quotes are optional and <code>-e</code> goes last -- every word after
-it belongs to the command, a <code>--flag</code> included.  Quote when the command's
-own spacing matters, or when the shell would expand something in it:</p>
-<div class="language-sh highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>termapy<span class="w"> </span>cfg<span class="w"> </span>-e<span class="w"> </span>start_system<span class="w"> </span><span class="nv">a</span><span class="o">=</span><span class="m">23</span><span class="w"> </span><span class="nv">b</span><span class="o">=</span><span class="m">24</span><span class="w">     </span><span class="c1"># the rest of the line is the command</span>
-</span><span id="__span-19-2"><a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a>termapy<span class="w"> </span>cfg<span class="w"> </span>-e<span class="w"> </span><span class="s2">"start_system a=23 b=24"</span><span class="w">   </span><span class="c1"># the same command</span>
-</span><span id="__span-19-3"><a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a>termapy<span class="w"> </span>cfg<span class="w"> </span>-e<span class="w"> </span><span class="s2">"/print two  spaces"</span><span class="w">       </span><span class="c1"># quoted: the shell would collapse the run</span>
-</span><span id="__span-19-4"><a id="__codelineno-19-4" name="__codelineno-19-4" href="#__codelineno-19-4"></a>termapy<span class="w"> </span>cfg<span class="w"> </span>-e<span class="w"> </span><span class="s1">'/print $(X)'</span><span class="w">              </span><span class="c1"># quoted: bash would expand $(X) itself</span>
+<p><code>--run</code> follows the same contract for the whole script:</p>
+<ul>
+<li>exit <code>0</code> when every line succeeded and the script ran to its end</li>
+<li>exit <code>1</code> when a line failed, the script was not found, or a stop, a script
+  error or a Ctrl+C ended it early</li>
+</ul>
+<p>A script runs past a failing line, so the exit code is how a CI step learns
+that one did. A line of a nested script counts, and so does one a stop cut
+short. <code>-e "/run &lt;script&gt;"</code> exits <code>1</code> in the same cases. <code>/run</code> ends with the
+count (<code>Error: checks.run: 2 lines failed</code>). Or, when the script ended early
+with no failed line, it ends with <code>Error: checks.run did not finish</code>. A Ctrl+C
+before any command runs, while plugins, the config or the port load, exits
+<code>130</code>, with <code>termapy: interrupted</code> on stderr.</p>
+<p>A one-shot never does three things:</p>
+<ul>
+<li>It never starts a TUI. <code>-e</code> with no command is a usage error, exit <code>2</code>.
+  <code>/app.tui</code> in a one-shot or a <code>--run</code> script answers
+  <code>Not available in a one-shot.</code></li>
+<li>It never waits on a reader that left. When the process reading stdout
+  closes the pipe, as <code>| head</code> does, termapy stops quietly.</li>
+<li>It never prints a traceback for either.</li>
+</ul>
+<p><strong>Quoting.</strong> <code>-e</code> takes the rest of the command line, as <code>ssh host cmd args</code>
+does. The words after it, joined with single spaces, are the command. So
+quotes are optional, and <code>-e</code> goes last: every word after it belongs to the
+command, a <code>--flag</code> included. Quote the command when its own spacing matters,
+or when the shell would expand something in it:</p>
+<div class="language-sh highlight"><pre><span></span><code><span id="__span-22-1"><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a>termapy<span class="w"> </span>cfg<span class="w"> </span>-e<span class="w"> </span>start_system<span class="w"> </span><span class="nv">a</span><span class="o">=</span><span class="m">23</span><span class="w"> </span><span class="nv">b</span><span class="o">=</span><span class="m">24</span><span class="w">     </span><span class="c1"># the rest of the line is the command</span>
+</span><span id="__span-22-2"><a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a>termapy<span class="w"> </span>cfg<span class="w"> </span>-e<span class="w"> </span><span class="s2">"start_system a=23 b=24"</span><span class="w">   </span><span class="c1"># the same command</span>
+</span><span id="__span-22-3"><a id="__codelineno-22-3" name="__codelineno-22-3" href="#__codelineno-22-3"></a>termapy<span class="w"> </span>cfg<span class="w"> </span>-e<span class="w"> </span><span class="s2">"/print two  spaces"</span><span class="w">       </span><span class="c1"># quoted: the shell would collapse the run</span>
+</span><span id="__span-22-4"><a id="__codelineno-22-4" name="__codelineno-22-4" href="#__codelineno-22-4"></a>termapy<span class="w"> </span>cfg<span class="w"> </span>-e<span class="w"> </span><span class="s1">'/print $(X)'</span><span class="w">              </span><span class="c1"># quoted: bash and PowerShell would expand $(X) first</span>
 </span></code></pre></div>
-<p><strong>Suppressed chrome.</strong> Connect-time autorun (<code>on_connect_cmd</code>,
-the help banner), the "<code>Connected: ...</code>" banner, and the
-input-echo prefix (<code>&gt; AT+VER</code>)
-are all suppressed in <code>--exec</code> -- captured stdout contains only the
-command's output.  <code>--exec</code> also implies <code>--no-color</code> so ANSI
-escapes never reach captured stdout.  <code>-e</code> runs exactly one command;
-if your one-shot needs init steps, write a <code>.run</code> file and use
-<code>--run</code>.</p>
-<p><strong>Pair with <code>request_mode=true</code></strong> in cfg to emit a JSON envelope
+<p><strong>Suppressed chrome.</strong> <code>--exec</code> suppresses these, so captured stdout holds
+only the command's output:</p>
+<ul>
+<li>connect-time autorun (<code>on_connect_cmd</code>, the help banner)</li>
+<li>the "<code>Connected: ...</code>" banner</li>
+<li>the input-echo prefix (<code>&gt; AT+VER</code>)</li>
+<li>the <code>termapy: Using &lt;config&gt;</code> line for a scratch or <code>--board</code> config that
+  termapy reuses as it stands. A <code>Created</code> or <code>Updated</code> line still shows on
+  stderr, because termapy wrote the file.</li>
+</ul>
+<p><code>--exec</code> runs without color when stdout is a pipe or a file, so ANSI escapes
+never reach captured stdout. At a terminal it uses color, unless you pass
+<code>--no-color</code> or set <code>NO_COLOR</code>. <code>-e</code> runs exactly one command. If your one-shot needs init steps,
+write a <code>.run</code> file. Then use <code>--run</code>.</p>
+<p><strong>Pair with <code>request_mode=true</code></strong> in the config to emit a JSON envelope
 (<code>{cmd, success, error, value, data, output_lines, elapsed_s}</code>) instead of plain text.
-Piped or captured, each envelope is one line, so a consumer can read
-stdout line by line. At a terminal termapy lays it out for a person, as
+Piped or captured, each envelope is one line, so a consumer can read stdout
+line by line. At a terminal, termapy lays it out for a person, as
 <code>json_fmt.indent</code> and <code>json_fmt.highlight</code> say (<code>/term.json_fmt</code>).</p>
-<p><strong>Mutual exclusion.</strong> <code>--exec</code> and <code>--run</code> can't both be set; passing
-both exits with an argparse error.</p>
+<p><strong>Mutual exclusion.</strong> <code>--exec</code> and <code>--run</code> cannot both be set. If you pass
+both, termapy exits with an argparse error.</p>
 <h2 id="try-without-hardware-termapy_demo_fleet">Try without hardware: <code>TERMAPY_DEMO_FLEET</code><a class="headerlink" href="#try-without-hardware-termapy_demo_fleet" title="Permanent link">&para;</a></h2>
-<p>Want to see what <code>--ports</code>, <code>--watch</code>, or <code>--info</code> look like without any
-USB-serial adapters plugged in?  Set <code>TERMAPY_DEMO_FLEET=1</code> and termapy
-will enumerate a fixed three-port synthetic fleet (FTDI FT232R on COM3,
-Silicon Labs CP2102 on COM4, Microsoft USB Serial on COM7) instead of
-calling the OS.  It is a switch, not a boolean: any non-empty value
-turns it on.</p>
-<div class="language-sh highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="nv">TERMAPY_DEMO_FLEET</span><span class="o">=</span><span class="m">1</span><span class="w"> </span>termapy<span class="w"> </span>--ports<span class="w">    </span><span class="c1"># fake three-port table</span>
-</span><span id="__span-20-2"><a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a><span class="nv">TERMAPY_DEMO_FLEET</span><span class="o">=</span><span class="m">1</span><span class="w"> </span>termapy<span class="w"> </span>--info<span class="o">=</span>COM4<span class="w">  </span><span class="c1"># fake CP2102 info dump</span>
+<p>To see what <code>--ports</code>, <code>--watch</code> or <code>--info</code> look like with no USB-serial
+adapters plugged in, set <code>TERMAPY_DEMO_FLEET=1</code>. termapy then enumerates a
+fixed three-port synthetic fleet instead of calling the OS:</p>
+<ul>
+<li>FTDI FT232R on COM3</li>
+<li>Silicon Labs CP2102 on COM4</li>
+<li>Microsoft USB Serial on COM7</li>
+</ul>
+<p>It is a switch, not a boolean: any non-empty value turns it on.</p>
+<div class="language-sh highlight"><pre><span></span><code><span id="__span-23-1"><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a><span class="nv">TERMAPY_DEMO_FLEET</span><span class="o">=</span><span class="m">1</span><span class="w"> </span>termapy<span class="w"> </span>--ports<span class="w">    </span><span class="c1"># fake three-port table</span>
+</span><span id="__span-23-2"><a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a><span class="nv">TERMAPY_DEMO_FLEET</span><span class="o">=</span><span class="m">1</span><span class="w"> </span>termapy<span class="w"> </span>--info<span class="o">=</span>COM4<span class="w">  </span><span class="c1"># fake CP2102 info dump</span>
 </span></code></pre></div>
-<p>Useful for docs, screenshots, trying the tool before you own hardware,
-and cross-platform bug reports.  This is a sibling to the <code>DEMO</code> port
-(which fakes an <em>open</em> serial connection) and <code>DEMO_FAIL</code> (which makes
-opens deterministically fail).</p>
+<p>It is useful for docs, screenshots, trying the tool before you own hardware,
+and cross-platform bug reports. It is a sibling to the <code>DEMO</code> port, which fakes
+an <em>open</em> serial connection, and to <code>DEMO_FAIL</code>, which makes opens
+deterministically fail.</p>
 
 
 
@@ -2855,7 +3023,7 @@ opens deterministically fail).</p>
       <script id="__config" type="application/json">{"annotate":null,"base":".","features":["navigation.footer"],"redirect":null,"search":"./assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
     
     
-      <script src="./assets/javascripts/bundle.6e080b7b.min.js"></script>
+      <script src="./assets/javascripts/bundle.40ef154a.min.js"></script>
       
       
     

@@ -23,18 +23,18 @@
       
       
       <link rel="icon" href="./assets/images/favicon.png">
-      <meta name="generator" content="zensical-0.1.6">
+      <meta name="generator" content="zensical-0.1.7">
     
     
       
-        <title>Dev Boards - Termapy Help v0.85.0</title>
+        <title>Dev Boards - Termapy Help v0.86.0</title>
       
     
     
       
         
       
-      <link rel="stylesheet" href="./assets/stylesheets/modern/main.66234c7e.min.css">
+      <link rel="stylesheet" href="./assets/stylesheets/modern/main.eb881c21.min.css">
       
         
           
@@ -91,7 +91,7 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="./index.html" title="Termapy Help v0.85.0" class="md-header__button md-logo" aria-label="Termapy Help v0.85.0" data-md-component="logo">
+    <a href="./index.html" title="Termapy Help v0.86.0" class="md-header__button md-logo" aria-label="Termapy Help v0.86.0" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
@@ -106,7 +106,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            Termapy Help v0.85.0
+            Termapy Help v0.86.0
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -178,13 +178,13 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="./index.html" title="Termapy Help v0.85.0" class="md-nav__button md-logo" aria-label="Termapy Help v0.85.0" data-md-component="logo">
+    <a href="./index.html" title="Termapy Help v0.86.0" class="md-nav__button md-logo" aria-label="Termapy Help v0.86.0" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
 
     </a>
-    Termapy Help v0.85.0
+    Termapy Help v0.86.0
   </label>
   
   <ul class="md-nav__list" data-md-scrollfix>
@@ -912,6 +912,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         The board's commands
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#resetting-the-board" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Resetting the board
       </span>
     </span>
   </a>
@@ -1727,6 +1738,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#resetting-the-board" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Resetting the board
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1767,25 +1789,25 @@ hardware; the simulator is <code>/demo</code>.</p>
 <td><code>pico</code></td>
 <td>MicroPython</td>
 <td><code>main.py</code>, <code>termapy_json.py</code>, <code>termapy_mem.py</code>, <code>termapy_xmodem.py</code></td>
-<td><code>help</code>, <code>led</code>, <code>temp</code>, <code>id</code>, <code>machine</code>, <code>json</code>, <code>xmodem</code>, <code>MEM.*</code></td>
+<td><code>help</code>, <code>led</code>, <code>temp</code>, <code>id</code>, <code>machine</code>, <code>json</code>, <code>reset</code>, <code>xmodem</code>, <code>MEM.*</code></td>
 </tr>
 <tr>
 <td><code>esp32s3</code></td>
 <td>MicroPython</td>
 <td><code>main.py</code>, <code>termapy_json.py</code>, <code>termapy_mem.py</code>, <code>termapy_xmodem.py</code></td>
-<td><code>help</code>, <code>led</code>, <code>led_rgb</code>, <code>temp</code>, <code>id</code>, <code>machine</code>, <code>json</code>, <code>xmodem</code>, <code>MEM.*</code></td>
+<td><code>help</code>, <code>led</code>, <code>led_rgb</code>, <code>temp</code>, <code>id</code>, <code>machine</code>, <code>json</code>, <code>reset</code>, <code>xmodem</code>, <code>MEM.*</code></td>
 </tr>
 <tr>
 <td><code>pico-arduino</code></td>
 <td>Arduino</td>
 <td><code>firmware.ino</code>, <code>termapy_monitor.c</code>, <code>termapy_json.c</code>, <code>termapy_mem.c</code> and their <code>.h</code></td>
-<td><code>help</code>, <code>led</code>, <code>temp</code>, <code>id</code>, <code>json</code>, <code>MEM.*</code></td>
+<td><code>help</code>, <code>led</code>, <code>temp</code>, <code>id</code>, <code>json</code>, <code>reset</code>, <code>MEM.*</code></td>
 </tr>
 <tr>
 <td><code>esp32s3-arduino</code></td>
 <td>Arduino</td>
 <td><code>firmware.ino</code>, <code>termapy_monitor.c</code>, <code>termapy_json.c</code>, <code>termapy_mem.c</code> and their <code>.h</code></td>
-<td><code>help</code>, <code>led</code>, <code>led_rgb</code>, <code>temp</code>, <code>id</code>, <code>json</code>, <code>MEM.*</code></td>
+<td><code>help</code>, <code>led</code>, <code>led_rgb</code>, <code>temp</code>, <code>id</code>, <code>json</code>, <code>reset</code>, <code>MEM.*</code></td>
 </tr>
 </tbody>
 </table>
@@ -1905,8 +1927,9 @@ command is a handler and a row of the sketch's <code>kCommands</code> table:</p>
 </span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="w">    </span><span class="p">...</span>
 </span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="p">};</span>
 </span></code></pre></div>
-<p>The monitor answers <code>help</code> from the table and <code>json on|off</code> itself, and
-<code>MEM.*</code> reads and writes only inside the sketch's memory map (<code>kRegions</code>,
+<p>The monitor answers <code>help</code> from the table, and <code>json on|off</code> and
+<code>reset soft|hard</code> itself. The sketch gives the monitor its two restarts with
+<code>TermapyMonitor_SetResets</code>, and its name with <code>TermapyMonitor_Ready</code>. <code>MEM.*</code> reads and writes only inside the sketch's memory map (<code>kRegions</code>,
 which <code>MEM.INFO</code> lists): the Pico's boot ROM and SRAM, the ESP32-S3's data
 RAM. Elsewhere it answers <code>ERR range</code>.</p>
 <ol>
@@ -2058,6 +2081,11 @@ and the board looks nothing up.</p>
 <td><code>{"result":"on"}</code></td>
 </tr>
 <tr>
+<td><code>reset soft\|hard</code></td>
+<td><code>resetting</code>, then the board restarts</td>
+<td><code>{"result":"resetting"}</code></td>
+</tr>
+<tr>
 <td><code>MEM.R</code>, <code>MEM.W</code>, <code>MEM.M</code>, <code>MEM.INFO</code></td>
 <td>the <a href="memory.html">memory wire spec</a>'s rows, <code>OK</code> or <code>ERR</code></td>
 <td>the same text: MEM keeps its own</td>
@@ -2115,10 +2143,56 @@ answers at most one command, and keeps a partial line for the next pass. A
 board that only answers commands can call <code>serve(COMMANDS)</code>, which waits
 for each character.</p>
 <p>The board's profile describes every command in this table and every form
-of it, <code>help</code> and <code>json</code> included, so <code>/help</code> shows them all and an MCP
+of it, <code>help</code>, <code>json</code> and <code>reset</code> included, so <code>/help</code> shows them all and an MCP
 agent can call each one, its arguments checked before they are sent. A new
 command also gets its profile entry; the starter's tests fail until it has
 one.</p>
+<h2 id="resetting-the-board">Resetting the board<a class="headerlink" href="#resetting-the-board" title="Permanent link">&para;</a></h2>
+<p><code>reset soft</code> and <code>reset hard</code> restart the board from its own command line,
+so a bench without a reset wire can still restart it. Both reply
+<code>resetting</code> first, then restart. A bare <code>reset</code> restarts nothing and
+answers <code>ERR usage: reset soft|hard</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Board runs</th>
+<th><code>reset soft</code></th>
+<th><code>reset hard</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MicroPython</td>
+<td>restarts MicroPython and <code>main.py</code>; the port stays open</td>
+<td>restarts the chip</td>
+</tr>
+<tr>
+<td>Arduino</td>
+<td>starts the monitor and the sketch's state again, LED off; the chip keeps running</td>
+<td>restarts the chip</td>
+</tr>
+</tbody>
+</table>
+<p>When the board is up again, it writes one line in text:
+<code>termapy monitor ready: Raspberry Pi Pico</code>. The profile's <code>startup_banner</code>
+matches that line. After a reset the board answers in text until it gets
+<code>json on</code> again.</p>
+<p>A hard reset of a board on its own USB, such as the Pico, drops the port
+for about a second. The ready line goes out before termapy opens the port
+again, so termapy does not see it. The ESP32-S3 Arduino starter keeps its
+port through a hard reset: termapy sees the chip's boot lines and then the
+ready line.</p>
+<p>Both forms need the program on the board to be running. A board that does
+not answer needs a reset from outside: a control line wired to its reset
+pin, or its RESET button. The profile marks <code>reset</code> destructive, so an MCP
+agent confirms it with you first.</p>
+<p>Each board's config sets <code>reset_soft</code> and <code>reset_hard</code>, so
+<a href="ports.html#resetting-the-device"><code>/port.reset.soft</code> and <code>/port.reset.hard</code></a>
+restart it and answer with what it printed. Three boards use their own
+<code>reset soft</code> and <code>reset hard</code>. The ESP32-S3 Arduino config's <code>reset_hard</code>
+is <code>/run esp32s3-hard-reset</code>, a script <code>/board.new</code> puts in the config's
+<code>run/</code> folder. It resets the chip through RTS on the chip's own USB port,
+so it works when the program does not answer.</p>
 <p>Ctrl-C stops the monitor and leaves the MicroPython <code>&gt;&gt;&gt;</code> prompt; Ctrl-D
 restarts it. In the TUI, press <strong>Ctrl+C</strong> with no text selected, and
 <strong>Ctrl+D</strong> on an empty prompt. From a script, the CLI or an MCP agent, send
@@ -2221,7 +2295,7 @@ them with <code>/term.ctrl c</code> and <code>/term.ctrl d</code>.</p>
       <script id="__config" type="application/json">{"annotate":null,"base":".","features":["navigation.footer"],"redirect":null,"search":"./assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
     
     
-      <script src="./assets/javascripts/bundle.6e080b7b.min.js"></script>
+      <script src="./assets/javascripts/bundle.40ef154a.min.js"></script>
       
       
     

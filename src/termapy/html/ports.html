@@ -23,18 +23,18 @@
       
       
       <link rel="icon" href="./assets/images/favicon.png">
-      <meta name="generator" content="zensical-0.1.6">
+      <meta name="generator" content="zensical-0.1.7">
     
     
       
-        <title>Serial Ports - Termapy Help v0.85.0</title>
+        <title>Serial Ports - Termapy Help v0.86.0</title>
       
     
     
       
         
       
-      <link rel="stylesheet" href="./assets/stylesheets/modern/main.66234c7e.min.css">
+      <link rel="stylesheet" href="./assets/stylesheets/modern/main.eb881c21.min.css">
       
         
           
@@ -91,7 +91,7 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="./index.html" title="Termapy Help v0.85.0" class="md-header__button md-logo" aria-label="Termapy Help v0.85.0" data-md-component="logo">
+    <a href="./index.html" title="Termapy Help v0.86.0" class="md-header__button md-logo" aria-label="Termapy Help v0.86.0" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
@@ -106,7 +106,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            Termapy Help v0.85.0
+            Termapy Help v0.86.0
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -178,13 +178,13 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="./index.html" title="Termapy Help v0.85.0" class="md-nav__button md-logo" aria-label="Termapy Help v0.85.0" data-md-component="logo">
+    <a href="./index.html" title="Termapy Help v0.86.0" class="md-nav__button md-logo" aria-label="Termapy Help v0.86.0" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
 
     </a>
-    Termapy Help v0.85.0
+    Termapy Help v0.86.0
   </label>
   
   <ul class="md-nav__list" data-md-scrollfix>
@@ -752,6 +752,28 @@
         
       </ul>
     </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#when-a-board-resets-on-dtr-or-rts" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        When a board resets on DTR or RTS
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#resetting-the-device" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Resetting the device
+      </span>
+    </span>
+  </a>
   
 </li>
       
@@ -2100,6 +2122,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#when-a-board-resets-on-dtr-or-rts" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        When a board resets on DTR or RTS
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#resetting-the-device" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Resetting the device
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#advanced-url-style-ports" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2171,24 +2215,34 @@
 of thinking:</strong></p>
 <ol>
 <li>Plug in the cable.</li>
-<li>Click the port name in the title bar (top-right), pick your port from
-   the list. It's usually obvious which one is yours: your FTDI cable
-   says <code>FTDI</code>, your Arduino says <code>Arduino</code>.</li>
+<li>Click the port name in the title bar (top-right).</li>
+<li>Pick your port from the list. It is usually obvious which one is yours:
+   your FTDI cable says <code>FTDI</code>, and your Arduino says <code>Arduino</code>.</li>
 <li>If your device needs something other than <strong>115200 8N1 no-flow-control</strong>,
-   click <strong>Cfg</strong> and change it. Most modern devices don't.</li>
+   click <strong>Cfg</strong>. Change the setting there. Most modern devices do not need
+   this.</li>
 <li>Click <strong>Connect</strong>.</li>
 </ol>
-<p>That's it. You're talking to your device. The rest of this page is for
-the times something weird happens: a cable that doesn't work, a
-latency problem, a chip you don't recognize, a "permission denied"
-error. Skim the rest so you know it's here, then come back when you're
-stuck.</p>
+<p>That is all: you are talking to your device. The rest of this page is for the
+times something weird happens:</p>
+<ul>
+<li>a cable that does not work</li>
+<li>a latency problem</li>
+<li>a chip you do not recognize</li>
+<li>a "permission denied" error</li>
+</ul>
+<p>Skim the rest so you know it is here. Then come back when you are stuck.</p>
 <p><img alt="Port picker with chip info" src="img/doc_32_port_picker.png" /></p>
 <h2 id="when-you-hit-a-wall">When you hit a wall<a class="headerlink" href="#when-you-hit-a-wall" title="Permanent link">&para;</a></h2>
-<p>The port picker, <code>/port.info</code>, <code>/port.chip</code>, and <code>termapy --info</code> all
-surface the same underlying data: what USB chip is in the cable, what
-USB speed class it runs at, who made it, and what its raw USB identifier
-is.  Use whichever entry point is convenient:</p>
+<p>The port picker, <code>/port.info</code>, <code>/port.chip</code> and <code>termapy --info</code> all show the
+same underlying data:</p>
+<ul>
+<li>which USB chip is in the cable</li>
+<li>which USB speed class it runs at</li>
+<li>who made it</li>
+<li>its raw USB identifier</li>
+</ul>
+<p>Use whichever entry point is convenient:</p>
 <table>
 <thead>
 <tr>
@@ -2242,47 +2296,50 @@ is.  Use whichever entry point is convenient:</p>
 </table>
 <p><img alt="Port table from /port.list" src="img/doc_14_port_list.svg" /></p>
 <h2 id="when-you-have-multiple-cables-and-dont-know-which-is-which">When you have multiple cables and don't know which is which<a class="headerlink" href="#when-you-have-multiple-cables-and-dont-know-which-is-which" title="Permanent link">&para;</a></h2>
-<p>Open the port picker (click the port name in the title bar) or run
-<code>/port.chip *</code>.  The list shows manufacturer, description, chip model,
-USB speed class, and VID:PID for every connected port.  The manufacturer
-column is usually enough to disambiguate: <code>FTDI</code> for FTDI cables,
-<code>Microsoft</code> for a generic Microsoft CDC device, <code>Teensy</code> for a Teensy,
-and so on.</p>
-<p>The picker also <strong>auto-refreshes about once a second</strong> while it's open.
-Plug your device in and watch the new row appear (or unplug and watch
-one disappear) to identify which COM port belongs to which physical
-device — no need to close and re-open.  The Quick Setup dialog (used
-when creating a new config) refreshes the same way.</p>
+<p>Open the port picker (click the port name in the title bar), or run
+<code>/port.chip *</code>. For every connected port, the list shows the manufacturer,
+description, chip model, USB speed class and VID:PID. The manufacturer column
+is usually enough to tell them apart. For example, it shows <code>FTDI</code> for FTDI
+cables, <code>Microsoft</code> for a generic Microsoft CDC device and <code>Teensy</code> for a
+Teensy.</p>
+<p>While it is open, the picker also <strong>auto-refreshes about once a second</strong>. So
+you can find which COM port belongs to which physical device:</p>
+<ul>
+<li>Plug the device in, and watch its new row appear.</li>
+<li>Or unplug it, and watch its row disappear.</li>
+</ul>
+<p>You do not need to close and reopen the picker. The Quick Setup dialog, used
+when you create a new config, refreshes the same way.</p>
 <h3 id="reading-the-location-and-if-columns">Reading the LOCATION and IF columns<a class="headerlink" href="#reading-the-location-and-if-columns" title="Permanent link">&para;</a></h3>
-<p>Location is <em>where the device is plugged in</em>, not what it is, so it is
-the one field that survives a firmware reflash, a serial-number change,
-or a COM renumber.  It reads <code>bus-port</code>, with a dot per hub tier:</p>
+<p>Location is <em>where the device is plugged in</em>, not what it is. So it is the one
+field that survives a firmware reflash, a serial-number change or a COM
+renumber. It reads <code>bus-port</code>, with a dot per hub tier:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>LOCATION  IF
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>1-8.2         bus 1, root-hub port 8, then port 2 of the hub plugged in there
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>1-8.3         same hub, next port along
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>1-8.4      1  same hub again -- and this port is function 1 of that device
 </span></code></pre></div>
-<p>Ports sharing a <code>1-8.</code> prefix are on the same physical hub, and moving a
-cable to a different socket changes the number.</p>
-<p><strong>IF</strong> is the USB interface, and it is empty for most devices.  It fills
-in only when one physical device exposes more than one function and the
-location alone would be ambiguous -- a debugger with a serial port
-alongside it, or a multi-channel chip like an FT4232 whose four ports
-all share one location.  If no connected device is like that, the column
-isn't shown at all.</p>
+<p>Ports that share a <code>1-8.</code> prefix are on the same physical hub. If you move a
+cable to a different socket, the number changes.</p>
+<p><strong>IF</strong> is the USB interface, and it is empty for most devices. It fills in only
+when one physical device exposes more than one function, and the location
+alone would be ambiguous. Examples are a debugger with a serial port beside
+it, or a multi-channel chip like an FT4232, whose four ports all share one
+location. If no connected device is like that, termapy does not show the
+column at all.</p>
 <p>This is the same notation pyserial reports on Linux and macOS, with one
-wrinkle: FTDI's Windows driver hides the topology from the port itself,
-so termapy reads it from the parent USB device instead.  Without that,
-every FTDI port on Windows shows a blank location.</p>
+wrinkle. FTDI's Windows driver hides the topology from the port itself, so
+termapy reads it from the parent USB device instead. Without that, every FTDI
+port on Windows shows a blank location.</p>
 <h2 id="seeing-the-whole-bus-portusb">Seeing the whole bus: <code>/port.usb</code><a class="headerlink" href="#seeing-the-whole-bus-portusb" title="Permanent link">&para;</a></h2>
-<p><code>/port.list</code> shows serial ports and nothing else, on purpose -- a listing
-that included keyboards and webcams would stop being a port listing.
-When you need the other view, <code>/port.usb</code> (or <code>termapy --usb</code>) draws the
-entire USB tree and marks the nodes that carry a serial port, <code>-&gt; COM7</code>.
-In the TUI, and from <code>--usb</code> at a terminal, those rows are cyan and their
-port name bold: green when this session holds the port, yellow when another
-termapy session does (see below).  Piped or with <code>--no-color</code>, <code>--usb</code>
-prints plain text:</p>
+<p><code>/port.list</code> shows serial ports and nothing else, on purpose. A listing that
+included keyboards and webcams would stop being a port listing. When you need
+the other view, <code>/port.usb</code> (or <code>termapy --usb</code>) draws the entire USB tree. It
+marks the nodes that carry a serial port, <code>-&gt; COM7</code>. In the TUI, and from
+<code>--usb</code> at a terminal, those rows are cyan, and their port name is bold. The
+name is green when this session holds the port, and yellow when another
+termapy session does (see below). Piped or with <code>--no-color</code>, <code>--usb</code> prints
+plain text:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>1                       USB Root Hub (USB 3.0)  USBHUB3
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>+-- 1-8                 Generic USB Hub  2109:2817  USBHUB3
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>|   +-- 1-8.2           USB Serial Converter  0403:6001  FTDIBUS  -&gt; COM7
@@ -2292,43 +2349,46 @@ prints plain text:</p>
 </span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>|       `-- :1          USB Serial Device  usbser  -&gt; COM3
 </span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>`-- 1-10                Intel(R) Wireless Bluetooth(R)  8087:0026
 </span></code></pre></div>
-<p>That answers questions the port table can't.  All three adapters are on
-one hub.  COM3 isn't a serial adapter at all -- it's the CDC function of
-a PICkit debugger, sharing a device with the debug interface.  And if a
-port vanishes, the tree shows whether the hub is still there.</p>
-<p>A <code>:N</code> child is <strong>interface N of the device above it</strong>, not another hub
-tier.  That distinction is why it's drawn as a child rather than spelled
-into the path: <code>.</code> already means "one tier deeper", so <code>1-8.4.1</code> is a
-device plugged into a hub at <code>1-8.4</code>, and writing an interface that way
-would claim a hub exists where there isn't one.</p>
-<p><code>termapy --usb --json</code> emits the same tree as nested records for
-scripting.  Windows and Linux only: <code>/port.usb</code> needs the <code>usb_tree</code>
-capability, an OS whose USB tree termapy reads, and on macOS it is
-refused with that reason (<code>termapy --usb</code> says so too) rather than
-printing an empty tree, which would read as "no devices".</p>
+<p>That answers questions the port table cannot. All three adapters are on one
+hub. COM3 is not a serial adapter at all. It is the CDC function of a PICkit
+debugger, and shares a device with the debug interface. And if a port
+vanishes, the tree shows whether the hub is still there.</p>
+<p>A <code>:N</code> child is <strong>interface N of the device above it</strong>, not another hub tier.
+That is why the tree draws it as a child, and does not spell it into the path.
+A <code>.</code> already means "one tier deeper": <code>1-8.4.1</code> is a device plugged into a
+hub at <code>1-8.4</code>. An interface written that way would claim a hub where there
+is none.</p>
+<p><code>termapy --usb --json</code> emits the same tree as nested records, for scripting.
+The tree works on Windows and Linux only. <code>/port.usb</code> needs the <code>usb_tree</code>
+capability: an OS whose USB tree termapy reads. On macOS, termapy refuses it
+with that reason, and <code>termapy --usb</code> says so too. An empty tree would read as
+"no devices", so termapy does not print one.</p>
 <h2 id="the-bundled-usb-vendor-database">The bundled USB vendor database<a class="headerlink" href="#the-bundled-usb-vendor-database" title="Permanent link">&para;</a></h2>
-<p>Termapy ships the <strong>full canonical USB vendor table</strong> — more than
-3,400 vendor IDs from the <a href="https://github.com/usbids/usbids">usb.ids</a>
-upstream — so the manufacturer column on the port picker recognizes
-every assigned vendor, not just the popular ones.  A separate
-hand-curated table covers the common USB-serial bridge chips (FTDI,
-Silicon Labs, WCH / CH340-CH341, Microchip, Prolific, CP210x, etc.)
-with datasheet-sourced model name, USB speed class (full vs high),
-and the maximum baud rate the chip silicon supports.  That data
-fills the <code>Chip</code> column the picker shows and the max-baud value in
+<p>termapy ships the <strong>full canonical USB vendor table</strong>: more than 3,400 vendor
+IDs from the <a href="https://github.com/usbids/usbids">usb.ids</a> upstream. So the
+manufacturer column on the port picker recognizes every assigned vendor, not
+just the popular ones.</p>
+<p>A separate hand-curated table covers the common USB-serial bridge chips: FTDI,
+Silicon Labs, WCH / CH340-CH341, Microchip, Prolific, CP210x and more. For each
+chip, it gives these values from the datasheet:</p>
+<ul>
+<li>the model name</li>
+<li>the USB speed class (full or high)</li>
+<li>the maximum baud rate the chip silicon supports</li>
+</ul>
+<p>That data fills the <code>Chip</code> column of the picker and the max-baud value in
 <code>/port.info</code>.</p>
-<p>The bundled snapshot ships with each termapy release.  If you want
-a fresher one, upgrade termapy through the normal channel
-(<code>uv tool upgrade termapy</code> or <code>pip install -U termapy</code>) — termapy's
-built-in update checker will surface the prompt when a newer
-release is available.</p>
+<p>The bundled snapshot ships with each termapy release. For a fresher one,
+upgrade termapy through the normal channel (<code>uv tool upgrade termapy</code> or
+<code>pip install -U termapy</code>). When a newer release is available, termapy's
+built-in update check shows the prompt.</p>
 <h2 id="when-your-serial-link-feels-laggy-linux-ftdi">When your serial link feels laggy (Linux + FTDI)<a class="headerlink" href="#when-your-serial-link-feels-laggy-linux-ftdi" title="Permanent link">&para;</a></h2>
-<p>FTDI chips buffer incoming bytes for up to <strong>16 ms</strong> before pushing them
-upstream, because of a chip-level policy called the <em>latency timer</em>.
-The default value is 16 ms; the effective range is 1-255 ms.  For
-interactive terminal use this is usually fine.  For anything measuring
-reaction time, round-trip latency, or real-time control, it's the
-single biggest thing you can fix.</p>
+<p>FTDI chips buffer incoming bytes for up to <strong>16 ms</strong> before they push them
+upstream. A chip-level policy called the <em>latency timer</em> causes this. The
+default value is 16 ms, and the effective range is 1-255 ms. For interactive
+terminal use, this is usually fine. For anything that measures reaction time,
+round-trip latency or real-time control, it is the single biggest thing you
+can fix.</p>
 <p>On Linux, read and set it via sysfs:</p>
 <div class="language-sh highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>cat<span class="w"> </span>/sys/bus/usb-serial/devices/ttyUSB0/latency_timer<span class="w">      </span><span class="c1"># read</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="nb">echo</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>sudo<span class="w"> </span>tee<span class="w"> </span>/sys/bus/usb-serial/devices/ttyUSB0/latency_timer<span class="w">  </span><span class="c1"># set to 1 ms</span>
@@ -2337,217 +2397,226 @@ single biggest thing you can fix.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a># /etc/udev/rules.d/99-ftdi-latency.rules
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>ACTION=="add", SUBSYSTEM=="usb-serial", DRIVERS=="ftdi_sio", ATTR{latency_timer}="1"
 </span></code></pre></div>
-<p>On Windows: Device Manager → Ports (COM &amp; LPT) → right-click the FTDI
-device → Properties → Port Settings → Advanced → set "Latency Timer
-(msec)" to 1.  The change is persistent across reboots.</p>
+<p>On Windows:</p>
+<ol>
+<li>In Device Manager, go to Ports (COM &amp; LPT).</li>
+<li>Right-click the FTDI device.</li>
+<li>Click Properties.</li>
+<li>Go to Port Settings → Advanced.</li>
+<li>Set "Latency Timer (msec)" to 1.</li>
+</ol>
+<p>The change is persistent across reboots.</p>
 <p><img alt="Windows FTDI latency timer setting" src="img/doc_34_latency_timer.png" /></p>
-<p><code>/port.chip.latency_timer</code> shows the current value on Linux (Windows
-doesn't expose it via the same path).</p>
+<p>On Linux, <code>/port.chip.latency_timer_ms</code> shows the current value, in
+milliseconds. Windows does not expose it through the same path.</p>
 <h2 id="when-the-device-drops-characters-you-send">When the device drops characters you send<a class="headerlink" href="#when-the-device-drops-characters-you-send" title="Permanent link">&para;</a></h2>
-<p>Some devices lose bytes that arrive back to back: a small receive buffer,
-or a UART that cannot keep up at full speed. The symptom is a reply to a
-command you did not type, such as <code>Unknown command: AT+VE</code>. Pace what
+<p>Some devices lose bytes that arrive back to back. The cause is a small receive
+buffer, or a UART that cannot keep up at full speed. The symptom is a reply to
+a command you did not type, such as <code>Unknown command: AT+VE</code>. Pace what
 termapy sends, as TeraTerm's transmit delay does:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>/cfg tx_char_delay_ms 1
 </span></code></pre></div>
-<p><code>tx_char_delay_ms</code> hands each character of a line to the driver on its
-own, that many milliseconds apart; <code>tx_line_delay_ms</code> waits after each
-line. Both are 0 (off) by default; set them in the config to keep them.
-The spacing is what termapy gives the driver: a USB adapter's driver can
-still group bytes, and its own settings (an FTDI adapter's Advanced port
-settings, say) are where to tune that. Every line sent to
-the device is paced: typed, from a script, pasted, or sent by an MCP
-agent. Binary is not: file transfers, <code>/proto</code> and <code>/term.raw</code> go out exactly
-as given.</p>
+<p><code>tx_char_delay_ms</code> hands each character of a line to the driver on its own,
+that many milliseconds apart. <code>tx_line_delay_ms</code> waits after each line. Both
+are 0 (off) by default. To keep them, set them in the config.</p>
+<p>The spacing is what termapy gives the driver. A USB adapter's driver can still
+group bytes. To tune that, use the driver's own settings, such as an FTDI
+adapter's Advanced port settings.</p>
+<p>termapy paces every line it sends to the device: typed, from a script, pasted,
+or sent by an MCP agent. It does not pace binary: file transfers, <code>/proto</code> and
+<code>/term.raw</code> go out exactly as given.</p>
 <h2 id="when-youre-evaluating-whether-to-buy-a-faster-cable">When you're evaluating whether to buy a faster cable<a class="headerlink" href="#when-youre-evaluating-whether-to-buy-a-faster-cable" title="Permanent link">&para;</a></h2>
 <p>USB-serial chips come in two speed classes:</p>
 <ul>
-<li><strong>USB Full-Speed</strong> (12 Mbit/s) has a 1 ms minimum USB transaction
-  floor. Most cheap cables: FTDI FT232R, FT230X, Silicon Labs CP2102,
-  WCH CH340, Prolific PL2303.  Fine for terminal use, max practical
-  baud rate around 3 Mbaud.</li>
-<li><strong>USB High-Speed</strong> (480 Mbit/s) has a 125 µs minimum USB transaction
-  floor, 8x faster.  Specifically the FTDI "H" series: FT232H, FT2232H,
-  FT4232H, FT4232HP.  Fine for high-speed debug output, max baud rate
-  up to 12 Mbaud.</li>
+<li><strong>USB Full-Speed</strong> (12 Mbit/s) has a 1 ms minimum USB transaction floor.
+  Most cheap cables are in this class: FTDI FT232R, FT230X, Silicon Labs
+  CP2102, WCH CH340, Prolific PL2303. It is fine for terminal use, with a max
+  practical baud rate around 3 Mbaud.</li>
+<li><strong>USB High-Speed</strong> (480 Mbit/s) has a 125 µs minimum USB transaction floor,
+  8x faster. Specifically, the FTDI "H" series: FT232H, FT2232H, FT4232H,
+  FT4232HP. It is fine for high-speed debug output, with a max baud rate up to
+  12 Mbaud.</li>
 </ul>
-<p>The speed difference only matters if you're pushing more than ~1 Mbit/s
-of serial data, or if you need sub-millisecond round-trip latency for
-real-time control.  For a shell or debug console, both classes feel
-identical.</p>
+<p>The speed difference matters only if you push more than ~1 Mbit/s of serial
+data, or need sub-millisecond round-trip latency for real-time control. For a
+shell or debug console, both classes feel identical.</p>
 <h2 id="when-you-need-to-know-how-fast-termapy-keeps-up">When you need to know how fast termapy keeps up<a class="headerlink" href="#when-you-need-to-know-how-fast-termapy-keeps-up" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Commands and replies work at any baud the adapter supports.</strong> A reply
   arrives in its time on the wire plus about 16 ms, most likely the FTDI
-  latency timer above; the TUI adds 5-15 ms to put it on screen.</li>
-<li><strong>Large dumps arrive intact up to 460800 on an FT232R.</strong> Faster, the
-  adapter can drop a few lines in tens of thousands before termapy sees the
-  bytes. If every byte of a fast link matters, use hardware flow control or
-  a block protocol that retransmits, <code>/xfer.xmodem</code> or <code>/xfer.ymodem</code>.</li>
+  latency timer above. The TUI adds 5-15 ms to put it on screen.</li>
+<li><strong>Large dumps arrive intact up to 460800 on an FT232R.</strong> At a faster rate,
+  the adapter can drop a few lines in tens of thousands before termapy sees the
+  bytes. If every byte of a fast link matters, use hardware flow control. Or
+  use a block protocol that retransmits, <code>/xfer.xmodem</code> or <code>/xfer.ymodem</code>.</li>
 <li><strong>The TUI keeps every line, but its pane can trail a long dump by
-  seconds,</strong> and in the TUI the session log, <code>/cap.text</code> and <code>/expect</code> trail
-  with it. <code>/cap.bin</code>, <code>/cap.struct</code> and the MCP server keep pace, and so
-  does the CLI unless its terminal window is slower than the stream.</li>
+  seconds.</strong> In the TUI, the session log, <code>/cap.text</code> and <code>/expect</code> trail with
+  it. <code>/cap.bin</code>, <code>/cap.struct</code> and the MCP server keep pace. So does the CLI,
+  unless its terminal window is slower than the stream.</li>
 </ul>
 <p>The measurements behind these numbers, and how to repeat them, are in the
 repository's <a href="https://github.com/hucker/termapy/blob/main/docs/measurements/serial-throughput.md">serial throughput
 notes</a>.</p>
 <h3 id="large-sends-go-out-in-pieces">Large sends go out in pieces<a class="headerlink" href="#large-sends-go-out-in-pieces" title="Permanent link">&para;</a></h3>
-<p>termapy hands anything longer than 192 bytes to the driver in 192-byte
-pieces, back to back (<code>tx_chunking</code>, on by default), so large, high-speed
-transfers arrive intact: on an FT232R, 4 KB writes lose lines at 750000
-baud and up, and 192-byte writes lose none. <code>/cfg tx_chunking off</code> sends
-each write whole for the session, and <code>/cfg.save</code> keeps it.</p>
+<p>termapy hands anything longer than 192 bytes to the driver in 192-byte pieces,
+back to back (<code>tx_chunking</code>, on by default). So large, high-speed transfers
+arrive intact. On an FT232R, 4 KB writes lose lines at 750000 baud and up, and
+192-byte writes lose none. <code>/cfg tx_chunking off</code> sends each write whole for
+the session, and <code>/cfg.save</code> keeps it.</p>
 <h2 id="when-a-chip-shows-unknown">When a chip shows "unknown"<a class="headerlink" href="#when-a-chip-shows-unknown" title="Permanent link">&para;</a></h2>
-<p>Termapy has a curated lookup table of known USB-serial chips by VID:PID.
-If your chip isn't in it, <code>/port.chip</code> reports <code>model: unknown</code> and
-<code>usb_speed: unknown (chip not in lookup table)</code> — the port still works,
-you just don't get the model name, speed class, or max-baud.  The VID:PID
-is printed so you can identify the chip manually against the USB-IF
-database (<code>https://github.com/usbids/usbids</code>, or the web lookup at
-<code>https://the-sz.com/products/usbid/</code>).</p>
-<p><strong>Why termapy carries this.</strong>  A chip's USB speed class and datasheet
-max-baud aren't reported by pyserial — it surfaces the <em>port</em>, not the
-silicon behind it — and they aren't in the public USB-IF vendor registry
-either; they come from datasheets.  This would ideally live in pyserial
-itself; termapy keeps its own small curated table rather than fork it.</p>
-<p><strong>Adding a chip.</strong>  The table is a plain Python dict in
-<code>src/termapy/usb/chips.py</code> (<code>USB_SERIAL_CHIPS</code>), keyed by <code>(VID, PID)</code>.
-Each entry is one line — the model name, USB speed class (<code>"full"</code> or
-<code>"high"</code>), and datasheet max baud:</p>
+<p>termapy has a curated lookup table of known USB-serial chips by VID:PID. If
+your chip is not in it, <code>/port.chip</code> reports <code>Chip: unknown</code> and
+<code>USB Speed: unknown (chip not in lookup table)</code>. Its JSON has <code>chip</code> and
+<code>speed</code> <code>null</code>. The port still works, but you do not get the model name, speed
+class or max-baud. termapy prints the VID:PID, so you can identify the chip
+manually against the USB-IF database (<code>https://github.com/usbids/usbids</code>, or
+the web lookup at <code>https://the-sz.com/products/usbid/</code>).</p>
+<p><strong>Why termapy carries this.</strong> pyserial does not report a chip's USB speed
+class or datasheet max-baud: it surfaces the <em>port</em>, not the silicon behind
+it. The public USB-IF vendor registry does not have them either. They come
+from datasheets. Ideally this would live in pyserial itself. termapy keeps its
+own small curated table rather than fork pyserial.</p>
+<p><strong>Adding a chip.</strong> The table is a plain Python dict in
+<code>src/termapy/usb/chips.py</code> (<code>USB_SERIAL_CHIPS</code>), keyed by <code>(VID, PID)</code>. Each
+entry is one line: the model name, the USB speed class (<code>"full"</code> or <code>"high"</code>)
+and the datasheet max baud:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="p">(</span><span class="mh">0x0403</span><span class="p">,</span> <span class="mh">0x6015</span><span class="p">):</span> <span class="n">ChipInfo</span><span class="p">(</span><span class="s2">"FTDI FT230X / FT231X / FT234XD"</span><span class="p">,</span> <span class="s2">"full"</span><span class="p">,</span> <span class="mi">3_000_000</span><span class="p">),</span>
 </span></code></pre></div>
-<p>Add the line (a pull request is welcome, or open an issue with the VID:PID
-and chip model) and termapy identifies that chip from then on.  A
-<code>max_baud</code> of <code>0</code> marks a non-UART device (bootloader, HID, etc.).</p>
+<p>Add the line, and termapy identifies that chip from then on. A pull request is
+welcome. Or open an issue with the VID:PID and chip model. A <code>max_baud_rate</code> of
+<code>0</code> marks a non-UART device (bootloader, HID, etc.).</p>
 <h2 id="when-you-hit-in-use-and-cant-connect">When you hit "In use" and can't connect<a class="headerlink" href="#when-you-hit-in-use-and-cant-connect" title="Permanent link">&para;</a></h2>
-<p>The port lists show termapy's own sessions at a glance.  In <code>/port.list</code>,
-the port picker, <code>/port.usb</code> and <code>termapy --ports</code>, a port's name is
-<strong>green</strong> when this session has it open and <strong>yellow</strong> when another
-termapy session does: a TUI in another window, or an MCP server running in
-the background.  termapy knows from the breadcrumb every running termapy
-leaves, so it opens no port to find out, and it works the same on every
-OS.  Only termapy sessions are seen this way: a port PuTTY, Arduino IDE or
-any other program holds stays uncolored, so an uncolored port is not
-necessarily free.  In the TUI, hovering a colored name in <code>/port.list</code> or the port picker
-says which session holds it and what it is doing: its config, baud and
-frame, when it started and from what program (<code>/app.alive</code> lists them
-all).  An MCP client gets the same facts as data: <code>session</code> on each port
-record, and <code>holder</code>, that session's <code>/app.alive</code> record.  Without
-<code>TERMAPY_MCP_HOST_INFO=1</code> on the server, <code>session</code> names another session
-only as <code>another termapy session</code> and <code>holder</code> is null.</p>
-<p>A connect that fails because another termapy session holds the port says
-which session, from the same breadcrumbs, and how to free the port:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>Cannot open COM7: in use by termapy tui, PID 21552, config quick-COM7 -- stop it with /app.stop 21552, or termapy --stop 21552 from a shell
-</span></code></pre></div>
-<p>A config that names its port by USB serial number is matched as the port
-the number names.  Under MCP the holder is <code>another termapy session</code> and
-nothing is suggested, unless the server has <code>TERMAPY_MCP_HOST_INFO=1</code>.</p>
-<p><code>/port.info</code> and <code>/port.chip.in_use</code> report whether another process has
-the port open.  Termapy's own connection counts as "in use," so if you
-see <code>yes</code> while termapy is connected, that's expected.  This is handy
-when a port is held by something with no visible window -- for example an
-MCP server (<code>termapy --mcp</code>) running in the background.</p>
-<p><strong>How in-use is detected, and why it's on-demand.</strong>  Detecting in-use
-means asking "can this port be opened?", and <em>opening</em> a serial port
-asserts DTR/RTS -- which resets Arduino/ESP32 boards wired for
-auto-reset.  So termapy never opens a port you didn't ask about:</p>
+<p>The port lists show termapy's own sessions at a glance. This works in
+<code>/port.list</code>, the port picker, <code>/port.usb</code> and <code>termapy --ports</code>. A port's
+name is:</p>
 <ul>
-<li><strong>Listing and connecting never open bystander ports.</strong>  <code>/port.list</code>,
-  plain <code>termapy --ports</code>, the port picker, and resolving a config's
-  port (including the auto-reconnect loop) open nothing at all.  The
-  three listing surfaces do still read driver and location -- those come
-  from sysfs on Linux and the registry on Windows, which costs a few
-  milliseconds per port and opens no device.  Resolution and the
-  reconnect loop skip even that: they match on device name and serial
-  number, so there is nothing else to look up.</li>
-<li><strong>Linux / macOS:</strong> in-use is read from <code>lsof</code> -- it inspects the
-  kernel's open-file table without opening the port, so it is always
-  safe <em>and</em> it names the holder (e.g. <code>yes (python (PID 8842))</code>, i.e.
-  that MCP server).  It appears in <code>/port.info</code>, <code>/port.chip.in_use</code>,
-  <code>termapy --info</code>, and live in <code>termapy --watch</code>.  An MCP client
-  is told <code>yes (another program)</code> unless the server has
+<li><strong>green</strong> when this session has it open</li>
+<li><strong>yellow</strong> when another termapy session does: a TUI in another window, or an
+  MCP server running in the background</li>
+</ul>
+<p>termapy knows this from the breadcrumb every running termapy leaves. So it
+opens no port to find out, and it works the same on every OS. Only termapy
+sessions show this way. A port that PuTTY, Arduino IDE or any other program
+holds stays uncolored. So an uncolored port is not necessarily free.</p>
+<p>In the TUI, hover over a colored name in <code>/port.list</code> or the port picker.
+termapy says which session holds the port and what it is doing: its config,
+baud and frame, when it started and from what program. <code>/app.alive</code> lists them
+all. An MCP client gets the same facts as data: <code>session</code> on each port record,
+and <code>holder</code>, the <code>/app.alive</code> record of that session. Without
+<code>TERMAPY_MCP_HOST_INFO=1</code> on the server, <code>session</code> names another session only
+as <code>another termapy session</code>, and <code>holder</code> is null.</p>
+<p>When a connect fails because another termapy session holds the port, the
+error names that session, from the same breadcrumbs. It also says how to free
+the port:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>Cannot open COM7: in use by termapy tui, PID 21552, config scratch-COM7 -- stop it with /app.stop 21552, or termapy --stop 21552 from a shell
+</span></code></pre></div>
+<p>If a config names its port by USB serial number, termapy treats it as the
+port that the number names. Under MCP, the holder is <code>another termapy session</code>, and the
+error suggests nothing, unless the server has <code>TERMAPY_MCP_HOST_INFO=1</code>.</p>
+<p><code>/port.info</code> and <code>/port.chip.in_use</code> report whether another process has the
+port open. termapy's own connection counts as "in use". So if you see <code>yes</code>
+while termapy is connected, that is expected. This helps when something with
+no visible window holds a port, for example an MCP server (<code>termapy --mcp</code>)
+running in the background.</p>
+<p><strong>How in-use is detected, and why it's on-demand.</strong> Detecting in-use means
+asking "can this port be opened?". But <em>opening</em> a serial port asserts
+DTR/RTS, which resets Arduino/ESP32 boards wired for auto-reset. So termapy
+never opens a port you did not ask about:</p>
+<ul>
+<li><strong>Listing and connecting never open bystander ports.</strong> These open nothing at
+  all: <code>/port.list</code>, plain <code>termapy --ports</code>, the port picker, and resolving a
+  config's port, the auto-reconnect loop included. The three listing surfaces
+  still read the driver and the location. Those come from sysfs on Linux and
+  the registry on Windows, which costs a few milliseconds per port and opens no
+  device. Resolution and the reconnect loop skip even that. They match on
+  device name and serial number, so there is nothing else to look up.</li>
+<li><strong>Linux / macOS:</strong> termapy reads in-use from <code>lsof</code>. It inspects the kernel's
+  open-file table without opening the port. So it is always safe, <em>and</em> it
+  names the holder (e.g. <code>yes (python (PID 8842))</code>, i.e. that MCP server). It
+  appears in <code>/port.info</code>, <code>/port.chip.in_use</code> and <code>termapy --info</code>, and live
+  in <code>termapy --watch</code>. As data, it is <code>in_use</code> <code>true</code>, with the holder in
+  <code>in_use_by</code>. An MCP client is told <code>another program</code>, unless the server has
   <code>TERMAPY_MCP_HOST_INFO=1</code>.</li>
-<li><strong>Windows:</strong> there is no non-invasive equivalent, so in-use is shown
-  only on explicit request (<code>/port.info</code>, <code>/port.chip.in_use</code>,
-  <code>--info</code>) and the probe opens the port briefly with DTR/RTS
-  held de-asserted to minimize disturbance.  <code>--watch</code> therefore
-  shows presence and identity but not in-use on Windows (it will not
-  strobe DTR several times a second).</li>
+<li><strong>Windows:</strong> there is no non-invasive equivalent. So termapy shows in-use
+  only on explicit request (<code>/port.info</code>, <code>/port.chip.in_use</code>, <code>--info</code>). The
+  probe opens the port briefly, with DTR/RTS held de-asserted to minimize
+  disturbance. So on Windows, <code>--watch</code> shows presence and identity, but not
+  in-use: it does not strobe DTR several times a second.</li>
 </ul>
 <p>If you see <code>yes</code> when termapy is <em>not</em> connected, something else has the
 handle:</p>
 <ul>
-<li>On Linux: <code>lsof /dev/ttyUSB0</code> tells you which process (this is exactly
-  what <code>/port.info</code> uses).</li>
-<li>On Windows: Task Manager → Details tab → enable the "Handles" column,
-  or use Process Explorer from Sysinternals.</li>
+<li>On Linux, <code>lsof /dev/ttyUSB0</code> tells you which process. This is exactly what
+  <code>/port.info</code> uses.</li>
+<li>On Windows, in Task Manager → Details tab, enable the "Handles" column. Or
+  use Process Explorer from Sysinternals.</li>
 </ul>
-<p>Common culprits: a previous termapy session that didn't clean up, an MCP
-server still running, another terminal app (PuTTY, Tera Term, Arduino
-IDE, the Arduino Serial Monitor), a vendor-supplied serial monitor or
-flashing tool, or occasionally a Windows service that claims COM ports
-silently.</p>
+<p>Common culprits:</p>
+<ul>
+<li>a previous termapy session that did not clean up</li>
+<li>an MCP server still running</li>
+<li>another terminal app (PuTTY, Tera Term, Arduino IDE, the Arduino Serial
+  Monitor)</li>
+<li>a vendor-supplied serial monitor or flashing tool</li>
+<li>occasionally, a Windows service that claims COM ports silently</li>
+</ul>
 <h2 id="when-you-hit-permission-denied-on-linux">When you hit "Permission denied" on Linux<a class="headerlink" href="#when-you-hit-permission-denied-on-linux" title="Permanent link">&para;</a></h2>
-<p>Your user needs to be in the <code>dialout</code> group (Debian/Ubuntu) or <code>uucp</code>
-group (Arch/Fedora).  Add yourself and log out / back in:</p>
+<p>Your user must be in the <code>dialout</code> group (Debian/Ubuntu) or the <code>uucp</code> group
+(Arch/Fedora). Add yourself with the command below. Then log out and back in.</p>
 <div class="language-sh highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>sudo<span class="w"> </span>usermod<span class="w"> </span>-aG<span class="w"> </span>dialout<span class="w"> </span><span class="nv">$USER</span>
 </span></code></pre></div>
-<p><code>/port.chip.permissions</code> reports <code>ok</code> or <code>denied</code> for each port so you
-can tell ahead of time whether you'll be able to open it.</p>
+<p><code>/port.chip.permissions</code> reports <code>ok</code> or <code>denied</code> for each port. So you can
+tell ahead of time whether you can open it.</p>
 <h2 id="how-termapy-writes-a-ports-name">How termapy writes a port's name<a class="headerlink" href="#how-termapy-writes-a-ports-name" title="Permanent link">&para;</a></h2>
-<p>Type a port's name any way the system opens it; termapy writes it one way.
-On Windows that is <code>COM3</code>: <code>com3</code>, <code>Com3</code> and <code>\\.\COM3</code> all open it,
-and every list, the title bar and a new config say <code>COM3</code>.</p>
-<p>On Linux and macOS termapy shows a port by its short name: a device
-directly in <code>/dev</code> without the folder, and on macOS without <code>cu.</code>, so
-<code>/dev/ttyUSB0</code> is <code>ttyUSB0</code> and <code>/dev/cu.usbserial-A50285BI</code> is
+<p>Type a port's name any way the system opens it. termapy writes it one way. On
+Windows, that is <code>COM3</code>: <code>com3</code>, <code>Com3</code> and <code>\\.\COM3</code> all open it. Every
+list, the title bar and a new config say <code>COM3</code>.</p>
+<p>On Linux and macOS, termapy shows a port by its short name. That is a device
+directly in <code>/dev</code> without the folder, and on macOS without <code>cu.</code>. So
+<code>/dev/ttyUSB0</code> is <code>ttyUSB0</code>, and <code>/dev/cu.usbserial-A50285BI</code> is
 <code>usbserial-A50285BI</code>. The lists (<code>--ports</code>, <code>--watch</code>, <code>/port.list</code>, the
-pickers) and the title bar show it; <code>/port.info</code>, a port's tooltip and
-<code>--json</code> keep the full path, and a new config (<code>termapy PORT</code>, <code>--new</code>,
+pickers) and the title bar show the short name. <code>/port.info</code>, a port's tooltip
+and <code>--json</code> keep the full path. A new config (<code>termapy PORT</code>, <code>--new</code>,
 <code>/cfg.new</code>) stores a port that is plugged in as the system lists it.</p>
-<p>Type either. A name with no <code>/</code> is a device in <code>/dev</code> (on macOS its <code>cu.</code>
-node), so <code>termapy ttyUSB0</code>, <code>/port.connect usbserial-A50285BI</code> and a
-config's <code>"port": "ttyACM0"</code> work as their paths do. A name with a <code>/</code> is
-used as typed: a <code>/dev/serial/by-id/...</code> link and a <code>/dev/pts/3</code> terminal
-work, and show in full, as does any port whose short name would read back
-as another. On macOS the short name means the <code>cu.</code> node, the one a
-terminal opens; for the dial-in node type <code>tty.usbserial-...</code> or its path.</p>
+<p>Type either. A name with no <code>/</code> is a device in <code>/dev</code> (on macOS, its <code>cu.</code>
+node). So <code>termapy ttyUSB0</code>, <code>/port.connect usbserial-A50285BI</code> and a config's
+<code>"port": "ttyACM0"</code> work as their paths do. termapy uses a name with a <code>/</code> as
+typed. A <code>/dev/serial/by-id/...</code> link and a <code>/dev/pts/3</code> terminal work, and
+show in full. So does any port whose short name would read back as another. On
+macOS, the short name means the <code>cu.</code> node, the one a terminal opens. For the
+dial-in node, type <code>tty.usbserial-...</code> or its path.</p>
 <h2 id="when-your-com-number-keeps-changing">When your COM number keeps changing<a class="headerlink" href="#when-your-com-number-keeps-changing" title="Permanent link">&para;</a></h2>
-<p>Windows usually remembers each USB-serial cable by its serial number
-and sticks it on the same COM port every time -- but this falls
-apart for cheap CH340 / PL-2303 / generic CP2102 clones that don't
-have a real serial number burned in. Those get keyed by hub port
-path instead, and the COM number moves every time you plug into a
-different port, unplug another cable, or reboot.</p>
-<p>On macOS and Linux the story is worse: <code>/dev/cu.usbserial-*</code> and
+<p>Windows usually remembers each USB-serial cable by its serial number, and puts
+it on the same COM port every time. But this falls apart for cheap CH340 /
+PL-2303 / generic CP2102 clones that have no real serial number burned in.
+Windows keys those by hub port path instead. So the COM number moves every
+time you plug into a different port, unplug another cable or reboot.</p>
+<p>On macOS and Linux, the story is worse: <code>/dev/cu.usbserial-*</code> and
 <code>/dev/ttyUSB*</code> paths change routinely.</p>
 <p><strong>The fix: identify the cable by its USB serial number, not by its
-device name.</strong> Termapy supports this in the <code>port</code> config field:</p>
+device name.</strong> termapy supports this in the <code>port</code> config field:</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nt">"port"</span><span class="p">:</span><span class="w"> </span><span class="s2">"A1B2C3D4"</span>
 </span></code></pre></div>
-<p>Find the serial number with <code>termapy --ports</code> (it's the rightmost
-column) or <code>/port.chip</code>.  At connect time, termapy scans every
-connected serial port and opens the one whose SN matches.  Stable
-across replugs, stable across machines, stable across reboots.
-Loading such a config connects straight to the board, the same as a
-COM name; termapy asks for a port only when nothing attached matches.</p>
-<p><strong>Try it with no hardware.</strong> Each simulated port answers to a serial
-number of its own: <code>TERMAPY-DEMO</code> for <code>DEMO</code>, and likewise
-<code>TERMAPY-DEMO_JSON</code> and <code>TERMAPY-DEMO_VT100</code>. <code>/port.connect
-TERMAPY-DEMO</code> connects to the simulator by serial number, and
-<code>/port.info</code> shows <code>(resolved from TERMAPY-DEMO)</code>.</p>
+<p>To find the serial number, use <code>termapy --ports</code> (it is the rightmost column)
+or <code>/port.chip</code>. At connect time, termapy scans every connected serial port
+and opens the one whose SN matches. This is stable across replugs, machines
+and reboots. A config like this connects straight to the board when it loads,
+the same as a COM name. termapy asks for a port only when nothing attached
+matches.</p>
+<p><strong>Try it with no hardware.</strong> Each simulated port answers to a serial number of
+its own: <code>TERMAPY-DEMO</code> for <code>DEMO</code>, and likewise <code>TERMAPY-DEMO_JSON</code> and
+<code>TERMAPY-DEMO_VT100</code>. <code>/port.connect TERMAPY-DEMO</code> connects to the simulator
+by serial number. <code>/port.info</code> then shows <code>(resolved from TERMAPY-DEMO)</code>.</p>
 <h3 id="fallback-chain">Fallback chain<a class="headerlink" href="#fallback-chain" title="Permanent link">&para;</a></h3>
-<p>A <code>|</code>-separated spec tries each candidate in order; first to resolve
-wins:</p>
+<p>A <code>|</code>-separated spec tries each candidate in order. The first to resolve wins:</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nt">"port"</span><span class="p">:</span><span class="w"> </span><span class="s2">"A1B2C3D4|COM3"</span>
 </span></code></pre></div>
-<p>Means <em>"prefer serial number A1B2C3D4; if it's not plugged in, fall
-back to literal COM3."</em>  Useful when you have a preferred cable at
-your desk but want the config to still find <strong>something</strong> when
-you're traveling with a different one.</p>
-<p>Works for chips without serial numbers too -- just make sure the
-first candidate that <em>will</em> match your primary setup comes first:</p>
+<p>This means <em>"prefer serial number A1B2C3D4; if it's not plugged in, fall
+back to literal COM3."</em> It helps when you have a preferred cable at your desk,
+but want the config to still find <strong>something</strong> when you travel with a
+different one.</p>
+<p>This works for chips without serial numbers too. Just make sure the candidate
+that <em>will</em> match your primary setup comes first:</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="nt">"port"</span><span class="p">:</span><span class="w"> </span><span class="s2">"COM3|COM4|/dev/ttyUSB0"</span>
 </span></code></pre></div>
 <h3 id="composes-with-environment-variables">Composes with environment variables<a class="headerlink" href="#composes-with-environment-variables" title="Permanent link">&para;</a></h3>
@@ -2555,45 +2624,116 @@ first candidate that <em>will</em> match your primary setup comes first:</p>
 port-resolution fallback (<code>|</code>) layer cleanly:</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="nt">"port"</span><span class="p">:</span><span class="w"> </span><span class="s2">"$(env.DEVICE_SN)|COM3"</span>
 </span></code></pre></div>
-<p><code>DEVICE_SN</code> gets expanded first (yielding e.g. <code>A1B2C3D4</code>), then the
-result is passed to port resolution which handles the pipe.  Each
-developer on the team can export their cable's SN in their shell
-profile; the committed config file has a sane literal fallback so a
-fresh clone Just Works on <em>someone's</em> machine.</p>
+<p>termapy expands <code>DEVICE_SN</code> first (for example, to <code>A1B2C3D4</code>). Then it passes
+the result to port resolution, which handles the pipe. Each developer on the
+team can export their cable's SN in their shell profile. The committed config
+file has a sane literal fallback, so a fresh clone Just Works on <em>someone's</em>
+machine.</p>
 <h3 id="ambiguity-is-a-hard-error">Ambiguity is a hard error<a class="headerlink" href="#ambiguity-is-a-hard-error" title="Permanent link">&para;</a></h3>
-<p>If you ask for serial number <code>0001</code> (common on cheap clones) and
-termapy sees two connected devices both claiming that SN, it refuses
-to open and tells you which devices collided, and loading a config
-with that port asks you to pick one. Disambiguate with a COM name or a
-fallback chain -- never silently pick a guess.</p>
+<p>If you ask for serial number <code>0001</code> (common on cheap clones), and two
+connected devices both claim that SN, termapy refuses to open. It tells you
+which devices collided. When a config with that port loads, termapy asks you
+to pick one. Disambiguate with a COM name or a fallback chain. termapy never
+silently picks a guess.</p>
 <h3 id="when-resolution-happens-termapy-tells-you">When resolution happens, termapy tells you<a class="headerlink" href="#when-resolution-happens-termapy-tells-you" title="Permanent link">&para;</a></h3>
 <p>After a successful connect using a non-literal spec, termapy prints
 one extra line to the screen:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>Resolved A1B2C3D4|COM3 -&gt; COM4 (serial number matched A1B2C3D4)
 </span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>Connected: COM4 115200 8N1  DTR=1 RTS=1 CTS=1 DSR=1 RI=0 CD=1
 </span></code></pre></div>
-<p>No surprise: you see the spec you wrote and the device you got.
-<code>/port.info</code> adds a <code>[resolved from &lt;spec&gt;]</code> annotation on the
-<code>Port:</code> line for the same reason.  The title bar shows the actual
-device name, never the SN -- users think in COM numbers.  Its tooltips follow suit: <code>port</code> is the device and
-<code>serial #</code> its serial number, however the config names the port; the
-port button's tooltip labels its rows as <code>/port.chip</code> does (<code>Serial #</code>).</p>
+<p>No surprise: you see the spec you wrote and the device you got. For the same
+reason, <code>/port.info</code> adds a <code>[resolved from &lt;spec&gt;]</code> annotation on the <code>Port:</code>
+line. The title bar shows the actual device name, never the SN, because users
+think in COM numbers. Its tooltips follow suit: <code>port</code> is the device, and
+<code>serial #</code> its serial number, however the config names the port. The port
+button's tooltip labels its rows as <code>/port.chip</code> does (<code>Serial #</code>).</p>
 <h3 id="literal-names-and-portconnect">Literal names and <code>/port.connect</code><a class="headerlink" href="#literal-names-and-portconnect" title="Permanent link">&para;</a></h3>
 <ul>
 <li><code>"port": "COM3"</code> names the port directly.</li>
-<li>A port name matches the port the system would open: on Windows
-  without regard to case and with or without the <code>\\.\</code> prefix
-  (<code>com3</code> and <code>\\.\COM3</code> are <code>COM3</code>), on Linux and macOS through
-  symlinks (a <code>/dev/serial/by-id/...</code> link is the device it points to).
-  termapy then shows and opens the name the system reports.</li>
+<li>A port name matches the port the system would open. On Windows, case does
+  not matter, and the <code>\\.\</code> prefix is optional (<code>com3</code> and <code>\\.\COM3</code> are
+  <code>COM3</code>). On Linux and macOS, a name matches through symlinks (a
+  <code>/dev/serial/by-id/...</code> link is the device it points to). termapy then shows
+  and opens the name the system reports.</li>
 <li><code>/port.connect COM7</code> from the REPL takes a serial number too.</li>
-<li><code>/port.connect &lt;X&gt;</code> changes the port for the session only; it never
-  writes to disk. Keeping a new SN means <code>/cfg.save</code>, or editing the
-  config file (through the <code>/cfg</code> dialog or directly), same as any
-  other config value.</li>
+<li><code>/port.connect &lt;X&gt;</code> changes the port for the session only. It never writes
+  to disk. To keep a new SN, run <code>/cfg.save</code>. Or edit the config file, through
+  the <code>/cfg</code> dialog or directly, as for any other config value.</li>
 </ul>
+<h2 id="when-a-board-resets-on-dtr-or-rts">When a board resets on DTR or RTS<a class="headerlink" href="#when-a-board-resets-on-dtr-or-rts" title="Permanent link">&para;</a></h2>
+<p><code>/port.dtr</code> and <code>/port.rts</code> set one line. Give several values with <code>~</code> waits
+between them, and termapy sets them in order:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>/port.rts on ~200ms off    -&gt;   0
+</span></code></pre></div>
+<p>That holds RTS on for 200 ms, then releases it. The answer is the level the
+line ends at. The wait is a duration with a unit, the same form <code>/proto.send</code>
+uses (<code>~25ms</code>, <code>~1s</code>).</p>
+<ul>
+<li>termapy checks every value and wait before it sets the first, so a bad one
+  changes nothing.</li>
+<li>A stop during a wait (Escape, Ctrl+C or a script's Stop) still sets the last
+  value. So a reset pulse never leaves a board held in reset.</li>
+<li>A network port refuses a wait, because the network changes the timing. A
+  single value still works on an <code>rfc2217://</code> port.</li>
+</ul>
+<p>Adapter lines are active low: <code>on</code> drives the pin to 0 V, the level a reset
+pin needs. A board with RTS wired to its reset pin resets with
+<code>/port.rts on ~200ms off</code>.</p>
+<p>An ESP32-S3 on its own USB port acts like the two-line auto-reset circuit of
+Espressif's dev boards. It is held in reset while RTS is on and DTR is off.
+termapy opens a port with both lines on, so the reset takes two commands. Put
+them in a <code>.run</code> file:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a># ESP32-S3 Hard Reset
+</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>/port.dtr off
+</span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>/port.rts on ~200ms off
+</span></code></pre></div>
+<p>The chip restarts when RTS goes off with DTR off, so it boots its program. If
+DTR is on at that moment, the chip starts its download mode instead.</p>
+<h2 id="resetting-the-device">Resetting the device<a class="headerlink" href="#resetting-the-device" title="Permanent link">&para;</a></h2>
+<p>A config can say how to restart its device in two config keys. Each holds one
+command. A value without the <code>/</code> prefix goes to the device as a line.</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="nt">"reset_soft"</span><span class="p">:</span><span class="w"> </span><span class="s2">"reset soft"</span><span class="p">,</span>
+</span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="nt">"reset_hard"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/run esp32s3-hard-reset"</span>
+</span></code></pre></div>
+<p><code>/port.reset.soft</code> runs <code>reset_soft</code>, which restarts the device's program.
+<code>/port.reset.hard</code> runs <code>reset_hard</code>, which restarts its chip. Use a hard reset
+that works through a control line, such as <code>/port.rts on ~200ms off</code>, when the
+program may not answer. A bare <code>/port.reset</code> shows both commands, the lines
+of a <code>.run</code> file under its name, and the banner a reset waits for. The demo
+config sets both keys, so you can try a reset with no hardware.</p>
+<p>The answer is what the device printed while it started. The lines show as they
+arrive, then one summary line follows:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>/port.reset.hard
+</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>Reset hard: waiting for the board...
+</span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>ESP-ROM:esp32s3-20210327
+</span><span id="__span-16-4"><a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a>...
+</span><span id="__span-16-5"><a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a>termapy monitor ready: ESP32-S3 DevKitC-1
+</span><span id="__span-16-6"><a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a>Reset hard: ready after 235ms, 11 lines
+</span></code></pre></div>
+<p>The reset ends at the first of these:</p>
+<ul>
+<li>A line matches the profile's <code>startup_banner</code>. That line is kept.</li>
+<li><code>timeout=</code> runs out, 5 s by default.</li>
+<li>The device is silent for <code>quiet=</code>, 0.5 s by default. Silence ends the reset
+  only when the profile has no banner, or after the port dropped. It counts
+  only after the first line, or after a dropped port is back.</li>
+</ul>
+<p>A board on its own USB, such as a Raspberry Pi Pico, drops its port when its
+chip restarts. termapy says <code>Reset hard: port dropped, reopening...</code> and opens
+the port again by the config's port name. What the board prints while its port
+is gone is lost, its banner too, so silence ends that reset. If the port does
+not come back before <code>timeout=</code>, the reset fails.</p>
+<p>After the reset, <code>on_connect_cmd</code> runs again, so a JSON framing the board lost
+comes back. The profile stays loaded. The frontend's own on-connect key, such
+as <code>tui_on_connect_cmd</code>, does not run again.</p>
+<p>A reset with no key set fails and names the key:
+<code>No hard reset in this config: set reset_hard.</code> Under <code>--json</code> and MCP the
+answer is data: the lines, whether the banner matched (<code>ready</code>), whether the
+port dropped, and the time it took. An MCP client confirms a reset first, as
+it does any destructive command. It cannot change the two keys, because a
+person's session runs them.</p>
 <h2 id="advanced-url-style-ports">Advanced: URL-style ports<a class="headerlink" href="#advanced-url-style-ports" title="Permanent link">&para;</a></h2>
-<p>Termapy supports every port format pyserial accepts, including:</p>
+<p>termapy supports every port format pyserial accepts, including:</p>
 <ul>
 <li><code>loop://</code> -- in-process loopback (what you write comes back, useful for testing)</li>
 <li><code>socket://host:port</code> -- raw TCP</li>
@@ -2603,74 +2743,77 @@ port button's tooltip labels its rows as <code>/port.chip</code> does (<code>Ser
 </ul>
 <p>Put the URL in the <code>port</code> config field. A port on another machine,
 <code>socket://</code> or <code>rfc2217://</code>, has a page of its own,
-<a href="network-ports.html">Network ports</a>: typing one in the port dialog and
-testing it, what it cannot do, and sharing this machine's ports with
-<code>termapy --serve</code>. See <a href="https://pyserial.readthedocs.io/en/latest/url_handlers.html">pyserial's URL handler
-docs</a> for
-the full list.</p>
-<h3 id="loopback">Loopback<a class="headerlink" href="#loopback" title="Permanent link">&para;</a></h3>
-<p><code>loop://</code> is worth calling out: it echoes whatever you write straight back,
-so it exercises the <em>real</em> serial read/write path with no hardware. That
-makes it handy both interactively (to sanity-check the app) and in CI.</p>
+<a href="network-ports.html">Network ports</a>. It covers:</p>
 <ul>
-<li><strong>In the port picker</strong> it always appears as a selectable <strong>Pyserial
-  Loopback</strong> row (below any real ports) -- pick it like any device. It has
-  no chip, VID:PID or serial number, because a loopback isn't a USB device:
-  CHIP and VID:PID show <code>?</code>, and its SERIAL # cell is blank, as every
-  optional column's is for a port that has no value.</li>
-<li><strong>In CI</strong> set <code>"port": "loop://"</code> in a config and drive it headlessly: a
+<li>typing one in the port dialog and testing it</li>
+<li>what it cannot do</li>
+<li>sharing this machine's ports with <code>termapy --serve</code></li>
+</ul>
+<p>For the full list, see <a href="https://pyserial.readthedocs.io/en/latest/url_handlers.html">pyserial's URL handler
+docs</a>.</p>
+<h3 id="loopback">Loopback<a class="headerlink" href="#loopback" title="Permanent link">&para;</a></h3>
+<p><code>loop://</code> is worth calling out. It echoes whatever you write straight back, so
+it exercises the <em>real</em> serial read/write path with no hardware. That makes it
+handy both interactively (to sanity-check the app) and in CI.</p>
+<ul>
+<li><strong>In the port picker</strong>, it always appears as a selectable <strong>Pyserial
+  Loopback</strong> row, below any real ports. Pick it like any device. It has no
+  chip, VID:PID or serial number, because a loopback is not a USB device. CHIP
+  and VID:PID show <code>?</code>. Its SERIAL # cell is blank, as every optional column's
+  is for a port that has no value.</li>
+<li><strong>In CI</strong>, set <code>"port": "loop://"</code> in a config, and drive it headlessly. A
   test that writes a line and expects the same bytes back needs no device.</li>
 </ul>
-<p>It differs from <code>--demo</code>: the demo simulates a device that <em>responds</em>
-(request in, reply out), whereas the loopback is a raw round-trip (bytes in,
-same bytes out). Use the loopback to test the I/O plumbing, the demo to test
+<p>It differs from <code>--demo</code>. The demo simulates a device that <em>responds</em>
+(request in, reply out). The loopback is a raw round-trip (bytes in, same
+bytes out). Use the loopback to test the I/O plumbing, and the demo to test
 device conversations.</p>
 <h3 id="logging-the-raw-traffic">Logging the raw traffic<a class="headerlink" href="#logging-the-raw-traffic" title="Permanent link">&para;</a></h3>
 <p>The session log (<code>/log</code>) covers everyday use, but it shows decoded text. When you need the exact bytes in both directions, <code>spy://</code> is pyserial's own traffic logger. Wrap the port name in the config:</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="nt">"port"</span><span class="p">:</span><span class="w"> </span><span class="s2">"spy://COM3?file=traffic.txt"</span>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="nt">"port"</span><span class="p">:</span><span class="w"> </span><span class="s2">"spy://COM3?file=traffic.txt"</span>
 </span></code></pre></div>
-<p>Or turn it on from the REPL, and end it by naming the port again:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>/port.connect spy://COM3?file=traffic.txt
-</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>/port.connect COM3
+<p>Or turn it on from the REPL. To end it, name the port again:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>/port.connect spy://COM3?file=traffic.txt
+</span><span id="__span-18-2"><a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>/port.connect COM3
 </span></code></pre></div>
 <p>Each of those reopens the port, which resets a board that restarts on DTR.</p>
-<p>The log goes in the config's <code>cap/</code> folder, here <code>cap/traffic.txt</code>, so <code>/cap.list</code> shows it and <code>/cap.dump</code> prints it. <code>file=</code> takes only a path relative to that folder, such as <code>traffic.txt</code> or <code>wire/traffic.txt</code>. A full path or a <code>..</code> is refused, and the port does not open.</p>
+<p>The log goes in the config's <code>cap/</code> folder, here <code>cap/traffic.txt</code>. So <code>/cap.list</code> shows it, and <code>/cap.dump</code> prints it. <code>file=</code> takes only a path relative to that folder, such as <code>traffic.txt</code> or <code>wire/traffic.txt</code>. termapy refuses a full path or a <code>..</code>, and the port does not open.</p>
 <p>The file holds one row per read or write: seconds since the port opened, direction, offset, hex, text.</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>000000.323 TX   0000  41 54 2B 56 45 52 0D                              AT+VER.
-</span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>000000.340 RX   0000  41                                                A
-</span><span id="__span-15-3"><a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>000000.340 RX   0000  54 2B 56 45 52 0D                                 T+VER.
+<div class="language-text highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>000000.323 TX   0000  41 54 2B 56 45 52 0D                              AT+VER.
+</span><span id="__span-19-2"><a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a>000000.340 RX   0000  41                                                A
+</span><span id="__span-19-3"><a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a>000000.340 RX   0000  54 2B 56 45 52 0D                                 T+VER.
 </span></code></pre></div>
-<p>A reply can span rows, as this one does; that is how the reads fell, not how the device sent it. Rows labeled <code>CTS</code>, <code>DSR</code>, <code>RI</code>, <code>CD</code>, <code>Q-RX</code> and <code>Q-TX</code> are control-line state and pyserial's own calls, not traffic.</p>
+<p>A reply can span rows, as this one does. That is how the reads fell, not how the device sent it. Rows labeled <code>CTS</code>, <code>DSR</code>, <code>RI</code>, <code>CD</code>, <code>Q-RX</code> and <code>Q-TX</code> are control-line state and pyserial's own calls, not traffic.</p>
 <p>The logging itself is pyserial's, and it behaves as pyserial does:</p>
 <ul>
 <li><strong>Every connect starts the file over,</strong> even one that fails, so a reconnect erases the earlier log.</li>
 <li><strong>Keep the file name plain.</strong> A <code>+</code> becomes a space, and <code>&amp;</code> and <code>#</code> mean something in a URL.</li>
 <li><strong>Name the port itself.</strong> A USB serial number is not looked up inside the URL, and <code>DEMO</code> cannot be wrapped: both answer <code>Port not found</code>.</li>
-<li><strong>Always give <code>file=</code>.</strong> Without it the log goes to stderr, into your terminal.</li>
+<li><strong>Always give <code>file=</code>.</strong> Without it, the log goes to stderr, into your terminal.</li>
 <li><strong>Leave out pyserial's <code>raw</code> option.</strong> With it, every send fails with <code>write() argument must be str, not bytes</code>.</li>
 </ul>
 <h2 id="limiting-which-ports-termapy-may-open">Limiting which ports termapy may open<a class="headerlink" href="#limiting-which-ports-termapy-may-open" title="Permanent link">&para;</a></h2>
 <p><code>TERMAPY_ALLOWED_PORTS</code> names the ports termapy may open and list on this machine. Set it in the environment termapy starts from, as one regular expression with <code>|</code> between the ports:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>TERMAPY_ALLOWED_PORTS=COM7|BG03U7VTA|/dev/ttyACM[0-9]
+<div class="language-text highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>TERMAPY_ALLOWED_PORTS=COM7|BG03U7VTA|/dev/ttyACM[0-9]
 </span></code></pre></div>
 <ul>
 <li><strong>A port matches whole, ignoring case.</strong> <code>COM1</code> allows <code>COM1</code> and never <code>COM10</code>.</li>
-<li><strong>Name or serial number, either way round.</strong> An entry matches a port's name as the system lists it, or its USB serial number. With <code>COM7</code> allowed, the serial number that belongs to COM7 opens it too; with a serial number allowed, its COM name opens it.</li>
-<li><strong>Copy the serial number from <code>/port.list</code> or <code>termapy --ports</code>.</strong> <code>/port.usb</code> reads the USB device, whose serial number can differ: on Windows an FTDI adapter's port adds a channel letter (<code>BG03U7VTA</code>) to its device's (<code>BG03U7VT</code>).</li>
-<li><strong>The spelling you type is not what is judged.</strong> On Windows, <code>com7</code> and <code>\\.\COM7</code> are COM7, and a spelling with a path, a drive or a colon (<code>COM5:</code>, <code>COM2\..\COM5</code>) is refused. On Linux and macOS a link is judged as the device it points to.</li>
-<li><strong>A port allowed only by its serial number must be plugged in.</strong> Unplugged, its name has no serial number to check, so termapy answers <code>Port not found</code> until it is back.</li>
-<li><strong>What isn't allowed isn't shown.</strong> <code>/port.list</code>, <code>termapy --ports</code>, the port picker, <code>--info</code>, <code>--watch</code> and <code>/port.chip</code> leave it out; <code>/port.list</code> and <code>--ports</code> say the list is limited. <code>/port.usb</code> draws the bus with no serial number for a device it leaves out, and answers an MCP client only when the server has <code>TERMAPY_MCP_HOST_INFO=1</code>.</li>
-<li><strong>A refusal says why, and names the variable.</strong> In the TUI and CLI it says which it is: a refused port that is plugged in, or a port that is not found. An MCP client gets one answer for both, <code>Port not allowed or not found</code>, so a hidden port and an absent one look the same.</li>
+<li><strong>Name or serial number, either way round.</strong> An entry matches a port's name as the system lists it, or its USB serial number. With <code>COM7</code> allowed, the serial number that belongs to COM7 opens it too. With a serial number allowed, its COM name opens it.</li>
+<li><strong>Copy the serial number from <code>/port.list</code> or <code>termapy --ports</code>.</strong> <code>/port.usb</code> reads the USB device, whose serial number can differ. On Windows, an FTDI adapter's port adds a channel letter (<code>BG03U7VTA</code>) to its device's (<code>BG03U7VT</code>).</li>
+<li><strong>The spelling you type is not what is judged.</strong> On Windows, <code>com7</code> and <code>\\.\COM7</code> are COM7, and termapy refuses a spelling with a path, a drive or a colon (<code>COM5:</code>, <code>COM2\..\COM5</code>). On Linux and macOS, a link is judged as the device it points to.</li>
+<li><strong>A port allowed only by its serial number must be plugged in.</strong> When it is unplugged, its name has no serial number to check. So termapy answers <code>Port not found</code> until it is back.</li>
+<li><strong>What isn't allowed isn't shown.</strong> <code>/port.list</code>, <code>termapy --ports</code>, the port picker, <code>--info</code>, <code>--watch</code> and <code>/port.chip</code> leave it out. <code>/port.list</code> and <code>--ports</code> say the list is limited. <code>/port.usb</code> draws the bus with no serial number for a device it leaves out. It answers an MCP client only when the server has <code>TERMAPY_MCP_HOST_INFO=1</code>.</li>
+<li><strong>A refusal says why, and names the variable.</strong> In the TUI and CLI, it says which it is: a refused port that is plugged in, or a port that is not found. An MCP client gets one answer for both, <code>Port not allowed or not found</code>, so a hidden port and an absent one look the same.</li>
 <li><strong>The simulator and <code>loop://</code> are always allowed.</strong> They reach no device and no network.</li>
 <li><strong><code>hwgrep://</code> is refused</strong> while the variable is set: pyserial picks its port after termapy has checked it. Name the port instead.</li>
 <li><strong>A network port must be named exactly.</strong> <code>socket://</code> and <code>rfc2217://</code> open only when an entry spells the endpoint out, <code>scheme://host:port</code>, with no wildcard. <code>.*</code> allows any device name and no network host:</li>
 </ul>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>TERMAPY_ALLOWED_PORTS=.*|rfc2217://10.0.0.5:2217
+<div class="language-text highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a>TERMAPY_ALLOWED_PORTS=.*|rfc2217://10.0.0.5:2217
 </span></code></pre></div>
-<p>An entry matches the host as written. A host name is trusted to resolve where you expect, so name the IP address to pin it.
-- <strong>Read once, at start.</strong> A change takes effect the next time termapy starts. A value that is not a valid regular expression, or that holds a space (<code>COM7 | COM5</code>), stops termapy at startup with a message naming the variable. A comma is not a separator: <code>COM7,COM5</code> is one name, and matches nothing.</p>
-<p>Unset or blank, termapy in the TUI or CLI may open any port. Under <code>--mcp</code> it allows no serial or network port, only the simulator and <code>loop://</code>; see <a href="mcp-server.html">MCP server</a> for where to set it so an agent cannot change it.</p>
-<p>The list limits termapy's own commands, not the machine. Another program, a script or an agent's shell can still open any port the operating system lets it. A USB serial number is whatever the device's firmware reports, so the list keeps termapy off the wrong board; it does not authenticate one.</p>
+<p>An entry matches the host as written. termapy trusts a host name to resolve where you expect. To pin it, name the IP address.
+- <strong>Read once, at start.</strong> A change takes effect the next time termapy starts. If the value is not a valid regular expression, or holds a space (<code>COM7 | COM5</code>), termapy stops at startup. Its message names the variable. A comma is not a separator: <code>COM7,COM5</code> is one name, and matches nothing.</p>
+<p>When the variable is unset or blank, termapy in the TUI or CLI may open any port. Under <code>--mcp</code>, it allows no serial or network port, only the simulator and <code>loop://</code>. To set it where an agent cannot change it, see <a href="mcp-server.html">MCP server</a>.</p>
+<p>The list limits termapy's own commands, not the machine. Another program, a script or an agent's shell can still open any port the operating system lets it. A USB serial number is whatever the device's firmware reports. So the list keeps termapy off the wrong board, but it does not authenticate one.</p>
 
 
 
@@ -2769,7 +2912,7 @@ device conversations.</p>
       <script id="__config" type="application/json">{"annotate":null,"base":".","features":["navigation.footer"],"redirect":null,"search":"./assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
     
     
-      <script src="./assets/javascripts/bundle.6e080b7b.min.js"></script>
+      <script src="./assets/javascripts/bundle.40ef154a.min.js"></script>
       
       
     

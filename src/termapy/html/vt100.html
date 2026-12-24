@@ -23,18 +23,18 @@
       
       
       <link rel="icon" href="./assets/images/favicon.png">
-      <meta name="generator" content="zensical-0.1.6">
+      <meta name="generator" content="zensical-0.1.7">
     
     
       
-        <title>VT100 Mode - Termapy Help v0.85.0</title>
+        <title>VT100 Mode - Termapy Help v0.86.0</title>
       
     
     
       
         
       
-      <link rel="stylesheet" href="./assets/stylesheets/modern/main.66234c7e.min.css">
+      <link rel="stylesheet" href="./assets/stylesheets/modern/main.eb881c21.min.css">
       
         
           
@@ -91,7 +91,7 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="./index.html" title="Termapy Help v0.85.0" class="md-header__button md-logo" aria-label="Termapy Help v0.85.0" data-md-component="logo">
+    <a href="./index.html" title="Termapy Help v0.86.0" class="md-header__button md-logo" aria-label="Termapy Help v0.86.0" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
@@ -106,7 +106,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            Termapy Help v0.85.0
+            Termapy Help v0.86.0
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -178,13 +178,13 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="./index.html" title="Termapy Help v0.85.0" class="md-nav__button md-logo" aria-label="Termapy Help v0.85.0" data-md-component="logo">
+    <a href="./index.html" title="Termapy Help v0.86.0" class="md-nav__button md-logo" aria-label="Termapy Help v0.86.0" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
 
     </a>
-    Termapy Help v0.85.0
+    Termapy Help v0.86.0
   </label>
   
   <ul class="md-nav__list" data-md-scrollfix>
@@ -1758,24 +1758,25 @@ BIOS/serial-over-LAN consoles, bootloader UIs. <code>--vt100</code> is for those
 line-oriented AT device that <code>--demo</code> selects in TUI/CLI mode). It draws a
 colored, cursor-addressed UI you drive from the keyboard:</p>
 <ul>
-<li><strong>Main menu</strong> - Up/Down arrows (or <code>j</code>/<code>k</code>) move the highlighted selection;
+<li><strong>Main menu</strong> - Up/Down arrows (or <code>j</code>/<code>k</code>) move the highlighted selection.
   Enter opens it.</li>
 </ul>
 <p><img alt="VT100 demo main menu" src="img/doc_35_vt100_menu.png" /></p>
 <ul>
-<li><strong>Status dashboard</strong> - select <em>Status</em> to drill into a live gauge view that
-  redraws in place; <code>q</code> (or Backspace) returns to the menu.</li>
+<li><strong>Status dashboard</strong> - select <em>Status</em> to open a live gauge view that
+  redraws in place. <code>q</code> (or Backspace) returns to the menu.</li>
 </ul>
 <p><img alt="VT100 demo status dashboard" src="img/doc_36_vt100_status.png" /></p>
-<p>Quit with Ctrl-]. This is the quickest way to see what passthrough mode buys you
-over plain line output.</p>
+<p>Quit with Ctrl-]. This is the quickest way to see what passthrough mode gives
+you over plain line output.</p>
 <h2 id="what-it-does">What it does<a class="headerlink" href="#what-it-does" title="Permanent link">&para;</a></h2>
 <p><code>--vt100</code> drops the TUI entirely and pipes the device straight to your terminal.
-termapy does <strong>not</strong> emulate the terminal here - your terminal already is one, so
-it does the rendering. That keeps it a thin passthrough rather than a UI widget.
-The port is termapy's own serial engine, as in every mode; the console is the
-vendored pyserial <code>miniterm</code>, which is why it works the same on Windows, macOS,
-and Linux: it enables VT processing on Windows 10+ automatically.</p>
+termapy does <strong>not</strong> emulate the terminal here. Your terminal already is one, so
+it does the rendering. That keeps VT100 mode a thin passthrough rather than a UI
+widget.</p>
+<p>The port is termapy's own serial engine, as in every mode. The console is the
+vendored pyserial <code>miniterm</code>. It enables VT processing on Windows 10+
+automatically, so VT100 mode works the same on Windows, macOS, and Linux.</p>
 <p>It's a peer of CLI and TUI mode, selected the same way:</p>
 <ul>
 <li><strong>Flag:</strong> <code>--vt100</code> (overrides the config, like <code>--cli</code>).</li>
@@ -1790,9 +1791,9 @@ and Linux: it enables VT processing on Windows 10+ automatically.</p>
 <li><code>/demo.vt100</code> - jump to the built-in <code>DEMO_VT100</code> widget tour (see below),
   whatever device you had loaded.</li>
 </ul>
-<p>In both cases <strong>Ctrl-] returns you to the TUI</strong>, on the same config you left
-(when launched from the shell with <code>--vt100</code>, Ctrl-] quits the process instead -
-there's no TUI to return to).</p>
+<p>In both cases <strong>Ctrl-] returns you to the TUI</strong>, on the same config you left.
+When you start termapy from the shell with <code>--vt100</code>, Ctrl-] quits the process
+instead, because there is no TUI to return to.</p>
 <h2 id="keys">Keys<a class="headerlink" href="#keys" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1810,25 +1811,27 @@ there's no TUI to return to).</p>
 </table>
 <p>Every other keystroke goes straight to the device - including <code>Ctrl+S</code>
 and <code>Ctrl+T</code>, which are termapy's screenshot keys in TUI mode.
-(termapy runs the cross-platform pyserial pump under the hood, but its
-settings menu is disabled so the session reads as a native termapy view.)</p>
+(termapy runs the cross-platform pyserial pump underneath. The pump's
+settings menu is disabled, so the session reads as a native termapy view.)</p>
 <h2 id="session-log">Session log<a class="headerlink" href="#session-log" title="Permanent link">&para;</a></h2>
-<p>A VT100 session writes the same session log the TUI does: <code>&lt;cfg&gt;.log</code> beside
-the config, or the <code>log_file</code> key, so <code>/log.show</code> in the TUI reads it
-afterwards. Every received line is logged with its color and cursor codes
-stripped. Nothing you type is logged: in passthrough each key goes to the
-device as typed, and the device's echo is the record of what it accepted.
+<p>A VT100 session writes the same session log the TUI does. That is <code>&lt;cfg&gt;.log</code>
+beside the config, or the file the <code>log_file</code> key names. So <code>/log.show</code> in the
+TUI reads it afterwards. termapy logs every received line with its color and
+cursor codes stripped. It logs nothing you type. In passthrough each key goes to
+the device as typed, and the device's echo is the record of what it accepted.
 <code>--demo</code> has no config file and keeps no log.</p>
 <h2 id="caveats">Caveats<a class="headerlink" href="#caveats" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>Needs a VT-capable host terminal.</strong> Universal on macOS/Linux; on Windows use
-  Windows Terminal, VS Code, or any Win10+ console. Legacy <code>conhost</code> is unreliable.</li>
+<li><strong>Needs a VT-capable host terminal.</strong> On macOS and Linux, every terminal is
+  one. On Windows, use Windows Terminal, VS Code, or any Win10+ console. Legacy
+  <code>conhost</code> is unreliable.</li>
 <li><strong>Run it in a standalone terminal tab</strong> for zero extra key interception. VS
-  Code's integrated terminal adds one layer (the same one any serial terminal
-  faces there) - see <a href="environment.html">Environment &amp; compatibility</a>.</li>
+  Code's integrated terminal adds one layer, the same one any serial terminal
+  faces there. See <a href="environment.html">Environment &amp; compatibility</a>.</li>
 <li><strong>For LLM-driven menu navigation</strong>, raw passthrough is the wrong tool. A headless
-  terminal emulator exposed over MCP is the intended path, so the model sends key
-  <em>names</em> and reads a clean rendered screen rather than parsing escape sequences.</li>
+  terminal emulator exposed over MCP is the intended path. With it, the model
+  sends key <em>names</em> and reads a clean rendered screen, instead of parsing escape
+  sequences.</li>
 </ul>
 <h2 id="when-not-to-use-it">When not to use it<a class="headerlink" href="#when-not-to-use-it" title="Permanent link">&para;</a></h2>
 <p>If the device has a command or JSON API, prefer that (TUI/CLI/MCP). A
@@ -1933,7 +1936,7 @@ default way to drive hardware.</p>
       <script id="__config" type="application/json">{"annotate":null,"base":".","features":["navigation.footer"],"redirect":null,"search":"./assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
     
     
-      <script src="./assets/javascripts/bundle.6e080b7b.min.js"></script>
+      <script src="./assets/javascripts/bundle.40ef154a.min.js"></script>
       
       
     

@@ -23,18 +23,18 @@
       
       
       <link rel="icon" href="./assets/images/favicon.png">
-      <meta name="generator" content="zensical-0.1.6">
+      <meta name="generator" content="zensical-0.1.7">
     
     
       
-        <title>Serial Tools - Termapy Help v0.85.0</title>
+        <title>Serial Tools - Termapy Help v0.86.0</title>
       
     
     
       
         
       
-      <link rel="stylesheet" href="./assets/stylesheets/modern/main.66234c7e.min.css">
+      <link rel="stylesheet" href="./assets/stylesheets/modern/main.eb881c21.min.css">
       
         
           
@@ -91,7 +91,7 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="./index.html" title="Termapy Help v0.85.0" class="md-header__button md-logo" aria-label="Termapy Help v0.85.0" data-md-component="logo">
+    <a href="./index.html" title="Termapy Help v0.86.0" class="md-header__button md-logo" aria-label="Termapy Help v0.86.0" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
@@ -106,7 +106,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            Termapy Help v0.85.0
+            Termapy Help v0.86.0
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -178,13 +178,13 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="./index.html" title="Termapy Help v0.85.0" class="md-nav__button md-logo" aria-label="Termapy Help v0.85.0" data-md-component="logo">
+    <a href="./index.html" title="Termapy Help v0.86.0" class="md-nav__button md-logo" aria-label="Termapy Help v0.86.0" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
 
     </a>
-    Termapy Help v0.85.0
+    Termapy Help v0.86.0
   </label>
   
   <ul class="md-nav__list" data-md-scrollfix>
@@ -1919,8 +1919,8 @@ prompt -- no script files needed.</p>
 <p>For automated send/expect test scripts, see <a href="protocol-testing.html">Protocol Testing</a>.</p>
 <p><img alt="Proto subcommands" src="img/doc_03_help_proto.svg" /></p>
 <h2 id="send-bytes">Send bytes<a class="headerlink" href="#send-bytes" title="Permanent link">&para;</a></h2>
-<p><code>/proto.send</code> transmits raw bytes and displays the response. No line ending
-is appended -- you control exactly what goes on the wire.</p>
+<p><code>/proto.send</code> transmits raw bytes and displays the response. It appends no
+line ending, so you control exactly what goes on the wire.</p>
 <h3 id="data-formats">Data formats<a class="headerlink" href="#data-formats" title="Permanent link">&para;</a></h3>
 <p>Hex bytes and quoted strings can be mixed freely:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>/proto.send 01 03 00 00 00 0A           hex bytes
@@ -1930,10 +1930,10 @@ is appended -- you control exactly what goes on the wire.</p>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>/proto.send DEADBEEF                    run together: DE AD BE EF, in order
 </span></code></pre></div>
 <p>Hex reads the same in every command, in either case. A <code>0x</code> prefix marks
-one byte, so <code>0xDEADBEEF</code> is refused (write <code>DE AD BE EF</code>, or
-<code>"0xDEADBEEF"</code> for the text). Quoted text is accepted wherever a payload
-can hold text (<code>/proto.send</code>, <code>/proto.crc.calc</code>, <code>.pro</code> files); the packet
-commands (<code>/proto.crc.verify</code>, <code>.find bin=</code>, <code>.reverse</code>) take hex only.</p>
+one byte, so termapy refuses <code>0xDEADBEEF</code>. Write <code>DE AD BE EF</code>, or
+<code>"0xDEADBEEF"</code> for the text. Quoted text works wherever a payload can hold
+text (<code>/proto.send</code>, <code>/proto.crc.calc</code>, <code>.pro</code> files). The packet commands
+(<code>/proto.crc.verify</code>, <code>.find bin=</code>, <code>.reverse</code>) take hex only.</p>
 <h3 id="inline-delays">Inline delays<a class="headerlink" href="#inline-delays" title="Permanent link">&para;</a></h3>
 <p><img alt="Inline delay example" src="img/doc_06_proto_delay.svg" /></p>
 <p>Insert timing gaps with <code>~duration</code> between data segments:</p>
@@ -1947,16 +1947,16 @@ Delays &gt;= 1ms use OS sleep. Sub- 2 millisecond delays are best-effort due
 to USB frame timing (~1ms boundaries on Full Speed USB).</p>
 <h3 id="crc-append">CRC append<a class="headerlink" href="#crc-append" title="Permanent link">&para;</a></h3>
 <p><img alt="CRC append example" src="img/doc_05_proto_crc.svg" /></p>
-<p>If the first word matches a CRC algorithm name, the CRC is computed over
-the data and appended automatically:</p>
+<p>If the first word matches a CRC algorithm name, termapy computes the CRC
+over the data and appends it automatically:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>/proto.send crc16-modbus 01 03 00 00 00 0A      append Modbus CRC (LE)
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>/proto.send crc16-modbus_be 01 03 00 00 00 0A   big-endian CRC
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>/proto.send crc16-modbus_ascii 01 03 00 00 00 0A CRC as hex text (e.g. "C5CD")
 </span></code></pre></div>
 <p>Suffixes: <code>_le</code> (little-endian, default), <code>_be</code> (big-endian), <code>_ascii</code>
 (CRC appended as hex text instead of binary bytes).</p>
-<p>When combined with delays, CRC is computed on all data bytes concatenated
-(delays are excluded from the CRC calculation).</p>
+<p>With delays, termapy computes the CRC on all data bytes concatenated. The
+CRC calculation excludes the delays.</p>
 <h3 id="response-display">Response display<a class="headerlink" href="#response-display" title="Permanent link">&para;</a></h3>
 <p><img alt="Proto send example" src="img/doc_04_proto_send.svg" /></p>
 <p>Both TX and RX show hex bytes and a smart text representation:</p>
@@ -1968,19 +1968,20 @@ the data and appended automatically:</p>
 Round-trip timing includes all inline delays.</p>
 <h2 id="hex-display-mode">Hex display mode<a class="headerlink" href="#hex-display-mode" title="Permanent link">&para;</a></h2>
 <p><code>/term.hex on</code> (or <code>/proto.hex on</code>, the same flag) shows received bytes as
-hex rows, built from the bytes as they arrived: a row ends after each <code>0A</code>
-or at 16 bytes, so CR, LF, backspace and undecodable bytes show as
-themselves. It changes the display only; the session log, <code>/expect</code> and text
-captures still get the decoded lines. Sent text is not shown in hex.</p>
+hex rows. termapy builds the rows from the bytes as they arrived. A row ends
+after each <code>0A</code> or at 16 bytes, so CR, LF, backspace and undecodable bytes
+show as themselves. Hex mode changes the display only. The session log,
+<code>/expect</code> and text captures still get the decoded lines. Sent text does not
+show in hex.</p>
 <h2 id="crc-algorithms">CRC algorithms<a class="headerlink" href="#crc-algorithms" title="Permanent link">&para;</a></h2>
 <p>Every named CRC algorithm in termapy comes from the <a href="https://reveng.sourceforge.io/crc-catalogue/all.htm">reveng CRC
 catalog</a>
-maintained by <strong>Greg Cook</strong>.  That catalog documents the polynomial,
+maintained by <strong>Greg Cook</strong>. That catalog documents the polynomial,
 init, reflection, and xor-out parameters for every standardized CRC
-in practical use, and our test suite verifies each one against its
+in practical use. Our test suite verifies each one against its
 published <code>check</code> value on every commit.</p>
-<p>More than 100 algorithms are built in covering the CRC-8, CRC-16,
-CRC-32, and CRC-64 families (Modbus, XMODEM, CCITT, USB, and more).</p>
+<p>termapy has more than 100 algorithms built in. They cover the CRC-8,
+CRC-16, CRC-32, and CRC-64 families (Modbus, XMODEM, CCITT, USB, and more).</p>
 <p>REPL commands:</p>
 <ul>
 <li><code>/proto.crc.list</code> - show all available algorithms</li>
@@ -1994,49 +1995,49 @@ CRC-32, and CRC-64 families (Modbus, XMODEM, CCITT, USB, and more).</p>
 <h3 id="choosing-a-crc-for-speed">Choosing a CRC for speed<a class="headerlink" href="#choosing-a-crc-for-speed" title="Permanent link">&para;</a></h3>
 <p>If you're <em>designing</em> a protocol and free to pick the CRC (not matching
 an existing device), prefer <strong>CRC-32</strong> (<code>crc32</code>) or <strong>CRC-32C</strong>
-(<code>crc32-iscsi</code>, Castagnoli) -- especially when large payloads or
+(<code>crc32-iscsi</code>, Castagnoli). Prefer them especially when large payloads or
 high-throughput streams need checking.</p>
-<p>Modern CPUs have hardware support for these polynomials: the SSE4.2
-<code>crc32</code> instruction and <code>PCLMULQDQ</code> on x86, the <code>CRC32</code> instructions on
-ARM.  Code that uses them (zlib for IEEE CRC-32, hardware intrinsics for
-CRC-32C) runs roughly <strong>10x faster</strong> than a software CRC of an arbitrary
-polynomial.  An obscure CRC-16 has no hardware path -- it's computed
-bit-by-bit or table-driven in software regardless.</p>
-<p>This only applies when the choice is yours.  If the device already
+<p>Modern CPUs have hardware support for these polynomials. x86 has the
+SSE4.2 <code>crc32</code> instruction and <code>PCLMULQDQ</code>, and ARM has the <code>CRC32</code>
+instructions. Code that uses them (zlib for IEEE CRC-32, hardware
+intrinsics for CRC-32C) runs roughly <strong>10x faster</strong> than a software CRC of
+an arbitrary polynomial. An obscure CRC-16 has no hardware path. Software
+computes it bit-by-bit or table-driven regardless.</p>
+<p>This only applies when the choice is yours. If the device already
 speaks CRC-16/Modbus, you speak CRC-16/Modbus.</p>
 <h3 id="identifying-a-crc-from-a-captured-packet">Identifying a CRC from a captured packet<a class="headerlink" href="#identifying-a-crc-from-a-captured-packet" title="Permanent link">&para;</a></h3>
 <p><code>/proto.crc.find</code> takes the full packet you captured and figures out
 which catalog algorithm produced its CRC.  Three input forms:</p>
 <ul>
-<li><code>bin=&lt;hex bytes&gt;</code> -- raw binary packet.  The last 1 / 2 / 4 bytes
-  are tried as the CRC field; both big- and little-endian are
-  attempted.</li>
+<li><code>bin=&lt;hex bytes&gt;</code> -- raw binary packet. The search tries the last
+  1 / 2 / 4 bytes as the CRC field, in both big- and little-endian
+  order.</li>
 <li><code>asc=&lt;text&gt;</code> -- ASCII packet with a trailing hex-encoded CRC
-  (common in NMEA-style protocols).  The last 2 / 4 / 8 characters
-  are parsed as hex.</li>
+  (common in NMEA-style protocols). The search parses the last
+  2 / 4 / 8 characters as hex.</li>
 <li><code>cmd=&lt;trigger&gt;</code> -- send a trigger command to the connected device,
   capture its reply, and identify the CRC in that.</li>
 </ul>
 <p>Optional filters narrow the search: <code>width=8|16|32|64</code>, <code>endian=be|le</code>,
-and <code>form=NAME</code> for a packet wrapped in a named framing.  Every match
-reports the algorithm name, field width, byte order, and the length of
-the preceding data, one line per match:</p>
+and <code>form=NAME</code> for a packet wrapped in a named framing. Each match is one
+line. It reports the algorithm name, field width, byte order, and the
+length of the preceding data:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>&gt; /proto.crc.find bin=31 32 33 34 35 36 37 38 39 37 4B
 </span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>  crc16-modbus  width=16  field=last2  endian=little  data=9 bytes
 </span></code></pre></div>
-<p>For a whole batch of frames at once, <code>/proto.crc.detect &lt;frames&gt;...</code>
-takes several packets and reports only the algorithms that fit all of
-them; <code>/proto.crc.verify</code> checks one frame against a named algorithm.</p>
+<p>For a whole batch of frames at once, use <code>/proto.crc.detect &lt;frames&gt;...</code>.
+It takes several packets and reports only the algorithms that fit all of
+them. <code>/proto.crc.verify</code> checks one frame against a named algorithm.</p>
 <p>Limits:</p>
 <ul>
-<li>The search only covers the reveng catalog.  A custom CRC with a
-  non-standard poly / init / refin / refout / xorout will not match --
-  the parameter space is ~10^15 for 16-bit, so brute force is not
-  tractable.  For those, <code>/proto.crc.reverse</code> recovers the Rocksoft
-  parameters algebraically (the approach from Greg Cook's
-  <a href="https://reveng.sourceforge.io">reveng project</a>): give it two or
-  more captured packets as hex, or <code>cmd=&lt;trigger&gt; count=&lt;N&gt;</code> to capture
-  them from the device.</li>
+<li>The search only covers the reveng catalog. A custom CRC with a
+  non-standard poly / init / refin / refout / xorout will not match.
+  The parameter space is ~10^15 for 16-bit, so brute force is not
+  tractable. For those, <code>/proto.crc.reverse</code> recovers the Rocksoft
+  parameters algebraically. This is the approach from Greg Cook's
+  <a href="https://reveng.sourceforge.io">reveng project</a>. Give it two or more
+  captured packets as hex. Or give it <code>cmd=&lt;trigger&gt; count=&lt;N&gt;</code> to
+  capture them from the device.</li>
 <li>The tool assumes the CRC field is at the end of the packet.
   Protocols with the CRC in the middle or as a non-contiguous
   checksum require a different approach.</li>
@@ -2045,15 +2046,15 @@ them; <code>/proto.crc.verify</code> checks one frame against a named algorithm.
   run find again; the intersection narrows the candidates.</li>
 </ul>
 <p>Algorithm names are the reveng catalog names (<code>crc16-modbus</code>,
-<code>crc16-xmodem</code>, <code>crc32</code>, ...); <code>/proto.crc.list</code> shows them all.</p>
+<code>crc16-xmodem</code>, <code>crc32</code>, ...). <code>/proto.crc.list</code> shows them all.</p>
 <p>In format specs and <code>/proto.send</code>, CRC algorithm names accept suffixes:
 <code>_le</code> (little-endian, default), <code>_be</code> (big-endian), <code>_ascii</code> (hex text).</p>
 <h2 id="crc-code-generation">CRC code generation<a class="headerlink" href="#crc-code-generation" title="Permanent link">&para;</a></h2>
 <p><img alt="CRC Python code generation" src="img/doc_07_crc_python.svg" /></p>
-<p>Generate a standalone CRC function for any algorithm in the catalog,
-in C, C#, Go, Java, Lua, Python, Rust, TypeScript, Verilog, VHDL, or
-Zig (<code>/proto.crc.&lt;language&gt;</code>).  The bare command emits the fastest
-variant the language and width support; flags pin a variant:</p>
+<p><code>/proto.crc.&lt;language&gt;</code> generates a standalone CRC function for any
+algorithm in the catalog. The languages are C, C#, Go, Java, Lua, Python,
+Rust, TypeScript, Verilog, VHDL, and Zig. The bare command emits the
+fastest variant the language and width support. Flags pin a variant:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>/proto.crc.python crc16-modbus           fastest for this language (default)
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>/proto.crc.python crc16-modbus --small   bit-by-bit (small, no tables)
 </span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>/proto.crc.c crc16-xmodem --table        table-driven (256-entry lookup)
@@ -2061,11 +2062,14 @@ variant the language and width support; flags pin a variant:</p>
 </span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>/proto.crc.rust crc64-xz                 Rust, fastest variant
 </span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>/proto.crc.c crc16-modbus crc32 file=my_crcs   several algorithms into one file
 </span></code></pre></div>
-<p><code>file=STEM</code> writes the source into the config's <code>firmware/</code> folder
-instead of the screen (a folder in <code>STEM</code> is under the config's folder),
-<code>symbol=NAME</code> renames the generated function, and <code>style=NAME</code> /
-<code>naming=NAME</code> pick the doc-comment and identifier conventions
-(<code>/help proto.crc.&lt;language&gt;</code> lists the values).</p>
+<p>Its keywords include:</p>
+<ul>
+<li><code>file=STEM</code> writes the source into the config's <code>firmware/</code> folder
+  instead of the screen. A folder in <code>STEM</code> is under the config's folder.</li>
+<li><code>symbol=NAME</code> renames the generated function.</li>
+<li><code>style=NAME</code> / <code>naming=NAME</code> pick the doc-comment and identifier
+  conventions. <code>/help proto.crc.&lt;language&gt;</code> lists the values.</li>
+</ul>
 <p><strong>Bit-by-bit</strong> -- compact code, zero RAM overhead. Best for
 microcontrollers with limited memory (PIC, ATtiny).</p>
 <p><strong>Table-driven</strong> (<code>--table</code>) -- 4-8x faster. Pre-computes a
@@ -2076,9 +2080,9 @@ CRC-32 and CRC-64 on large buffers. Pre-computes 8 lookup tables
 (8 KB at width 32, 16 KB at width 64) and consumes 8 bytes per
 loop iteration. C and Rust only; width 32 or 64 only.</p>
 <p>(<code>/proto.crc.python ... --slice8</code> is accepted but falls back to
-<code>--table</code> -- slice-by-8 in CPython is actually slower than plain
-table-driven because PyLong allocations eat the loop-iteration
-savings.  The fallback prints a note so you know.)</p>
+<code>--table</code>. In CPython, slice-by-8 is actually slower than plain
+table-driven, because PyLong allocations eat the loop-iteration
+savings. The fallback prints a note so you know.)</p>
 <p>All algorithm parameters (polynomial, init, reflect, xorout) are
 baked into the generated code. Copy-paste into your firmware or
 test script.</p>
@@ -2124,18 +2128,24 @@ test script.</p>
 </span><span id="__span-7-21"><a id="__codelineno-7-21" name="__codelineno-7-21" href="#__codelineno-7-21"></a>        <span class="n">crc</span> <span class="o">=</span> <span class="n">_TABLE</span><span class="p">[((</span><span class="n">crc</span> <span class="o">&gt;&gt;</span> <span class="mi">8</span><span class="p">)</span> <span class="o">^</span> <span class="n">byte</span><span class="p">)</span> <span class="o">&amp;</span> <span class="mh">0xFF</span><span class="p">]</span> <span class="o">^</span> <span class="p">(</span><span class="n">crc</span> <span class="o">&lt;&lt;</span> <span class="mi">8</span><span class="p">)</span> <span class="o">&amp;</span> <span class="mh">0xFFFF</span>
 </span><span id="__span-7-22"><a id="__codelineno-7-22" name="__codelineno-7-22" href="#__codelineno-7-22"></a>    <span class="k">return</span> <span class="n">crc</span>
 </span></code></pre></div>
-<p>Both forms return <code>0xAEE7</code> for <code>b"123456789"</code> -- the docstring shows the
-catalog check value so you can verify after pasting.</p>
+<p>Both forms return <code>0xAEE7</code> for <code>b"123456789"</code>. The docstring shows the
+catalog check value, so you can verify after pasting.</p>
 <h3 id="verification-we-test-the-python-you-verify-everything-else-on-your-target">Verification: we test the Python; you verify everything else on your target<a class="headerlink" href="#verification-we-test-the-python-you-verify-everything-else-on-your-target" title="Permanent link">&para;</a></h3>
 <p>For the <strong>Python</strong> generator, our test suite execs every output and
 asserts the canonical reveng check value (<code>crc("123456789")</code>).  Same
 interpreter you use, so if our tests pass, your <code>import</code> works.</p>
 <p>For the <strong>C, Rust, and VHDL</strong> generators, we test on our development
-machines (compile + run + check), but the contract for using our
+machines (compile + run + check). But the contract for using our
 generated code is that <strong>you verify on your own build environment
-before shipping</strong> -- your compiler version, your target ISA, your
-simulator, your optimization flags may differ from ours.  Every
-generated file embeds the test for exactly this purpose:</p>
+before shipping</strong>. These may differ from ours:</p>
+<ul>
+<li>your compiler version</li>
+<li>your target ISA</li>
+<li>your simulator</li>
+<li>your optimization flags</li>
+</ul>
+<p>Every generated file embeds the test so that you can verify on your own
+build environment:</p>
 <table>
 <thead>
 <tr>
@@ -2163,16 +2173,21 @@ generated file embeds the test for exactly this purpose:</p>
 </tbody>
 </table>
 <p>Every generated file's self-test compares <code>crc("123456789")</code> against the
-reveng-catalog canonical check value, baked into the source at emit time.  If
-your compiler or target produces a different value, the self-test catches
-it -- you have an immediate, decisive signal that something in your build
-environment differs from ours, before the CRC ships into firmware.</p>
+reveng-catalog canonical check value. That value is baked into the source at
+emit time. If your compiler or target produces a different value, the
+self-test catches it. That gives you an immediate, decisive signal that
+something in your build environment differs from ours. You get it before
+the CRC ships into firmware.</p>
 <h3 id="whats-in-the-box-and-what-you-can-drop-for-embedded">What's in the box (and what you can drop for embedded)<a class="headerlink" href="#whats-in-the-box-and-what-you-can-drop-for-embedded" title="Permanent link">&para;</a></h3>
-<p>Each generated file ships with <strong>five entry points</strong>: a streaming triple
-(<code>init</code> / <code>update</code> / <code>finalize</code>), a one-shot wrapper that composes them,
-and a self-test.  Pick the shape that fits your call site -- a firmware
-that computes the CRC over a whole frame at once uses the one-shot;
-a streaming protocol that processes bytes as they arrive uses the triple.</p>
+<p>Each generated file ships with <strong>five entry points</strong>:</p>
+<ul>
+<li>a streaming triple (<code>init</code> / <code>update</code> / <code>finalize</code>)</li>
+<li>a one-shot wrapper that composes them</li>
+<li>a self-test</li>
+</ul>
+<p>Pick the shape that fits your call site. A firmware that computes the CRC
+over a whole frame at once uses the one-shot. A streaming protocol that
+processes bytes as they arrive uses the triple.</p>
 <table>
 <thead>
 <tr>
@@ -2200,8 +2215,8 @@ a streaming protocol that processes bytes as they arrive uses the triple.</p>
 </tbody>
 </table>
 <p>For memory-constrained embedded targets, the standard toolchain
-flags strip unreferenced functions automatically -- no manual
-edits to the generated source needed:</p>
+flags strip unreferenced functions automatically. The generated source
+needs no manual edits:</p>
 <ul>
 <li><strong>C</strong> -- compile with <code>-ffunction-sections -fdata-sections</code>, link
   with <code>-Wl,--gc-sections</code>.  Any function your code doesn't call
@@ -2215,10 +2230,11 @@ edits to the generated source needed:</p>
 <li><strong>Python</strong> -- not applicable (interpreted; "removing" a function
   just saves source bytes, not RAM).</li>
 </ul>
-<p>So an embedded firmware that calls <code>crc32(data, len)</code> once per packet
-and has run <code>_self_test()</code> once at boot can compile-and-strip down to
-just <code>_init</code> + <code>_update</code> + <code>_finalize</code> + <code>crc32</code> in the final binary,
-with no self-test overhead and no streaming-vs-one-shot duplication.</p>
+<p>So consider an embedded firmware that calls <code>crc32(data, len)</code> once per
+packet and has run <code>_self_test()</code> once at boot. It can compile-and-strip
+down to just <code>_init</code> + <code>_update</code> + <code>_finalize</code> + <code>crc32</code> in the final
+binary. That binary has no self-test overhead and no streaming-vs-one-shot
+duplication.</p>
 <p><strong>Custom CRC plugins</strong> for non-standard checksums:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="c1"># sum8.py - drop into termapy's builtins/crc/ folder</span>
 </span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="n">NAME</span> <span class="o">=</span> <span class="s2">"sum8"</span>
@@ -2326,7 +2342,7 @@ with no self-test overhead and no streaming-vs-one-shot duplication.</p>
       <script id="__config" type="application/json">{"annotate":null,"base":".","features":["navigation.footer"],"redirect":null,"search":"./assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
     
     
-      <script src="./assets/javascripts/bundle.6e080b7b.min.js"></script>
+      <script src="./assets/javascripts/bundle.40ef154a.min.js"></script>
       
       
     

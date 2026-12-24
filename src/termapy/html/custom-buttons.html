@@ -23,18 +23,18 @@
       
       
       <link rel="icon" href="./assets/images/favicon.png">
-      <meta name="generator" content="zensical-0.1.6">
+      <meta name="generator" content="zensical-0.1.7">
     
     
       
-        <title>Custom Buttons - Termapy Help v0.85.0</title>
+        <title>Custom Buttons - Termapy Help v0.86.0</title>
       
     
     
       
         
       
-      <link rel="stylesheet" href="./assets/stylesheets/modern/main.66234c7e.min.css">
+      <link rel="stylesheet" href="./assets/stylesheets/modern/main.eb881c21.min.css">
       
         
           
@@ -91,7 +91,7 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="./index.html" title="Termapy Help v0.85.0" class="md-header__button md-logo" aria-label="Termapy Help v0.85.0" data-md-component="logo">
+    <a href="./index.html" title="Termapy Help v0.86.0" class="md-header__button md-logo" aria-label="Termapy Help v0.86.0" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
@@ -106,7 +106,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            Termapy Help v0.85.0
+            Termapy Help v0.86.0
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -178,13 +178,13 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="./index.html" title="Termapy Help v0.85.0" class="md-nav__button md-logo" aria-label="Termapy Help v0.85.0" data-md-component="logo">
+    <a href="./index.html" title="Termapy Help v0.86.0" class="md-nav__button md-logo" aria-label="Termapy Help v0.86.0" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
 
     </a>
-    Termapy Help v0.85.0
+    Termapy Help v0.86.0
   </label>
   
   <ul class="md-nav__list" data-md-scrollfix>
@@ -1280,6 +1280,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#what-a-click-runs" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What a click runs
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#placement" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1651,6 +1662,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#what-a-click-runs" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What a click runs
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#placement" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1681,14 +1703,27 @@
 <h1 id="custom-buttons">Custom buttons<a class="headerlink" href="#custom-buttons" title="Permanent link">&para;</a></h1>
 <p>Add custom buttons to the toolbar by configuring <code>custom_buttons</code>
 in your JSON config. Each button can send serial commands, run REPL commands,
-or execute scripts. The defaults have five: <strong>Info</strong>, which runs <code>/cfg.info</code>, and
-one for each setting you change most, each showing its value: <strong>Baud</strong>
-(<code>/port.baud_rate cycle</code>), <strong>EOL</strong> (<code>/term.eol cycle</code>), <strong>Echo</strong> (<code>/term.echo
-toggle</code>) and <strong>Color</strong> (<code>/term.color toggle</code>). A config termapy creates, from the
-New Config dialog, <code>/cfg.new</code>, <code>--new</code>, a board starter or a
-<a href="getting-started.html#quick-open-just-a-port">quick open</a>, turns on Info, EOL, Echo
-and Color, in a column on the right of the output, and leaves Baud off until you
-enable it. Edit them, enable them, or add more entries.</p>
+or execute scripts. The defaults have five buttons:</p>
+<ul>
+<li><strong>Info</strong>, which runs <code>/cfg.info</code></li>
+<li><strong>Baud</strong> (<code>/port.baud_rate cycle</code>)</li>
+<li><strong>EOL</strong> (<code>/term.eol cycle</code>)</li>
+<li><strong>Echo</strong> (<code>/term.echo toggle</code>)</li>
+<li><strong>Color</strong> (<code>/term.color toggle</code>)</li>
+</ul>
+<p>The last four are one for each setting you change most, and each shows its
+value.</p>
+<p>A config that termapy creates from any of these turns on Info, EOL, Echo and
+Color, in a column on the right of the output:</p>
+<ul>
+<li>the New Config dialog</li>
+<li><code>/cfg.new</code></li>
+<li><code>--new</code></li>
+<li>a board starter</li>
+<li>a port's first open (a <a href="getting-started.html#scratch-configs-just-a-port">scratch config</a>)</li>
+</ul>
+<p>Such a config leaves Baud off until you enable it.</p>
+<p>Edit the buttons, enable them, or add more entries.</p>
 <p>Each button object has these fields:</p>
 <table>
 <thead>
@@ -1738,17 +1773,19 @@ enable it. Edit them, enable them, or add more entries.</p>
 </span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="w">    </span><span class="p">}</span>
 </span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a><span class="p">]</span>
 </span></code></pre></div>
-<p>From the prompt, <code>/cfg custom_buttons</code> shows the list as JSON, and
-<code>/cfg custom_buttons [...]</code> replaces it for the session with the JSON that
-follows; <code>/cfg.save</code> keeps it.</p>
+<p>From the prompt, <code>/cfg custom_buttons</code> shows the list as JSON.
+<code>/cfg custom_buttons [...]</code> replaces the list for the session with the JSON
+that follows. <code>/cfg.save</code> keeps it.</p>
 <h2 id="command-format">Command format<a class="headerlink" href="#command-format" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Plain text is sent to the serial device (e.g. <code>"ATZ"</code>)</li>
 <li>Commands starting with <code>/</code> run as REPL commands (e.g. <code>"/run test.run"</code>)</li>
 <li><code>{prefix}</code> at the start of a command stands for the config's <code>cmd_prefix</code>, so a button
-  keeps working when the prefix is not <code>/</code>; the shipped Info button is <code>"{prefix}cfg.info"</code></li>
-<li>Use <code>\n</code> to chain multiple commands (e.g. <code>"ATZ\nAT+INFO"</code>)</li>
-<li>Mixed serial and REPL commands work: <code>"ATZ\n/delay 500ms\nAT+INFO"</code></li>
+  keeps working when the prefix is not <code>/</code>. The shipped Info button is <code>"{prefix}cfg.info"</code></li>
+<li>A button runs one command, as written. For several, put them in a <code>.run</code> file
+  and have the button run it: <code>"/run setup"</code>. The file can mix device lines,
+  <code>/delay 500ms</code> and other commands. A command holding a line break does not
+  run, and the load warning names the button</li>
 <li>A setting's <code>toggle</code> or <code>cycle</code> makes a one-click switch: <code>"/term.hex toggle"</code> flips
   hex display, and <code>"/term.output cycle"</code> steps through the output levels</li>
 </ul>
@@ -1761,13 +1798,52 @@ follows; <code>/cfg.save</code> keeps it.</p>
 </span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">    </span><span class="nt">"tooltip"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Timestamps on received lines"</span>
 </span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="p">}</span>
 </span></code></pre></div>
-<p>The button reads <code>Timestamps off</code>, and a click turns it into <code>Timestamps on*</code>. The value is what
-the bare command answers (<code>/term.timestamps</code> answers <code>off</code>), read again after every
-command, so a change typed or made by a script shows too. The <code>*</code> means the session
-changed the setting and the config file still has its old value; opening the config
-editor offers to save it (<a href="config.html">Configuration</a>). <code>{value}</code> needs a command
-that toggles or cycles a setting; on any other, the config load warns and the button
-shows <code>-</code>, which is also what it shows when the setting has nothing to give.</p>
+<p>The button reads <code>Timestamps off</code>, and a click turns it into <code>Timestamps on*</code>.
+The value is what the bare command answers (<code>/term.timestamps</code> answers <code>off</code>).
+termapy reads it again after every command, so a change typed or made by a
+script shows too. The <code>*</code> means the session changed the setting and the config
+file still has its old value. Opening the config editor offers to save it
+(<a href="config.html">Configuration</a>). <code>{value}</code> needs a command that toggles or cycles
+a setting. On any other command, the config load warns and the button shows
+<code>-</code>. The button also shows <code>-</code> when the setting has nothing to give.</p>
+<p>The tooltip says the same value, so the name never has to mean two things.
+Under the button's own tooltip and a rule, it adds what the setting is now and
+what a click sets it to, each in its own color:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>Timestamps on received lines
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>────────────────────────────
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>  Now  off
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>Click  on
+</span></code></pre></div>
+<p>A cycle's Click line names the value it steps to, such as <code>lf</code> after <code>cr</code> on
+the EOL button. A setting the session changed says <code>(not saved)</code> after its
+value. With no port open, the Now line says
+<code>Disconnected.</code> and there is no Click line.</p>
+<h2 id="what-a-click-runs">What a click runs<a class="headerlink" href="#what-a-click-runs" title="Permanent link">&para;</a></h2>
+<p>Every other button's tooltip says what a click runs, in the same layout. The
+Click line is the command. A command marked destructive says so beside it.
+Under it, each config key the command reads shows its value:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>Restart the device's program
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>────────────────────────────
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>     Click  /port.reset.soft  (destructive)
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>reset_soft  AT+RESET
+</span></code></pre></div>
+<p>When the command or a key's value runs a <code>.run</code> file, the script's title and
+command count are listed under it, then its first five commands. A longer
+script ends with a line that names its file, to open from Run (F3):</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>Run every demo check
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>────────────────────
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>Click  /run smoke_test
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>         Smoke Test: 47 commands
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>         /print === Demo smoke test started {starttime} ===
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>         /cls
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>         AT+HELP
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>         /delay 500ms
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>         /ss.svg s{seq2+}_{seq1+}_help
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>         42 more: open smoke_test.run from Run (F3)
+</span></code></pre></div>
+<p>The tooltip is built each time the mouse enters the
+button, from the config and the script. So it shows an edit at once, and it
+never sends anything to the device.</p>
 <h2 id="placement">Placement<a class="headerlink" href="#placement" title="Permanent link">&para;</a></h2>
 <p><code>custom_buttons_side</code> sets where the buttons go:</p>
 <table>
@@ -1792,14 +1868,14 @@ shows <code>-</code>, which is also what it shows when the setting has nothing t
 </tr>
 </tbody>
 </table>
-<p>The bottom bar fits only a few buttons; a column stacks them with a blank
-row above each and scrolls when there are more than fit. It is as wide as the longest name,
-up to 24 columns. <code>/cfg custom_buttons_side right</code> moves the buttons for the
-session; the config editor saves the setting.</p>
+<p>The bottom bar fits only a few buttons. A column stacks them with a blank
+row above each, and scrolls when there are more than fit. The column is as
+wide as the longest name, up to 24 columns. <code>/cfg custom_buttons_side right</code>
+moves the buttons for the session. The config editor saves the setting.</p>
 <p>In the bottom bar, a small gap separates the custom buttons from the hardware
-buttons and the system buttons (Log, SS, Cap). The demo config's five buttons
-(Demo Help through TempPlot):</p>
-<p><img alt="Custom buttons in the demo toolbar" src="img/doc_16_toolbar.svg" /></p>
+buttons and the system buttons (Log, SS, Cap). The demo config puts its eight
+buttons in a column on the right:</p>
+<p><img alt="The demo's custom buttons in a column on the right" src="img/doc_16_toolbar.svg" /></p>
 
 
 
@@ -1898,7 +1974,7 @@ buttons and the system buttons (Log, SS, Cap). The demo config's five buttons
       <script id="__config" type="application/json">{"annotate":null,"base":".","features":["navigation.footer"],"redirect":null,"search":"./assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
     
     
-      <script src="./assets/javascripts/bundle.6e080b7b.min.js"></script>
+      <script src="./assets/javascripts/bundle.40ef154a.min.js"></script>
       
       
     

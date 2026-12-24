@@ -39,9 +39,11 @@ from termapy.folders import LOG_SUFFIX, LOG_TAIL_LINES, default_file_name, insid
 from termapy.matching import closest, did_you_mean
 from termapy.plugins import CapabilitySet, CmdResult, Command, TextLine, confined_text
 from termapy.release import VERSION
-from termapy.scripting import parse_count_arg
+from termapy.scripting import format_size, parse_count_arg
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from termapy.plugins import PluginContext
 
 
@@ -190,30 +192,197 @@ def _fact(label: str, key: str, value: object, missing: str = "(unavailable)") -
 
 
 def _python_info() -> str:
-    import platform as _platform
+    """Python's version and implementation, and how it was built: a GIL or free-threaded build, debug, dev mode.
 
-    impl = _platform.python_implementation()
-    ver = _platform.python_version()
-    return f"{ver} ({impl.lower()})"
+    The build is what makes the same termapy fast on one machine and slow
+    on another, so a report of a slow session names it.
+    """
+    import platform as _platform
+    import sys
+    import sysconfig
+
+    build = [_platform.python_implementation().lower()]
+    if sysconfig.get_config_var("Py_GIL_DISABLED"):
+        gil_on = getattr(sys, "_is_gil_enabled", lambda: True)()
+        build.append("free-threaded, GIL on" if gil_on else "free-threaded, GIL off")
+    else:
+        build.append("GIL build")
+    if hasattr(sys, "gettotalrefcount"):
+        build.append("debug build")
+    if sys.flags.dev_mode:
+        build.append("dev mode")
+    return f"{_platform.python_version()} ({', '.join(build)})"
+
+
+def _not_read() -> str:
+    """The text for a machine fact termapy did not read: one it reads only on Windows, or one Windows did not give."""
+    import sys
+
+    return "(unavailable)" if sys.platform == "win32" else "(not read on this OS)"
 
 
 def _identity_facts() -> list[Fact]:
-    """termapy, Python and the machine it runs on."""
+    """termapy, the Python that runs it, and the machine it runs on, by its parts, never its name."""
     # The host's facts are read here, behind host_info, not when the plugin
     # loads at every start (registry flag-paths-light).
     import platform as _platform
-    import socket
+    import sys
 
+    from termapy.builtins.commands._host_facts import (
+        CHECK_ADDITIONS,
+        CHECK_RUNS,
+        cpu_check_ms,
+        read_cpu_name,
+        read_memory,
+    )
+
+    check_ms = cpu_check_ms()
+    check = {"additions": CHECK_ADDITIONS, "best_ms": round(check_ms, 1)}
+    memory = read_memory()
+    if memory is None:
+        memory_fact = _fact("Memory", "memory", None, _not_read())
+    else:
+        total, free = memory
+        shown = f"{format_size(total)}, {format_size(free)} free"
+        memory_fact = ("Memory", "memory", {"total_bytes": total, "free_bytes": free}, shown)
     return [
         _fact("Termapy Version", "termapy_version", VERSION),
         _fact("Python", "python", _python_info()),
+        _fact("Executable", "executable", sys.executable or None),
         _fact("Platform", "platform", _platform.platform()),
         _fact("OS Name", "os_name", _platform.system()),
         _fact("OS Release", "os_release", _platform.release()),
         _fact("Machine", "machine", _platform.machine()),
         _fact("Processor", "processor", _platform.processor() or None, "(unknown)"),
-        _fact("Hostname", "hostname", socket.gethostname()),
+        _fact("CPU Name", "cpu_name", read_cpu_name(), _not_read()),
+        _fact("CPUs", "cpu_count", os.cpu_count()),
+        (
+            "CPU Check",
+            "cpu_check",
+            check,
+            f"{CHECK_ADDITIONS:,} additions in {check_ms:.0f} ms (best of {CHECK_RUNS})",
+        ),
+        memory_fact,
     ]
+
+
+def _graphics_facts() -> tuple[list[Fact], dict[str, object] | None]:
+    """The GPUs with their drivers, the displays, the scale, and the terminals' GPU preferences; Windows only.
+
+    Termapy itself never uses the GPU: it writes text, and the terminal
+    draws it, so these say what the terminal can draw with.  The data is
+    None off Windows.
+    """
+    from termapy.builtins.commands._host_facts import (
+        read_displays,
+        read_gpu_preferences,
+        read_gpus,
+        read_scale_percent,
+    )
+
+    gpus = read_gpus()
+    if gpus is None:
+        return [], None
+    displays = read_displays() or []
+    scale = read_scale_percent()
+    preferences = read_gpu_preferences() or {}
+    facts: list[Fact] = []
+    for number, gpu in enumerate(gpus, start=1):
+        driver = gpu.driver_version or "(version unknown)"
+        dated = f" ({gpu.driver_date})" if gpu.driver_date else ""
+        facts.append(
+            (f"GPU {number}", f"gpu_{number}", gpu.name, f"{gpu.name}, driver {driver}{dated}")
+        )
+    if not gpus:
+        facts.append(("GPU", "gpu", None, "(none found)"))
+    for number, display in enumerate(displays, start=1):
+        main = " (main)" if display.main else ""
+        shown = f"{display.width} x {display.height} at {display.refresh_hz} Hz{main}"
+        facts.append((f"Display {number}", f"display_{number}", shown, shown))
+    facts.append(_fact("Scale", "scale", f"{scale}% on the main display" if scale else None))
+    for program, setting in preferences.items():
+        facts.append(("GPU Preference", program, setting, f"{program}: {setting}"))
+    if not preferences:
+        facts.append(("GPU Preference", "gpu_preference", None, "(none set for a terminal)"))
+    data: dict[str, object] = {
+        "gpus": [
+            {"name": gpu.name, "driver_version": gpu.driver_version, "driver_date": gpu.driver_date}
+            for gpu in gpus
+        ],
+        "displays": [
+            {
+                "width": display.width,
+                "height": display.height,
+                "refresh_hz": display.refresh_hz,
+                "main": display.main,
+            }
+            for display in displays
+        ],
+        "scale_percent": scale,
+        "gpu_preferences": preferences,
+    }
+    return facts, data
+
+
+def _power_facts() -> tuple[list[Fact], dict[str, object] | None]:
+    """Plugged in or on battery, the power mode, and battery saver; Windows only, the data None elsewhere."""
+    from termapy.builtins.commands._host_facts import read_power
+
+    power = read_power()
+    if power is None:
+        return [], None
+    if power.plugged_in is None:
+        source = "(unknown)"
+    else:
+        source = "plugged in" if power.plugged_in else "on battery"
+    if power.battery_percent is not None:
+        source += f", battery {power.battery_percent}%"
+    facts = [
+        ("Power Source", "plugged_in", power.plugged_in, source),
+        _fact("Power Mode", "mode", power.mode),
+        (
+            "Battery Saver",
+            "battery_saver",
+            power.battery_saver,
+            "on" if power.battery_saver else "off",
+        ),
+    ]
+    data: dict[str, object] = {
+        "plugged_in": power.plugged_in,
+        "battery_percent": power.battery_percent,
+        "battery_saver": power.battery_saver,
+        "mode": power.mode,
+    }
+    return facts, data
+
+
+def _home_hidden() -> Callable[[object], object]:
+    """A function that shows the home folder as ``~`` in a value, its strings at any depth.
+
+    A path under the home folder names the user; ``~`` keeps the rest of
+    it, which is what a report needs.  Either separator matches, and the
+    case is ignored where the file system ignores it.
+    """
+    import re
+    import sys
+
+    home = str(Path.home())
+    parts = re.split(r"[\\/]", home)
+    if len([part for part in parts if part]) < 2:
+        return lambda value: value  # a home at a root names no one
+    flags = re.IGNORECASE if sys.platform in ("win32", "darwin") else 0
+    pattern = re.compile(r"[\\/]".join(re.escape(part) for part in parts) + r"(?![\w.-])", flags)
+
+    def hide(value: object) -> object:
+        if isinstance(value, str):
+            return pattern.sub("~", value)
+        if isinstance(value, dict):
+            return {key: hide(item) for key, item in value.items()}
+        if isinstance(value, list):
+            return [hide(item) for item in value]
+        return value
+
+    return hide
 
 
 # The terminal-identification variables the fingerprint reports when set.
@@ -232,17 +401,53 @@ _TERMINAL_VARS = (
     "VSCODE_PID",
     "VSCODE_INJECTION",
     "VSCODE_IPC_HOOK_CLI",
-    "SSH_CONNECTION",
-    "SSH_TTY",
+    "SSH_TTY",  # not SSH_CONNECTION: its addresses identify the machines
     "TMUX",
     "STY",  # screen
     "WSL_DISTRO_NAME",
 )
 
 
+def _terminal_size() -> Fact:
+    """The size of the terminal termapy draws on, columns and rows; none under MCP or a pipe.
+
+    Drawing costs grow with the number of character cells, so a large
+    window explains part of a slow one.
+    """
+    import sys
+
+    stream = sys.__stdout__
+    try:
+        size = os.get_terminal_size(stream.fileno()) if stream is not None else None
+    except (OSError, ValueError):
+        size = None
+    if size is None:
+        return "Terminal Size", "size", None, "(no terminal)"
+    shape = {"columns": size.columns, "rows": size.lines}
+    return "Terminal Size", "size", shape, f"{size.columns} x {size.lines}"
+
+
 def _terminal_facts() -> list[Fact]:
-    """The terminal-identification variables that are set, each by its own name."""
-    return [_fact(name, name, os.environ[name]) for name in _TERMINAL_VARS if os.environ.get(name)]
+    """The terminal's size, then the terminal-identification variables that are set, each by its own name."""
+    variables = [
+        _fact(name, name, os.environ[name]) for name in _TERMINAL_VARS if os.environ.get(name)
+    ]
+    return [_terminal_size(), *variables]
+
+
+# The environment variables the fingerprint lists, by prefix: settings
+# that change how Python or Textual runs (PYTHONDEVMODE, PYTHONTRACEMALLOC
+# and TEXTUAL slow a session down; PYTHONPATH changes what loads).
+# What /log.fingerprint says when there is no session log to write into.
+_NO_LOG = "No session log until a config is loaded, so the fingerprint is shown here."
+
+_RUNTIME_VAR_PREFIXES = ("PYTHON", "TEXTUAL")
+
+
+def _variable_facts() -> list[Fact]:
+    """The Python and Textual environment variables that are set, each by its own name."""
+    names = sorted(name for name in os.environ if name.upper().startswith(_RUNTIME_VAR_PREFIXES))
+    return [_fact(name, name, os.environ[name]) for name in names]
 
 
 def _config_facts(ctx: PluginContext) -> list[Fact]:
@@ -316,9 +521,17 @@ def _handler_fingerprint(ctx: PluginContext, args: str) -> CmdResult:
     """
     from termapy.markup import markup_to_plain
 
-    identity = _identity_facts()
-    terminal = _terminal_facts()
-    config = _config_facts(ctx)
+    hide = _home_hidden()
+
+    def private(facts: list[Fact]) -> list[Fact]:
+        return [(label, key, hide(value), str(hide(text))) for label, key, value, text in facts]
+
+    identity = private(_identity_facts())
+    graphics, graphics_data = _graphics_facts()
+    power, power_data = _power_facts()
+    terminal = private(_terminal_facts())
+    variables = private(_variable_facts())
+    config = private(_config_facts(ctx))
     serial, has_port = _serial_facts(ctx)
     flags = _flag_facts(ctx)
 
@@ -332,8 +545,17 @@ def _handler_fingerprint(ctx: PluginContext, args: str) -> CmdResult:
     rows = [
         *rows_of(identity),
         None,
+        TextLine("Graphics:"),
+        *rows_of(graphics, _not_read()),
+        None,
+        TextLine("Power:"),
+        *rows_of(power, _not_read()),
+        None,
         TextLine("Terminal:"),
-        *rows_of(terminal, "(none recognized)"),
+        *rows_of(terminal),
+        None,
+        TextLine("Python and Textual variables:"),
+        *rows_of(variables, "(none set)"),
         None,
         TextLine("Config:"),
         *rows_of(config),
@@ -347,7 +569,10 @@ def _handler_fingerprint(ctx: PluginContext, args: str) -> CmdResult:
     ]
     facts = {
         **data_of(identity),
+        "graphics": graphics_data,
+        "power": power_data,
         "terminal": data_of(terminal),
+        "variables": data_of(variables),
         "config": data_of(config),
         "serial": data_of(serial),
         "flags": data_of(flags),
@@ -361,11 +586,18 @@ def _handler_fingerprint(ctx: PluginContext, args: str) -> CmdResult:
     )
     page = answer.view.lines() if answer.view is not None else []
     lines = [markup_to_plain(line).rstrip() for line in page]
+    log_path = ctx.internal.session_log_path()
+    if log_path is None:
+        # Nothing to write into: show the fingerprint here and say why.
+        ctx.io.result(_NO_LOG, "yellow")
+        return replace(answer, value=len(lines))
     for line in lines:
         ctx.io.log("#", line)
 
-    # Brief confirmation on screen; full content is in the log.
-    ctx.io.result(f"  Fingerprint written to log ({len(lines)} lines).")
+    # Brief confirmation on screen; full content is in the log, and its
+    # path is a link that opens it (registry tui-paths-from-cfg-root).
+    count = f" ({len(lines)} lines)."
+    ctx.io.result_segments(path_pieces(ctx, log_path, "Fingerprint written to ", count), "green")
     if ctx.flag("--show"):
         return replace(answer, value=len(lines))
     return CmdResult.ok(value=len(lines), data=facts)
@@ -381,11 +613,22 @@ _FINGERPRINT_LONG_HELP = (
     "config name + path, live serial-port parameters including "
     "control-line state, and runtime flags.\n"
     "\n"
-    "Output goes to the session log only.  Use --show to echo it to "
-    "the terminal as well.\n"
+    "To compare a slow session with a fast one, it also names how "
+    "Python was built (GIL or free-threaded, debug), the interpreter, "
+    "the CPU count, a timed CPU check, the terminal's size, and each "
+    "PYTHON* or TEXTUAL* variable that is set.  On Windows it adds the "
+    "CPU's name, the memory, the GPUs with their driver versions and "
+    "dates, the displays and scale, the terminals' GPU preference, "
+    "and the power source and mode.\n"
     "\n"
-    "In CLI mode (no log file) the log call is a silent no-op; use "
-    "--show to see the report on stdout."
+    "It names no person or machine: no host name, no network address, "
+    "and a path under your home folder starts with ~.\n"
+    "\n"
+    "Output goes to the session log, and the reply links the log.  "
+    "Use --show to echo the fingerprint to the terminal as well.\n"
+    "\n"
+    "With no config loaded there is no session log, so the fingerprint "
+    "is shown on screen, with a line that says why."
 )
 _FINGERPRINT_FLAGS = {"--show": "Also echo the fingerprint to the terminal output."}
 

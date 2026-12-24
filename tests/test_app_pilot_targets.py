@@ -1458,6 +1458,69 @@ class TestLogStartStop:
 
         asyncio.run(scenario())
 
+    @pytest.mark.rule("LOG-FINGERPRINT")
+    def test_the_fingerprint_reply_links_the_log(self, app_factory):
+        """/log.fingerprint's reply names the session log, and a click on it opens the log."""
+
+        def log_links(app) -> int:
+            return sum(link.command == "edit.log" for link in app._links.values())
+
+        async def scenario():
+            app, _, _ = app_factory(quiet_start=True)
+            # Wide enough that the reply is one line, its path in full.
+            async with app.run_test(size=(200, 40)) as pilot:
+                await pilot.pause()
+                log = app.session_log_path()
+                before = log_links(app)
+
+                # Act -- the command times a CPU check, so under a loaded suite
+                # it can take seconds; wait for it to end, so the app closes idle.
+                await self._type(pilot, "/log.fingerprint", "Fingerprint written to")
+                await until(pilot, lambda: log_links(app) > before and not app._busy, seconds=20)
+
+                # Assert
+                line = next(
+                    line.strip()
+                    for line in _screen(app)
+                    if line.strip().startswith("Fingerprint written to")
+                )
+                assert log.name in line and line.endswith("lines)."), line
+                assert log_links(app) == before + 1, "the log's path is a link that opens it"
+                assert "=== Termapy session fingerprint ===" in self._text(log)
+                pane = "\n".join(_screen(app))
+                assert "=== Termapy session fingerprint ===" not in pane, "the page went to the log"
+
+        asyncio.run(scenario())
+
+    @pytest.mark.rule("LOG-FINGERPRINT")
+    def test_with_no_config_the_fingerprint_shows_on_screen(self, app_factory):
+        """With no config loaded, /log.fingerprint shows the page and says there is no session log."""
+
+        async def scenario():
+            app, _, _ = app_factory(quiet_start=True)
+            async with app.run_test(size=(200, 40)) as pilot:
+                # Arrange -- the state after an unload
+                await pilot.pause()
+                app._unload()
+                await until(pilot, lambda: app.config_path == "")
+                assert app.session_log_path() is None, "no config, no session log"
+
+                # Act -- the CPU check can take seconds under a loaded suite
+                await self._type(pilot, "/log.fingerprint", "No session log until")
+                await until(
+                    pilot,
+                    lambda: "=== end fingerprint ===" in "\n".join(_screen(app)) and not app._busy,
+                    seconds=20,
+                )
+
+                # Assert
+                pane = "\n".join(_screen(app))
+                assert "No session log until a config is loaded" in pane, pane
+                assert "Fingerprint written to" not in pane, "nothing was written"
+                assert "=== Termapy session fingerprint ===" in pane, "the page is on screen"
+
+        asyncio.run(scenario())
+
     def test_a_switch_while_stopped_opens_no_log(self, app_factory, tmp_path):
         """Stopped lasts through a config switch; /log.start then opens the new config's log."""
 

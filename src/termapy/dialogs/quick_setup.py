@@ -11,6 +11,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from rich.text import Text
 from textual import events, on
 from textual.app import ComposeResult
 from textual.containers import Horizontal, Vertical
@@ -89,6 +90,10 @@ class QuickSetup(ModalScreen[tuple | None]):
     # both disabled.  The first port a user can pick is the one after
     # them, which is also what ``PortOptionList`` highlights.
     _FIRST_PORT_ROW = 2
+
+    # The main button says what a click does: it makes the config, then
+    # connects (spec CFG-NEW).
+    _CONNECT_LABEL = "Create Config and Connect"
 
     def __init__(
         self, title: str = "New Config", test_port: Callable[[str], CmdResult] | None = None
@@ -177,7 +182,7 @@ class QuickSetup(ModalScreen[tuple | None]):
                 value=False,
             )
             with Horizontal(id="qs-buttons"):
-                connect_btn = Button("Connect", id="qs-connect", variant="success")
+                connect_btn = Button(Text(self._CONNECT_LABEL), id="qs-connect", variant="success")
                 # ``port_list`` is the one built just above, so it can be
                 # asked directly; after mount the same question goes
                 # through _set_connect_state.
@@ -215,7 +220,9 @@ class QuickSetup(ModalScreen[tuple | None]):
         self.query_one(
             "#qs-add-icon", StrongCheckbox
         ).tooltip = "Also create a desktop / menu launcher for this config."
-        self.query_one("#qs-connect", Button).tooltip = "Save the config and connect immediately."
+        self.query_one(
+            "#qs-connect", Button
+        ).tooltip = "Create a folder for this config, save its .cfg file there, and connect."
         self.query_one(
             "#qs-advanced", Button
         ).tooltip = "Save the config and open the full Config Editor."
@@ -233,9 +240,9 @@ class QuickSetup(ModalScreen[tuple | None]):
         Early-returns when the set of device names is unchanged to
         avoid OptionList flicker and to keep the user's current
         selection stable while they're mid-edit.  When the set HAS
-        changed, also sync the Connect button between its
-        "Connect" / "No Ports" states so the button label tells the
-        truth about whether clicking it will do anything.
+        changed, also sync the connect button between its
+        "Create Config and Connect" / "No Ports" states so the label
+        tells the truth about whether clicking it will do anything.
         """
         from termapy.port_control import system_ports
 
@@ -247,11 +254,11 @@ class QuickSetup(ModalScreen[tuple | None]):
         self._set_connect_state()
 
     def _set_connect_state(self) -> None:
-        """Make the Connect button agree with what the list is offering."""
+        """Make the connect button agree with what the list is offering."""
         port_list = self.query_one("#qs-port-list", OptionList)
         btn = self.query_one("#qs-connect", Button)
         if self._has_a_port_to_pick(port_list):
-            btn.label = "Connect"
+            btn.label = Text(self._CONNECT_LABEL)
             btn.variant = "success"
             btn.disabled = False
         else:

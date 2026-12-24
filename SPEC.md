@@ -81,6 +81,9 @@ audiences:
   removes the config's folder whole, or removes nothing.
 - **CFG-BUSY** A config that another termapy has open is never renamed or
   deleted. The refusal names that session.
+- **CFG-NEW** The New Config dialog's main button says **Create Config and
+  Connect**. A click creates a folder for the config, saves the config file
+  there for the chosen port, and connects.
 
 - **CFG-VSCODE** In VS Code's terminal, a file whose name matches a
   pattern in `vscode_file_types` opens in a VS Code tab, where termapy would

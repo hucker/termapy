@@ -116,8 +116,8 @@ needed.
 
 **Easiest: tick the checkbox in the New Config dialog.** When you make a config
 with Quick Setup, check **Add a desktop / menu launcher for this config**
-before you click **Connect**. termapy makes the launcher right after it saves
-the config.
+before you click **Create Config and Connect**. termapy makes the launcher
+right after it saves the config.
 
 **From the REPL: type `/cfg.icon`.** This works for any config already on disk.
 First load the config. Then run `/cfg.icon`. The result is the same as the

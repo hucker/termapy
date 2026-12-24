@@ -10,7 +10,8 @@ not tried the demo yet, start with [Installation](installation.md).
 The Quick Setup dialog opens on the first run, and when you click **New** in the
 config picker. In it, pick a port, a baud rate and a config name in one step.
 
-- To start immediately, click **Connect**.
+- To start immediately, click **Create Config and Connect**. termapy makes a
+  folder for the config, saves the config file in it, and opens the port.
 - To open the full JSON config editor with your choices filled in, click
   **Advanced**.
 

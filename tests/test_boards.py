@@ -1245,20 +1245,80 @@ class TestBoardUpdate:
         assert f"  test.cfg  profile_path = test{PROFILE_SUFFIX}" in questions[0].splitlines()
         assert "  test.cfg  protocol = ndjson" in questions[0].splitlines()
 
-    def test_the_board_defaults_to_the_config_name(self, env: Env):
-        """Bare, the board is the one the config is named for; a config named otherwise is refused."""
-        _interactive(env)
-        result = env.engine.dispatch("board.update")
-        assert (
-            result.error == "Unknown board: test (use esp32s3, esp32s3-arduino, pico, pico-arduino)"
-        )
-
     def test_without_a_person_it_never_runs(self, env: Env, tmp_path):
         """Without an interactive session (MCP), the gate refuses and nothing is written."""
         folder = _old_board_config(tmp_path)
         result = env.engine.dispatch("board.update pico")
         assert not result.success, "MANAGE_FILES: an agent never replaces a profile"
         assert (folder / "firmware" / "main.py").read_text(encoding="utf-8") == "print('old')\n"
+
+
+def _board_config(env: Env, tmp_path, board: Board, name: str = "") -> Path:
+    """A current config for ``board``, made as /board.new makes it, active in ``env``'s session."""
+    facts = {PICO: PICO_PORT, ESP32S3: ESP32S3_PORT}[board]
+    created = create_board_config(board, tmp_path / "termapy_cfg", name, source=ports(facts))
+    env.engine.ctx.config_path = str(created.path)
+    _interactive(env)
+    return created.path
+
+
+@pytest.mark.rule("board-update")
+@pytest.mark.rule("BOARD-UPDATE")
+class TestBoardUpdateWhichBoard:
+    """/board.update moves a config named for a board onto no other board; any other name names its board."""
+
+    def test_a_config_named_for_a_board_refuses_another(self, env: Env, tmp_path):
+        """In the pico config, /board.update pico-arduino fails, writes nothing and loads no profile."""
+        # Arrange
+        config = _board_config(env, tmp_path, PICO)
+        before = {path: path.read_bytes() for path in config.parent.rglob("*") if path.is_file()}
+
+        # Act
+        result = env.engine.dispatch("board.update pico-arduino")
+
+        # Assert
+        assert result.error == (
+            "Config pico is for board pico, not pico-arduino "
+            "(bare /board.update updates it; /board.new pico-arduino makes a config for that board)"
+        )
+        after = {path: path.read_bytes() for path in config.parent.rglob("*") if path.is_file()}
+        assert after == before, "nothing written"
+        assert not env.engine.ctx.ns("active_profile"), "no profile loaded"
+
+    @pytest.mark.parametrize("line", ["board.update pico", "board.update"], ids=["named", "bare"])
+    def test_a_config_named_for_a_board_updates_from_its_own(self, env: Env, tmp_path, line):
+        """In the pico config, naming pico is the same as bare: the config is checked against pico."""
+        _board_config(env, tmp_path, PICO)
+        result = env.engine.dispatch(line)
+        assert result.success, result.error
+        assert "pico is up to date." in env.output
+
+    def test_a_config_named_otherwise_names_its_board(self, env: Env, tmp_path):
+        """A config called bench, made for the Pico, is updated from the board it names."""
+        _board_config(env, tmp_path, PICO, "bench")
+        result = env.engine.dispatch("board.update pico")
+        assert result.success, result.error
+        assert "bench is up to date." in env.output
+
+    def test_a_config_named_otherwise_needs_its_board_named(self, env: Env, tmp_path):
+        """Bare, a config called bench is refused, as no board has that name."""
+        _board_config(env, tmp_path, PICO, "bench")
+        result = env.engine.dispatch("board.update")
+        assert result.error == (
+            "Unknown board: bench (use esp32s3, esp32s3-arduino, pico, pico-arduino)"
+        )
+
+    def test_a_config_named_otherwise_can_take_another_board(self, env: Env, tmp_path):
+        """Its name records no board, so bench made for the Pico still takes the esp32s3 starter when named."""
+        # Arrange
+        config = _board_config(env, tmp_path, PICO, "bench")
+
+        # Act
+        result = env.engine.dispatch("board.update esp32s3")
+
+        # Assert
+        assert result.success, result.error
+        assert stale_files(ESP32S3, config) == [], "now the esp32s3 starter's files"
 
 
 def _shipped_revision(board: Board) -> str:

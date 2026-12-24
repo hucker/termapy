@@ -130,11 +130,13 @@ audiences:
 - **BOARD-PROFILE** A board running termapy's firmware answers `profile`
   with its own profile, and `/profile.load cmd=profile` loads it in text or
   JSON framing. A board with no profile says so.
-- **BOARD-FRESH** The board suite never tests old firmware on an Arduino
-  board. When the board's build id differs from the one termapy ships, the
-  suite builds and uploads the shipped firmware first, and fails if the id
-  still differs. It uploads only to a board already running termapy's
-  Arduino firmware for that board, so it never changes what a board runs.
+- **BOARD-FRESH** The board suite never tests old device code on a board.
+  When the board's build id differs from the one termapy ships, the suite
+  first puts the shipped device code on it: it builds and uploads an
+  Arduino sketch, and copies a MicroPython board's files. It fails if the
+  id still differs. It installs only to a board already running termapy's
+  device code for that board, so it never changes what runtime a board
+  runs.
 
 ## 5. Non-functional (NFR)
 

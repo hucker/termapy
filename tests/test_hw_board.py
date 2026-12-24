@@ -1,21 +1,24 @@
-"""Real transfers and commands against an attached MicroPython board (registry ``hw-board-never-on-github``).
+"""Real transfers and commands against an attached MicroPython board, after making sure it runs the shipped device code (registry ``hw-board-never-on-github``).
 
 The X/Y/Z transfer tests elsewhere run against FakeSerial, a ``socket://``
 rig, or lrzsz pipes -- none against real hardware.  These drive termapy's host
 XMODEM and the board's own commands over a real USB-serial link to a
-MicroPython board running the shipped firmware, and check a byte-identical
+MicroPython board running the shipped device code, and check a byte-identical
 round trip plus the board's id, led, temp and MEM.INFO.  They prove the code
 against an independent implementation on a real device, which FakeSerial (no OS
 driver, no USB-CDC) structurally cannot.
 
-Each test is parametrized over the MicroPython boards termapy ships: it finds
-the board by the VID:PID in its ``BOARDS`` row among the enumerated ports,
-reads its serial from the port list (the serial IS the board's identity), and
-confirms the firmware is running by the ``id`` command (whose reply is the
-board's ``machine.unique_id`` -- a prefix of the USB serial on the ESP32-S3, the
-whole of it on the Pico).  A board not attached skips; one with stale firmware
-(no ``xmodem`` command) skips telling the operator to copy it.  Gated: needs
-``--run-hw-board``, never runs on GitHub, holds each port on one xdist worker.
+Each test is parametrized over the MicroPython boards termapy ships.  Before
+any test, the shared rig (``hw_board_rig.py``) finds the board, checks it runs
+termapy's device code (its ``id``, the board's ``machine.unique_id``, begins
+its USB serial), and compares its ``build`` with the id termapy computes from
+the files it ships.  When they differ, the rig copies the shipped device code
+onto the board with its own install line (``mpremote``) and resets it; the
+board must then answer the shipped id, or every test of it fails.  MicroPython
+itself is never changed.  A board not attached, or running anything but
+termapy's device code, skips; ``--require-hw-board`` turns a skip into a
+failure.  Gated: needs ``--run-hw-board``, never runs on GitHub, holds each
+port on one xdist worker.
 """
 
 from __future__ import annotations
@@ -23,12 +26,12 @@ from __future__ import annotations
 import io
 import json
 import time
-from typing import TYPE_CHECKING, NoReturn
+from typing import TYPE_CHECKING
 
 import pytest
+from hw_board_rig import BAUD, fresh, value
 
-from termapy.boards import BOARDS
-from termapy.port_control import _gather_all_chip_facts
+from termapy.boards import BOARDS, build_id
 from termapy.vendor.xmodem import XMODEM
 
 if TYPE_CHECKING:
@@ -43,33 +46,10 @@ pytestmark = [
     pytest.mark.xdist_group("hw_board"),
 ]
 
-BAUD = 115200
 BOOT_SETTLE_S = 1.5
 
-# The MicroPython boards whose firmware carries the xmodem responder.
+# The MicroPython boards whose device code carries the xmodem responder.
 _MICROPYTHON_BOARDS = [board for board in BOARDS if board.runtime.name == "MicroPython"]
-
-
-def _rig_unusable(config: pytest.Config, reason: str) -> NoReturn:
-    """Skip, or fail when the run demanded a board with ``--require-hw-board``."""
-    if config.getoption("--require-hw-board"):
-        pytest.fail(
-            f"{reason} -- --require-hw-board demands the attached board",
-            pytrace=False,
-        )
-    pytest.skip(reason)
-
-
-def _attached(board: Board):
-    """The ``(device, serial)`` of ``board`` among the enumerated ports, or None.
-
-    Found by the VID:PID in the board's ``usb`` tuple, exactly as the board
-    system resolves a running board; the serial is read from the port list.
-    """
-    for facts in _gather_all_chip_facts(fast=True):
-        if facts.vid_pid in board.usb:
-            return facts.device, facts.serial_number
-    return None
 
 
 def _ask(port: serial.Serial, line: str, wait: float = 0.3) -> str:
@@ -79,54 +59,50 @@ def _ask(port: serial.Serial, line: str, wait: float = 0.3) -> str:
     return port.read(port.in_waiting or 1).decode(errors="replace").strip()
 
 
-@pytest.fixture(params=_MICROPYTHON_BOARDS, ids=[board.name for board in _MICROPYTHON_BOARDS])
-def board_port(request, pytestconfig: pytest.Config):
-    """An open port to the parametrized board, confirmed to run the xmodem firmware.
+@pytest.fixture(
+    scope="module",
+    params=_MICROPYTHON_BOARDS,
+    ids=[board.name for board in _MICROPYTHON_BOARDS],
+)
+def fresh_device(request, pytestconfig: pytest.Config, tmp_path_factory) -> tuple[Board, str]:
+    """The parametrized board and its device, the shipped device code copied first when older."""
+    board: Board = request.param
+    device, _serial = fresh(board, pytestconfig, tmp_path_factory.mktemp(board.name))
+    return board, device
 
-    Identity is the board's serial (its ``id``), not an echo; a board answers
-    the protocol, it does not echo.  The ``id`` reply is the board's
-    ``unique_id`` -- the whole USB serial (Pico) or a prefix of it (ESP32-S3) --
-    so it must be a prefix of the enumerated serial, not just equal to it.
+
+@pytest.fixture
+def board_port(fresh_device):
+    """An open port to the parametrized board, which runs the shipped device code.
+
+    The ``id`` reply is the board's ``unique_id``: the whole USB serial (Pico)
+    or a prefix of it (ESP32-S3).
     """
     import serial
 
     import termapy  # noqa: F401 -- registers the vendored pyserial
 
-    board = request.param
-    found = _attached(board)
-    if found is None:
-        _rig_unusable(pytestconfig, f"no {board.name} board attached (VID:PID {board.usb})")
-    device, port_serial = found
-
-    try:
-        port = serial.Serial(device, BAUD, timeout=1.0)
-    except (OSError, serial.SerialException) as e:
-        _rig_unusable(pytestconfig, f"{device} ({board.name}) would not open: {e}")
-
+    board, device = fresh_device
+    port = serial.Serial(device, BAUD, timeout=1.0)
     try:
         time.sleep(BOOT_SETTLE_S)
         port.reset_input_buffer()
         board_id = _ask(port, "id")
         if board_id.startswith("{"):
-            # The firmware answers in its JSON framing when that is on (or the
-            # default): the id is the reply's result.
+            # The device code answers in its JSON framing when that is on:
+            # the id is the reply's result.
             board_id = str(json.loads(board_id).get("result", ""))
-        if not (port_serial and board_id and port_serial.startswith(board_id)):
-            _rig_unusable(
-                pytestconfig,
-                f"{device} ({board.name}) answered 'id' with {board_id!r}, not a prefix of the "
-                f"port serial {port_serial!r} -- not the termapy firmware",
-            )
-        help_line = _ask(port, "help xmodem")
-        if "xmodem" not in help_line.lower() or "unknown" in help_line.lower():
-            _rig_unusable(
-                pytestconfig,
-                f"the {board.name} has no 'xmodem' command -- copy the current device code "
-                f"first: /board.firmware {board.name} prints the line that does it",
-            )
         yield board, port, board_id
     finally:
         port.close()
+
+
+@pytest.mark.rule("BOARD-FRESH")
+def test_the_board_runs_the_build_termapy_ships(board_port) -> None:
+    """build answers the id termapy computes from the device code it ships."""
+    board, port, _id = board_port
+    value(port, "json off")
+    assert value(port, "build") == build_id(board)
 
 
 def _getc(port: serial.Serial):
@@ -249,15 +225,9 @@ class TestBoardCommands:
 
 
 @pytest.fixture
-def board_machine(board_json, pytestconfig: pytest.Config):
-    """The board in JSON framing, confirmed to have ``machine`` on the link."""
+def board_machine(board_json):
+    """The board's port in JSON framing, for the tests of its ``machine`` object."""
     port, _id = board_json
-    if "error" in json.loads(_json_ask(port, "help machine")):
-        _rig_unusable(
-            pytestconfig,
-            "the board has no 'machine' object -- copy the current device code first: "
-            "/board.firmware <board> prints the line that does it",
-        )
     return port
 
 

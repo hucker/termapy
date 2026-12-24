@@ -797,8 +797,11 @@ class TerminalHost:
         fs = FilesystemHandle(
             # The desktop's opener, behind the handle's gui_apps gates: the
             # one place either raw launcher is wired (registry
-            # raw-primitive-one-home).
-            _open_file_impl=lambda path: open_with_system(str(path)),
+            # raw-primitive-one-home).  vscode_file_types is read at each
+            # open, so a change applies now.
+            _open_file_impl=lambda path: open_with_system(
+                str(path), cfg_value(self.cfg, "vscode_file_types")
+            ),
             _reveal_file_impl=lambda path: reveal_in_file_manager(str(path)),
             _capture_file=lambda: self.capture.path if self.capture.active else None,
         )

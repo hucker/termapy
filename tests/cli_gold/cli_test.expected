@@ -123,6 +123,8 @@ demo> /cfg cmd_prefix
   /
 demo> /cfg quiet_start
   on
+demo> /cfg vscode_file_types
+  ["*.py", "*.md", "*.json", "*.txt", "*.log", "*.csv", "*.toml", "*.pro"]
 demo> /print === section: config set ===
   === section: config set ===
 demo> /cfg.save
@@ -387,6 +389,9 @@ DESCRIPTION
 NEEDED BY
   /app.config.edit, /app.explore, /app.state.edit, /cap.explore, /cap.show, /cfg.explore, /cfg.icon, /cfg.icon.list, /cfg.icon.remove, /cfg.show, /dev.explore, /dev.lib.explore, /dev.lib.show, /dev.show, /edit.firmware, /edit.info, /edit.log, /edit.plugin, /edit.viz, /firmware.edit, /firmware.explore, /firmware.lib.show, /firmware.show, /help.open, /log.diag.show, /log.show, /plugin.edit, /plugin.explore, /plugin.show, /proto.explore, /proto.show, /proto.viz.edit, /proto.viz.explore, /proto.viz.show, /run.explore, /run.profile.explore, /run.profile.show, /run.show, /ss.explore, /ss.show, /sym.explore, /sym.show
 
+CONFIG KEYS NEEDING IT
+  vscode_file_types
+
 SEE ALSO
   /help capability
 demo> /help term.hex
@@ -547,6 +552,16 @@ demo> /cfg.dump
       "default_ui": "tui",
       "quiet_start": true,
       "vt100_hint": true,
+      "vscode_file_types": [
+          "*.py",
+          "*.md",
+          "*.json",
+          "*.txt",
+          "*.log",
+          "*.csv",
+          "*.toml",
+          "*.pro"
+      ],
       "cmd_prefix": "/",
       "cli_prompt": "$(CFG)> ",
       "cli_completion": true,

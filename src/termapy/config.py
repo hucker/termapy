@@ -11,7 +11,7 @@ import os
 import re
 import sys
 import threading
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple
@@ -1813,6 +1813,13 @@ def _check_list(record: CfgKey, value: object, cfg: Mapping) -> CfgFinding | Non
     return CfgFinding("must be a JSON list of objects")
 
 
+def _check_patterns(record: CfgKey, value: object, cfg: Mapping) -> CfgFinding | None:
+    """A JSON list of name patterns (``vscode_file_types``): text only, none blank."""
+    if isinstance(value, list) and all(isinstance(item, str) and item.strip() for item in value):
+        return None
+    return CfgFinding('must be a JSON list of name patterns, as ["*.py", "*.json"]')
+
+
 # One check per ``CfgKey.kind``.  A test holds every row's kind to this table.
 CFG_CHECKS = {
     "bool": _check_bool,
@@ -1831,6 +1838,7 @@ CFG_CHECKS = {
     "markup": _check_markup,
     "section": _check_section,
     "list": _check_list,
+    "patterns": _check_patterns,
 }
 
 
@@ -2215,8 +2223,68 @@ def file_manager_name(platform: str = sys.platform) -> str:
     return "Files"
 
 
-def open_with_system(path: str) -> None:
-    """Open a file or folder with the system default application.
+def vscode_command(
+    path: str,
+    patterns: Sequence[str],
+    env: Mapping[str, str],
+    which: Callable[[str], str | None],
+    platform: str = sys.platform,
+) -> list[str] | None:
+    """The command that opens ``path`` in a VS Code tab, or ``None`` for the system app.
+
+    VS Code's terminal sets ``TERM_PROGRAM=vscode``, so a file whose name
+    matches one of ``patterns`` opens in VS Code, in the window last used:
+    the one whose terminal was clicked (spec ``CFG-VSCODE``).
+
+    On Windows ``code`` is ``code.cmd``, and a batch file's arguments go
+    through ``cmd.exe``, where a file named ``x&calc&.txt`` would run
+    ``calc``.  So the command starts ``Code.exe``, which sits one folder
+    above ``bin``, as Explorer's "Open with Code" does.
+
+    Args:
+        path: The file to open.
+        patterns: Name patterns from ``vscode_file_types``.
+        env: The environment termapy runs in.
+        which: Finds a program on the PATH (``shutil.which``); a parameter
+            so a test needs no patching.
+        platform: ``sys.platform``, a parameter for the same reason.
+
+    Returns:
+        The command, or ``None`` when the system app opens the file: not in
+        VS Code's terminal, a folder, no pattern matches, or VS Code is not
+        found.
+    """
+    if env.get("TERM_PROGRAM") != "vscode":
+        return None
+    if Path(path).is_dir():
+        # A folder goes to the file manager: VS Code would open it as its
+        # workspace, in place of the one the user has open.
+        return None
+    name = Path(path).name
+    if not any(matches(name, pattern) for pattern in patterns):
+        return None
+    code = which("code")
+    if code is None:
+        diag_log.info(
+            "vscode_file_types: code is not on the PATH, %s opens in the system app", name
+        )
+        return None
+    if platform == "win32":
+        exe = Path(code).parent.parent / "Code.exe"
+        if not exe.is_file():
+            diag_log.info(
+                "vscode_file_types: no Code.exe beside %s, %s opens in the system app", code, name
+            )
+            return None
+        return [str(exe), "--reuse-window", path]
+    return [code, "--reuse-window", path]
+
+
+def open_with_system(path: str, vscode_types: Sequence[str] = ()) -> None:
+    """Open a file or folder with the system default application, or VS Code.
+
+    A file whose name matches ``vscode_types`` opens in VS Code when termapy
+    runs in its terminal (:func:`vscode_command`).
 
     Platforms:
 
@@ -2232,9 +2300,13 @@ def open_with_system(path: str) -> None:
       zombies over a long session.  The thread is ``daemon=True`` so
       an orphan launcher never keeps termapy alive.
     """
-    if sys.platform == "win32":
-        import os
+    import shutil
 
+    command = vscode_command(path, vscode_types, os.environ, shutil.which)
+    if command is not None:
+        _launch(command)
+        return
+    if sys.platform == "win32":
         os.startfile(path)
         return
     _launch(["open", path] if sys.platform == "darwin" else ["xdg-open", path])

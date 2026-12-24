@@ -216,6 +216,56 @@ def _hotkey_label(btn_id: str) -> str:
 # like ``Apple_Terminal`` or ``iTerm.app``).
 PALETTE_HOTKEY = "Alt+P" if os.environ.get("TERM_PROGRAM") == "vscode" else "Ctrl+P"
 
+# The VS Code banner's width: its rule, and where the Files line wraps.
+_VSCODE_TIP_WIDTH = 72
+
+
+def vscode_tip_lines(platform: str, patterns: Sequence[str]) -> list[str]:
+    """The VS Code banner, between its rules: the captured keys, the tab title, the files.
+
+    Windows and Linux VS Code capture Ctrl+P / Ctrl+S / Ctrl+T and the F
+    keys, so the banner names the Alt fallbacks there.  macOS VS Code uses
+    Cmd for its own shortcuts and passes Ctrl through, so there the banner
+    has only the tab title and the files (spec ``CFG-VSCODE``).
+
+    Args:
+        platform: ``sys.platform``; a parameter so each form is testable
+            anywhere.
+        patterns: ``vscode_file_types``, the names a click opens in VS Code.
+
+    Returns:
+        The lines, the rules included.
+    """
+    import textwrap
+
+    rule = "-" * _VSCODE_TIP_WIDTH
+    if platform == "darwin":
+        lines = [
+            "VS Code detected.",
+            "Tab title:   Cmd+click vscode://settings/terminal.integrated.tabs.title",
+            "             and enter ${sequence}; the tab then follows the title.",
+        ]
+    else:
+        lines = [
+            "VS Code detected: F-keys and Ctrl+P/S/T are captured by VS Code.",
+            "Top buttons: Ctrl+Shift+1=Help, 2=Cfg, 3=Run, 4=Proto, 5=Open Config.",
+            "Other:       Alt+P=palette, Alt+S=SVG, Alt+T=text screenshot.",
+            "Tab title:   Ctrl+click vscode://settings/terminal.integrated.tabs.title",
+            "             and enter ${sequence}; the tab then follows the title.",
+        ]
+    if patterns:
+        files = f"a click opens {' '.join(patterns)} in VS Code (vscode_file_types sets the list)."
+    else:
+        files = "a click opens files in their system apps (vscode_file_types is [])."
+    lines += textwrap.wrap(
+        files,
+        width=_VSCODE_TIP_WIDTH,
+        initial_indent="Files:       ",
+        subsequent_indent=" " * 13,
+        break_on_hyphens=False,
+    )
+    return [rule, *lines, rule]
+
 
 class SerialTerminal(TerminalHost, App):
     """Textual app: scrolling output + local input line."""
@@ -1058,22 +1108,16 @@ class SerialTerminal(TerminalHost, App):
         self.set_interval(0.5, self._refresh_traffic)
 
     def _maybe_show_vscode_tip(self) -> None:
-        """Inform Windows/Linux VS Code users about the Alt-key fallbacks.
+        """Show the VS Code banner (``vscode_tip_lines``) in VS Code's terminal.
 
         VS Code's integrated terminal captures Ctrl+P / Ctrl+S / Ctrl+T
-        on Windows and Linux for Quick Open, Save, New Tab.  Those never
-        reach termapy.  macOS VS Code uses Cmd+* for the same actions,
-        so Ctrl+* passes through to the terminal normally -- no tip
-        needed there.
-
-        The Alt+* aliases are bound unconditionally (they cost nothing
-        on non-VS-Code terminals), so on macOS we stay silent even
-        though the bindings still work.  Shown once per run whatever
-        ``quiet_start`` says, and every line goes to the session log.
+        on Windows and Linux for Quick Open, Save, New Tab, so there the
+        banner names the Alt+* aliases, which are bound on every terminal.
+        On every OS it names the tab title setting and the files a click
+        opens in VS Code.  Shown once per run whatever ``quiet_start``
+        says, and every line goes to the session log.
         """
         if os.environ.get("TERM_PROGRAM") != "vscode":
-            return
-        if sys.platform == "darwin":
             return
         # Banner lines + bold-but-not-italic so the tip stands out at
         # the top of the output.  _status uses "bold italic <color>"
@@ -1083,16 +1127,7 @@ class SerialTerminal(TerminalHost, App):
             self.query_one("#output", RichLog)
         except SHUTDOWN_RACE:
             return
-        rule = "-" * 72
-        for line in (
-            rule,
-            "VS Code detected: F-keys and Ctrl+P/S/T are captured by VS Code.",
-            "Top buttons: Ctrl+Shift+1=Help, 2=Cfg, 3=Run, 4=Proto, 5=Open Config.",
-            "Other:       Alt+P=palette, Alt+S=SVG, Alt+T=text screenshot.",
-            "Tab title:   Ctrl+click vscode://settings/terminal.integrated.tabs.title",
-            "             (Cmd on a Mac) and enter ${sequence}; the tab then follows the title.",
-            rule,
-        ):
+        for line in vscode_tip_lines(sys.platform, cfg_value(self.cfg, "vscode_file_types")):
             self._pane_write(Text(line, style="bold green"))
             self._log_line("#", line)
 

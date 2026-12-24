@@ -82,6 +82,14 @@ audiences:
 - **CFG-BUSY** A config that another termapy has open is never renamed or
   deleted. The refusal names that session.
 
+- **CFG-VSCODE** In VS Code's terminal, a file whose name matches a
+  pattern in `vscode_file_types` opens in a VS Code tab, where termapy would
+  otherwise open a system app. termapy's own editors are unchanged, a folder
+  still opens in the file manager, and a command or click that prints a file
+  still prints it in termapy's output. Outside VS Code, or when VS Code's `code` command is not found,
+  the file opens as before. The default lists the text files termapy uses,
+  and the TUI's VS Code banner names them at start.
+
 ### 4.3 Captures (CAP)
 
 - **CAP-REDIRECT** A command line that ends in `> <name>` writes what the

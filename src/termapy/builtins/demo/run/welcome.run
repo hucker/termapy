@@ -17,7 +17,7 @@
 /help.target
 /print
 /print   The buttons on the right run common actions, a reset among them.
-/print   Press Ctrl+P for the command palette.
+/print   Press Ctrl+P for the command palette (Alt+P in VS Code).
 /print ─────────────────────────────────────────────
 /print
 /term.echo.silent on

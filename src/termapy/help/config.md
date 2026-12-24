@@ -254,6 +254,16 @@ Here is an example config for a device called `iot_device`:
     "default_ui": "tui",
     "quiet_start": true,
     "vt100_hint": true,
+    "vscode_file_types": [
+        "*.py",
+        "*.md",
+        "*.json",
+        "*.txt",
+        "*.log",
+        "*.csv",
+        "*.toml",
+        "*.pro"
+    ],
     "cmd_prefix": "/",
     "cli_prompt": "$(CFG)> ",
     "cli_completion": true,
@@ -357,6 +367,7 @@ typed, and `/cfg cmd_delay_ms 50` keeps the number.
 | `default_ui`                  | `tui`                         | at the next start   | Default UI mode: `tui`, `cli`, or `vt100` |
 | `quiet_start`                 | `true`                        | at the next connect | Start quietly: the symbol table and device files, each a link (the TUI shows the path from the config root), `Connected: <port>` and any problem on screen; the load table, the full connect line and the resolved port go to the log (`/cfg.loaded` shows the table again). `false` shows them too |
 | `vt100_hint`                  | `true`                        | at the next start   | Show a VS Code key-capture tip in `--vt100` mode (set `false` to hide) |
+| `vscode_file_types`           | `[8 entries]`                 | now                 | In VS Code's terminal, a file whose name matches one of these patterns opens in a VS Code tab instead of the system app. The default lists `*.py`, `*.md`, `*.json`, `*.txt`, `*.log`, `*.csv`, `*.toml` and `*.pro`; `[]` keeps the system apps. termapy's own editors and folder links are unchanged |
 | `cmd_prefix`                  | `/`                           | now                 | Prefix for local REPL commands |
 | `cli_prompt`                  | `"$(CFG)> "`                  | now                 | Prompt string in CLI mode (supports variables) |
 | `cli_completion`              | `true`                        | now                 | Enable CLI tab completion, auto-suggest, and help toolbar |

@@ -80,6 +80,7 @@ $(BE) <- /port.baud_rate --json
 /cfg send_bare_enter
 /cfg cmd_prefix
 /cfg quiet_start
+/cfg vscode_file_types
 
 # ── REPL: config set (for the session; /cfg.save keeps it) ─────────────────
 /print === section: config set ===

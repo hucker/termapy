@@ -4196,3 +4196,25 @@ used most recently. A click in termapy's terminal makes that window the one.
 VS Code's remote `code` could open it in the local window; that is a later step.
 **Where:** `config.vscode_command`, `config.open_with_system`, the
 `vscode_file_types` row of `defaults.CFG_KEYS`, `tests/test_vscode_open.py`.
+
+## 2026-12-24 — A merge runs its narrow tests; the full suite runs every fifth merge
+
+The full suite takes about 8 minutes, and every merge waited for it. Most
+branches change one area and touch no hardware, so most of that time
+re-checked code the branch never reached.
+
+**A merge runs its narrow tests:** the test files of what the branch changed
+and of the modules it touches, plus the shared checks. Those are the guards,
+the architecture sync, both traceability checks, hygiene (ruff, the
+formatter, ty) and the CLI gold. The hand-off names the files it ran.
+
+**The full suite runs at release** (`release_prep`, with tox) **and on `main`
+after 5 merges since the last full run.** A local ref marks the last green
+run: `git update-ref refs/local/full-suite main`. `git rev-list --count
+--merges refs/local/full-suite..main` counts the merges since. The ref is
+under `refs/local/`, so no push sends it. CI still runs everything on each
+push.
+
+**The cost:** a branch that breaks something far from its own files is
+caught at the fifth merge or at release, and a later change fixes it.
+**Where:** CLAUDE.md "Testing", `tests/README.md`.

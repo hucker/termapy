@@ -49,8 +49,8 @@ Key files:
 - **Branch first; never edit on `main`.** Merge with `git merge --no-ff`.
 - Run `uv run ruff check --fix && uv run ruff format && uv run ty check
   --fix` (no paths: `pyproject.toml`'s excludes are the scope). All of
-  `ruff format --check`, `ruff check`, `ty check` and the test suite must be
-  clean; the pre-commit hook holds the first three, and so does
+  `ruff format --check`, `ruff check`, `ty check` and the merge's tests
+  ("Testing") must be clean; the pre-commit hook holds the first three, and so does
   `tests/test_hygiene.py` (registries `ruff-clean`, `ruff-formatted`,
   `ty-clean`). Never `--no-verify`, `ty --add-ignore` or `ruff
   --add-noqa`; a suppression carries its rule code and a reason
@@ -85,7 +85,7 @@ Key files:
 ## Development
 
 ```sh
-uv run pytest              # full suite, ~7 min; run before a merge
+uv run pytest              # full suite, ~8 min: at release, after 5 merges
 uv run pytest -m "not slow"  # still ~5 min: run the files you touched instead
 uv run termapy             # the app; uv run termapy --cfg-dir . uses cwd
 git config core.hooksPath .githooks   # once per clone
@@ -360,7 +360,15 @@ runs free-threaded and nothing turns the GIL on (`gil-stays-off`).
 
 ## Testing
 
-- `uv run pytest` before a merge (~7 min); for iteration, run the files you
+- **A merge runs its narrow tests:** the test files of what the branch
+  changed and of the modules it touches, and the shared checks
+  (`test_architecture`, `test_architecture_sync`, `test_traceability`,
+  `test_spec_traceability`, `test_hygiene`, `test_cli_gold`). The hand-off
+  names the files. **The full suite** (`uv run pytest`, ~8 min) runs at
+  release and on `main` after 5 merges since the last full run.
+  `git update-ref refs/local/full-suite main` marks a green run;
+  `git rev-list --count --merges refs/local/full-suite..main` counts the
+  merges since (decision 2026-12-24). For iteration, run the files you
   touched. Wall-clock tests carry `timing` and run alone
   (`timing-tests-run-alone`). Markers: ARCHITECTURE.md "Test markers".
 - **Two loopbacks, named every time:** `sw_loopback` is pyserial's

@@ -6,8 +6,10 @@ test follows (headers, AAA comments, asserts, no mocks) are in CLAUDE.md
 
 ## Running it
 
-- `uv run pytest` runs the whole suite in parallel (about 7 minutes on an
-  8-thread Windows machine). Run it before every merge.
+- `uv run pytest` runs the whole suite in parallel (about 8 minutes on an
+  8-thread Windows machine). It runs at release, and on `main` after 5
+  merges since the last full run; a merge runs its narrow tests (CLAUDE.md
+  "Testing").
 - `uv run pytest -m "not slow"` skips the subprocess, real-loopback and
   sleep-based tests, but the time is spread across the whole suite, so it
   still takes about 5 minutes; while iterating, run the files you touched.

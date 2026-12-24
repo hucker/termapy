@@ -374,9 +374,16 @@ runs free-threaded and nothing turns the GIL on (`gil-stays-off`).
 - **Two loopbacks, named every time:** `sw_loopback` is pyserial's
   `loop://`, runs anywhere (`sw-loopback-labeled`); `hw_loopback` is the
   jumpered adapter, gated, never on GitHub (`hw-loopback-never-on-github`,
-  `hw-loopback-demanded-fails-loud`). Run it before a merge whenever the
-  adapter is attached: `uv run pytest --run-hw-loopback -m hw_loopback -n 0
-  --no-cov`. tests/README.md has the rest.
+  `hw-loopback-demanded-fails-loud`). A branch that changes serial I/O
+  (`serial_engine.py`, `serial_port.py`, `port_control.py`,
+  `port_server.py`, `zmodem_transport.py`, `protocol/`) runs every
+  `sw_loopback` test (`uv run pytest -m sw_loopback`) and, with the adapter
+  attached, the hardware loopback (`uv run pytest --run-hw-loopback -m
+  hw_loopback -n 0 --no-cov`). Other branches skip both; release runs both.
+  A branch that changes a board (`boards/`, its firmware included) or the
+  XMODEM host (`xfer.py`, `_xmodem_handlers.py`, `vendor/xmodem.py`) runs
+  the board suite with the boards attached (`uv run pytest --run-hw-board
+  -m hw_board -n 0 --no-cov`). tests/README.md has the rest.
 - Every test opens with a one-line docstring header saying what it pins,
   never "Test that ..." (`test-headers`).
 - AAA comments (`# Arrange`, `# Act`, `# Assert`) mark the phases of a test

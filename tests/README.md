@@ -44,8 +44,9 @@ Say which one you mean, by label, every time.
   - Run it serially and without coverage: `uv run pytest --run-hw-loopback
     -m hw_loopback -n 0 --no-cov`. CPU contention under the parallel suite
     fakes the data-loss signature it exists to catch.
-  - Run it before handing a branch for merge whenever the adapter is
-    attached; `release_prep` requires it (decision 2026-10-13). A skip is
+  - Run it, and every `sw_loopback` test, before a merge whose branch
+    changes serial I/O, whenever the adapter is attached (CLAUDE.md
+    "Testing"); `release_prep` requires it (decision 2026-10-13). A skip is
     reported as a skip, never as a pass.
   - It covers what `FakeSerial` and `sw_loopback` cannot show: neither has
     an OS driver, a bridge FIFO or real baud pacing, so neither can drop a
@@ -53,6 +54,20 @@ Say which one you mean, by label, every time.
     tests write tens of KB at speed, harmless into a jumper and unacceptable
     into a device. Its tests share an `xdist_group` (one process may hold the
     port), hence `--dist loadgroup` in `addopts`.
+
+## The board suite
+
+- **`hw_board`** drives the MicroPython boards termapy ships (Pico,
+  ESP32-S3) over USB serial: XMODEM round trips and the board's own
+  commands (`tests/test_hw_board.py`). Each board is found by the VID:PID
+  in its `BOARDS` row.
+- It is deselected unless `--run-hw-board`. A board that is absent, or
+  runs other firmware, skips; `--require-hw-board` makes it fail. It never
+  runs on GitHub Actions (`hw-board-never-on-github`).
+- Run it before a merge whose branch changes a board or the XMODEM host,
+  with the boards attached: `uv run pytest --run-hw-board -m hw_board -n 0
+  --no-cov` (CLAUDE.md "Testing"). The release does not run it.
+- The Arduino boards have no bench suite.
 
 ## Coverage
 

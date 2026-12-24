@@ -4217,4 +4217,15 @@ push.
 
 **The cost:** a branch that breaks something far from its own files is
 caught at the fifth merge or at release, and a later change fixes it.
+
+**Loopbacks go with serial I/O.** A branch that changes serial I/O runs every
+`sw_loopback` test and, with the adapter attached, the hardware loopback.
+Serial I/O is the engine, the port, port control, the port server, ZMODEM and
+`protocol/`. Other branches skip both, and release runs both. The hardware
+loopback had been due at every merge while the adapter was attached. It needs
+COM7 free, which can mean closing a session, a cost a branch that changes no
+port does not justify. The board suite (`hw_board`) follows the same pattern:
+a branch that changes a board or the XMODEM host runs it with the boards
+attached. The release does not run it, since that would need both boards on
+current firmware at every release.
 **Where:** CLAUDE.md "Testing", `tests/README.md`.

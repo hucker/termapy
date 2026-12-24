@@ -19,12 +19,16 @@
 #define MESSAGE_MAX 128u
 
 /** The monitor's own commands, answered before the table is looked at. */
-#define BUILTIN_COUNT 3u
-static const char *const sBuiltinNames[BUILTIN_COUNT] = { "help", "json", "reset" };
+#define BUILTIN_COUNT 5u
+static const char *const sBuiltinNames[BUILTIN_COUNT] = {
+	"help", "json", "reset", "build", "profile",
+};
 static const char *const sBuiltinHelp[BUILTIN_COUNT] = {
 	"list the commands; help <command> for one",
 	"the reply framing: on for JSON-RPC, off for text",
 	"restart the board: reset soft restarts the program, reset hard the chip",
+	"this firmware's build id: a hash of the files it was built from",
+	"this board's termapy profile, as JSON",
 };
 
 /** The first words of the ready line, before the board's name. */
@@ -42,6 +46,8 @@ static TermapyMonitor_Reset sSoftP;                  /* reset soft's restart    
 static TermapyMonitor_Reset sHardP;                  /* reset hard's restart    */
 static TermapyMonitor_Reset sPendingP;               /* to run once replied     */
 static const char *sNameP;                           /* the ready line's name   */
+static const char *sBuildP;                          /* build's answer          */
+static const char *sProfileP;                        /* profile's answer        */
 
 /* -- Text helpers -------------------------------------------------------- */
 
@@ -290,6 +296,26 @@ static void Reset(const char *argsP)
 	sPendingP = resetP;
 }
 
+/** ``build`` and ``profile``: what SetBuild gave, ``valueP``; neither takes an argument. */
+static void Given(const char *argsP, const char *nameP, const char *valueP, bool raw)
+{
+	sMessage[0] = '\0';
+	if (*argsP != '\0') {
+		Append("usage: ");
+		Append(nameP);
+		TermapyMonitor_Fail(sMessage, TERMAPY_MONITOR_BAD_ARGS);
+	} else if (valueP == NULL) {
+		Append("no ");
+		Append(raw ? "profile" : "build id");
+		Append(" on this board");
+		TermapyMonitor_Fail(sMessage, TERMAPY_MONITOR_BAD_ARGS);
+	} else if (raw) {
+		TermapyJson_ReplyRaw(valueP);
+	} else {
+		TermapyJson_Reply(valueP);
+	}
+}
+
 /* -- Answering a line ---------------------------------------------------- */
 
 /** Answer the line in ``lineP``, which may be trimmed in place. */
@@ -342,6 +368,10 @@ static void Respond(char *lineP)
 		Framing(argsP);
 	} else if (index == 2u) {
 		Reset(argsP);
+	} else if (index == 3u) {
+		Given(argsP, "build", sBuildP, false);
+	} else if (index == 4u) {
+		Given(argsP, "profile", sProfileP, true);
 	} else {
 		const TermapyMonitor_Command *commandP = &sTableP[index - BUILTIN_COUNT];
 		if (!commandP->native) {
@@ -421,6 +451,12 @@ void TermapyMonitor_SetResets(TermapyMonitor_Reset softP, TermapyMonitor_Reset h
 {
 	sSoftP = softP;
 	sHardP = hardP;
+}
+
+void TermapyMonitor_SetBuild(const char *buildP, const char *profileP)
+{
+	sBuildP = buildP;
+	sProfileP = profileP;
 }
 
 void TermapyMonitor_Ready(const char *nameP)

@@ -4,7 +4,7 @@
 > Do not edit it by hand. Regenerate it with
 > `uv run python tests/test_spec_traceability.py`.
 
-**20 requirements: 19 tested, 1 not tested** (the reasons are in `UNTESTED`). **1 not met yet**: a test marked `xfail` shows the requirement failing today.
+**23 requirements: 22 tested, 1 not tested** (the reasons are in `UNTESTED`). **1 not met yet**: a test marked `xfail` shows the requirement failing today.
 
 Rules are the rows of `docs/rules.md` whose statement says it serves the requirement:
 the architecture that keeps the promise, each rule with its own guard.
@@ -53,3 +53,11 @@ the architecture that keeps the promise, each rule with its own guard.
 | Requirement | Behavior | Tests | Rules |
 | --- | --- | --- | --- |
 | **LOG-FINGERPRINT** | `/log.fingerprint` writes where termapy runs into the session log, so a report of a slow or broken session can be compared with a good one. It names the Python that runs termapy and how that Python was built, the CPU count, a timed CPU check and the terminal's size. It also lists each Python or Textual setting in the environment. On Windows it adds the CPU's name, the memory, the GPUs and their drivers, the displays, the terminals' GPU preference, and the power source and mode. It names no person or machine: no host name, no network address, and a path under the home folder starts with `~`. Its reply links the log. `--show` also prints the fingerprint. With no config loaded there is no session log: it shows the fingerprint on screen and says why. | `test_a_python_or_textual_setting_is_listed`, `test_elsewhere_the_sections_say_they_were_not_read`, `test_no_host_name_and_the_home_folder_is_a_tilde`, `test_on_windows_graphics_and_power_are_read`, `test_the_cpu_check_times_python_here`, `test_the_fingerprint_reply_links_the_log`, `test_the_report_names_the_python_and_the_cpu_count`, `test_the_terminal_section_gives_its_size`, `test_with_no_config_the_fingerprint_shows_on_screen`, `test_with_no_session_log_the_page_shows_and_says_why`, `test_with_no_setting_the_report_says_none_is_set` |  |
+
+## BOARD: Boards
+
+| Requirement | Behavior | Tests | Rules |
+| --- | --- | --- | --- |
+| **BOARD-BUILD** | A board running termapy's firmware answers `build` with its build id. The id comes from the files the firmware is built from, its profile among them, so the same files always give the same id, and a change to any of them gives another. | `test_a_build_file_from_other_firmware_is_stale_and_replaced`, `test_a_json_request_for_build_gets_the_id_and_the_request_s_id`, `test_a_table_naming_build_or_profile_is_refused_by_both_monitors`, `test_build_answers_the_id_and_profile_the_json_object`, `test_each_board_has_its_own_id_of_eight_hex_digits`, `test_line_endings_do_not_change_the_id_and_a_byte_or_a_name_does`, `test_the_c_and_micropython_monitors_answer_build_and_profile_alike`, `test_the_c_build_header_compiles_to_the_id_and_the_profile`, `test_the_python_build_file_holds_the_id_and_the_profile` |  |
+| **BOARD-PROFILE** | A board running termapy's firmware answers `profile` with its own profile, and `/profile.load cmd=profile` loads it in text or JSON framing. A board with no profile says so. | `test_a_board_with_no_profile_says_so_through_profile_load`, `test_a_reply_still_in_flight_before_the_profile_is_passed_over`, `test_build_answers_the_id_and_profile_the_json_object`, `test_profile_is_the_shipped_profile_and_help_lists_its_commands`, `test_profile_load_takes_it_from_the_board`, `test_profile_load_takes_the_board_s_profile_in_either_framing`, `test_the_c_and_micropython_monitors_answer_build_and_profile_alike`, `test_the_c_build_header_compiles_to_the_id_and_the_profile`, `test_the_python_build_file_holds_the_id_and_the_profile` |  |
+| **BOARD-FRESH** | The board suite never tests old firmware on an Arduino board. When the board's build id differs from the one termapy ships, the suite builds and uploads the shipped firmware first, and fails if the id still differs. It uploads only to a board already running termapy's Arduino firmware for that board, so it never changes what a board runs. | `test_the_board_runs_the_build_termapy_ships` |  |

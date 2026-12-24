@@ -121,8 +121,8 @@ def board_port(request, pytestconfig: pytest.Config):
         if "xmodem" not in help_line.lower() or "unknown" in help_line.lower():
             _rig_unusable(
                 pytestconfig,
-                f"the {board.name} has no 'xmodem' command -- copy the current firmware first: "
-                "uvx mpremote connect <port> cp termapy_json.py termapy_xmodem.py : + reset",
+                f"the {board.name} has no 'xmodem' command -- copy the current device code "
+                f"first: /board.firmware {board.name} prints the line that does it",
             )
         yield board, port, board_id
     finally:
@@ -255,8 +255,8 @@ def board_machine(board_json, pytestconfig: pytest.Config):
     if "error" in json.loads(_json_ask(port, "help machine")):
         _rig_unusable(
             pytestconfig,
-            "the board has no 'machine' object -- copy the current firmware first: "
-            "uvx mpremote connect <port> cp main.py termapy_json.py : + reset",
+            "the board has no 'machine' object -- copy the current device code first: "
+            "/board.firmware <board> prints the line that does it",
         )
     return port
 

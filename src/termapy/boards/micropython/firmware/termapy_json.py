@@ -36,6 +36,11 @@ board running this exactly as to one running the C:
   is out: ``machine.soft_reset()`` (MicroPython and main.py start again) or
   ``machine.reset()`` (the chip).  Bare ``reset`` never restarts: it is a
   usage error, as is any other word.
+- ``build`` answers the firmware's build id and ``profile`` its termapy
+  profile, the JSON object as the result: the ``build=`` and ``profile=``
+  main.py passes from the termapy_build.py termapy writes beside the device
+  code.  Neither takes an argument.  A board given none refuses them, ``no
+  build id on this board``, ``no profile on this board``.
 - ``ready(name)``, which main.py calls once the monitor is built, writes
   ``termapy monitor ready: <name>`` in text, the line termapy's profile
   waits for to know the board is up after a reset.
@@ -111,6 +116,13 @@ RESET_DRAIN_MS = 50
 READY_TEXT = "termapy monitor ready: "
 
 
+class Raw:
+    """A reply value that is JSON text already: spliced as the result, or written as one text line."""
+
+    def __init__(self, text):
+        self.text = text
+
+
 class CommandError(Exception):
     """A handler's refusal: ``ERR <message>`` in text, an error envelope in JSON."""
 
@@ -184,6 +196,8 @@ def _dumps(value):
 
 def _text_lines(value):
     """The text-framing lines of a reply value: one per item, one per key."""
+    if isinstance(value, Raw):
+        return [value.text]
     if isinstance(value, bool):
         return ["true" if value else "false"]
     if isinstance(value, list):
@@ -304,13 +318,27 @@ class Monitor:
             board that way, run after the reply is out; a kind missing or
             None is refused.  ``soft_reset`` and ``hard_reset`` when
             omitted.
+        build: What ``build`` answers, termapy_build.py's ``BUILD``; None
+            when the board has none.
+        profile: What ``profile`` answers, termapy_build.py's ``PROFILE``,
+            compact JSON spliced as the result; None when the board has none.
 
     Raises:
         ValueError: A command or an object reuses the name of one the
             monitor answers itself, or of another table's.
     """
 
-    def __init__(self, commands, write=None, native=None, read=None, objects=None, resets=None):
+    def __init__(
+        self,
+        commands,
+        write=None,
+        native=None,
+        read=None,
+        objects=None,
+        resets=None,
+        build=None,
+        profile=None,
+    ):
         # The monitor's own commands, in the table's shape.
         self.builtins = {
             "help": ("list the commands; help <command> for one", self._help),
@@ -320,7 +348,14 @@ class Monitor:
                 self._reset,
             ),
             "xmodem": ("transfer a file over XMODEM: xmodem recv|send", self._xmodem),
+            "build": (
+                "this firmware's build id: a hash of the files it was built from",
+                self._build,
+            ),
+            "profile": ("this board's termapy profile, as JSON", self._profile),
         }
+        self.build_id = build
+        self.profile_text = profile
         native = native or {}
         for table in (commands, native):
             for name in table:
@@ -596,6 +631,22 @@ class Monitor:
         self._pending = restart
         return "resetting"
 
+    def _build(self, args):
+        """``build``: the firmware's build id."""
+        if args:
+            raise CommandError("usage: build")
+        if self.build_id is None:
+            raise CommandError("no build id on this board")
+        return self.build_id
+
+    def _profile(self, args):
+        """``profile``: the board's termapy profile, its JSON spliced as the result."""
+        if args:
+            raise CommandError("usage: profile")
+        if self.profile_text is None:
+            raise CommandError("no profile on this board")
+        return Raw(self.profile_text)
+
     def _help(self, args):
         """``help``: every command's one-line help, in name order; ``help <command>``: that command's."""
         table = self.help_table
@@ -674,7 +725,8 @@ class Monitor:
     def _result(self, value):
         """Reply with ``value`` in the framing in force."""
         if self.json:
-            self._envelope('"result":' + _dumps(value))
+            text = value.text if isinstance(value, Raw) else _dumps(value)
+            self._envelope('"result":' + text)
         else:
             for line in _text_lines(value):
                 self.write(line + "\r\n")

@@ -15,8 +15,11 @@
  *                         arriving together
  *   #long <n>          -> n 'x' bytes, then '\n', through Feed
  *   #answer <text>     -> TermapyMonitor_Answer(text)
- *   #reserved          -> TermapyMonitor_Init with a table that reuses "help";
- *                         prints "refused" or "installed"
+ *   #reserved {name}   -> TermapyMonitor_Init with a table that reuses a name
+ *                         the monitor answers itself, "help" when none is
+ *                         given; prints "refused" or "installed"
+ *   #build <id> <json> -> TermapyMonitor_SetBuild(id, json); the JSON has no
+ *                         spaces
  *   #ready <name>      -> TermapyMonitor_Ready(name)
  *   #noresets          -> TermapyMonitor_SetResets(NULL, NULL)
  *
@@ -130,7 +133,8 @@ static const TermapyMonitor_Command sCommands[] = {
 	{ "MEM.R", "read memory: MEM.R <addr> <len>, the address in hex", MemNative, true },
 };
 
-static const TermapyMonitor_Command sBadTable[] = {
+/* Its second row's name is the #reserved directive's. */
+static TermapyMonitor_Command sBadTable[] = {
 	{ "led", "the LED", CmdLed, false },
 	{ "help", "a name the monitor answers itself", CmdLed, false },
 };
@@ -152,6 +156,9 @@ int main(void)
 	static const TermapyJson_Ops jsonOps = { Put, FmtFloat };
 	char line[4096];
 	static char name[64];
+	static char reserved[16];
+	static char build[32];
+	static char profile[1024];
 
 #ifdef _WIN32
 	_setmode(_fileno(stdout), _O_BINARY);
@@ -188,9 +195,19 @@ int main(void)
 			TermapyMonitor_Ready(name);
 		} else if (strcmp(line, "#noresets") == 0) {
 			TermapyMonitor_SetResets(NULL, NULL);
-		} else if (strcmp(line, "#reserved") == 0) {
-			bool installed = TermapyMonitor_Init(sBadTable, sizeof sBadTable / sizeof sBadTable[0]);
+		} else if (strncmp(line, "#reserved", 9) == 0) {
+			bool installed;
+			strncpy(reserved, line[9] == ' ' ? line + 10 : "help", sizeof reserved - 1u);
+			sBadTable[1].nameP = reserved;
+			installed = TermapyMonitor_Init(sBadTable, sizeof sBadTable / sizeof sBadTable[0]);
 			fputs(installed ? "installed\n" : "refused\n", stdout);
+		} else if (strncmp(line, "#build ", 7) == 0) {
+			/* SetBuild keeps the pointers, so both outlive this line. */
+			const char *spaceP = strchr(line + 7, ' ');
+			size_t length = spaceP != NULL ? (size_t)(spaceP - (line + 7)) : strlen(line + 7);
+			memcpy(build, line + 7, length < sizeof build ? length : sizeof build - 1u);
+			strncpy(profile, spaceP != NULL ? spaceP + 1 : "", sizeof profile - 1u);
+			TermapyMonitor_SetBuild(build, profile);
 		} else {
 			FeedText(line);
 			(void)TermapyMonitor_Feed('\n');

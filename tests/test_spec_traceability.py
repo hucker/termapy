@@ -36,6 +36,7 @@ AREAS: dict[str, str] = {
     "CFG": "Configs",
     "CAP": "Captures",
     "LOG": "Session log",
+    "BOARD": "Boards",
     "NFR": "Non-functional",
 }
 

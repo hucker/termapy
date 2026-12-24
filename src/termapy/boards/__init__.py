@@ -53,7 +53,7 @@ from termapy.config import (
     write_config_file,
 )
 from termapy.defaults import cfg_value
-from termapy.firmware import copy_files
+from termapy.firmware import copy_files, write_files
 from termapy.folders import FIRMWARE, PROFILE_SUFFIX, RUN, data_folder, ensure_folder, read_atomic
 
 # The port list and the package's files are read where a command asks for
@@ -75,11 +75,14 @@ class Runtime:
         folder: Where the shared files are, as folder names under the
             ``termapy`` package (``("boards", "micropython", "firmware")``).
         files: The shared device code, one copy for every board on it.
+        build_file: The file ``build_file()`` writes beside the device code,
+            which gives the monitor its ``build`` and ``profile`` answers.
     """
 
     name: str
     folder: tuple[str, ...]
     files: tuple[str, ...] = ()
+    build_file: str = ""
 
 
 # The command monitor, the MEM commands and the XMODEM responder, on every
@@ -88,6 +91,7 @@ MICROPYTHON = Runtime(
     "MicroPython",
     ("boards", "micropython", "firmware"),
     ("termapy_json.py", "termapy_mem.py", "termapy_xmodem.py"),
+    build_file="termapy_build.py",
 )
 
 # The C command monitor and the modules under it, on every Arduino board: the
@@ -104,6 +108,7 @@ ARDUINO = Runtime(
         "termapy_mem.c",
         "termapy_mem.h",
     ),
+    build_file="termapy_build.h",
 )
 
 
@@ -154,8 +159,8 @@ BOARDS: tuple[Board, ...] = (
         without_runtime_usb=("2E8A:0003", "2E8A:000A"),
         firmware=("main.py",),
         flash=(
-            "Flash MicroPython (RPI_PICO), then copy main.py, termapy_json.py, "
-            "termapy_mem.py and termapy_xmodem.py to the board."
+            "Flash MicroPython (RPI_PICO), then copy the device code to the board: "
+            "main.py and the termapy_*.py files."
         ),
         install="uvx mpremote connect {port} cp {files} : + reset",
     ),
@@ -173,8 +178,8 @@ BOARDS: tuple[Board, ...] = (
         firmware=("main.py",),
         flash=(
             "Flash MicroPython (ESP32_GENERIC_S3, the SPIRAM_OCT build on an octal-PSRAM "
-            "module such as N8R8 or N16R8) with esptool, then copy main.py, "
-            "termapy_json.py, termapy_mem.py and termapy_xmodem.py to the board."
+            "module such as N8R8 or N16R8) with esptool, then copy the device code to "
+            "the board: main.py and the termapy_*.py files."
         ),
         install="uvx mpremote connect {port} cp {files} : + reset",
     ),
@@ -467,27 +472,131 @@ def copy_name(path: Path, folder: Path) -> str:
     return f"{folder.name}{SKETCH_SUFFIX}" if path.suffix == SKETCH_SUFFIX else path.name
 
 
+# A build id's length in hex digits: 32 bits, plenty to tell one board's builds apart.
+BUILD_ID_DIGITS = 8
+
+
+def build_id(board: Board) -> str:
+    """The build id of the firmware termapy ships for ``board``: what its ``build`` command answers.
+
+    The id of every file the firmware is built from: the board's device
+    code, its runtime's and its profile (``build_id_of``).
+    """
+    return build_id_of([*firmware_paths(board), profile_source(board)])
+
+
+def build_id_of(paths: Sequence[Path]) -> str:
+    """The build id of ``paths``: the first ``BUILD_ID_DIGITS`` hex digits, uppercase, of their SHA-256.
+
+    Each file counts by name and contents, with CRLF read as LF as
+    ``stale_files`` reads them, so the same files give the same id on any
+    machine and checkout, and a change to any of them gives another.
+    """
+    import hashlib
+
+    digest = hashlib.sha256()
+    for path in paths:
+        digest.update(path.name.encode("ascii") + b"\0" + _lf(path.read_bytes()) + b"\0")
+    return digest.hexdigest()[:BUILD_ID_DIGITS].upper()
+
+
+# How many characters of the profile's JSON go on one line of the build file.
+_PROFILE_CHUNK = 64
+
+
+def _c_build_text(ident: str, chunks: list[str]) -> str:
+    """``termapy_build.h``: the id and the profile as C string literals.
+
+    ``?`` is escaped too, so no ``??`` in the profile reads as a trigraph
+    under a strict C99 compiler.
+    """
+
+    def literal(chunk: str) -> str:
+        escaped = chunk.replace("\\", "\\\\").replace('"', '\\"').replace("?", "\\?")
+        return f'"{escaped}"'
+
+    profile = "".join(f" \\\n\t{literal(chunk)}" for chunk in chunks)
+    return (
+        "/* termapy_build.h: this firmware's build id and profile, which the\n"
+        " * monitor's build and profile commands answer (TermapyMonitor_SetBuild).\n"
+        " * termapy writes it beside the device code; do not edit it. */\n"
+        "\n"
+        "#ifndef TERMAPY_BUILD_H\n"
+        "#define TERMAPY_BUILD_H\n"
+        "\n"
+        f'#define TERMAPY_BUILD "{ident}"\n'
+        "\n"
+        f"#define TERMAPY_PROFILE{profile}\n"
+        "\n"
+        "#endif\n"
+    )
+
+
+def _python_build_text(ident: str, chunks: list[str]) -> str:
+    """``termapy_build.py``: the id and the profile as Python string literals."""
+    profile = "".join(f"\n    {chunk!r}" for chunk in chunks)
+    return (
+        '"""termapy_build.py: this firmware\'s build id and profile, which the\n'
+        "monitor's build and profile commands answer (Monitor's build= and\n"
+        "profile=).  termapy writes it beside the device code; do not edit it.\n"
+        '"""\n'
+        "\n"
+        f'BUILD = "{ident}"\n'
+        f"PROFILE = ({profile}\n)\n"
+    )
+
+
+# The build file's form, by its extension: one row per language a runtime runs.
+_BUILD_TEXT = {".h": _c_build_text, ".py": _python_build_text}
+
+
+def build_file(board: Board) -> tuple[str, bytes]:
+    """The file that gives the board's firmware its build id and profile: its name and bytes.
+
+    Never shipped: ``copy_firmware`` writes it beside the device code, and
+    ``stale_files`` counts it as one of the copies.  The profile is the
+    board's, as compact JSON, ASCII only (registry ``firmware-ascii-only``).
+    """
+    profile = json.dumps(
+        json.loads(read_atomic(profile_source(board))), separators=(",", ":"), ensure_ascii=True
+    )
+    chunks = [profile[at : at + _PROFILE_CHUNK] for at in range(0, len(profile), _PROFILE_CHUNK)]
+    name = board.runtime.build_file
+    text = _BUILD_TEXT[Path(name).suffix](build_id(board), chunks)
+    return name, text.encode("ascii")
+
+
+def firmware_contents(board: Board, folder: Path) -> list[tuple[str, bytes]]:
+    """What a firmware folder for ``board`` holds: each file's name in ``folder`` and its bytes.
+
+    The shipped device code in ``firmware_paths`` order, then the build file.
+    """
+    shipped = [(copy_name(path, folder), path.read_bytes()) for path in firmware_paths(board)]
+    return [*shipped, build_file(board)]
+
+
 def copy_firmware(board: Board, folder: Path) -> list[Path]:
-    """Write the board's device code into ``folder``; never over an existing file.
+    """Write the board's device code and its build file into ``folder``; never over an existing file.
 
     Raises:
         FileExistsError: Its message is the path that already exists.
         OSError: The folder could not be created or a file not written.
     """
-    return copy_files([(path, copy_name(path, folder)) for path in firmware_paths(board)], folder)
+    return write_files(firmware_contents(board, folder), folder)
 
 
 @dataclass(frozen=True)
 class Stale:
-    """A config's copy of a file the board's starter ships, which differs from the shipped one.
+    """A config's copy of a file the board's starter ships, which differs from what termapy would write.
 
     Attributes:
-        source: The file the installed termapy ships.
+        content: The bytes the installed termapy would write: a shipped
+            file's, or the build file's.
         destination: The config's copy, which ``replace_stale`` writes
             over; it may be missing.
     """
 
-    source: Path
+    content: bytes
     destination: Path
 
 
@@ -505,30 +614,30 @@ def stale_files(board: Board, config_path: Path) -> list[Stale]:
         config_path: The config's ``.cfg``.
 
     Returns:
-        The profile first if it differs, then the device code in
-        ``firmware_paths`` order, then the scripts.
+        The profile first if it differs, then the device code and the build
+        file in ``firmware_contents`` order, then the scripts.
     """
     folder = config_path.parent
-    pairs = [(profile_source(board), folder / profile_name(config_path.stem))]
+    pairs = [(profile_source(board).read_bytes(), folder / profile_name(config_path.stem))]
     code = folder / FIRMWARE
-    pairs += [(path, code / copy_name(path, code)) for path in firmware_paths(board)]
+    pairs += [(content, code / name) for name, content in firmware_contents(board, code)]
     scripts = data_folder(config_path, RUN)
-    pairs += [(path, scripts / path.name) for path in run_paths(board)]
+    pairs += [(path.read_bytes(), scripts / path.name) for path in run_paths(board)]
     return [
-        Stale(source, destination)
-        for source, destination in pairs
-        if not destination.is_file() or _text(destination) != _text(source)
+        Stale(content, destination)
+        for content, destination in pairs
+        if not destination.is_file() or _lf(destination.read_bytes()) != _lf(content)
     ]
 
 
-def _text(path: Path) -> bytes:
-    """A shipped text file's bytes with CRLF read as LF.
+def _lf(data: bytes) -> bytes:
+    """A text file's bytes with CRLF read as LF.
 
     A git checkout on Windows can write the shipped files with CRLF, so a
     copy made from another checkout differs in line endings alone; that is
     not a change.
     """
-    return path.read_bytes().replace(b"\r\n", b"\n")
+    return data.replace(b"\r\n", b"\n")
 
 
 def replace_stale(stale: Sequence[Stale]) -> None:
@@ -540,14 +649,22 @@ def replace_stale(stale: Sequence[Stale]) -> None:
     for item in stale:
         if item.destination.parent.name in (FIRMWARE, RUN):
             ensure_folder(item.destination.parent)
-        item.destination.write_bytes(item.source.read_bytes())
+        item.destination.write_bytes(item.content)
 
 
 def profile_revision(path: Path) -> str:
     """A profile file's ``profile_revision``, or ``""`` when it has none or cannot be read."""
     try:
-        revision = json.loads(read_atomic(path)).get("profile_revision", "")
-    except (OSError, ValueError, AttributeError):
+        return profile_revision_in(read_atomic(path))
+    except OSError:
+        return ""
+
+
+def profile_revision_in(data: bytes) -> str:
+    """The ``profile_revision`` of a profile's bytes, or ``""`` when it has none or is not JSON."""
+    try:
+        revision = json.loads(data).get("profile_revision", "")
+    except (ValueError, AttributeError):
         return ""
     return revision if isinstance(revision, str) else ""
 

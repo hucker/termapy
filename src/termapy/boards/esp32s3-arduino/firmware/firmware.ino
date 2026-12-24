@@ -8,9 +8,10 @@
 //
 // The commands are the rows of kCommands below, each a name, a one-line
 // help and a handler; a new command is a handler and a row.  The monitor
-// (termapy_monitor.c) answers three of its own: help lists every command
-// with its help line, json {on|off} switches the reply framing, and reset
-// soft|hard restarts the board through ResetSoft and ResetHard below.  The
+// (termapy_monitor.c) answers five of its own: help lists every command
+// with its help line, json {on|off} switches the reply framing, reset
+// soft|hard restarts the board through ResetSoft and ResetHard below, and
+// build and profile answer the build id and profile termapy_build.h gives.  The
 // MEM rows give termapy's /mem.* the chip's data RAM, kRegions.
 //
 // termapy_monitor.c is the C twin of the monitor termapy's MicroPython
@@ -20,6 +21,9 @@
 // profile for this board describes these commands, so they show in /help and
 // reach an MCP agent as typed tools.
 
+// termapy_build.h, which termapy writes beside this file, gives the build id
+// and profile that the monitor's build and profile commands answer.
+#include "termapy_build.h"
 #include "termapy_json.h"
 #include "termapy_mem.h"
 #include "termapy_monitor.h"
@@ -211,6 +215,7 @@ void setup()
 	TermapyMem_Init(&memOps);
 	TermapyMonitor_Init(kCommands, sizeof kCommands / sizeof kCommands[0]);
 	TermapyMonitor_SetResets(ResetSoft, ResetHard);
+	TermapyMonitor_SetBuild(TERMAPY_BUILD, TERMAPY_PROFILE);
 	// The line termapy waits for after a reset, to know the board is up.
 	TermapyMonitor_Ready("ESP32-S3 DevKitC-1");
 }

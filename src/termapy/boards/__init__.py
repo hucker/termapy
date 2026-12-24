@@ -504,8 +504,26 @@ def build_id_of(paths: Sequence[Path]) -> str:
 _PROFILE_CHUNK = 64
 
 
-def _c_build_text(ident: str, chunks: list[str]) -> str:
-    """``termapy_build.h``: the id and the profile as C string literals.
+@dataclass(frozen=True)
+class BuildFacts:
+    """What a build file gives the monitor: the build id, revision, date and profile.
+
+    Attributes:
+        ident: The build id (``build_id``).
+        rev: The profile's ``profile_revision``, the revision a person
+            remembers.
+        date: The profile's ``profile_date``, that revision's date.
+        chunks: The profile's compact JSON, cut into lines.
+    """
+
+    ident: str
+    rev: str
+    date: str
+    chunks: list[str]
+
+
+def _c_build_text(facts: BuildFacts) -> str:
+    """``termapy_build.h``: the id, revision, date and profile as C string literals.
 
     ``?`` is escaped too, so no ``??`` in the profile reads as a trigraph
     under a strict C99 compiler.
@@ -515,16 +533,19 @@ def _c_build_text(ident: str, chunks: list[str]) -> str:
         escaped = chunk.replace("\\", "\\\\").replace('"', '\\"').replace("?", "\\?")
         return f'"{escaped}"'
 
-    profile = "".join(f" \\\n\t{literal(chunk)}" for chunk in chunks)
+    profile = "".join(f" \\\n\t{literal(chunk)}" for chunk in facts.chunks)
     return (
-        "/* termapy_build.h: this firmware's build id and profile, which the\n"
-        " * monitor's build and profile commands answer (TermapyMonitor_SetBuild).\n"
-        " * termapy writes it beside the device code; do not edit it. */\n"
+        "/* termapy_build.h: this firmware's build id, revision, date and profile,\n"
+        " * which the monitor's build and profile commands and its ready line answer\n"
+        " * (TermapyMonitor_SetBuild).  termapy writes it beside the device code;\n"
+        " * do not edit it. */\n"
         "\n"
         "#ifndef TERMAPY_BUILD_H\n"
         "#define TERMAPY_BUILD_H\n"
         "\n"
-        f'#define TERMAPY_BUILD "{ident}"\n'
+        f"#define TERMAPY_BUILD {literal(facts.ident)}\n"
+        f"#define TERMAPY_REV {literal(facts.rev)}\n"
+        f"#define TERMAPY_DATE {literal(facts.date)}\n"
         "\n"
         f"#define TERMAPY_PROFILE{profile}\n"
         "\n"
@@ -532,16 +553,19 @@ def _c_build_text(ident: str, chunks: list[str]) -> str:
     )
 
 
-def _python_build_text(ident: str, chunks: list[str]) -> str:
-    """``termapy_build.py``: the id and the profile as Python string literals."""
-    profile = "".join(f"\n    {chunk!r}" for chunk in chunks)
+def _python_build_text(facts: BuildFacts) -> str:
+    """``termapy_build.py``: the id, revision, date and profile as Python string literals."""
+    profile = "".join(f"\n    {chunk!r}" for chunk in facts.chunks)
     return (
-        '"""termapy_build.py: this firmware\'s build id and profile, which the\n'
-        "monitor's build and profile commands answer (Monitor's build= and\n"
-        "profile=).  termapy writes it beside the device code; do not edit it.\n"
+        '"""termapy_build.py: this firmware\'s build id, revision, date and profile,\n'
+        "which the monitor's build and profile commands and its ready line answer\n"
+        "(Monitor's build=, rev=, date= and profile=).  termapy writes it beside\n"
+        "the device code; do not edit it.\n"
         '"""\n'
         "\n"
-        f'BUILD = "{ident}"\n'
+        f"BUILD = {json.dumps(facts.ident)}\n"
+        f"REV = {json.dumps(facts.rev)}\n"
+        f"DATE = {json.dumps(facts.date)}\n"
         f"PROFILE = ({profile}\n)\n"
     )
 
@@ -551,18 +575,24 @@ _BUILD_TEXT = {".h": _c_build_text, ".py": _python_build_text}
 
 
 def build_file(board: Board) -> tuple[str, bytes]:
-    """The file that gives the board's firmware its build id and profile: its name and bytes.
+    """The file that gives the board's firmware its build id, revision, date and profile: its name and bytes.
 
     Never shipped: ``copy_firmware`` writes it beside the device code, and
-    ``stale_files`` counts it as one of the copies.  The profile is the
-    board's, as compact JSON, ASCII only (registry ``firmware-ascii-only``).
+    ``stale_files`` counts it as one of the copies.  The revision and date
+    are the profile's ``profile_revision`` and ``profile_date``; the profile
+    is the board's, as compact JSON, ASCII only (registry
+    ``firmware-ascii-only``).
     """
-    profile = json.dumps(
-        json.loads(read_atomic(profile_source(board))), separators=(",", ":"), ensure_ascii=True
+    loaded = json.loads(read_atomic(profile_source(board)))
+    profile = json.dumps(loaded, separators=(",", ":"), ensure_ascii=True)
+    facts = BuildFacts(
+        ident=build_id(board),
+        rev=loaded["profile_revision"],
+        date=loaded["profile_date"],
+        chunks=[profile[at : at + _PROFILE_CHUNK] for at in range(0, len(profile), _PROFILE_CHUNK)],
     )
-    chunks = [profile[at : at + _PROFILE_CHUNK] for at in range(0, len(profile), _PROFILE_CHUNK)]
     name = board.runtime.build_file
-    text = _BUILD_TEXT[Path(name).suffix](build_id(board), chunks)
+    text = _BUILD_TEXT[Path(name).suffix](facts)
     return name, text.encode("ascii")
 
 

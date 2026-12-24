@@ -147,7 +147,8 @@ def _micropython_answers(lines: list[str]) -> list[str]:
         elif line == "#noresets":
             monitor.resets.clear()
         elif line.startswith("#build "):
-            monitor.build_id, monitor.profile_text = line[7:].split(" ", 1)
+            fields = line[7:].split(" ", 3)
+            monitor.build_id, monitor.rev, monitor.date, monitor.profile_text = fields
         else:
             wire = "x" * int(line[6:]) if line.startswith("#long ") else line
             for char in wire + "\n":
@@ -242,7 +243,8 @@ class TestHelp:
         actual = _run(monitor_host, ["help"])[0]
         expected = (
             "MEM.R    read memory: MEM.R <addr> <len>, the address in hex\r\n"
-            "build    this firmware's build id: a hash of the files it was built from\r\n"
+            "build    this firmware's build: its id, a hash of the files it was built from, "
+            "then its rev and date\r\n"
             "help     list the commands; help <command> for one\r\n"
             "json     the reply framing: on for JSON-RPC, off for text\r\n"
             "led      the LED: led on|off|1|0 sets it, bare led reads it\r\n"
@@ -333,7 +335,8 @@ class TestInit:
         assert actual[0] == "refused\n"
         assert actual[1] == "ERR unknown command: led\r\n", "no row of the refused table runs"
         assert actual[2] == (
-            "build    this firmware's build id: a hash of the files it was built from\r\n"
+            "build    this firmware's build: its id, a hash of the files it was built from, "
+            "then its rev and date\r\n"
             "help     list the commands; help <command> for one\r\n"
             "json     the reply framing: on for JSON-RPC, off for text\r\n"
             "profile  this board's termapy profile, as JSON\r\n"
@@ -360,7 +363,8 @@ BUILD_PROFILE = '{"profile_version":2,"commands":{}}'
 BUILD_LINES = [
     "build",
     "profile",
-    f"#build 9D04BE17 {BUILD_PROFILE}",
+    f"#build 9D04BE17 1.3.0 2026-12-24 {BUILD_PROFILE}",
+    "#ready host",
     "build",
     "profile",
     "build extra",
@@ -395,26 +399,32 @@ class TestBuild:
 
     @pytest.mark.rule("BOARD-BUILD")
     @pytest.mark.rule("BOARD-PROFILE")
-    def test_build_answers_the_id_and_profile_the_json_object(self, monitor_host):
-        """build answers the id as a string; profile answers the profile as the result object, not a string."""
+    def test_build_answers_the_id_rev_and_date_and_profile_the_json_object(self, monitor_host):
+        """build answers the id, rev and date, one line in text and an object in JSON; the ready line names the rev."""
+        # Act
         actual = _run(monitor_host, BUILD_LINES)
+
+        # Assert
+        build = '{"id":"9D04BE17","rev":"1.3.0","date":"2026-12-24"}'
         assert actual == [
             "ERR no build id on this board\r\n",
             "ERR no profile on this board\r\n",
             "",
-            "9D04BE17\r\n",
+            "termapy monitor ready: host, rev 1.3.0 of 2026-12-24\r\n",
+            "9D04BE17 rev 1.3.0 2026-12-24\r\n",
             f"{BUILD_PROFILE}\r\n",
             "ERR usage: build\r\n",
             "ERR usage: profile\r\n",
-            "this firmware's build id: a hash of the files it was built from\r\n",
+            "this firmware's build: its id, a hash of the files it was built from, "
+            "then its rev and date\r\n",
             '{"result":"on"}\n',
-            '{"result":"9D04BE17"}\n',
+            f'{{"result":{build}}}\n',
             f'{{"result":{BUILD_PROFILE}}}\n',
             f'{{"result":{BUILD_PROFILE},"id":3}}\n',
-            '{"jsonrpc":"2.0","result":"9D04BE17","id":4}\n',
+            f'{{"jsonrpc":"2.0","result":{build},"id":4}}\n',
             f'{{"result":{BUILD_PROFILE}}}\n',
             "off\r\n",
-        ], "a board given nothing says so; text is the bare value, JSON the result"
+        ], "a board given nothing says so; text is one line for a person, JSON an object"
 
 
 # Every reset line, and the ready line before them: a refusal, each restart

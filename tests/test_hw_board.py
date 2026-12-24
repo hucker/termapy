@@ -29,9 +29,9 @@ import time
 from typing import TYPE_CHECKING
 
 import pytest
-from hw_board_rig import BAUD, fresh, value
+from hw_board_rig import BAUD, fresh, shipped_build, value
 
-from termapy.boards import BOARDS, build_id
+from termapy.boards import BOARDS
 from termapy.vendor.xmodem import XMODEM
 
 if TYPE_CHECKING:
@@ -99,10 +99,10 @@ def board_port(fresh_device):
 
 @pytest.mark.rule("BOARD-FRESH")
 def test_the_board_runs_the_build_termapy_ships(board_port) -> None:
-    """build answers the id termapy computes from the device code it ships."""
+    """build answers, on one text line, the id termapy computes from the device code it ships, then the profile's rev and date."""
     board, port, _id = board_port
     value(port, "json off")
-    assert value(port, "build") == build_id(board)
+    assert value(port, "build") == shipped_build(board)
 
 
 def _getc(port: serial.Serial):

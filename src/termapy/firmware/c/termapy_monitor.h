@@ -33,15 +33,18 @@
  *   Bare ``reset`` never restarts: it is a usage error, as is any other
  *   word.  A kind the device gave no restart for is refused, ``no hard
  *   reset on this board``.
- * - ``build`` answers the firmware's build id and ``profile`` its termapy
- *   profile, the JSON object as the result, both given at boot
+ * - ``build`` answers the firmware's build id, revision and date: in text
+ *   one line, ``<id> rev <rev> <date>``; in JSON an object, ``{"id":..,
+ *   "rev":.., "date":..}``.  ``profile`` answers its termapy profile, the
+ *   JSON object as the result.  All four are given at boot
  *   (TermapyMonitor_SetBuild) from the termapy_build.h termapy writes
  *   beside the device code.  Neither takes an argument.  A board given none
  *   refuses them, ``no build id on this board``, ``no profile on this
  *   board``.
  * At the end of boot the device calls TermapyMonitor_Ready, which writes
- * ``termapy monitor ready: <name>`` in text, the line termapy's profile
- * waits for to know the board is up after a reset.
+ * ``termapy monitor ready: <name>`` in text, then ``, rev <rev> of <date>``
+ * when the device gave them: the line termapy's profile waits for to know
+ * the board is up after a reset.
  *
  * A NATIVE command has a text grammar of its own (termapy_mem.c's MEM wire
  * spec): its handler gets the whole line and writes its own text lines
@@ -192,16 +195,21 @@ typedef void (*TermapyMonitor_Reset)(void);
 void TermapyMonitor_SetResets(TermapyMonitor_Reset softP, TermapyMonitor_Reset hardP);
 
 /**
- * @brief Give ``build`` and ``profile`` their answers.  Once, at boot.
+ * @brief Give ``build``, ``profile`` and the ready line their answers.  Once, at boot.
  *
- * Both are retained, not copied: pass termapy_build.h's TERMAPY_BUILD and
- * TERMAPY_PROFILE, string literals.  The profile is spliced verbatim as the
- * reply's result, so it must be one JSON object.
+ * All four are retained, not copied: pass termapy_build.h's TERMAPY_BUILD,
+ * TERMAPY_REV, TERMAPY_DATE and TERMAPY_PROFILE, string literals.  The
+ * profile is spliced verbatim as the reply's result, so it must be one JSON
+ * object.  Call it before TermapyMonitor_Ready, which names the revision
+ * and date.
  *
  * @param buildP   The build id; NULL when the board has none.
+ * @param revP     The revision, the profile's; NULL when the board has none.
+ * @param dateP    The revision's date, the profile's; NULL when the board has none.
  * @param profileP The profile, compact JSON; NULL when the board has none.
  */
-void TermapyMonitor_SetBuild(const char *buildP, const char *profileP);
+void TermapyMonitor_SetBuild(
+	const char *buildP, const char *revP, const char *dateP, const char *profileP);
 
 /**
  * @brief Say the monitor is up: ``termapy monitor ready: <name>`` in text,

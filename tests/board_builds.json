@@ -1,0 +1,18 @@
+{
+  "pico": {
+    "rev": "1.8.0",
+    "build": "A9D313C9"
+  },
+  "esp32s3": {
+    "rev": "2.5.0",
+    "build": "3257AE55"
+  },
+  "pico-arduino": {
+    "rev": "1.3.0",
+    "build": "FD9B9854"
+  },
+  "esp32s3-arduino": {
+    "rev": "1.3.0",
+    "build": "DA82E258"
+  }
+}

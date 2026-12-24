@@ -39,12 +39,13 @@ import neopixel
 from termapy_json import CommandError, CommandSet, Monitor, int_arg, on_off_arg
 from termapy_mem import direct
 
-# The build id and profile termapy writes beside this file, for build and
-# profile; a board copied without termapy_build.py answers that it has none.
+# The build id, revision, date and profile termapy writes beside this file,
+# for build, profile and the ready line; a board copied without
+# termapy_build.py answers that it has none.
 try:
-    from termapy_build import BUILD, PROFILE
+    from termapy_build import BUILD, DATE, PROFILE, REV
 except ImportError:
-    BUILD = PROFILE = None
+    BUILD = REV = DATE = PROFILE = None
 
 # The DevKitC-1's addressable RGB LED, "driven by GPIO48" (Espressif's
 # ESP32-S3-DevKitC-1 v1.0 user guide); one pixel, a red, a green and a
@@ -105,6 +106,8 @@ async def main():
         native=direct().commands(),
         objects={"machine": machine},
         build=BUILD,
+        rev=REV,
+        date=DATE,
         profile=PROFILE,
     )
     # The line termapy waits for after a reset, to know the board is up.

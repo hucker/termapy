@@ -1,6 +1,6 @@
 {
   "profile_version": 2,
-  "profile_revision": "2.4.0",
+  "profile_revision": "2.5.0",
   "profile_date": "2026-12-24",
   "device": {
     "name": "ESP32-S3 DevKitC-1 (termapy starter, MicroPython)",
@@ -147,8 +147,8 @@
       }
     },
     "build": {
-      "help": "This firmware's build id: a hash of the files it was built from.",
-      "long_help": "The id is the first 8 hex digits of a SHA-256 over the files the firmware was built from, this profile among them.  termapy writes it into termapy_build.py beside the device code when it copies the firmware, so the same files always give the same id, and a different id means different firmware.",
+      "help": "This firmware's build: its id, a hash of the files it was built from, then its revision and date.",
+      "long_help": "In text the reply is one line, the id, rev and the revision, then the date: 2D9A2074 rev 1.3.0 2026-12-24.  In JSON it is an object with id, rev and date.  The id is the first 8 hex digits of a SHA-256 over the files the firmware was built from, this profile among them, so the same files always give the same id.  The revision and date are this profile's.  termapy writes all three into termapy_build.py beside the device code when it copies the firmware.",
       "safety": "readonly",
       "response": {
         "format": "json",

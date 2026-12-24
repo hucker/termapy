@@ -133,6 +133,12 @@ audiences:
 - **BOARD-PROFILE** A board running termapy's firmware answers `profile`
   with its own profile, and `/profile.load cmd=profile` loads it in text or
   JSON framing. A board with no profile says so.
+- **BOARD-INFO** A board running termapy's firmware answers `info` with
+  what it is and what it runs: the board, chip, id and clock, the language
+  and the runtime with its version, the SDK under it where there is one, and
+  the firmware's name, revision, date and build id. Every starter answers
+  the same keys in the same order, and `info <key>` answers one of them.
+  The revision, date and build id are the ones `build` answers.
 - **BOARD-FRESH** The board suite never tests old device code on a board.
   When the board's build id differs from the one termapy ships, the suite
   first puts the shipped device code on it: it builds and uploads an

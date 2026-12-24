@@ -17,12 +17,18 @@
  * handler.  A handler answers with exactly one termapy_json.h reply
  * (TermapyJson_Reply, ReplyInt, ReplyFloat, an array or object built with
  * the builder) or refuses with TermapyMonitor_Fail; the framing is the
- * monitor's business, never the handler's.  The monitor answers five
+ * monitor's business, never the handler's.  The monitor answers six
  * commands itself:
  *
  * - ``help`` answers every command's one-line help, sorted by name: in JSON
  *   an object of name to help, in text one aligned ``name  help`` line each.
  *   ``help <command>`` answers that command's line.
+ * - ``info`` answers what the device is and what it runs: the facts the
+ *   device gave TermapyMonitor_SetInfo, in its order, then
+ *   ``firmware_version``, ``firmware_date`` and ``build`` from
+ *   TermapyMonitor_SetBuild.  In JSON one object of key to value, a number
+ *   fact a JSON number; in text one aligned ``key  value`` line each.
+ *   ``info <key>`` answers that fact's value.
  * - ``json on|off`` switches framing (anything but ``on`` means off,
  *   failing closed); bare ``json`` answers the framing.  A line starting
  *   with ``{`` is a JSON request and switches to JSON framing by itself
@@ -72,10 +78,16 @@
  *         { "MEM.R", "read memory: MEM.R <addr> <len>", MemNative, true },
  *     };
  *
- *     // At boot, once: the platform for the replies, then the table.
+ *     static const TermapyMonitor_Fact sFacts[] = {
+ *         { "board", "Acme Controller", false },
+ *         { "cpu_mhz", "48", true },
+ *     };
+ *
+ *     // At boot, once: the platform for the replies, then the table and facts.
  *     TermapyJson_Init(&sJsonOps);
  *     TermapyMonitor_Init(sCommands, sizeof sCommands / sizeof sCommands[0]);
  *     TermapyMonitor_SetResets(ResetSoft, ResetHard);
+ *     TermapyMonitor_SetInfo(sFacts, sizeof sFacts / sizeof sFacts[0]);
  *     TermapyMonitor_Ready("My Board");
  *
  *     // For every byte the link receives:
@@ -136,6 +148,22 @@ typedef struct {
 	bool native;                    /* its own text grammar, through NativePut     */
 } TermapyMonitor_Command;
 
+/**
+ * @brief One fact ``info`` answers about the device: a key and its value.
+ *
+ * termapy's starters give these keys, in this order: board, chip, id,
+ * cpu_mhz, language, runtime, runtime_version, then sdk and sdk_version
+ * where an SDK is under the runtime, then firmware.  The monitor adds
+ * firmware_version, firmware_date and build itself.  A value only known at
+ * boot (an ID, a clock) is a static buffer the device fills first; the row
+ * points at it.
+ */
+typedef struct {
+	const char *keyP;   /* one word, e.g. "board"                                */
+	const char *valueP; /* the value as text, e.g. "Raspberry Pi Pico"           */
+	bool number;        /* a JSON number: valueP is a whole number in decimal    */
+} TermapyMonitor_Fact;
+
 /* -- Lifecycle and input ------------------------------------------------- */
 
 /**
@@ -143,8 +171,8 @@ typedef struct {
  *        TermapyJson_Init.
  *
  * The table is retained, not copied: make it static const.  Refuses a table
- * with a row that has no name or handler, a name that is ``help``, ``json``,
- * ``reset``, ``build`` or ``profile`` (the monitor's own) or a name twice,
+ * with a row that has no name or handler, a name that is ``help``, ``info``,
+ * ``json``, ``reset``, ``build`` or ``profile`` (the monitor's own) or a name twice,
  * and then installs none
  * of it: ``help``
  * lists only the monitor's own commands and every other line is an unknown
@@ -210,6 +238,21 @@ void TermapyMonitor_SetResets(TermapyMonitor_Reset softP, TermapyMonitor_Reset h
  */
 void TermapyMonitor_SetBuild(
 	const char *buildP, const char *revP, const char *dateP, const char *profileP);
+
+/**
+ * @brief Give ``info`` the device's facts.  Once, at boot.
+ *
+ * The facts are retained, not copied: make them static const.  Refuses
+ * facts with a row that has no key or value, a key twice, a key the monitor
+ * adds itself (``firmware_version``, ``firmware_date``, ``build``), or a
+ * number fact that is not a whole number in decimal, and then installs
+ * none: ``info`` answers only what SetBuild gave.
+ *
+ * @param factsP The facts, in the order ``info`` answers them; NULL with none.
+ * @param count  How many there are.
+ * @return true when the facts were installed.
+ */
+bool TermapyMonitor_SetInfo(const TermapyMonitor_Fact *factsP, size_t count);
 
 /**
  * @brief Say the monitor is up: ``termapy monitor ready: <name>`` in text,

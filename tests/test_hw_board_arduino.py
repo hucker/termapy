@@ -21,7 +21,16 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 import pytest
-from hw_board_rig import exchange, fresh, open_port, shipped_build, shipped_facts, value
+from hw_board_rig import (
+    exchange,
+    fresh,
+    info_build,
+    info_keys,
+    open_port,
+    shipped_build,
+    shipped_facts,
+    value,
+)
 
 from termapy.boards import BOARDS, profile_source
 from termapy.cli import CLITerminal
@@ -184,6 +193,31 @@ class TestCommands:
             f"termapy monitor ready: {fresh.board.title}, rev {facts['rev']} of {facts['date']}"
         )
         assert lines[-1] == expected
+
+
+class TestInfo:
+    """info says what the board is and runs, and its build facts are the ones build answers."""
+
+    @pytest.mark.rule("BOARD-INFO")
+    def test_info_answers_the_starter_s_keys_then_the_build_it_runs(self, link) -> None:
+        """In JSON, info is one object: the starter's keys in order, its own id and row, then the shipped build."""
+        # Arrange
+        fresh, port = link
+
+        # Act
+        reply = json.loads(exchange(port, '{"jsonrpc":"2.0","method":"info","id":5}'))
+        facts = reply["result"]
+
+        # Assert
+        assert list(facts) == info_keys(fresh.board)
+        assert (facts["id"], facts["firmware"]) == (fresh.board_id, fresh.board.name)
+        assert info_build(facts) == shipped_facts(fresh.board), "info's build is build's"
+        assert isinstance(facts["cpu_mhz"], int), "cpu_mhz is a JSON number"
+
+    def test_info_with_a_key_answers_that_value_alone(self, link) -> None:
+        """info firmware answers the starter's row name on one text line."""
+        fresh, port = link
+        assert value(port, "info firmware") == fresh.board.name
 
 
 class TestJson:

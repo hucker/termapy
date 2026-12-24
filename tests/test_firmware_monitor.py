@@ -108,8 +108,12 @@ def _micropython_monitor():
     return module
 
 
+# The harness's facts, sFacts, as the MicroPython monitor takes them.
+FACTS = (("board", "Test Board"), ("cpu_mhz", 133), ("language", "C"))
+
+
 def _micropython_answers(lines: list[str]) -> list[str]:
-    """The same device as the harness, its table in MicroPython, fed each line byte by byte."""
+    """The same device as the harness, its table and facts in MicroPython, fed each line byte by byte."""
     board = _micropython_monitor()
     state = {"led": False}
 
@@ -146,6 +150,8 @@ def _micropython_answers(lines: list[str]) -> list[str]:
             monitor.ready(line[7:])
         elif line == "#noresets":
             monitor.resets.clear()
+        elif line == "#facts":
+            monitor.facts = board._facts(FACTS)
         elif line.startswith("#build "):
             fields = line[7:].split(" ", 3)
             monitor.build_id, monitor.rev, monitor.date, monitor.profile_text = fields
@@ -246,6 +252,7 @@ class TestHelp:
             "build    this firmware's build: its id, a hash of the files it was built from, "
             "then its rev and date\r\n"
             "help     list the commands; help <command> for one\r\n"
+            "info     what the device is and runs: board, chip, language, firmware; info <key> for one\r\n"
             "json     the reply framing: on for JSON-RPC, off for text\r\n"
             "led      the LED: led on|off|1|0 sets it, bare led reads it\r\n"
             "level    a level from 0 to 255, decimal or 0x hex\r\n"
@@ -261,7 +268,7 @@ class TestHelp:
         """In JSON, help is one object, its keys in name order."""
         actual = _run(monitor_host, ["json on", "help"])[1]
         assert actual.startswith('{"result":{"MEM.R":"read memory'), "uppercase sorts first"
-        assert '"help":"list the commands; help <command> for one","json":' in actual
+        assert '"help":"list the commands; help <command> for one","info":' in actual
         assert actual.endswith('"temp":"a temperature in degrees C"}}\n'), "one line, then LF"
 
 
@@ -328,6 +335,121 @@ class TestArguments:
         ]
 
 
+# A board given no facts, then the harness's, then a build: info in both
+# framings, one key, an unknown key, two words, and a request's id.
+INFO_LINES = [
+    "info",
+    "help info",
+    "#facts",
+    "info",
+    "info board",
+    "info cpu_mhz",
+    "info nosuch",
+    "info board extra",
+    "#build 9D04BE17 1.3.0 2026-12-24 {}",
+    "info",
+    "info firmware_version",
+    "info build",
+    "json on",
+    "info",
+    "info cpu_mhz",
+    "info language",
+    "info nosuch",
+    '{"cmd":"info","args":"board","id":4}',
+    '{"method":"info","id":5}',
+    "json off",
+]
+
+
+class TestInfo:
+    @pytest.mark.rule("monitor-c-wire")
+    @pytest.mark.rule("BOARD-INFO")
+    def test_the_c_and_micropython_monitors_answer_info_alike(self, monitor_host):
+        """Every info line gets the same bytes from the C monitor and the MicroPython one."""
+        # Act
+        actual = _run(monitor_host, INFO_LINES)
+        expected = _micropython_answers(INFO_LINES)
+
+        # Assert
+        differ = [
+            (line, c, python)
+            for line, c, python in zip(INFO_LINES, actual, expected, strict=True)
+            if c != python
+        ]
+        assert differ == [], "line, C, MicroPython"
+
+    @pytest.mark.rule("BOARD-INFO")
+    def test_info_lists_the_device_s_facts_then_the_build_s(self, monitor_host):
+        """info answers the device's facts in its order, then firmware_version, firmware_date and build: aligned text, one JSON object."""
+        # Act
+        actual = _run(monitor_host, INFO_LINES)
+
+        # Assert
+        facts = '"board":"Test Board","cpu_mhz":133,"language":"C"'
+        build = '"firmware_version":"1.3.0","firmware_date":"2026-12-24","build":"9D04BE17"'
+        assert actual == [
+            "ERR no info on this board\r\n",
+            "what the device is and runs: board, chip, language, firmware; info <key> for one\r\n",
+            "",
+            "board     Test Board\r\ncpu_mhz   133\r\nlanguage  C\r\n",
+            "Test Board\r\n",
+            "133\r\n",
+            "ERR unknown key: nosuch\r\n",
+            "ERR usage: info {key}\r\n",
+            "",
+            "board             Test Board\r\n"
+            "cpu_mhz           133\r\n"
+            "language          C\r\n"
+            "firmware_version  1.3.0\r\n"
+            "firmware_date     2026-12-24\r\n"
+            "build             9D04BE17\r\n",
+            "1.3.0\r\n",
+            "9D04BE17\r\n",
+            '{"result":"on"}\n',
+            f'{{"result":{{{facts},{build}}}}}\n',
+            '{"result":133}\n',
+            '{"result":"C"}\n',
+            '{"error":{"code":-32602,"message":"unknown key: nosuch"}}\n',
+            '{"result":"Test Board","id":4}\n',
+            f'{{"result":{{{facts},{build}}},"id":5}}\n',
+            "off\r\n",
+        ], "the device's order, not sorted; a number fact stays a number"
+
+    @pytest.mark.rule("BOARD-INFO")
+    @pytest.mark.parametrize(
+        "facts",
+        [
+            "not-whole",
+            "leading-zero",
+            "no-digits",
+            "key-twice",
+            "no-value",
+            "no-key",
+            "monitors-key",
+        ],
+    )
+    def test_facts_info_cannot_answer_are_refused_whole(self, monitor_host, facts):
+        """SetInfo refuses a bad number, a key twice, a missing key or value, or a key the monitor adds, and installs none."""
+        # Arrange
+        number = [
+            "not-whole",
+            "leading-zero",
+            "no-digits",
+            "key-twice",
+            "no-value",
+            "no-key",
+            "monitors-key",
+        ].index(facts)
+
+        # Act
+        actual = _run(monitor_host, [f"#bad-facts {number}", "info"])
+
+        # Assert
+        assert actual == ["refused\n", "ERR no info on this board\r\n"], (
+            "no fact of the set answers"
+        )
+
+
 class TestInit:
     def test_a_table_reusing_a_monitor_name_is_refused_whole(self, monitor_host):
         """A table that names help is not installed: only the monitor's own commands answer."""
@@ -338,6 +460,7 @@ class TestInit:
             "build    this firmware's build: its id, a hash of the files it was built from, "
             "then its rev and date\r\n"
             "help     list the commands; help <command> for one\r\n"
+            "info     what the device is and runs: board, chip, language, firmware; info <key> for one\r\n"
             "json     the reply framing: on for JSON-RPC, off for text\r\n"
             "profile  this board's termapy profile, as JSON\r\n"
             "reset    restart the board: reset soft restarts the program, reset hard the chip\r\n"

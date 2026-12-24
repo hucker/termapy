@@ -32,18 +32,27 @@ board running this exactly as to one running the C:
 - ``help`` answers every command's one-line help, sorted by name: in JSON
   an object of name to help, in text one aligned ``name  help`` line each.
   ``help <command>`` answers that command's line.
+- ``info`` answers what the board is and what it runs: the facts the board
+  gave the monitor (``info=``), in its order, then ``firmware_version``,
+  ``firmware_date`` and ``build`` from ``rev=``, ``date=`` and ``build=``.
+  In JSON one object of key to value, in text one aligned ``key  value``
+  line each.  ``info <key>`` answers that fact's value.  ``runtime_facts()``
+  gives a board the language's three: Python, MicroPython and its version.
 - ``reset soft|hard`` answers ``resetting``, then restarts once the reply
   is out: ``machine.soft_reset()`` (MicroPython and main.py start again) or
   ``machine.reset()`` (the chip).  Bare ``reset`` never restarts: it is a
   usage error, as is any other word.
-- ``build`` answers the firmware's build id and ``profile`` its termapy
-  profile, the JSON object as the result: the ``build=`` and ``profile=``
-  main.py passes from the termapy_build.py termapy writes beside the device
-  code.  Neither takes an argument.  A board given none refuses them, ``no
-  build id on this board``, ``no profile on this board``.
+- ``build`` answers the firmware's build id, revision and date: in text one
+  line, ``<id> rev <rev> <date>``, in JSON an object.  ``profile`` answers
+  its termapy profile, the JSON object as the result.  All four are the
+  ``build=``, ``rev=``, ``date=`` and ``profile=`` main.py passes from the
+  termapy_build.py termapy writes beside the device code.  Neither takes an
+  argument.  A board given none refuses them, ``no build id on this
+  board``, ``no profile on this board``.
 - ``ready(name)``, which main.py calls once the monitor is built, writes
-  ``termapy monitor ready: <name>`` in text, the line termapy's profile
-  waits for to know the board is up after a reset.
+  ``termapy monitor ready: <name>`` in text, then ``, rev <rev> of <date>``
+  when the board was given them: the line termapy's profile waits for to
+  know the board is up after a reset.
 - A native command has a text grammar of its own (termapy_mem.py's MEM
   wire spec): a plain line gets its text reply whatever the framing, and a
   JSON request gets the reply lines as the result, or an ``ERR <reason>``
@@ -189,6 +198,53 @@ def _machine_restart(name):
     getattr(machine, name)()
 
 
+# The facts info adds from build=, rev= and date=, after the board's: a board fact may not use these keys.
+BUILD_FACT_KEYS = ("firmware_version", "firmware_date", "build")
+
+
+def runtime_facts(implementation=sys.implementation):
+    """The three ``info`` facts about the language a board runs: Python, its runtime and version.
+
+    A board's facts put them after its hardware's and before its
+    firmware's.  The version is MicroPython's own, ``1.24.1``, with its
+    release level after a hyphen when it has one (``1.25.0-preview``).
+    """
+    name = "MicroPython" if implementation.name == "micropython" else implementation.name
+    parts = implementation.version
+    version = ".".join(str(part) for part in parts[:3])
+    if len(parts) > 3 and parts[3]:
+        version += "-" + str(parts[3])
+    return (("language", "Python"), ("runtime", name), ("runtime_version", version))
+
+
+def _facts(info):
+    """``info``'s ``(key, value)`` pairs as the table ``info`` answers, in their order.
+
+    Raises:
+        ValueError: A key is not text, is given twice or is one the monitor
+            adds itself, or a value is not text or a whole number.
+    """
+    # An OrderedDict, because MicroPython's dicts keep no order.
+    facts = OrderedDict()
+    for key, value in info or ():
+        if not isinstance(key, str) or not key:
+            raise ValueError("info key is not a name: " + repr(key))
+        if key in facts:
+            raise ValueError("info key twice: " + key)
+        if key in BUILD_FACT_KEYS:
+            raise ValueError("info key taken by the monitor: " + key)
+        if isinstance(value, bool) or not isinstance(value, (str, int)):
+            raise ValueError("info value is not text or a whole number: " + key)
+        facts[key] = value
+    return facts
+
+
+def _aligned(table):
+    """``table``'s rows as text lines, each value two spaces past the longest name."""
+    width = max(len(name) for name in table) + 2
+    return [name + " " * (width - len(name)) + str(value) for name, value in table.items()]
+
+
 def _dumps(value):
     """``value`` as compact JSON text, the envelope's form."""
     return json.dumps(value, separators=(",", ":"))
@@ -318,14 +374,26 @@ class Monitor:
             board that way, run after the reply is out; a kind missing or
             None is refused.  ``soft_reset`` and ``hard_reset`` when
             omitted.
-        build: What ``build`` answers, termapy_build.py's ``BUILD``; None
-            when the board has none.
+        build: The build id ``build`` answers, termapy_build.py's
+            ``BUILD``; None when the board has none.
+        rev: The revision ``build`` and the ready line name,
+            termapy_build.py's ``REV``; None when the board has none.
+        date: That revision's date, termapy_build.py's ``DATE``; None when
+            the board has none.
         profile: What ``profile`` answers, termapy_build.py's ``PROFILE``,
             compact JSON spliced as the result; None when the board has none.
+        info: What ``info`` answers about the board, as ``(key, value)``
+            pairs in the order it lists them; a value is text or a whole
+            number.  termapy's starters give these keys, in this order:
+            board, chip, id, cpu_mhz, then ``runtime_facts()``'s language,
+            runtime and runtime_version, then firmware.  ``info`` adds
+            firmware_version, firmware_date and build from ``rev``,
+            ``date`` and ``build``.
 
     Raises:
         ValueError: A command or an object reuses the name of one the
-            monitor answers itself, or of another table's.
+            monitor answers itself, or of another table's; or a fact is
+            not one ``info`` can answer.
     """
 
     def __init__(
@@ -340,10 +408,15 @@ class Monitor:
         rev=None,
         date=None,
         profile=None,
+        info=None,
     ):
         # The monitor's own commands, in the table's shape.
         self.builtins = {
             "help": ("list the commands; help <command> for one", self._help),
+            "info": (
+                "what the device is and runs: board, chip, language, firmware; info <key> for one",
+                self._info,
+            ),
             "json": ("the reply framing: on for JSON-RPC, off for text", self._framing),
             "reset": (
                 "restart the board: reset soft restarts the program, reset hard the chip",
@@ -361,6 +434,7 @@ class Monitor:
         self.rev = rev
         self.date = date
         self.profile_text = profile
+        self.facts = _facts(info)
         native = native or {}
         for table in (commands, native):
             for name in table:
@@ -687,8 +761,26 @@ class Monitor:
         if self.json:
             return table
         # Text is for a person: the help lines aligned in one column.
-        width = max(len(name) for name in table) + 2
-        return [name + " " * (width - len(name)) + line for name, line in table.items()]
+        return _aligned(table)
+
+    def _info(self, args):
+        """``info``: every fact in order, the board's then the build's; ``info <key>``: that fact's value."""
+        facts = OrderedDict(self.facts.items())
+        for key, value in zip(BUILD_FACT_KEYS, (self.rev, self.date, self.build_id)):
+            if value is not None:
+                facts[key] = value
+        if len(args) > 1:
+            raise CommandError("usage: info {key}")
+        if args:
+            if args[0] not in facts:
+                raise CommandError("unknown key: " + args[0])
+            return facts[args[0]]
+        if not facts:
+            raise CommandError("no info on this board")
+        if self.json:
+            return facts
+        # Text is for a person: the values aligned in one column.
+        return _aligned(facts)
 
     def _xmodem(self, args):
         """``xmodem recv|send``: transfer a file over XMODEM; bare, the buffered byte count.

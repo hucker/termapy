@@ -4229,3 +4229,37 @@ a branch that changes a board or the XMODEM host runs it with the boards
 attached. The release does not run it, since that would need both boards on
 current firmware at every release.
 **Where:** CLAUDE.md "Testing", `tests/README.md`.
+
+## 2026-12-24 — `info`: a board says what it is and what it runs
+
+Designed on 2026-11-17 on `feat/board-info`, which was never merged; this
+entry brings it forward onto the current monitor. Chuck: "I do want to know
+the board, language, and software info in a way that is very useful to the
+user/llm". **One command, named `info`:** in termapy's verbs `info` is the
+key/value summary (`/port.info`, `/cfg.info`), and `rev` would cover only
+versions.
+
+**The monitor's, in both runtimes.** `info` sits beside `help` and `json` in
+the MicroPython monitor and in `termapy_monitor.c`, so every project built on
+a starter has it. The device gives its facts (`Monitor(info=...)`, the C
+`TermapyMonitor_SetInfo`), and the two monitors answer them byte for byte
+alike (registry `monitor-c-wire`). A fact `info` cannot answer refuses the
+start.
+
+**One set of keys, in one order, on every starter** (registry
+`starter-info`): the hardware, then the language and what runs it, then the
+firmware. The versions come from the runtime itself, never typed: MicroPython's
+`sys.implementation`, the Arduino cores' and SDKs' version macros.
+
+**Changed from November: the firmware facts come from the build file.** In
+November each starter typed `FIRMWARE_VERSION`, and a test kept it equal to
+the profile's revision. Now the monitor adds `firmware_version`,
+`firmware_date` and `build` from what `SetBuild` gave it, so `info` and
+`build` cannot disagree. The date is the profile's date, not a compile time:
+`arduino-cli` caches objects, so `__DATE__` can be older than the image.
+
+**The ID button became Info** on every starter config. `info` includes the
+ID, and `id` stays a command. **Where:** `firmware/c/termapy_monitor.{c,h}`,
+`boards/micropython/firmware/termapy_json.py`, each starter's device code,
+profile and config, `help/boards.md`, `help/firmware.md`,
+`tests/test_boards.py`, `tests/test_firmware_monitor.py`, the board suites.

@@ -28,6 +28,7 @@ from pathlib import Path
 
 import board_builds
 import pytest
+from hw_board_rig import BUILD_FACT_KEYS, INFO_KEYS
 from mem_wire_cases import WIRE_ERRORS, masked, row
 from person_capabilities import person_capabilities
 
@@ -115,6 +116,8 @@ BOARD_FORMS = {
         "json on": "json",
         "reset soft": "reset",
         "reset hard": "reset",
+        "info": "info",
+        "info runtime_version": "info",
         "build": "build",
         "profile": "profile",
         "led": "led",
@@ -140,6 +143,8 @@ BOARD_FORMS = {
         "json off": "json",
         "reset soft": "reset",
         "reset hard": "reset",
+        "info": "info",
+        "info runtime_version": "info",
         "build": "build",
         "profile": "profile",
         "led": "led",
@@ -170,6 +175,8 @@ BOARD_FORMS = {
         "json on": "json",
         "reset soft": "reset",
         "reset hard": "reset",
+        "info": "info",
+        "info runtime_version": "info",
         "build": "build",
         "profile": "profile",
         "led": "led",
@@ -190,6 +197,8 @@ BOARD_FORMS = {
         "json off": "json",
         "reset soft": "reset",
         "reset hard": "reset",
+        "info": "info",
+        "info runtime_version": "info",
         "build": "build",
         "profile": "profile",
         "led": "led",
@@ -515,6 +524,147 @@ class TestRevision:
 
         # Assert
         assert actual == ["moved"], "a board new to the record is the recorder's, not a missed bump"
+
+
+def _starter_info(board: Board) -> tuple[list[str], str]:
+    """A starter's info keys in order, and its FIRMWARE, read from its code."""
+    main = firmware_paths(board)[0]
+    text = main.read_text(encoding="utf-8")
+    if board.runtime is ARDUINO:
+        table = re.search(r"kFacts\[\]\s*=\s*\{(.*?)\n\};", text, flags=re.DOTALL)
+        assert table is not None, f"{main.name}: no kFacts table"
+        keys = re.findall(r'^\s*\{\s*"([^"]+)",', table.group(1), flags=re.MULTILINE)
+        firmware = re.search(r'^#define FIRMWARE "([^"]*)"', text, flags=re.MULTILINE)
+        assert firmware is not None, f"{main.name}: no FIRMWARE"
+        return keys, firmware.group(1)
+    assigned = {
+        target.id: node.value
+        for node in ast.walk(ast.parse(text))
+        if isinstance(node, ast.Assign)
+        for target in node.targets
+        if isinstance(target, ast.Name)
+    }
+
+    def keys_of(node: ast.expr) -> list[str]:
+        # info is tuples of (key, value) pairs joined by +, runtime_facts() among them.
+        if isinstance(node, ast.BinOp):
+            return keys_of(node.left) + keys_of(node.right)
+        if isinstance(node, ast.Call):
+            assert isinstance(node.func, ast.Name), "a call in info is runtime_facts()"
+            assert node.func.id == "runtime_facts", "a call in info is runtime_facts()"
+            return [key for key, _ in BOARD_JSON.runtime_facts()]
+        assert isinstance(node, ast.Tuple), "info is (key, value) pairs"
+        keys = []
+        for pair in node.elts:
+            assert isinstance(pair, ast.Tuple), "each fact is a (key, value) pair"
+            key = pair.elts[0]
+            assert isinstance(key, ast.Constant), "a fact's key is written out"
+            assert isinstance(key.value, str), "a fact's key is text"
+            keys.append(key.value)
+        return keys
+
+    firmware = assigned["FIRMWARE"]
+    assert isinstance(firmware, ast.Constant), "FIRMWARE is written out"
+    assert isinstance(firmware.value, str), "FIRMWARE is text"
+    return keys_of(assigned["info"]), firmware.value
+
+
+class TestStarterInfo:
+    """Every starter's info says the same things in the same order, and names its own row."""
+
+    @pytest.mark.rule("starter-info")
+    @pytest.mark.rule("BOARD-INFO")
+    @pytest.mark.parametrize("board", BOARDS, ids=lambda board: board.name)
+    def test_every_starter_gives_the_same_keys_in_order(self, board):
+        """The hardware, then the language and what runs it, then the firmware: one order on every board."""
+        keys, _ = _starter_info(board)
+        expected = [key for key in INFO_KEYS if board.runtime is ARDUINO or "sdk" not in key]
+        assert keys == expected
+
+    @pytest.mark.rule("starter-info")
+    @pytest.mark.parametrize("board", BOARDS, ids=lambda board: board.name)
+    def test_firmware_is_the_board_row(self, board):
+        """info's firmware names the /board row the code came from."""
+        _, firmware = _starter_info(board)
+        assert firmware == board.name, "the starter's name, as /board lists it"
+
+    @pytest.mark.rule("starter-info")
+    @pytest.mark.parametrize("board", BOARDS, ids=lambda board: board.name)
+    def test_the_profile_names_every_fact(self, board):
+        """The profile's info entry names each key the board answers, the monitor's three too."""
+        keys, _ = _starter_info(board)
+        long_help = _shipped_profile(board)["commands"]["info"]["long_help"]
+        every = [*keys, *BUILD_FACT_KEYS]
+        missing = [key for key in every if not re.search(rf"\b{key}\b", long_help)]
+        assert missing == [], f"{board.name}: keys the profile does not name"
+
+
+class TestMonitorInfo:
+    """The MicroPython monitor's info facts: checked at start, the language's read from the runtime."""
+
+    def test_the_monitor_adds_the_build_facts_the_bench_expects(self):
+        """The monitor's own info keys are the three the board suite checks against build."""
+        assert BOARD_JSON.BUILD_FACT_KEYS == BUILD_FACT_KEYS
+
+    @pytest.mark.parametrize(
+        ("info", "message"),
+        [
+            pytest.param((("board", "A"), ("board", "B")), "info key twice: board", id="twice"),
+            pytest.param((("", "A"),), "info key is not a name: ''", id="empty-key"),
+            pytest.param(
+                (("build", "A"),), "info key taken by the monitor: build", id="monitors-key"
+            ),
+            pytest.param(
+                (("cpu_mhz", 133.5),),
+                "info value is not text or a whole number: cpu_mhz",
+                id="float",
+            ),
+            pytest.param(
+                (("ready", True),),
+                "info value is not text or a whole number: ready",
+                id="bool",
+            ),
+        ],
+    )
+    def test_a_fact_info_cannot_answer_is_refused_at_start(self, info, message):
+        """A key twice, an empty key, a key the monitor adds, or a value that is not text or a whole number fails the start."""
+        with pytest.raises(ValueError) as caught:
+            Link(info=info)
+        assert str(caught.value) == message
+
+    def test_the_build_facts_follow_the_board_s_and_only_those_given(self):
+        """A board given a build and a revision but no date answers those two after its own facts."""
+        # Arrange
+        link = Link(info=(("board", "Test Board"),))
+        link.monitor.build_id, link.monitor.rev = "9D04BE17", "1.3.0"
+
+        # Act
+        actual = link.ask("info")
+
+        # Assert
+        assert actual == [
+            "board             Test Board\r\n",
+            "firmware_version  1.3.0\r\n",
+            "build             9D04BE17\r\n",
+        ], "no firmware_date line for a date the board was not given"
+
+    @pytest.mark.parametrize(
+        ("version", "expected"),
+        [
+            pytest.param((1, 24, 1, ""), "1.24.1", id="release"),
+            pytest.param((1, 25, 0, "preview"), "1.25.0-preview", id="preview"),
+            pytest.param((1, 19, 1), "1.19.1", id="three-parts"),
+        ],
+    )
+    def test_runtime_facts_name_micropython_and_its_version(self, version, expected):
+        """runtime_facts reads MicroPython's own name and version, with its release level when it has one."""
+        implementation = types.SimpleNamespace(name="micropython", version=version)
+        actual = BOARD_JSON.runtime_facts(implementation)
+        assert actual == (
+            ("language", "Python"),
+            ("runtime", "MicroPython"),
+            ("runtime_version", expected),
+        )
 
 
 class TestArduino:
@@ -1208,7 +1358,7 @@ class Waiting:
 class Link:
     """A Monitor over a fake command table and any native commands, with the reply bytes it wrote."""
 
-    def __init__(self, native=None, read: Waiting | None = None, objects=None):
+    def __init__(self, native=None, read: Waiting | None = None, objects=None, info=None):
         def fail(args):
             raise BOARD_JSON.CommandError("usage: fail")
 
@@ -1231,7 +1381,9 @@ class Link:
             name: ("the " + name + " command", handler) for name, handler in handlers.items()
         }
         self.out: list[str] = []
-        self.monitor = BOARD_JSON.Monitor(self.commands, self.out.append, native, read, objects)
+        self.monitor = BOARD_JSON.Monitor(
+            self.commands, self.out.append, native, read, objects, info=info
+        )
 
     def ask(self, line: str) -> list[str]:
         """Send one line; return the reply lines it produced."""

@@ -9,6 +9,6 @@
         {"enabled": true, "name": "LED On", "command": "led on", "tooltip": "Turn the onboard LED on"},
         {"enabled": true, "name": "LED Off", "command": "led off", "tooltip": "Turn the onboard LED off"},
         {"enabled": true, "name": "Temp", "command": "temp", "tooltip": "Read the on-chip temperature"},
-        {"enabled": true, "name": "ID", "command": "id", "tooltip": "The board's unique ID (its USB serial number)"}
+        {"enabled": true, "name": "Info", "command": "info", "tooltip": "What the board is and runs: board, chip, ID, language and firmware"}
     ]
 }

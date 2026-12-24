@@ -40,6 +40,23 @@ BACK_AFTER_INSTALL_S = 30.0
 # The timeout guards a hung install; a cold ESP32 build takes minutes.
 INSTALL_TIMEOUT_S = 900
 
+# The keys every starter gives info, in this order; a runtime with no SDK
+# underneath it (MicroPython) leaves out the two sdk keys.
+INFO_KEYS = (
+    "board",
+    "chip",
+    "id",
+    "cpu_mhz",
+    "language",
+    "runtime",
+    "runtime_version",
+    "sdk",
+    "sdk_version",
+    "firmware",
+)
+# The keys the monitor adds after the starter's, from the build file.
+BUILD_FACT_KEYS = ("firmware_version", "firmware_date", "build")
+
 
 def rig_unusable(config: pytest.Config, reason: str) -> NoReturn:
     """Skip, or fail when the run demanded a board with ``--require-hw-board``."""
@@ -131,6 +148,21 @@ def shipped_facts(board: Board) -> dict[str, str]:
         "id": build_id(board),
         "rev": profile["profile_revision"],
         "date": profile["profile_date"],
+    }
+
+
+def info_keys(board: Board) -> list[str]:
+    """The keys ``board`` answers to ``info``, in order: its starter's, then the monitor's three."""
+    own = [key for key in INFO_KEYS if board.runtime.name == "Arduino" or "sdk" not in key]
+    return [*own, *BUILD_FACT_KEYS]
+
+
+def info_build(facts: dict) -> dict[str, str]:
+    """The build facts of an ``info`` answer, named as ``build`` answers them."""
+    return {
+        "id": facts["build"],
+        "rev": facts["firmware_version"],
+        "date": facts["firmware_date"],
     }
 
 

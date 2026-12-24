@@ -19,6 +19,8 @@ whole one for a device that has none. It has these, on top of `json` (and
 
 - a table of commands with one-line help
 - `help`
+- `info`, with the facts the device gives `TermapyMonitor_SetInfo`, then
+  its build ([Boards](boards.md#what-a-board-is-and-runs))
 - `json on|off`
 - JSON requests
 - `reset soft|hard`, with the restarts the device gives

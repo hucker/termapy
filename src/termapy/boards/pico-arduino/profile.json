@@ -1,6 +1,6 @@
 {
   "profile_version": 2,
-  "profile_revision": "1.3.0",
+  "profile_revision": "1.4.0",
   "profile_date": "2026-12-24",
   "device": {
     "name": "Raspberry Pi Pico (termapy starter, Arduino)",
@@ -75,6 +75,25 @@
           "type": "str",
           "required": false,
           "help": "One command to describe."
+        }
+      ],
+      "safety": "readonly",
+      "response": {
+        "format": "json",
+        "timeout_ms": 500
+      }
+    },
+    "info": {
+      "help": "What the board is and runs: board, chip, unique ID, clock, language, runtime and firmware, with versions; info <key> answers one.",
+      "args": "{key}",
+      "long_help": "The first command to send a board: one object of facts, the hardware first (board, chip, id, cpu_mhz), then the language and what runs it (language, runtime, runtime_version, sdk, sdk_version), then this firmware (firmware, firmware_version, firmware_date, build).  firmware is the termapy starter the code came from.  firmware_version and firmware_date are this profile's revision and date, and build is the firmware's build id, as the build command answers them: a board answering another revision runs code this profile may not describe.  info <key> answers one fact's value: info runtime_version.",
+      "send_template": "info {key}",
+      "typed_args": [
+        {
+          "name": "key",
+          "type": "str",
+          "required": false,
+          "help": "One fact to answer, named as bare info lists it."
         }
       ],
       "safety": "readonly",

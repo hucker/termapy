@@ -9,6 +9,6 @@
         {"enabled": true, "name": "LED On", "command": "led on", "tooltip": "Turn the RGB LED on"},
         {"enabled": true, "name": "LED Off", "command": "led off", "tooltip": "Turn the RGB LED off"},
         {"enabled": true, "name": "Temp", "command": "temp", "tooltip": "Read the chip's temperature"},
-        {"enabled": true, "name": "ID", "command": "id", "tooltip": "The chip's unique ID (its factory MAC address)"}
+        {"enabled": true, "name": "Info", "command": "info", "tooltip": "What the board is and runs: board, chip, ID, language and firmware"}
     ]
 }

@@ -18,17 +18,30 @@
 /** The longest message a refusal builds (an argument helper's). */
 #define MESSAGE_MAX 128u
 
-/** The monitor's own commands, answered before the table is looked at. */
-#define BUILTIN_COUNT 5u
+/** The monitor's own commands, answered before the table is looked at, by index. */
+#define BUILTIN_COUNT 6u
+#define BUILTIN_HELP 0u
+#define BUILTIN_INFO 1u
+#define BUILTIN_JSON 2u
+#define BUILTIN_RESET 3u
+#define BUILTIN_BUILD 4u
+#define BUILTIN_PROFILE 5u
 static const char *const sBuiltinNames[BUILTIN_COUNT] = {
-	"help", "json", "reset", "build", "profile",
+	"help", "info", "json", "reset", "build", "profile",
 };
 static const char *const sBuiltinHelp[BUILTIN_COUNT] = {
 	"list the commands; help <command> for one",
+	"what the device is and runs: board, chip, language, firmware; info <key> for one",
 	"the reply framing: on for JSON-RPC, off for text",
 	"restart the board: reset soft restarts the program, reset hard the chip",
 	"this firmware's build: its id, a hash of the files it was built from, then its rev and date",
 	"this board's termapy profile, as JSON",
+};
+
+/** The facts info adds from SetBuild, after the device's: a device fact may not use these keys. */
+#define BUILD_FACT_COUNT 3u
+static const char *const sBuildFactKeys[BUILD_FACT_COUNT] = {
+	"firmware_version", "firmware_date", "build",
 };
 
 /** The first words of the ready line, before the board's name. */
@@ -50,6 +63,8 @@ static const char *sBuildP;                          /* build's id              
 static const char *sRevP;                            /* build's revision        */
 static const char *sDateP;                           /* build's date            */
 static const char *sProfileP;                        /* profile's answer        */
+static const TermapyMonitor_Fact *sFactsP;           /* what info answers       */
+static size_t sFactCount;                            /* how many                */
 
 /* -- Text helpers -------------------------------------------------------- */
 
@@ -107,14 +122,50 @@ static bool Is(const char *nameP, size_t length, const char *wordP)
 	return strncmp(nameP, wordP, length) == 0 && wordP[length] == '\0';
 }
 
-/** The first word of ``textP`` is exactly ``wordP``. */
-static bool FirstWordIs(const char *textP, const char *wordP)
+/** How many characters the first word of ``textP`` has. */
+static size_t WordLength(const char *textP)
 {
 	size_t length = 0u;
 	while (textP[length] != '\0' && !IsSpace(textP[length])) {
 		length++;
 	}
-	return Is(textP, length, wordP);
+	return length;
+}
+
+/** The first word of ``textP`` is exactly ``wordP``. */
+static bool FirstWordIs(const char *textP, const char *wordP)
+{
+	return Is(textP, WordLength(textP), wordP);
+}
+
+/**
+ * The length of the one word ``argsP`` holds, which starts it; 0 after
+ * refusing with ``usageP`` when another word follows.
+ */
+static size_t OnlyWord(const char *argsP, const char *usageP)
+{
+	size_t length = WordLength(argsP);
+	const char *restP = argsP + length;
+	while (IsSpace(*restP)) {
+		restP++;
+	}
+	if (*restP != '\0') {
+		TermapyMonitor_Fail(usageP, TERMAPY_MONITOR_BAD_ARGS);
+		return 0u;
+	}
+	return length;
+}
+
+/** One aligned text row: ``nameP``, spaces to two past ``width``, ``valueP``, the line end. */
+static void Row(const char *nameP, size_t width, const char *valueP)
+{
+	size_t pad;
+	Text(nameP);
+	for (pad = strlen(nameP); pad < width + 2u; pad++) {
+		Text(" ");
+	}
+	Text(valueP);
+	Text(TERMAPY_JSON_TEXT_EOL);
 }
 
 /* -- The command table --------------------------------------------------- */
@@ -207,17 +258,8 @@ static void Help(const char *argsP)
 	size_t width = 0u;
 	const char *previousP = NULL;
 	if (*argsP != '\0') {
-		size_t length = 0u;
-		const char *restP;
-		while (argsP[length] != '\0' && !IsSpace(argsP[length])) {
-			length++;
-		}
-		restP = argsP + length;
-		while (IsSpace(*restP)) {
-			restP++;
-		}
-		if (*restP != '\0') {
-			TermapyMonitor_Fail("usage: help {command}", TERMAPY_MONITOR_BAD_ARGS);
+		size_t length = OnlyWord(argsP, "usage: help {command}");
+		if (length == 0u) {
 			return;
 		}
 		index = Find(argsP, length);
@@ -246,14 +288,113 @@ static void Help(const char *argsP)
 		width = length > width ? length : width;
 	}
 	for (index = NextInOrder(NULL); index != Total(); index = NextInOrder(previousP)) {
-		size_t pad;
 		previousP = NameAt(index);
-		Text(previousP);
-		for (pad = strlen(previousP); pad < width + 2u; pad++) {
-			Text(" ");
+		Row(previousP, width, HelpAt(index));
+	}
+}
+
+/* -- info: the device's facts, then the build's -------------------------- */
+
+/** How many facts info answers: the device's, then each of the build's SetBuild gave. */
+static size_t FactTotal(void)
+{
+	return sFactCount + BUILD_FACT_COUNT;
+}
+
+/** The value of fact ``index`` (NULL: SetBuild gave none), and whether it is a number. */
+static const char *FactValue(size_t index, bool *numberP)
+{
+	*numberP = false;
+	if (index < sFactCount) {
+		*numberP = sFactsP[index].number;
+		return sFactsP[index].valueP;
+	}
+	index -= sFactCount;
+	return index == 0u ? sRevP : index == 1u ? sDateP : sBuildP;
+}
+
+static const char *FactKey(size_t index)
+{
+	return index < sFactCount ? sFactsP[index].keyP : sBuildFactKeys[index - sFactCount];
+}
+
+/** Whether ``textP`` is a whole number in decimal, as JSON writes one: no plus, no leading zero. */
+static bool IsWholeNumber(const char *textP)
+{
+	if (*textP == '-') {
+		textP++;
+	}
+	if (*textP < '0' || *textP > '9' || (textP[0] == '0' && textP[1] != '\0')) {
+		return false;
+	}
+	while (*textP >= '0' && *textP <= '9') {
+		textP++;
+	}
+	return *textP == '\0';
+}
+
+/** ``info``: every fact in order; ``info <key>``: that fact's value. */
+static void Info(const char *argsP)
+{
+	size_t index;
+	size_t width = 0u;
+	size_t given = 0u;
+	bool number;
+	if (*argsP != '\0') {
+		size_t length = OnlyWord(argsP, "usage: info {key}");
+		if (length == 0u) {
+			return;
 		}
-		Text(HelpAt(index));
-		Text(TERMAPY_JSON_TEXT_EOL);
+		for (index = 0u; index < FactTotal(); index++) {
+			const char *valueP = FactValue(index, &number);
+			if (valueP != NULL && Is(argsP, length, FactKey(index))) {
+				if (number) {
+					TermapyJson_ReplyRaw(valueP);
+				} else {
+					TermapyJson_Reply(valueP);
+				}
+				return;
+			}
+		}
+		sMessage[0] = '\0';
+		Append("unknown key: ");
+		AppendN(argsP, length);
+		TermapyMonitor_Fail(sMessage, TERMAPY_MONITOR_BAD_ARGS);
+		return;
+	}
+	for (index = 0u; index < FactTotal(); index++) {
+		if (FactValue(index, &number) != NULL) {
+			size_t length = strlen(FactKey(index));
+			width = length > width ? length : width;
+			given++;
+		}
+	}
+	if (given == 0u) {
+		TermapyMonitor_Fail("no info on this board", TERMAPY_MONITOR_BAD_ARGS);
+		return;
+	}
+	if (TermapyJson_GetMode() == TERMAPY_JSON_JSON) {
+		TermapyJson_ObjectBegin();
+		for (index = 0u; index < FactTotal(); index++) {
+			const char *valueP = FactValue(index, &number);
+			if (valueP == NULL) {
+				continue;
+			}
+			if (number) {
+				TermapyJson_FieldRaw(FactKey(index), valueP);
+			} else {
+				TermapyJson_FieldString(FactKey(index), valueP);
+			}
+		}
+		TermapyJson_ObjectEnd();
+		return;
+	}
+	/* Text is for a person: the values aligned in one column. */
+	for (index = 0u; index < FactTotal(); index++) {
+		const char *valueP = FactValue(index, &number);
+		if (valueP != NULL) {
+			Row(FactKey(index), width, valueP);
+		}
 	}
 }
 
@@ -405,15 +546,17 @@ static void Respond(char *lineP)
 		Append("unknown command: ");
 		AppendN(textP, length);
 		TermapyMonitor_Fail(sMessage, TERMAPY_MONITOR_UNKNOWN_COMMAND);
-	} else if (index == 0u) {
+	} else if (index == BUILTIN_HELP) {
 		Help(argsP);
-	} else if (index == 1u) {
+	} else if (index == BUILTIN_INFO) {
+		Info(argsP);
+	} else if (index == BUILTIN_JSON) {
 		Framing(argsP);
-	} else if (index == 2u) {
+	} else if (index == BUILTIN_RESET) {
 		Reset(argsP);
-	} else if (index == 3u) {
+	} else if (index == BUILTIN_BUILD) {
 		Build(argsP);
-	} else if (index == 4u) {
+	} else if (index == BUILTIN_PROFILE) {
 		Profile(argsP);
 	} else {
 		const TermapyMonitor_Command *commandP = &sTableP[index - BUILTIN_COUNT];
@@ -503,6 +646,39 @@ void TermapyMonitor_SetBuild(
 	sRevP = revP;
 	sDateP = dateP;
 	sProfileP = profileP;
+}
+
+bool TermapyMonitor_SetInfo(const TermapyMonitor_Fact *factsP, size_t count)
+{
+	size_t index;
+	size_t other;
+	sFactsP = NULL;
+	sFactCount = 0u;
+	if (factsP == NULL) {
+		return count == 0u;
+	}
+	for (index = 0u; index < count; index++) {
+		const TermapyMonitor_Fact *factP = &factsP[index];
+		if (factP->keyP == NULL || factP->keyP[0] == '\0' || factP->valueP == NULL) {
+			return false;
+		}
+		if (factP->number && !IsWholeNumber(factP->valueP)) {
+			return false;
+		}
+		for (other = 0u; other < BUILD_FACT_COUNT; other++) {
+			if (strcmp(factP->keyP, sBuildFactKeys[other]) == 0) {
+				return false;
+			}
+		}
+		for (other = 0u; other < index; other++) {
+			if (strcmp(factP->keyP, factsP[other].keyP) == 0) {
+				return false;
+			}
+		}
+	}
+	sFactsP = factsP;
+	sFactCount = count;
+	return true;
 }
 
 void TermapyMonitor_Ready(const char *nameP)

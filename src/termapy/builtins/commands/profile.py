@@ -111,13 +111,29 @@ def _apply_profile(
     return CmdResult.ok(value=n)
 
 
-def _read_profile_json(ctx: PluginContext, timeout_ms: int) -> dict | None:
-    """Read serial data and extract the first valid JSON object.
+def _about_a_profile(value: object) -> bool:
+    """Whether a JSON value the device sent is a profile, or a JSON-RPC reply about one.
 
-    Accumulates bytes until a json.loads() at the first ``{`` succeeds,
-    or the timeout expires.  Same algorithm /include used; lifted here
-    so commit C can delete include.py.
+    A reply about one carries an object as its result, or an error.
     """
+    if not isinstance(value, dict):
+        return False
+    return (
+        "profile_version" in value
+        or isinstance(value.get("result"), dict)
+        or isinstance(value.get("error"), dict)
+    )
+
+
+def _read_profile_json(ctx: PluginContext, timeout_ms: int) -> dict | None:
+    """Read serial data until a profile, or a reply about one, has arrived whole.
+
+    Each JSON object is decoded as it completes, and the first that
+    ``_about_a_profile`` takes is returned.  Any other object is passed
+    over: the reply to an on-connect ``json on`` still in flight, an event.
+    None when the timeout expires first.
+    """
+    decoder = json.JSONDecoder()
     buf = b""
     deadline = time.monotonic() + timeout_ms / 1000.0
     while time.monotonic() < deadline:
@@ -128,12 +144,14 @@ def _read_profile_json(ctx: PluginContext, timeout_ms: int) -> dict | None:
         buf += chunk
         text = buf.decode(cfg_value(ctx.cfg, "encoding"), errors="replace")
         start = text.find("{")
-        if start < 0:
-            continue
-        try:
-            return json.loads(text[start:])
-        except json.JSONDecodeError:
-            continue
+        while start >= 0:
+            try:
+                value, end = decoder.raw_decode(text, start)
+            except json.JSONDecodeError:
+                break  # not whole yet: read more
+            if _about_a_profile(value):
+                return value
+            start = text.find("{", end)
     return None
 
 
@@ -283,6 +301,14 @@ def _load_from_device(
         return CmdResult.fail(
             msg=(f"No valid JSON received from {cmd!r} within {timeout_ms / 1000:.1f}s."),
         )
+    if "profile_version" not in data:
+        # A device in JSON framing answers with a JSON-RPC response around the
+        # profile (termapy's board monitor does), or with the reason it has none.
+        error = data.get("error")
+        if isinstance(error, dict):
+            return CmdResult.fail(msg=f"Device error: {error.get('message', '')}")
+        if isinstance(data.get("result"), dict):
+            data = data["result"]
     return _apply_profile(
         ctx,
         data,

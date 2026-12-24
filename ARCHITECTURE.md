@@ -1076,6 +1076,7 @@ carries the current count).  Every test module and what it covers, from its docs
 | test_architecture_sync.py           | Guard ARCHITECTURE.md's generated module tree, test table and marker table against hand edits and drift                                            |
 | test_assert.py                      | Tests for /assert, /assert.soft, /assert.results and /assert.reset                                                                                 |
 | test_bare_forms.py                  | A bare call's behavior is a declaration the dispatcher honors                                                                                      |
+| test_board_profile_load.py          | A board's own profile, loaded with `/profile.load cmd=profile` from termapy's board monitor over a real port                                       |
 | test_boards.py                      | Dev-board starter projects: the `/board` table, finding a board, its config, its firmware                                                          |
 | test_bom_files.py                   | A file a person writes, saved with a UTF-8 byte-order mark, reads as if it had none                                                                |
 | test_breadcrumbs.py                 | breadcrumbs: the file each running termapy leaves, how --alive lists them, and how --stop picks and stops them                                     |
@@ -1176,6 +1177,7 @@ carries the current count).  Every test module and what it covers, from its docs
 | test_highlighting.py                | The editors' highlight map comes from Pygments (`termapy.highlighting`), not a tree-sitter query                                                   |
 | test_history_nav.py                 | Unit tests for history_nav: the Up/Down cursor and the one reader and writer of a history file                                                     |
 | test_hw_board.py                    | Real transfers and commands against an attached MicroPython board (registry `hw-board-never-on-github`)                                            |
+| test_hw_board_arduino.py            | The Arduino boards' own commands against the attached boards, after making sure they run the shipped firmware                                      |
 | test_hw_loopback.py                 | hw_loopback: tests that run only on the hardware loopback, the TX-RX-jumpered adapter                                                              |
 | test_hw_loopback_gate.py            | The hw_loopback gate: a demanded run fails loud, and nothing runs on GitHub Actions                                                                |
 | test_hygiene.py                     | The three tool gates as tests: ruff finds nothing, ruff format would change nothing, ty finds nothing                                              |

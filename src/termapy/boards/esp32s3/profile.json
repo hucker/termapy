@@ -1,7 +1,7 @@
 {
   "profile_version": 2,
-  "profile_revision": "2.3.0",
-  "profile_date": "2026-12-19",
+  "profile_revision": "2.4.0",
+  "profile_date": "2026-12-24",
   "device": {
     "name": "ESP32-S3 DevKitC-1 (termapy starter, MicroPython)",
     "vendor": "Espressif",
@@ -144,6 +144,23 @@
       "response": {
         "format": "json",
         "timeout_ms": 30000
+      }
+    },
+    "build": {
+      "help": "This firmware's build id: a hash of the files it was built from.",
+      "long_help": "The id is the first 8 hex digits of a SHA-256 over the files the firmware was built from, this profile among them.  termapy writes it into termapy_build.py beside the device code when it copies the firmware, so the same files always give the same id, and a different id means different firmware.",
+      "safety": "readonly",
+      "response": {
+        "format": "json",
+        "timeout_ms": 500
+      }
+    },
+    "profile": {
+      "help": "This board's termapy profile, as JSON: /profile.load cmd=profile loads it.",
+      "safety": "readonly",
+      "response": {
+        "format": "json",
+        "timeout_ms": 2000
       }
     },
     "led": {

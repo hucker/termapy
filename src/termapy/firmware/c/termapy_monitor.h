@@ -17,7 +17,7 @@
  * handler.  A handler answers with exactly one termapy_json.h reply
  * (TermapyJson_Reply, ReplyInt, ReplyFloat, an array or object built with
  * the builder) or refuses with TermapyMonitor_Fail; the framing is the
- * monitor's business, never the handler's.  The monitor answers three
+ * monitor's business, never the handler's.  The monitor answers five
  * commands itself:
  *
  * - ``help`` answers every command's one-line help, sorted by name: in JSON
@@ -33,6 +33,12 @@
  *   Bare ``reset`` never restarts: it is a usage error, as is any other
  *   word.  A kind the device gave no restart for is refused, ``no hard
  *   reset on this board``.
+ * - ``build`` answers the firmware's build id and ``profile`` its termapy
+ *   profile, the JSON object as the result, both given at boot
+ *   (TermapyMonitor_SetBuild) from the termapy_build.h termapy writes
+ *   beside the device code.  Neither takes an argument.  A board given none
+ *   refuses them, ``no build id on this board``, ``no profile on this
+ *   board``.
  * At the end of boot the device calls TermapyMonitor_Ready, which writes
  * ``termapy monitor ready: <name>`` in text, the line termapy's profile
  * waits for to know the board is up after a reset.
@@ -134,8 +140,9 @@ typedef struct {
  *        TermapyJson_Init.
  *
  * The table is retained, not copied: make it static const.  Refuses a table
- * with a row that has no name or handler, a name that is ``help``, ``json``
- * or ``reset`` (the monitor's own) or a name twice, and then installs none
+ * with a row that has no name or handler, a name that is ``help``, ``json``,
+ * ``reset``, ``build`` or ``profile`` (the monitor's own) or a name twice,
+ * and then installs none
  * of it: ``help``
  * lists only the monitor's own commands and every other line is an unknown
  * command, so the mistake shows on the first try rather than hiding one row.
@@ -183,6 +190,18 @@ typedef void (*TermapyMonitor_Reset)(void);
  * @param hardP Restarts the chip.  NULL when the board has none.
  */
 void TermapyMonitor_SetResets(TermapyMonitor_Reset softP, TermapyMonitor_Reset hardP);
+
+/**
+ * @brief Give ``build`` and ``profile`` their answers.  Once, at boot.
+ *
+ * Both are retained, not copied: pass termapy_build.h's TERMAPY_BUILD and
+ * TERMAPY_PROFILE, string literals.  The profile is spliced verbatim as the
+ * reply's result, so it must be one JSON object.
+ *
+ * @param buildP   The build id; NULL when the board has none.
+ * @param profileP The profile, compact JSON; NULL when the board has none.
+ */
+void TermapyMonitor_SetBuild(const char *buildP, const char *profileP);
 
 /**
  * @brief Say the monitor is up: ``termapy monitor ready: <name>`` in text,

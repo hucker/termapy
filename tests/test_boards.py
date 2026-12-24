@@ -39,6 +39,9 @@ from termapy.boards import (
     apply_settings,
     attached,
     board_config,
+    build_file,
+    build_id,
+    build_id_of,
     configs_for_serial,
     copy_firmware,
     create_board_config,
@@ -111,6 +114,8 @@ BOARD_FORMS = {
         "json on": "json",
         "reset soft": "reset",
         "reset hard": "reset",
+        "build": "build",
+        "profile": "profile",
         "led": "led",
         "led off": "led",
         "led 1": "led",
@@ -134,6 +139,8 @@ BOARD_FORMS = {
         "json off": "json",
         "reset soft": "reset",
         "reset hard": "reset",
+        "build": "build",
+        "profile": "profile",
         "led": "led",
         "led on": "led",
         "led 0": "led",
@@ -162,6 +169,8 @@ BOARD_FORMS = {
         "json on": "json",
         "reset soft": "reset",
         "reset hard": "reset",
+        "build": "build",
+        "profile": "profile",
         "led": "led",
         "led off": "led",
         "led 1": "led",
@@ -180,6 +189,8 @@ BOARD_FORMS = {
         "json off": "json",
         "reset soft": "reset",
         "reset hard": "reset",
+        "build": "build",
+        "profile": "profile",
         "led": "led",
         "led on": "led",
         "led 0": "led",
@@ -307,6 +318,152 @@ class TestAttached:
         assert (found.running, found.without_runtime) == ((), False)
 
 
+def _c_compiler() -> str:
+    """A C compiler on PATH; the test skips without one, as the firmware's C tests do."""
+    found = next((path for path in map(shutil.which, ("cc", "gcc", "clang")) if path), None)
+    if found is None:
+        pytest.skip("no C compiler on PATH")
+    return found
+
+
+def _shipped_profile(board: Board) -> dict:
+    """The profile termapy ships for ``board``, parsed."""
+    return json.loads(profile_source(board).read_text(encoding="utf-8"))
+
+
+class TestBuild:
+    """The build id and the build file: what a board's build and profile commands answer."""
+
+    @pytest.mark.rule("BOARD-BUILD")
+    def test_each_board_has_its_own_id_of_eight_hex_digits(self):
+        """Every board's id is eight uppercase hex digits, the same twice over, and no two boards share one."""
+        # Act
+        actual = {board.name: build_id(board) for board in BOARDS}
+        again = {board.name: build_id(board) for board in BOARDS}
+
+        # Assert
+        assert actual == again, "the same files give the same id"
+        assert all(re.fullmatch(r"[0-9A-F]{8}", ident) for ident in actual.values()), actual
+        assert len(set(actual.values())) == len(BOARDS), "each board's firmware is its own"
+
+    @pytest.mark.rule("BOARD-BUILD")
+    def test_line_endings_do_not_change_the_id_and_a_byte_or_a_name_does(self, tmp_path):
+        """CRLF against LF gives the same id; one changed byte, or a renamed file, gives another."""
+        # Arrange -- the same two files, LF in one folder and CRLF in the other
+        files = {"main.c": b"int main(void)\n{\n\treturn 0;\n}\n", "profile.json": b'{"a": 1}\n'}
+        lf = tmp_path / "lf"
+        crlf = tmp_path / "crlf"
+        for folder in (lf, crlf):
+            folder.mkdir()
+        for name, data in files.items():
+            (lf / name).write_bytes(data)
+            (crlf / name).write_bytes(data.replace(b"\n", b"\r\n"))
+        changed = tmp_path / "changed"
+        changed.mkdir()
+        (changed / "main.c").write_bytes(files["main.c"].replace(b"0", b"1"))
+        (changed / "profile.json").write_bytes(files["profile.json"])
+        renamed = tmp_path / "renamed"
+        renamed.mkdir()
+        (renamed / "app.c").write_bytes(files["main.c"])
+        (renamed / "profile.json").write_bytes(files["profile.json"])
+
+        # Act
+        expected = build_id_of([lf / name for name in files])
+        actual = build_id_of([crlf / name for name in files])
+        other_byte = build_id_of([changed / name for name in files])
+        other_name = build_id_of([renamed / "app.c", renamed / "profile.json"])
+
+        # Assert
+        assert actual == expected, "line endings alone are not a change"
+        assert other_byte != expected, "one byte is"
+        assert other_name != expected, "and so is a file's name"
+
+    @pytest.mark.rule("BOARD-BUILD")
+    @pytest.mark.rule("BOARD-PROFILE")
+    @pytest.mark.parametrize(
+        "board",
+        [board for board in BOARDS if board.runtime is MICROPYTHON],
+        ids=lambda board: board.name,
+    )
+    def test_the_python_build_file_holds_the_id_and_the_profile(self, board, tmp_path):
+        """termapy_build.py, imported as a board imports it, gives the board's id and its profile."""
+        # Arrange
+        name, data = build_file(board)
+        path = tmp_path / name
+        path.write_bytes(data)
+        spec = importlib.util.spec_from_file_location("termapy_build", path)
+        assert spec is not None and spec.loader is not None, "the build file loads"
+        module = importlib.util.module_from_spec(spec)
+
+        # Act
+        spec.loader.exec_module(module)
+
+        # Assert
+        assert module.BUILD == build_id(board)
+        assert json.loads(module.PROFILE) == _shipped_profile(board), "the profile, whole"
+
+    @pytest.mark.rule("BOARD-BUILD")
+    @pytest.mark.rule("BOARD-PROFILE")
+    @pytest.mark.parametrize("board", _ARDUINO_BOARDS, ids=lambda board: board.name)
+    def test_the_c_build_header_compiles_to_the_id_and_the_profile(self, board, tmp_path):
+        """termapy_build.h, compiled as strict C99, gives the board's id and its profile."""
+        # Arrange
+        compiler = _c_compiler()
+        name, data = build_file(board)
+        (tmp_path / name).write_bytes(data)
+        source = tmp_path / "print_build.c"
+        source.write_text(
+            "#include <stdio.h>\n"
+            f'#include "{name}"\n'
+            "int main(void)\n"
+            "{\n"
+            "\tputs(TERMAPY_BUILD);\n"
+            "\tputs(TERMAPY_PROFILE);\n"
+            "\treturn 0;\n"
+            "}\n",
+            encoding="ascii",
+        )
+        exe = tmp_path / ("print_build.exe" if sys.platform == "win32" else "print_build")
+        # The profile is longer than the 4095 characters C99 promises a string
+        # literal; GCC and Clang, Arduino's compilers among them, take it.
+        flags = ["-std=c99", "-pedantic", "-Wall", "-Wextra", "-Werror", "-Wno-overlength-strings"]
+        built = subprocess.run(
+            [compiler, *flags, "-I", str(tmp_path), str(source), "-o", str(exe)],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=120,
+        )
+        assert built.returncode == 0, built.stderr
+
+        # Act
+        result = subprocess.run([str(exe)], capture_output=True, text=True, check=True, timeout=30)
+
+        # Assert
+        ident, profile = result.stdout.splitlines()
+        assert ident == build_id(board)
+        assert json.loads(profile) == _shipped_profile(board), "the profile, whole"
+
+    @pytest.mark.rule("board-update")
+    @pytest.mark.rule("BOARD-BUILD")
+    def test_a_build_file_from_other_firmware_is_stale_and_replaced(self, tmp_path):
+        """A config whose build file names another build has it stale, and the update writes the current one."""
+        # Arrange
+        created = create_board_config(PICO_ARDUINO, tmp_path, source=ports(PICO_ARDUINO_PORT))
+        header = created.path.parent / "firmware" / "termapy_build.h"
+        old = header.read_bytes().replace(build_id(PICO_ARDUINO).encode("ascii"), b"00000000")
+        header.write_bytes(old)
+
+        # Act
+        stale = stale_files(PICO_ARDUINO, created.path)
+        replace_stale(stale)
+
+        # Assert
+        assert [item.destination for item in stale] == [header], "only the build file"
+        assert header.read_bytes() == build_file(PICO_ARDUINO)[1], "the current build file"
+        assert stale_files(PICO_ARDUINO, created.path) == [], "and the config is up to date"
+
+
 class TestArduino:
     """The Arduino starters: the same boards in C, the shared code the /firmware kit's own."""
 
@@ -331,10 +488,11 @@ class TestArduino:
         folder = created.path.parent / "firmware"
         actual = [path.name for path in created.firmware]
         assert actual[0] == "firmware.ino", "Arduino builds the folder its .ino is named for"
-        assert set(actual[1:]) == {
+        assert actual[-1] == "termapy_build.h", "the build id and profile, written last"
+        assert set(actual[1:-1]) == {
             f"termapy_{module}.{ext}" for module in ("monitor", "json", "mem") for ext in "ch"
         }
-        for name in actual[1:]:
+        for name in actual[1:-1]:
             module = name.removeprefix("termapy_").split(".")[0]
             shipped = source_path(find_target(module), name)
             assert (folder / name).read_bytes() == shipped.read_bytes(), f"{name}: the kit's own"
@@ -442,7 +600,8 @@ class TestEsp32s3:
             "termapy_json.py",
             "termapy_mem.py",
             "termapy_xmodem.py",
-        ], "the MEM and XMODEM modules too"
+            "termapy_build.py",
+        ], "the MEM and XMODEM modules too, and the build file"
 
 
 class TestCreateConfig:
@@ -498,8 +657,9 @@ class TestCreateConfig:
         created = create_board_config(PICO, tmp_path, source=ports(PICO_PORT))
         folder = tmp_path / "pico" / "firmware"
         assert [path.name for path in created.firmware] == [
-            path.name for path in firmware_paths(PICO)
-        ], "the board's own code and its runtime's"
+            *(path.name for path in firmware_paths(PICO)),
+            "termapy_build.py",
+        ], "the board's own code and its runtime's, then the build file"
         for path in firmware_paths(PICO):
             assert (folder / path.name).read_bytes() == path.read_bytes(), path.name
 
@@ -608,8 +768,11 @@ class TestFirmware:
     def test_copy_is_byte_for_byte_and_refuses_twice(self, tmp_path):
         """The board's device code is copied exactly, and a second copy stops before writing."""
         written = copy_firmware(PICO, tmp_path / "fw")
-        for path, source in zip(written, firmware_paths(PICO), strict=True):
+        for path, source in zip(written[:-1], firmware_paths(PICO), strict=True):
             assert path.read_bytes() == source.read_bytes(), path.name
+        assert (written[-1].name, written[-1].read_bytes()) == build_file(PICO), (
+            "then the build file"
+        )
         with pytest.raises(FileExistsError):
             copy_firmware(PICO, tmp_path / "fw")
 
@@ -687,9 +850,8 @@ class TestCommands:
         assert result.success, result.error
         for path in firmware_paths(PICO):
             assert (folder / path.name).read_bytes() == path.read_bytes(), path.name
-        expected = install_command(
-            PICO, [folder / path.name for path in firmware_paths(PICO)], "PORT"
-        )
+        names = [*(path.name for path in firmware_paths(PICO)), build_file(PICO)[0]]
+        expected = install_command(PICO, [folder / name for name in names], "PORT")
         assert result.data["install"] == expected, "no Pico attached, so the port is a placeholder"
         assert (
             f"Put them on the board: {expected}  (replace PORT with the board's port: /port.list)"
@@ -749,10 +911,14 @@ class TestBoardUpdate:
 
         # Assert
         assert result.success, result.error
-        expected = [folder / f"test{PROFILE_SUFFIX}"] + [
-            folder / "firmware" / path.name
-            for path in firmware_paths(PICO)
-            if path.name != current.name
+        expected = [
+            folder / f"test{PROFILE_SUFFIX}",
+            *(
+                folder / "firmware" / path.name
+                for path in firmware_paths(PICO)
+                if path.name != current.name
+            ),
+            folder / "firmware" / build_file(PICO)[0],
         ]
         assert result.data["replaced"] == [str(path) for path in expected], "profile first"
         assert result.value == len(expected), "the value is the count"
@@ -765,8 +931,10 @@ class TestBoardUpdate:
         assert "led" in env.engine.ctx.ns("active_profile")["commands"], "and is loaded now"
         assert f"  test{PROFILE_SUFFIX}  1.1.0 -> {_shipped_revision(PICO)}" in env.output
         assert "  firmware/termapy_mem.py  (new)" in env.output, "a missing copy is named new"
+        assert "  firmware/termapy_build.py  (new)" in env.output, "the build file a config lacks"
+        names = [*(path.name for path in firmware_paths(PICO)), build_file(PICO)[0]]
         assert result.data["install"] == install_command(
-            PICO, [folder / "firmware" / path.name for path in firmware_paths(PICO)], "PORT"
+            PICO, [folder / "firmware" / name for name in names], "PORT"
         ), "the whole set, for the board; no Pico is attached"
 
     @pytest.mark.rule("writes-in-cfg-folder")
@@ -813,9 +981,8 @@ class TestBoardUpdate:
         # Assert
         assert result.success, result.error
         assert all(Path(path).is_absolute() for path in result.data["replaced"]), "full paths"
-        expected = install_command(
-            PICO, [folder / "firmware" / path.name for path in firmware_paths(PICO)], "PORT"
-        )
+        names = [*(path.name for path in firmware_paths(PICO)), build_file(PICO)[0]]
+        expected = install_command(PICO, [folder / "firmware" / name for name in names], "PORT")
         assert result.data["install"] == expected, "pastes into a shell in any folder"
 
     def test_the_same_revision_with_other_contents_says_so(self, env: Env, tmp_path):
@@ -1184,10 +1351,10 @@ class TestMicroPythonJson:
         builtins = set(link.monitor.builtins)
         columns = {line.index("the ") for line in lines if line.split()[0] not in builtins}
         assert len(columns) == 1, "the help lines are aligned"
-        # The column is two past the longest name; xmodem (6) is now the longest,
-        # so arr (3) is padded to 6 - 3 + 2 = 5 spaces.
-        assert lines[0] == "arr" + " " * 5 + "the arr command\r\n", (
-            "two spaces past xmodem, the longest"
+        # The column is two past the longest name; profile (7) is now the longest,
+        # so arr (3) is padded to 7 - 3 + 2 = 6 spaces.
+        assert lines[0] == "arr" + " " * 6 + "the arr command\r\n", (
+            "two spaces past profile, the longest"
         )
 
     def test_help_for_one_command(self):

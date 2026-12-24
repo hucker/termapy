@@ -39,6 +39,13 @@ import neopixel
 from termapy_json import CommandError, CommandSet, Monitor, int_arg, on_off_arg
 from termapy_mem import direct
 
+# The build id and profile termapy writes beside this file, for build and
+# profile; a board copied without termapy_build.py answers that it has none.
+try:
+    from termapy_build import BUILD, PROFILE
+except ImportError:
+    BUILD = PROFILE = None
+
 # The DevKitC-1's addressable RGB LED, "driven by GPIO48" (Espressif's
 # ESP32-S3-DevKitC-1 v1.0 user guide); one pixel, a red, a green and a
 # blue LED in one package, each with its own level from 0 to 255.
@@ -93,7 +100,13 @@ async def main():
     # termapy checks addresses against the part's JSON; this board's own rules,
     # if it needs any, are a guard(addr, count, write) passed to direct().
     # objects: machine is answered by name, machine.<name> {values} found by attribute.
-    monitor = Monitor(commands.table, native=direct().commands(), objects={"machine": machine})
+    monitor = Monitor(
+        commands.table,
+        native=direct().commands(),
+        objects={"machine": machine},
+        build=BUILD,
+        profile=PROFILE,
+    )
     # The line termapy waits for after a reset, to know the board is up.
     monitor.ready("ESP32-S3 DevKitC-1")
     # The project's own tasks start here, beside the monitor's:

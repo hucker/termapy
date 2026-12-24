@@ -213,13 +213,29 @@ def copy_files(sources: Sequence[tuple[Path, str]], folder: Path) -> list[Path]:
         FileExistsError: Its message is the path that already exists.
         OSError: The folder could not be created or a file not written.
     """
+    return write_files([(name, source.read_bytes()) for source, name in sources], folder)
+
+
+def write_files(contents: Sequence[tuple[str, bytes]], folder: Path) -> list[Path]:
+    """Write each ``(name, bytes)`` into ``folder``, creating the folder; ``copy_files``'s refusal.
+
+    It refuses before writing anything if any destination is already there,
+    as ``copy_files`` says why.
+
+    Returns:
+        The paths written, in ``contents`` order.
+
+    Raises:
+        FileExistsError: Its message is the path that already exists.
+        OSError: The folder could not be created or a file not written.
+    """
     folder.mkdir(parents=True, exist_ok=True)
-    for _, name in sources:
+    for name, _ in contents:
         if (folder / name).exists():
             raise FileExistsError(str(folder / name))
     written: list[Path] = []
-    for source, name in sources:
+    for name, data in contents:
         destination = folder / name
-        destination.write_bytes(source.read_bytes())
+        destination.write_bytes(data)
         written.append(destination)
     return written

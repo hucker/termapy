@@ -121,6 +121,21 @@ audiences:
   the fingerprint. With no config loaded there is no session log: it shows the
   fingerprint on screen and says why.
 
+### 4.5 Boards (BOARD)
+
+- **BOARD-BUILD** A board running termapy's firmware answers `build` with
+  its build id. The id comes from the files the firmware is built from, its
+  profile among them, so the same files always give the same id, and a
+  change to any of them gives another.
+- **BOARD-PROFILE** A board running termapy's firmware answers `profile`
+  with its own profile, and `/profile.load cmd=profile` loads it in text or
+  JSON framing. A board with no profile says so.
+- **BOARD-FRESH** The board suite never tests old firmware on an Arduino
+  board. When the board's build id differs from the one termapy ships, the
+  suite builds and uploads the shipped firmware first, and fails if the id
+  still differs. It uploads only to a board already running termapy's
+  Arduino firmware for that board, so it never changes what a board runs.
+
 ## 5. Non-functional (NFR)
 
 No rows yet. See §7 for how areas join this file.

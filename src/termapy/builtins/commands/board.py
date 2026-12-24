@@ -24,14 +24,15 @@ from termapy.boards import (
     apply_settings,
     attached,
     copy_firmware,
-    copy_name,
     create_board_config,
     find_board,
+    firmware_contents,
     firmware_paths,
     install_command,
     missing_settings,
     profile_name,
     profile_revision,
+    profile_revision_in,
     replace_stale,
     stale_files,
 )
@@ -120,7 +121,7 @@ def _stale_line(item: Stale, folder: Path) -> str:
     name = item.destination.relative_to(folder).as_posix()
     if item.destination.parent == folder:
         was = profile_revision(item.destination) or "none"
-        now = profile_revision(item.source)
+        now = profile_revision_in(item.content)
         # The same revision with other contents: an edited copy, or a profile changed without a bump.
         return f"{name}  {now}, contents differ" if was == now else f"{name}  {was} -> {now}"
     return name if item.destination.is_file() else f"{name}  (new)"
@@ -275,7 +276,7 @@ def _handler_update(ctx: PluginContext, args: str) -> CmdResult:
     command = ""
     if any(item.destination.parent.name == FIRMWARE for item in stale):
         target = folder / FIRMWARE
-        code = [target / copy_name(path, target) for path in firmware_paths(board)]
+        code = [target / name for name, _ in firmware_contents(board, target)]
         command, note = _install_line(ctx, board, code)
         if command:
             ctx.io.output(f"Put the device code on the board: {command}{note}")

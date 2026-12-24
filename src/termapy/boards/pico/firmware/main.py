@@ -35,6 +35,13 @@ import machine
 from termapy_json import CommandError, CommandSet, Monitor, on_off_arg
 from termapy_mem import direct
 
+# The build id and profile termapy writes beside this file, for build and
+# profile; a board copied without termapy_build.py answers that it has none.
+try:
+    from termapy_build import BUILD, PROFILE
+except ImportError:
+    BUILD = PROFILE = None
+
 led = machine.Pin("LED", machine.Pin.OUT)
 sensor = machine.ADC(4)
 
@@ -67,7 +74,13 @@ async def main():
     # termapy checks addresses against the part's JSON; this board's own rules,
     # if it needs any, are a guard(addr, count, write) passed to direct().
     # objects: machine is answered by name, machine.<name> {values} found by attribute.
-    monitor = Monitor(commands.table, native=direct().commands(), objects={"machine": machine})
+    monitor = Monitor(
+        commands.table,
+        native=direct().commands(),
+        objects={"machine": machine},
+        build=BUILD,
+        profile=PROFILE,
+    )
     # The line termapy waits for after a reset, to know the board is up.
     monitor.ready("Raspberry Pi Pico")
     # The project's own tasks start here, beside the monitor's:

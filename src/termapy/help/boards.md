@@ -8,12 +8,12 @@ device profile. The board answers at an interactive prompt, its commands
 show in `/help`, and an MCP agent gets them as typed tools. This is real
 hardware; the simulator is `/demo`.
 
-| Board             | Runs        | Device code                                                         | Board commands                                                                 |
-| ----------------- | ----------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `pico`            | MicroPython | `main.py`, `termapy_json.py`, `termapy_mem.py`, `termapy_xmodem.py` | `help`, `led`, `temp`, `id`, `machine`, `json`, `reset`, `xmodem`, `MEM.*`     |
-| `esp32s3`         | MicroPython | `main.py`, `termapy_json.py`, `termapy_mem.py`, `termapy_xmodem.py` | `help`, `led`, `led_rgb`, `temp`, `id`, `machine`, `json`, `reset`, `xmodem`, `MEM.*` |
-| `pico-arduino`    | Arduino     | `firmware.ino`, `termapy_monitor.c`, `termapy_json.c`, `termapy_mem.c` and their `.h` | `help`, `led`, `temp`, `id`, `json`, `reset`, `MEM.*`        |
-| `esp32s3-arduino` | Arduino     | `firmware.ino`, `termapy_monitor.c`, `termapy_json.c`, `termapy_mem.c` and their `.h` | `help`, `led`, `led_rgb`, `temp`, `id`, `json`, `reset`, `MEM.*` |
+| Board             | Runs        | Device code                                                                                  | Board commands                                                                                    |
+| ----------------- | ----------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `pico`            | MicroPython | `main.py`, `termapy_json.py`, `termapy_mem.py`, `termapy_xmodem.py`, `termapy_build.py`      | `help`, `led`, `temp`, `id`, `machine`, `json`, `reset`, `build`, `profile`, `xmodem`, `MEM.*`    |
+| `esp32s3`         | MicroPython | `main.py`, `termapy_json.py`, `termapy_mem.py`, `termapy_xmodem.py`, `termapy_build.py`      | `help`, `led`, `led_rgb`, `temp`, `id`, `machine`, `json`, `reset`, `build`, `profile`, `xmodem`, `MEM.*` |
+| `pico-arduino`    | Arduino     | `firmware.ino`, `termapy_monitor.c`, `termapy_json.c`, `termapy_mem.c` and their `.h`, `termapy_build.h` | `help`, `led`, `temp`, `id`, `json`, `reset`, `build`, `profile`, `MEM.*`                         |
+| `esp32s3-arduino` | Arduino     | `firmware.ino`, `termapy_monitor.c`, `termapy_json.c`, `termapy_mem.c` and their `.h`, `termapy_build.h` | `help`, `led`, `led_rgb`, `temp`, `id`, `json`, `reset`, `build`, `profile`, `MEM.*`              |
 
 The `xmodem recv` / `xmodem send` commands make a MicroPython board an XMODEM
 peer: pair them with the host's [`/xfer.xmodem.*`](file-transfer.md) to move a
@@ -57,12 +57,11 @@ after termapy is upgraded they can be older than what termapy ships.
 ```text
 esp32s3> /board.update
 Updated esp32s3:
-  esp32s3.profile.json  1.1.0 -> 2.2.0
+  esp32s3.profile.json  2.2.0 -> 2.4.0
   firmware/main.py
-  firmware/termapy_xmodem.py  (new)
-  esp32s3.cfg  profile_path = esp32s3.profile.json
-  esp32s3.cfg  protocol = ndjson
-Loaded esp32s3.profile.json: 13 commands (rev 2.2.0).
+  firmware/termapy_json.py
+  firmware/termapy_build.py  (new)
+Loaded esp32s3.profile.json: 16 commands (rev 2.4.0).
 Put the device code on the board: uvx mpremote connect COM9 cp ... : + reset
 ```
 
@@ -84,11 +83,11 @@ no compiler:
    appears as a drive named `RPI-RP2`. Download the `RPI_PICO` `.uf2` from
    micropython.org and drag it onto the drive. The board restarts as a USB
    serial port.
-2. **Copy the device code.** `/board.firmware pico` writes `main.py`,
-   `termapy_json.py`, `termapy_mem.py` and `termapy_xmodem.py` to the active
-   config's `firmware/` folder and prints the one command that puts them on
-   the board, with the board's port and the files' full paths:
-   `uvx mpremote connect COM5 cp ...\main.py ...\termapy_json.py ...\termapy_mem.py ...\termapy_xmodem.py : + reset`.
+2. **Copy the device code.** `/board.firmware pico` writes `main.py` and
+   the `termapy_*.py` files to the active config's `firmware/` folder and
+   prints the one command that puts them on the board, with the board's
+   port and the files' full paths:
+   `uvx mpremote connect COM5 cp ...\main.py ...\termapy_json.py ... : + reset`.
    MicroPython then runs `main.py` at every power-up.
 3. **Create the config.** `/board.new pico`, then `/cfg.load pico`, or
    start termapy with `termapy --board pico`.
@@ -154,9 +153,11 @@ static const TermapyMonitor_Command kCommands[] = {
 };
 ```
 
-The monitor answers `help` from the table, and `json on|off` and
-`reset soft|hard` itself. The sketch gives the monitor its two restarts with
-`TermapyMonitor_SetResets`, and its name with `TermapyMonitor_Ready`. `MEM.*` reads and writes only inside the sketch's memory map (`kRegions`,
+The monitor answers `help` from the table, and `json on|off`,
+`reset soft|hard`, `build` and `profile` itself. The sketch gives the
+monitor its two restarts with `TermapyMonitor_SetResets`, its build id and
+profile with `TermapyMonitor_SetBuild`, and its name with
+`TermapyMonitor_Ready`. `MEM.*` reads and writes only inside the sketch's memory map (`kRegions`,
 which `MEM.INFO` lists): the Pico's boot ROM and SRAM, the ESP32-S3's data
 RAM. Elsewhere it answers `ERR range`.
 
@@ -183,6 +184,25 @@ built-in USB Serial/JTAG port (`303A:1001`), which has a serial number of
 its own, so the two configs do not meet. That port is on the chip whatever
 it runs, so `/board.new esp32s3-arduino` finds an ESP32-S3 by it whether
 or not the sketch is on it yet.
+
+## Which build a board runs
+
+Every starter answers `build` with its build id, eight hex digits, and
+`profile` with its own profile:
+
+```text
+pico> build
+B6156BBA
+pico> /profile.load cmd=profile
+```
+
+termapy computes the build id from the files it ships for the board, the
+profile among them, and writes it with the profile into the device code:
+`termapy_build.py` on MicroPython, `termapy_build.h` in a sketch. The same
+files always give the same id, and a change to any of them gives another.
+So a board whose `build` differs from what `/board.firmware` writes runs
+older device code. `/profile.load cmd=profile` loads the profile the board
+holds, in text or JSON framing.
 
 ## Memory
 

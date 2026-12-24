@@ -21,6 +21,10 @@ whole one for a device that has none. It has these, on top of `json` (and
 - `help`
 - `json on|off`
 - JSON requests
+- `reset soft|hard`, with the restarts the device gives
+  `TermapyMonitor_SetResets`
+- `build` and `profile`, with the build id and profile the device gives
+  `TermapyMonitor_SetBuild` ([Boards](boards.md#which-build-a-board-runs))
 
 `monitor` is the C twin of the monitor the MicroPython board starters run,
 on the same wire. The Arduino board starters are built on it.

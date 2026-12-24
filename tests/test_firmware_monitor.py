@@ -146,6 +146,8 @@ def _micropython_answers(lines: list[str]) -> list[str]:
             monitor.ready(line[7:])
         elif line == "#noresets":
             monitor.resets.clear()
+        elif line.startswith("#build "):
+            monitor.build_id, monitor.profile_text = line[7:].split(" ", 1)
         else:
             wire = "x" * int(line[6:]) if line.startswith("#long ") else line
             for char in wire + "\n":
@@ -239,15 +241,17 @@ class TestHelp:
         """Bare help in text is one aligned line per command, the monitor's own among them, in name order."""
         actual = _run(monitor_host, ["help"])[0]
         expected = (
-            "MEM.R  read memory: MEM.R <addr> <len>, the address in hex\r\n"
-            "help   list the commands; help <command> for one\r\n"
-            "json   the reply framing: on for JSON-RPC, off for text\r\n"
-            "led    the LED: led on|off|1|0 sets it, bare led reads it\r\n"
-            "level  a level from 0 to 255, decimal or 0x hex\r\n"
-            "pair   two words as an array\r\n"
-            "reset  restart the board: reset soft restarts the program, reset hard the chip\r\n"
-            "rgb    three levels as an array\r\n"
-            "temp   a temperature in degrees C\r\n"
+            "MEM.R    read memory: MEM.R <addr> <len>, the address in hex\r\n"
+            "build    this firmware's build id: a hash of the files it was built from\r\n"
+            "help     list the commands; help <command> for one\r\n"
+            "json     the reply framing: on for JSON-RPC, off for text\r\n"
+            "led      the LED: led on|off|1|0 sets it, bare led reads it\r\n"
+            "level    a level from 0 to 255, decimal or 0x hex\r\n"
+            "pair     two words as an array\r\n"
+            "profile  this board's termapy profile, as JSON\r\n"
+            "reset    restart the board: reset soft restarts the program, reset hard the chip\r\n"
+            "rgb      three levels as an array\r\n"
+            "temp     a temperature in degrees C\r\n"
         )
         assert actual == expected
 
@@ -329,10 +333,88 @@ class TestInit:
         assert actual[0] == "refused\n"
         assert actual[1] == "ERR unknown command: led\r\n", "no row of the refused table runs"
         assert actual[2] == (
-            "help   list the commands; help <command> for one\r\n"
-            "json   the reply framing: on for JSON-RPC, off for text\r\n"
-            "reset  restart the board: reset soft restarts the program, reset hard the chip\r\n"
+            "build    this firmware's build id: a hash of the files it was built from\r\n"
+            "help     list the commands; help <command> for one\r\n"
+            "json     the reply framing: on for JSON-RPC, off for text\r\n"
+            "profile  this board's termapy profile, as JSON\r\n"
+            "reset    restart the board: reset soft restarts the program, reset hard the chip\r\n"
         )
+
+    @pytest.mark.rule("BOARD-BUILD")
+    @pytest.mark.parametrize("name", ["build", "profile"])
+    def test_a_table_naming_build_or_profile_is_refused_by_both_monitors(self, monitor_host, name):
+        """build and profile are the monitor's own: a table that names one is refused in C and in MicroPython."""
+        # Act
+        actual = _run(monitor_host, [f"#reserved {name}"])[0]
+
+        # Assert
+        assert actual == "refused\n", "the C monitor installs none of the table"
+        board = _micropython_monitor()
+        with pytest.raises(ValueError, match=f"command name taken by the monitor: {name}"):
+            board.Monitor({name: ("a row", lambda args: None)}, lambda text: None)
+
+
+# A board given no build, then one given its id and profile, in both
+# framings: the answers, a refused argument, and a request's id.
+BUILD_PROFILE = '{"profile_version":2,"commands":{}}'
+BUILD_LINES = [
+    "build",
+    "profile",
+    f"#build 9D04BE17 {BUILD_PROFILE}",
+    "build",
+    "profile",
+    "build extra",
+    "profile extra",
+    "help build",
+    "json on",
+    "build",
+    "profile",
+    '{"cmd":"profile","id":3}',
+    '{"jsonrpc":"2.0","method":"build","id":4}',
+    "profile",
+    "json off",
+]
+
+
+class TestBuild:
+    @pytest.mark.rule("BOARD-BUILD")
+    @pytest.mark.rule("BOARD-PROFILE")
+    def test_the_c_and_micropython_monitors_answer_build_and_profile_alike(self, monitor_host):
+        """Every build and profile line gets the same bytes from the C monitor and the MicroPython one."""
+        # Act
+        actual = _run(monitor_host, BUILD_LINES)
+        expected = _micropython_answers(BUILD_LINES)
+
+        # Assert
+        differ = [
+            (line, c, python)
+            for line, c, python in zip(BUILD_LINES, actual, expected, strict=True)
+            if c != python
+        ]
+        assert differ == [], "line, C, MicroPython"
+
+    @pytest.mark.rule("BOARD-BUILD")
+    @pytest.mark.rule("BOARD-PROFILE")
+    def test_build_answers_the_id_and_profile_the_json_object(self, monitor_host):
+        """build answers the id as a string; profile answers the profile as the result object, not a string."""
+        actual = _run(monitor_host, BUILD_LINES)
+        assert actual == [
+            "ERR no build id on this board\r\n",
+            "ERR no profile on this board\r\n",
+            "",
+            "9D04BE17\r\n",
+            f"{BUILD_PROFILE}\r\n",
+            "ERR usage: build\r\n",
+            "ERR usage: profile\r\n",
+            "this firmware's build id: a hash of the files it was built from\r\n",
+            '{"result":"on"}\n',
+            '{"result":"9D04BE17"}\n',
+            f'{{"result":{BUILD_PROFILE}}}\n',
+            f'{{"result":{BUILD_PROFILE},"id":3}}\n',
+            '{"jsonrpc":"2.0","result":"9D04BE17","id":4}\n',
+            f'{{"result":{BUILD_PROFILE}}}\n',
+            "off\r\n",
+        ], "a board given nothing says so; text is the bare value, JSON the result"
 
 
 # Every reset line, and the ready line before them: a refusal, each restart

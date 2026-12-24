@@ -131,7 +131,7 @@ class FakeSerial(SimulatedPort):
         """Whether RTS on with DTR off has lasted the chip's reset time."""
         if self._held_since is None:
             return False
-        return time.monotonic() - self._held_since >= self.RESET_HOLD_S
+        return time.perf_counter() - self._held_since >= self.RESET_HOLD_S
 
     def _lines_changed(self) -> None:
         """Run the two-line auto-reset circuit of an ESP32 dev board.
@@ -145,7 +145,9 @@ class FakeSerial(SimulatedPort):
         if held == (self._held_since is not None):
             return
         if held:
-            self._held_since = time.monotonic()
+            # perf_counter, not monotonic: before Python 3.13 Windows'
+            # monotonic ticks every 15.6 ms, too coarse for a 50 ms hold.
+            self._held_since = time.perf_counter()
             return
         reset = self._chip_in_reset()
         self._held_since = None

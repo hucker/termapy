@@ -273,6 +273,29 @@ class TestResetCircuit:
         # Assert
         assert "LED: OFF" in _send_cmd(dev, "AT+STATUS")
 
+    def test_a_hold_just_past_the_reset_time_resets_every_time(self) -> None:
+        """A hold 5 ms past the DEMO's reset time resets the chip each time, on every Python.
+
+        Windows' time.monotonic ticks every 15.6 ms before Python 3.13, so a
+        hold measured with it could read under the reset time and miss.
+        """
+        # Arrange
+        hold_s = FakeSerial.RESET_HOLD_S + 0.005
+        missed = 0
+
+        # Act
+        for _ in range(40):
+            dev = FakeSerial()
+            dev.dtr = False
+            dev.rts = True
+            time.sleep(hold_s)
+            dev.rts = False
+            missed += "Chip reset" not in self._drain(dev)
+            dev.close()
+
+        # Assert
+        assert missed == 0, f"{missed} of 40 holds of {hold_s * 1000:.0f} ms reset nothing"
+
     def test_a_pulse_shorter_than_the_reset_time_resets_nothing(self, dev: FakeSerial) -> None:
         """RTS on for 10 ms with DTR off is too short to reset the chip: the program keeps running."""
         # Arrange: RTS off before DTR, so lowering DTR holds nothing

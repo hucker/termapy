@@ -857,7 +857,9 @@ class TestAScriptStartsOneWay:
                     else:
                         on_script_picked(app, ("run", script))
                     await until(pilot, lambda: "kept=" in app._get_screen_text())
-                    await until(pilot, lambda: not app.repl.in_script)
+                    # The script ends before /run lets go of the command lock: a
+                    # pick in that moment answers Busy, so wait for both.
+                    await until(pilot, lambda: not app.repl.in_script and not app._busy)
                     seen.append(app._get_screen_text())
             return seen
 

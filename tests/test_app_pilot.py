@@ -2220,12 +2220,14 @@ class TestPluginReload:
                 await until(pilot, lambda: "show v1" in app._get_screen_text())
                 (folder / "show.py").write_text(_SHOW_PLUGIN.format(version="v22"))
                 _paste(app, "/show\n/show\n")
-                await until(
+                pasted = await until(
                     pilot,
                     lambda: app._get_screen_text().count("show v22") == 2 and not app._busy,
+                    seconds=20,
                 )
 
                 # Assert
+                assert pasted, f"both pasted lines ran:\n{app._get_screen_text()}"
                 lines = [line.strip() for line in app._get_screen_text().splitlines()]
                 reloads = [line for line in lines if line.startswith("Reloaded plugins:")]
                 expected = [

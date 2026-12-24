@@ -118,11 +118,12 @@ class TestLoopbackRoundTrip:
         """/term.raw puts exactly its bytes on the wire, with no line ending appended."""
         # Arrange -- "ABC-raw-XYZ" is 11 bytes and the capture takes 12; the
         # second /term.raw supplies the 12th, so an appended line ending would
-        # land in the file in its place.
+        # land in the file in its place.  The window is 2 s: the second send
+        # is the script's next line, which a loaded machine can delay past 500 ms.
         lines = [
-            "/cap.bin raw.bin bytes=12 timeout=500ms cmd=/term.raw ABC-raw-XYZ",
+            "/cap.bin raw.bin bytes=12 timeout=2s cmd=/term.raw ABC-raw-XYZ",
             "/term.raw !",
-            "/delay 700ms",
+            "/delay 2200ms",
         ]
 
         # Act

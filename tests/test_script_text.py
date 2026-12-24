@@ -198,6 +198,17 @@ class TestRun:
         asyncio.run(scenario())
 
 
+def _editor_ready(app) -> bool:
+    """The file editor is on top and has finished its setup: its Cancel button has its tooltip."""
+    from termapy.dialogs.file_editor import FileEditor
+
+    screen = app.screen
+    if not isinstance(screen, FileEditor):
+        return False
+    cancel = screen.query(f"#{screen.IDS}-cancel")
+    return bool(cancel) and cancel.first().tooltip is not None
+
+
 class TestEdit:
     @pytest.mark.rule("script-text-one-reader")
     @pytest.mark.rule("affordance-dispatches")
@@ -229,7 +240,9 @@ class TestEdit:
                 )
                 opened_on_bad = isinstance(app.screen, FileEditor)
                 pick(app, ("edit", str(fine)))
-                opened = await until(pilot, lambda: isinstance(app.screen, FileEditor))
+                # Wait for the editor's setup, not only its screen: the app
+                # closing mid-mount removes the widgets its setup looks up.
+                opened = await until(pilot, lambda: _editor_ready(app), seconds=15)
 
                 # Assert
                 assert typed.success is False and typed.error.startswith(

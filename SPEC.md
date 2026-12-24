@@ -124,9 +124,12 @@ audiences:
 ### 4.5 Boards (BOARD)
 
 - **BOARD-BUILD** A board running termapy's firmware answers `build` with
-  its build id. The id comes from the files the firmware is built from, its
+  its build id, its revision and that revision's date: one line in text, an
+  object in JSON. The id comes from the files the firmware is built from, its
   profile among them, so the same files always give the same id, and a
-  change to any of them gives another.
+  change to any of them gives another. The revision and date are the
+  profile's, raised with every change to the firmware. The board's ready
+  line names them too.
 - **BOARD-PROFILE** A board running termapy's firmware answers `profile`
   with its own profile, and `/profile.load cmd=profile` loads it in text or
   JSON framing. A board with no profile says so.

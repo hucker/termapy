@@ -26,6 +26,7 @@ import types
 from dataclasses import dataclass
 from pathlib import Path
 
+import board_builds
 import pytest
 from mem_wire_cases import WIRE_ERRORS, masked, row
 from person_capabilities import person_capabilities
@@ -386,7 +387,7 @@ class TestBuild:
         ids=lambda board: board.name,
     )
     def test_the_python_build_file_holds_the_id_and_the_profile(self, board, tmp_path):
-        """termapy_build.py, imported as a board imports it, gives the board's id and its profile."""
+        """termapy_build.py, imported as a board imports it, gives the board's id, revision, date and profile."""
         # Arrange
         name, data = build_file(board)
         path = tmp_path / name
@@ -399,14 +400,16 @@ class TestBuild:
         spec.loader.exec_module(module)
 
         # Assert
+        profile = _shipped_profile(board)
         assert module.BUILD == build_id(board)
-        assert json.loads(module.PROFILE) == _shipped_profile(board), "the profile, whole"
+        assert (module.REV, module.DATE) == (profile["profile_revision"], profile["profile_date"])
+        assert json.loads(module.PROFILE) == profile, "the profile, whole"
 
     @pytest.mark.rule("BOARD-BUILD")
     @pytest.mark.rule("BOARD-PROFILE")
     @pytest.mark.parametrize("board", _ARDUINO_BOARDS, ids=lambda board: board.name)
     def test_the_c_build_header_compiles_to_the_id_and_the_profile(self, board, tmp_path):
-        """termapy_build.h, compiled as strict C99, gives the board's id and its profile."""
+        """termapy_build.h, compiled as strict C99, gives the board's id, revision, date and profile."""
         # Arrange
         compiler = _c_compiler()
         name, data = build_file(board)
@@ -418,6 +421,8 @@ class TestBuild:
             "int main(void)\n"
             "{\n"
             "\tputs(TERMAPY_BUILD);\n"
+            "\tputs(TERMAPY_REV);\n"
+            "\tputs(TERMAPY_DATE);\n"
             "\tputs(TERMAPY_PROFILE);\n"
             "\treturn 0;\n"
             "}\n",
@@ -440,9 +445,11 @@ class TestBuild:
         result = subprocess.run([str(exe)], capture_output=True, text=True, check=True, timeout=30)
 
         # Assert
-        ident, profile = result.stdout.splitlines()
+        ident, rev, date, profile = result.stdout.splitlines()
+        expected = _shipped_profile(board)
         assert ident == build_id(board)
-        assert json.loads(profile) == _shipped_profile(board), "the profile, whole"
+        assert (rev, date) == (expected["profile_revision"], expected["profile_date"])
+        assert json.loads(profile) == expected, "the profile, whole"
 
     @pytest.mark.rule("board-update")
     @pytest.mark.rule("BOARD-BUILD")
@@ -462,6 +469,52 @@ class TestBuild:
         assert [item.destination for item in stale] == [header], "only the build file"
         assert header.read_bytes() == build_file(PICO_ARDUINO)[1], "the current build file"
         assert stale_files(PICO_ARDUINO, created.path) == [], "and the config is up to date"
+
+
+class TestRevision:
+    """A board's revision moves with its firmware: the record in board_builds.json."""
+
+    @pytest.mark.rule("board-rev-bumped")
+    def test_a_board_whose_firmware_changed_has_a_new_revision(self):
+        """Every board whose build id moved since the record raised its profile_revision, and the record is current."""
+        # Arrange
+        record = board_builds.read_record()
+
+        # Act
+        actual = board_builds.current()
+
+        # Assert
+        moved_alone = [
+            f"src/termapy/boards/{name}/profile.json"
+            for name in board_builds.moved_alone(record, actual)
+        ]
+        assert moved_alone == [], (
+            "the firmware changed: raise profile_revision and profile_date in each, "
+            "then run: uv run python tests/board_builds.py"
+        )
+        assert actual == record, "record the new revisions: uv run python tests/board_builds.py"
+
+    @pytest.mark.rule("board-rev-bumped")
+    def test_a_build_that_moved_alone_is_named_and_a_bumped_one_is_not(self):
+        """A new build id under the old revision is named; one under a new revision, or one unchanged, is not."""
+        # Arrange
+        record = {
+            "moved": {"rev": "1.0.0", "build": "AAAAAAAA"},
+            "bumped": {"rev": "1.0.0", "build": "BBBBBBBB"},
+            "same": {"rev": "1.0.0", "build": "CCCCCCCC"},
+        }
+        now = {
+            "moved": {"rev": "1.0.0", "build": "11111111"},
+            "bumped": {"rev": "1.1.0", "build": "22222222"},
+            "same": {"rev": "1.0.0", "build": "CCCCCCCC"},
+            "new": {"rev": "0.1.0", "build": "33333333"},
+        }
+
+        # Act
+        actual = board_builds.moved_alone(record, now)
+
+        # Assert
+        assert actual == ["moved"], "a board new to the record is the recorder's, not a missed bump"
 
 
 class TestArduino:

@@ -573,7 +573,7 @@ arrive, then one summary line follows:
 Reset hard: waiting for the board...
 ESP-ROM:esp32s3-20210327
 ...
-termapy monitor ready: ESP32-S3 DevKitC-1
+termapy monitor ready: ESP32-S3 DevKitC-1, rev 1.3.0 of 2026-12-24
 Reset hard: ready after 235ms, 11 lines
 ```
 

@@ -155,8 +155,8 @@ static const TermapyMonitor_Command kCommands[] = {
 
 The monitor answers `help` from the table, and `json on|off`,
 `reset soft|hard`, `build` and `profile` itself. The sketch gives the
-monitor its two restarts with `TermapyMonitor_SetResets`, its build id and
-profile with `TermapyMonitor_SetBuild`, and its name with
+monitor its two restarts with `TermapyMonitor_SetResets`, its build id,
+revision, date and profile with `TermapyMonitor_SetBuild`, and its name with
 `TermapyMonitor_Ready`. `MEM.*` reads and writes only inside the sketch's memory map (`kRegions`,
 which `MEM.INFO` lists): the Pico's boot ROM and SRAM, the ESP32-S3's data
 RAM. Elsewhere it answers `ERR range`.
@@ -187,22 +187,30 @@ or not the sketch is on it yet.
 
 ## Which build a board runs
 
-Every starter answers `build` with its build id, eight hex digits, and
-`profile` with its own profile:
+Every starter answers `build` with its build id, eight hex digits, then
+its revision and date. In JSON framing the answer is an object with `id`,
+`rev` and `date`. `profile` answers the board's own profile:
 
 ```text
 pico> build
-B6156BBA
+A9D313C9 rev 1.8.0 2026-12-24
 pico> /profile.load cmd=profile
 ```
 
 termapy computes the build id from the files it ships for the board, the
-profile among them, and writes it with the profile into the device code:
-`termapy_build.py` on MicroPython, `termapy_build.h` in a sketch. The same
-files always give the same id, and a change to any of them gives another.
-So a board whose `build` differs from what `/board.firmware` writes runs
-older device code. `/profile.load cmd=profile` loads the profile the board
-holds, in text or JSON framing.
+profile among them. The revision and date are the profile's
+`profile_revision` and `profile_date`, raised with every change to the
+board's firmware. termapy writes all three and the profile into the device
+code: `termapy_build.py` on MicroPython, `termapy_build.h` in a sketch. The
+board's ready line names the revision too:
+`termapy monitor ready: Raspberry Pi Pico, rev 1.8.0 of 2026-12-24`.
+
+The same files always give the same id, and a change to any of them gives
+another. So a board whose `build` differs from what `/board.firmware` writes
+runs older device code. The build is what termapy wrote: a sketch you edit
+and build yourself still answers the id and revision it started from.
+`/profile.load cmd=profile` loads the profile the board holds, in text or
+JSON framing.
 
 ## Memory
 
@@ -370,8 +378,8 @@ answers `ERR usage: reset soft|hard`.
 | Arduino     | starts the monitor and the sketch's state again, LED off; the chip keeps running | restarts the chip |
 
 When the board is up again, it writes one line in text:
-`termapy monitor ready: Raspberry Pi Pico`. The profile's `startup_banner`
-matches that line. After a reset the board answers in text until it gets
+`termapy monitor ready: Raspberry Pi Pico, rev 1.8.0 of 2026-12-24`.
+The profile's `startup_banner` matches that line. After a reset the board answers in text until it gets
 `json on` again.
 
 A hard reset of a board on its own USB, such as the Pico, drops the port

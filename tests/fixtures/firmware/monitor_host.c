@@ -18,8 +18,9 @@
  *   #reserved {name}   -> TermapyMonitor_Init with a table that reuses a name
  *                         the monitor answers itself, "help" when none is
  *                         given; prints "refused" or "installed"
- *   #build <id> <json> -> TermapyMonitor_SetBuild(id, json); the JSON has no
- *                         spaces
+ *   #build <id> <rev> <date> <json>
+ *                      -> TermapyMonitor_SetBuild(id, rev, date, json); the
+ *                         JSON has no spaces
  *   #ready <name>      -> TermapyMonitor_Ready(name)
  *   #noresets          -> TermapyMonitor_SetResets(NULL, NULL)
  *
@@ -151,6 +152,18 @@ static void FeedText(const char *textP)
 	}
 }
 
+/** Copy the word at ``textP`` into ``outP``, at most ``size - 1`` characters; the text after it. */
+static const char *CopyWord(const char *textP, char *outP, size_t size)
+{
+	size_t length = 0u;
+	while (textP[length] != '\0' && textP[length] != ' ') {
+		length++;
+	}
+	memset(outP, 0, size);
+	memcpy(outP, textP, length < size ? length : size - 1u);
+	return textP[length] == ' ' ? textP + length + 1 : textP + length;
+}
+
 int main(void)
 {
 	static const TermapyJson_Ops jsonOps = { Put, FmtFloat };
@@ -158,6 +171,8 @@ int main(void)
 	static char name[64];
 	static char reserved[16];
 	static char build[32];
+	static char rev[16];
+	static char date[16];
 	static char profile[1024];
 
 #ifdef _WIN32
@@ -202,12 +217,12 @@ int main(void)
 			installed = TermapyMonitor_Init(sBadTable, sizeof sBadTable / sizeof sBadTable[0]);
 			fputs(installed ? "installed\n" : "refused\n", stdout);
 		} else if (strncmp(line, "#build ", 7) == 0) {
-			/* SetBuild keeps the pointers, so both outlive this line. */
-			const char *spaceP = strchr(line + 7, ' ');
-			size_t length = spaceP != NULL ? (size_t)(spaceP - (line + 7)) : strlen(line + 7);
-			memcpy(build, line + 7, length < sizeof build ? length : sizeof build - 1u);
-			strncpy(profile, spaceP != NULL ? spaceP + 1 : "", sizeof profile - 1u);
-			TermapyMonitor_SetBuild(build, profile);
+			/* SetBuild keeps the pointers, so all four outlive this line. */
+			const char *restP = CopyWord(line + 7, build, sizeof build);
+			restP = CopyWord(restP, rev, sizeof rev);
+			restP = CopyWord(restP, date, sizeof date);
+			strncpy(profile, restP, sizeof profile - 1u);
+			TermapyMonitor_SetBuild(build, rev, date, profile);
 		} else {
 			FeedText(line);
 			(void)TermapyMonitor_Feed('\n');

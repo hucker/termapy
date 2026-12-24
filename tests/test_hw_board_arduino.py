@@ -21,9 +21,9 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 import pytest
-from hw_board_rig import exchange, fresh, open_port, value
+from hw_board_rig import exchange, fresh, open_port, shipped_build, shipped_facts, value
 
-from termapy.boards import BOARDS, build_id, profile_source
+from termapy.boards import BOARDS, profile_source
 from termapy.cli import CLITerminal
 from termapy.defaults import default_cfg
 
@@ -84,16 +84,22 @@ class TestBuild:
     @pytest.mark.rule("BOARD-FRESH")
     @pytest.mark.rule("hw-board-never-on-github")
     def test_the_board_runs_the_build_termapy_ships(self, link) -> None:
-        """build answers the id termapy computes from the files it ships."""
+        """build answers, on one text line, the id termapy computes from the files it ships, then the profile's rev and date."""
         fresh, port = link
-        assert value(port, "build") == build_id(fresh.board)
+        assert value(port, "build") == shipped_build(fresh.board)
 
     @pytest.mark.rule("BOARD-BUILD")
-    def test_a_json_request_for_build_gets_the_id_and_the_request_s_id(self, link) -> None:
-        """A JSON-RPC request for build answers the id as its result, jsonrpc and id mirrored."""
+    def test_a_json_request_for_build_gets_the_id_rev_and_date_and_the_request_s_id(
+        self, link
+    ) -> None:
+        """A JSON-RPC request for build answers an object of id, rev and date, jsonrpc and id mirrored."""
         fresh, port = link
         reply = exchange(port, '{"jsonrpc":"2.0","method":"build","id":4}')
-        assert json.loads(reply) == {"jsonrpc": "2.0", "result": build_id(fresh.board), "id": 4}
+        assert json.loads(reply) == {
+            "jsonrpc": "2.0",
+            "result": shipped_facts(fresh.board),
+            "id": 4,
+        }
 
 
 class TestCommands:
@@ -166,13 +172,18 @@ class TestCommands:
         assert len(data.split()) == 16, "sixteen bytes in one row"
         assert lines[1:] == ["OK"], "then OK"
 
+    @pytest.mark.rule("BOARD-BUILD")
     def test_reset_soft_answers_and_brings_the_ready_line(self, link) -> None:
-        """reset soft restarts the monitor, which prints its ready line with the board's name."""
+        """reset soft restarts the monitor, whose ready line names the board, then the shipped rev and date."""
         fresh, port = link
+        facts = shipped_facts(fresh.board)
 
         lines = exchange(port, "reset soft").splitlines()
 
-        assert lines[-1] == f"termapy monitor ready: {fresh.board.title}"
+        expected = (
+            f"termapy monitor ready: {fresh.board.title}, rev {facts['rev']} of {facts['date']}"
+        )
+        assert lines[-1] == expected
 
 
 class TestJson:

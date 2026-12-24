@@ -35,12 +35,13 @@ import machine
 from termapy_json import CommandError, CommandSet, Monitor, on_off_arg
 from termapy_mem import direct
 
-# The build id and profile termapy writes beside this file, for build and
-# profile; a board copied without termapy_build.py answers that it has none.
+# The build id, revision, date and profile termapy writes beside this file,
+# for build, profile and the ready line; a board copied without
+# termapy_build.py answers that it has none.
 try:
-    from termapy_build import BUILD, PROFILE
+    from termapy_build import BUILD, DATE, PROFILE, REV
 except ImportError:
-    BUILD = PROFILE = None
+    BUILD = REV = DATE = PROFILE = None
 
 led = machine.Pin("LED", machine.Pin.OUT)
 sensor = machine.ADC(4)
@@ -79,6 +80,8 @@ async def main():
         native=direct().commands(),
         objects={"machine": machine},
         build=BUILD,
+        rev=REV,
+        date=DATE,
         profile=PROFILE,
     )
     # The line termapy waits for after a reset, to know the board is up.

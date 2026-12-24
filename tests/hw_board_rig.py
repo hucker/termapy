@@ -4,15 +4,17 @@ A board is found by the VID:PID in its ``BOARDS`` row.  It runs termapy's
 device code when its ``id`` begins its USB serial number, colons left out: the
 whole serial on the Pico and the Arduino ESP32-S3, a prefix on the MicroPython
 ESP32-S3.  Only such a board is ever installed to, so the rig never changes
-what runtime a board runs.  When its ``build`` differs from the id termapy
-computes from the files it ships, the rig copies them to a folder and runs the
-board's own install line: ``arduino-cli`` builds and uploads a sketch,
-``mpremote`` copies a MicroPython board's files and resets it.  The board must
-then answer the shipped id.
+what runtime a board runs.  When its ``build`` differs from what the
+firmware termapy ships answers (``shipped_build``: the id termapy computes from
+the files, then the profile's revision and date), the rig copies them to a
+folder and runs the board's own install line: ``arduino-cli`` builds and
+uploads a sketch, ``mpremote`` copies a MicroPython board's files and resets
+it.  The board must then answer the shipped build.
 """
 
 from __future__ import annotations
 
+import json
 import shutil
 import subprocess
 import time
@@ -20,7 +22,7 @@ from typing import TYPE_CHECKING, NoReturn
 
 import pytest
 
-from termapy.boards import build_id, copy_firmware
+from termapy.boards import build_id, copy_firmware, profile_source
 from termapy.port_control import _gather_all_chip_facts
 
 if TYPE_CHECKING:
@@ -122,6 +124,22 @@ def _back(board: Board, board_id: str) -> str:
     )
 
 
+def shipped_facts(board: Board) -> dict[str, str]:
+    """What the firmware termapy ships for ``board`` answers to ``build`` in JSON: its id, rev and date."""
+    profile = json.loads(profile_source(board).read_text(encoding="utf-8"))
+    return {
+        "id": build_id(board),
+        "rev": profile["profile_revision"],
+        "date": profile["profile_date"],
+    }
+
+
+def shipped_build(board: Board) -> str:
+    """What the firmware termapy ships for ``board`` answers to ``build`` in text: ``<id> rev <rev> <date>``."""
+    facts = shipped_facts(board)
+    return f"{facts['id']} rev {facts['rev']} {facts['date']}"
+
+
 def fresh(board: Board, config: pytest.Config, folder: Path) -> tuple[str, str]:
     """The ``(device, serial)`` of ``board`` once it runs the shipped build, installed first when older.
 
@@ -154,7 +172,7 @@ def fresh(board: Board, config: pytest.Config, folder: Path) -> tuple[str, str]:
             f"{device} ({board.name}) answered 'id' with {board_id!r}, which does not begin its "
             f"USB serial {port_serial!r} -- not termapy's device code, so nothing is installed",
         )
-    shipped = build_id(board)
+    shipped = shipped_build(board)
     if running == shipped:
         return device, port_serial
     tool_name = board.install.split()[0]

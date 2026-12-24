@@ -337,6 +337,8 @@ class Monitor:
         objects=None,
         resets=None,
         build=None,
+        rev=None,
+        date=None,
         profile=None,
     ):
         # The monitor's own commands, in the table's shape.
@@ -349,12 +351,15 @@ class Monitor:
             ),
             "xmodem": ("transfer a file over XMODEM: xmodem recv|send", self._xmodem),
             "build": (
-                "this firmware's build id: a hash of the files it was built from",
+                "this firmware's build: its id, a hash of the files it was built from, "
+                "then its rev and date",
                 self._build,
             ),
             "profile": ("this board's termapy profile, as JSON", self._profile),
         }
         self.build_id = build
+        self.rev = rev
+        self.date = date
         self.profile_text = profile
         native = native or {}
         for table in (commands, native):
@@ -410,9 +415,18 @@ class Monitor:
         self.name = None
 
     def ready(self, name):
-        """Say the monitor is up: ``termapy monitor ready: <name>`` in text, whatever the framing."""
+        """Say the monitor is up: ``termapy monitor ready: <name>`` in text, whatever the framing.
+
+        Then ``, rev <rev> of <date>`` when the board was given them: the
+        revision a person remembers.
+        """
         self.name = name
-        self.write(READY_TEXT + name + "\r\n")
+        line = READY_TEXT + name
+        if self.rev is not None:
+            line += ", rev " + self.rev
+            if self.date is not None:
+                line += " of " + self.date
+        self.write(line + "\r\n")
 
     def restart(self):
         """Start the monitor again without restarting the board: text framing, input dropped, the ready line."""
@@ -632,12 +646,26 @@ class Monitor:
         return "resetting"
 
     def _build(self, args):
-        """``build``: the firmware's build id."""
+        """``build``: the build id, then its revision and date; one text line, or a JSON object."""
         if args:
             raise CommandError("usage: build")
         if self.build_id is None:
             raise CommandError("no build id on this board")
-        return self.build_id
+        if self.json:
+            # An OrderedDict, because MicroPython's dicts keep no order.
+            reply = OrderedDict([("id", self.build_id)])
+            if self.rev is not None:
+                reply["rev"] = self.rev
+            if self.date is not None:
+                reply["date"] = self.date
+            return reply
+        # Text is for a person: one line, the id and then what it means to them.
+        line = self.build_id
+        if self.rev is not None:
+            line += " rev " + self.rev
+        if self.date is not None:
+            line += " " + self.date
+        return line
 
     def _profile(self, args):
         """``profile``: the board's termapy profile, its JSON spliced as the result."""

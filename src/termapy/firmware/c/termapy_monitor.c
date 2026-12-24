@@ -27,7 +27,7 @@ static const char *const sBuiltinHelp[BUILTIN_COUNT] = {
 	"list the commands; help <command> for one",
 	"the reply framing: on for JSON-RPC, off for text",
 	"restart the board: reset soft restarts the program, reset hard the chip",
-	"this firmware's build id: a hash of the files it was built from",
+	"this firmware's build: its id, a hash of the files it was built from, then its rev and date",
 	"this board's termapy profile, as JSON",
 };
 
@@ -46,7 +46,9 @@ static TermapyMonitor_Reset sSoftP;                  /* reset soft's restart    
 static TermapyMonitor_Reset sHardP;                  /* reset hard's restart    */
 static TermapyMonitor_Reset sPendingP;               /* to run once replied     */
 static const char *sNameP;                           /* the ready line's name   */
-static const char *sBuildP;                          /* build's answer          */
+static const char *sBuildP;                          /* build's id              */
+static const char *sRevP;                            /* build's revision        */
+static const char *sDateP;                           /* build's date            */
 static const char *sProfileP;                        /* profile's answer        */
 
 /* -- Text helpers -------------------------------------------------------- */
@@ -296,23 +298,64 @@ static void Reset(const char *argsP)
 	sPendingP = resetP;
 }
 
-/** ``build`` and ``profile``: what SetBuild gave, ``valueP``; neither takes an argument. */
-static void Given(const char *argsP, const char *nameP, const char *valueP, bool raw)
+/**
+ * Refuse ``nameP`` when it was given an argument, or when SetBuild gave it
+ * nothing to answer (``valueP`` NULL): ``no <whatP> on this board``.
+ * Whether it refused.
+ */
+static bool Refused(const char *argsP, const char *nameP, const char *whatP, const char *valueP)
 {
 	sMessage[0] = '\0';
 	if (*argsP != '\0') {
 		Append("usage: ");
 		Append(nameP);
-		TermapyMonitor_Fail(sMessage, TERMAPY_MONITOR_BAD_ARGS);
 	} else if (valueP == NULL) {
 		Append("no ");
-		Append(raw ? "profile" : "build id");
+		Append(whatP);
 		Append(" on this board");
-		TermapyMonitor_Fail(sMessage, TERMAPY_MONITOR_BAD_ARGS);
-	} else if (raw) {
-		TermapyJson_ReplyRaw(valueP);
 	} else {
-		TermapyJson_Reply(valueP);
+		return false;
+	}
+	TermapyMonitor_Fail(sMessage, TERMAPY_MONITOR_BAD_ARGS);
+	return true;
+}
+
+/** ``build``: the id, then the revision and date SetBuild gave; one text line, or a JSON object. */
+static void Build(const char *argsP)
+{
+	if (Refused(argsP, "build", "build id", sBuildP)) {
+		return;
+	}
+	if (TermapyJson_GetMode() == TERMAPY_JSON_JSON) {
+		TermapyJson_ObjectBegin();
+		TermapyJson_FieldString("id", sBuildP);
+		if (sRevP != NULL) {
+			TermapyJson_FieldString("rev", sRevP);
+		}
+		if (sDateP != NULL) {
+			TermapyJson_FieldString("date", sDateP);
+		}
+		TermapyJson_ObjectEnd();
+		return;
+	}
+	/* Text is for a person: one line, the id and then what it means to them. */
+	Text(sBuildP);
+	if (sRevP != NULL) {
+		Text(" rev ");
+		Text(sRevP);
+	}
+	if (sDateP != NULL) {
+		Text(" ");
+		Text(sDateP);
+	}
+	Text(TERMAPY_JSON_TEXT_EOL);
+}
+
+/** ``profile``: the profile SetBuild gave, spliced as the result. */
+static void Profile(const char *argsP)
+{
+	if (!Refused(argsP, "profile", "profile", sProfileP)) {
+		TermapyJson_ReplyRaw(sProfileP);
 	}
 }
 
@@ -369,9 +412,9 @@ static void Respond(char *lineP)
 	} else if (index == 2u) {
 		Reset(argsP);
 	} else if (index == 3u) {
-		Given(argsP, "build", sBuildP, false);
+		Build(argsP);
 	} else if (index == 4u) {
-		Given(argsP, "profile", sProfileP, true);
+		Profile(argsP);
 	} else {
 		const TermapyMonitor_Command *commandP = &sTableP[index - BUILTIN_COUNT];
 		if (!commandP->native) {
@@ -453,9 +496,12 @@ void TermapyMonitor_SetResets(TermapyMonitor_Reset softP, TermapyMonitor_Reset h
 	sHardP = hardP;
 }
 
-void TermapyMonitor_SetBuild(const char *buildP, const char *profileP)
+void TermapyMonitor_SetBuild(
+	const char *buildP, const char *revP, const char *dateP, const char *profileP)
 {
 	sBuildP = buildP;
+	sRevP = revP;
+	sDateP = dateP;
 	sProfileP = profileP;
 }
 
@@ -467,6 +513,15 @@ void TermapyMonitor_Ready(const char *nameP)
 	TermapyJson_SetMode(TERMAPY_JSON_TEXT);
 	Text(READY_TEXT);
 	Text(nameP != NULL ? nameP : "");
+	if (sRevP != NULL) {
+		/* The revision a person remembers, and its date when there is one. */
+		Text(", rev ");
+		Text(sRevP);
+		if (sDateP != NULL) {
+			Text(" of ");
+			Text(sDateP);
+		}
+	}
 	Text(TERMAPY_JSON_TEXT_EOL);
 	TermapyJson_SetMode(framing);
 }

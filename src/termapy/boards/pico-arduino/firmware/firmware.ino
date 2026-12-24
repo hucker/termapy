@@ -11,7 +11,8 @@
 // (termapy_monitor.c) answers five of its own: help lists every command
 // with its help line, json {on|off} switches the reply framing, reset
 // soft|hard restarts the board through ResetSoft and ResetHard below, and
-// build and profile answer the build id and profile termapy_build.h gives.  The
+// build and profile answer the build id, revision, date and profile
+// termapy_build.h gives, and the ready line names the revision.  The
 // MEM rows give termapy's /mem.* the board's memory, inside kRegions.
 //
 // termapy_monitor.c is the C twin of the monitor termapy's MicroPython
@@ -161,7 +162,7 @@ void setup()
 	TermapyMem_Init(&memOps);
 	TermapyMonitor_Init(kCommands, sizeof kCommands / sizeof kCommands[0]);
 	TermapyMonitor_SetResets(ResetSoft, ResetHard);
-	TermapyMonitor_SetBuild(TERMAPY_BUILD, TERMAPY_PROFILE);
+	TermapyMonitor_SetBuild(TERMAPY_BUILD, TERMAPY_REV, TERMAPY_DATE, TERMAPY_PROFILE);
 	// The line termapy waits for after a reset, to know the board is up.
 	TermapyMonitor_Ready("Raspberry Pi Pico");
 }

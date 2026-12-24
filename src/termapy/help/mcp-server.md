@@ -323,7 +323,7 @@ What an MCP client may do is the MCP column of termapy's capability table. The s
 - **The machine beyond the allowed devices is opt-in.** A program that holds a port is named `another program`, and the port still reads in use. The server refuses these:
 
   - `/port.usb` (the whole USB bus)
-  - `/log.fingerprint` (OS, hostname, terminal environment)
+  - `/log.fingerprint` (OS, hardware, terminal environment)
   - `/app.alive` (the other termapy sessions, their PIDs, configs and ports)
 
   `/port.list` still gives each allowed port's location and USB interface. `TERMAPY_MCP_HOST_INFO=1` in the server's shell shows the agent the whole USB bus, the holders, the fingerprint and the sessions. Use it when you want the agent to troubleshoot the machine, not just the board.

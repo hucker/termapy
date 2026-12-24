@@ -4,7 +4,7 @@
 > Do not edit it by hand. Regenerate it with
 > `uv run python tests/test_spec_traceability.py`.
 
-**17 requirements: 16 tested, 1 not tested** (the reasons are in `UNTESTED`). **1 not met yet**: a test marked `xfail` shows the requirement failing today.
+**18 requirements: 17 tested, 1 not tested** (the reasons are in `UNTESTED`). **1 not met yet**: a test marked `xfail` shows the requirement failing today.
 
 Rules are the rows of `docs/rules.md` whose statement says it serves the requirement:
 the architecture that keeps the promise, each rule with its own guard.
@@ -45,3 +45,9 @@ the architecture that keeps the promise, each rule with its own guard.
 | **CAP-HELD** | While a capture runs, nothing else writes, renames or deletes its file. | `test_a_redirect_onto_it_is_refused`, `test_a_rename_or_delete_leaves_it`, `test_the_file_is_free_after_a_stop_and_held_by_the_next_capture` | `capture-file-held` |
 | **CAP-PORT** | Closing the port ends a running capture and keeps what it received. | `test_closing_the_port_ends_the_capture` | `capture-ends-with-the-port` |
 | **CAP-ONE** | One capture runs at a time. A second start is refused until the first one stops. | `test_a_second_start_is_refused_until_the_first_stops` |  |
+
+## LOG: Session log
+
+| Requirement | Behavior | Tests | Rules |
+| --- | --- | --- | --- |
+| **LOG-FINGERPRINT** | `/log.fingerprint` writes where termapy runs into the session log, so a report of a slow or broken session can be compared with a good one. It names the Python that runs termapy and how that Python was built, the CPU count, a timed CPU check and the terminal's size. It also lists each Python or Textual setting in the environment. On Windows it adds the CPU's name, the memory, the GPUs and their drivers, the displays, the terminals' GPU preference, and the power source and mode. It names no person or machine: no host name, no network address, and a path under the home folder starts with `~`. Its reply links the log. `--show` also prints the fingerprint. With no config loaded there is no session log: it shows the fingerprint on screen and says why. | `test_a_python_or_textual_setting_is_listed`, `test_elsewhere_the_sections_say_they_were_not_read`, `test_no_host_name_and_the_home_folder_is_a_tilde`, `test_on_windows_graphics_and_power_are_read`, `test_the_cpu_check_times_python_here`, `test_the_fingerprint_reply_links_the_log`, `test_the_report_names_the_python_and_the_cpu_count`, `test_the_terminal_section_gives_its_size`, `test_with_no_config_the_fingerprint_shows_on_screen`, `test_with_no_session_log_the_page_shows_and_says_why`, `test_with_no_setting_the_report_says_none_is_set` |  |

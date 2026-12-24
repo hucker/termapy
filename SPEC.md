@@ -96,6 +96,20 @@ audiences:
 - **CAP-ONE** One capture runs at a time. A second start is refused until the
   first one stops.
 
+### 4.4 Session log (LOG)
+
+- **LOG-FINGERPRINT** `/log.fingerprint` writes where termapy runs into the
+  session log, so a report of a slow or broken session can be compared with a
+  good one. It names the Python that runs termapy and how that Python was
+  built, the CPU count, a timed CPU check and the terminal's size. It also
+  lists each Python or Textual setting in the environment. On Windows it adds
+  the CPU's name, the memory, the GPUs and their drivers, the displays, the
+  terminals' GPU preference, and the power source and mode. It names no
+  person or machine: no host name, no network address, and a path under the
+  home folder starts with `~`. Its reply links the log. `--show` also prints
+  the fingerprint. With no config loaded there is no session log: it shows the
+  fingerprint on screen and says why.
+
 ## 5. Non-functional (NFR)
 
 No rows yet. See §7 for how areas join this file.

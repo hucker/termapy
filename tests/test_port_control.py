@@ -1366,7 +1366,7 @@ class TestResolvePortNameForms:
     def test_the_session_knows_its_own_port_through_a_link(self, tmp_path):
         """The port this session holds by its by-id link is in use by it, so nothing is probed."""
         device, link = _linked_device(tmp_path)
-        assert _check_in_use(device, link) == "yes (this session)"
+        assert _check_in_use(device, link) == (True, "this session")
 
 
 # A Mac adapter's name as pyserial lists it, from an FTDI FT232R.

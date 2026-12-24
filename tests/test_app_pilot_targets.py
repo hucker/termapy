@@ -1463,7 +1463,12 @@ class TestLogStartStop:
         """/log.fingerprint's reply names the session log, and a click on it opens the log."""
 
         def log_links(app) -> int:
-            return sum(link.command == "edit.log" for link in app._links.values())
+            # On a desktop the click edits the log; with none (CI's runners) it prints it.
+            name = app.session_log_path().name
+            return sum(
+                link.command == "edit.log" or link.command.endswith(name)
+                for link in app._links.values()
+            )
 
         async def scenario():
             app, _, _ = app_factory(quiet_start=True)
@@ -1485,7 +1490,7 @@ class TestLogStartStop:
                     if line.strip().startswith("Fingerprint written to")
                 )
                 assert log.name in line and line.endswith("lines)."), line
-                assert log_links(app) == before + 1, "the log's path is a link that opens it"
+                assert log_links(app) == before + 1, "the log's path is a link to the log"
                 assert "=== Termapy session fingerprint ===" in self._text(log)
                 pane = "\n".join(_screen(app))
                 assert "=== Termapy session fingerprint ===" not in pane, "the page went to the log"
@@ -2169,12 +2174,18 @@ class TestFolderLinks:
                     "run.list": "the folder lists its files",
                     "sym.load table.json": "a table in sym/ loads",
                     "cfg.file notes.json": "a file nothing declares prints",
-                    "cfg.file --display big.json": "a big one opens instead",
                 }
+                # A big file opens on a desktop; with none (CI's runners) it gets no click.
+                desktop = app.repl.ctx.capabilities.gui_apps
+                if desktop:
+                    expected["cfg.file --display big.json"] = "a big one opens instead"
                 await until(
                     pilot, lambda: all(has_link(app, command) for command in expected), seconds=15
                 )
                 for command, intent in expected.items():
                     assert has_link(app, command), intent
+                if not desktop:
+                    big = [link for link in app._links.values() if "big.json" in link.command]
+                    assert big == [], "with no desktop a big file is neither opened nor printed"
 
         asyncio.run(scenario())

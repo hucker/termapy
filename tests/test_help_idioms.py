@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import json
 import re
+from dataclasses import replace
 from importlib import resources
 from pathlib import Path
 
@@ -432,7 +433,19 @@ class TestALinkExplainsItself:
     )
     def test_the_click_line_uses_the_commands_own_verb(self, cli, command, expected):
         """A click on a link loads, opens or shows, in the command's own word: a picker opens, a state command shows, a bare form borrows its subcommand's, the rest read their help line."""
+        # Arrange -- a desktop, as on a workstation; CI's Linux runners have none
+        cli.repl.ctx.capabilities = replace(cli.repl.ctx.capabilities, gui_apps=True)
+
+        # Act and assert
         assert cli.repl.link_verb(command) == expected
+
+    def test_without_a_desktop_a_bare_form_borrows_the_verb_that_prints(self, cli):
+        """With no desktop bare /log.diag prints the log, so its link says print, not open."""
+        # Arrange
+        cli.repl.ctx.capabilities = replace(cli.repl.ctx.capabilities, gui_apps=False)
+
+        # Act and assert
+        assert cli.repl.link_verb("log.diag") == "print"
 
     def test_a_hint_that_is_a_function_stays_out(self, cli):
         """A tooltip runs as the mouse moves, so a key whose valid values come from looking is not asked."""

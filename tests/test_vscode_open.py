@@ -7,6 +7,7 @@ test patches the machine it runs on.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -140,7 +141,9 @@ class TestTheKey:
 
     def test_a_list_set_with_cfg_reaches_the_command(self, cli, tmp_path):
         """/cfg sets the patterns from JSON text, and the command builder reads them from the config."""
-        # Arrange
+        # Arrange -- a desktop, as on a workstation: the key needs gui_apps,
+        # and CI's Linux runners have none
+        cli.repl.ctx.capabilities = replace(cli.repl.ctx.capabilities, gui_apps=True)
         code = tmp_path / "bin" / "code"
 
         # Act

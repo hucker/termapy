@@ -5,9 +5,9 @@ from the upstream USB ID Repository.  To refresh, run::
 
     python scripts/refresh_usb_ids.py
 
-Source:    https://raw.githubusercontent.com/usbids/usbids/master/usb.ids
-Generated: 2026-12-11
-Entries:   3427
+Source:    http://www.linux-usb.org/usb.ids
+Generated: 2026-12-24
+Entries:   3429
 
 Used as a fallback by ``termapy.usb.vendor_for()`` when a VID
 isn't present in the curated ``USB_VENDORS`` short-form table.
@@ -18,8 +18,8 @@ Names here are the canonical USB-IF assignments and may be long;
 from __future__ import annotations
 
 # Metadata for /term.usb_db introspection.
-GENERATED_DATE: str = '2026-12-11'
-SOURCE_URL: str = 'https://raw.githubusercontent.com/usbids/usbids/master/usb.ids'
+GENERATED_DATE: str = '2026-12-24'
+SOURCE_URL: str = 'http://www.linux-usb.org/usb.ids'
 
 USB_VENDORS_FULL: dict[int, str] = {
     0x0001: "Fry's Electronics",
@@ -28,6 +28,7 @@ USB_VENDORS_FULL: dict[int, str] = {
     0x0004: 'Nebraska Furniture Mart',
     0x0011: 'Unknown',
     0x001F: 'Walmart',
+    0x0028: 'beyerdynamic GmbH & Co. KG beyerdynamic PRO X',
     0x0040: 'Anyware Corporation',
     0x0042: 'DMT',
     0x0053: 'Planex',
@@ -3387,6 +3388,7 @@ USB_VENDORS_FULL: dict[int, str] = {
     0x7373: 'Beijing STONE Technology Co. Ltd.',
     0x7392: 'Edimax Technology Co., Ltd',
     0x73D8: 'Progeny Dental Equipment Specialists',
+    0x7447: 'USCutter, Inc',
     0x7669: 'Venable Instruments',
     0x7825: 'Other World Computing',
     0x8070: 'ACCES I/O Products, Inc.',

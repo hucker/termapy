@@ -191,29 +191,6 @@ def _fact(label: str, key: str, value: object, missing: str = "(unavailable)") -
     return label, key, value, missing if value is None else str(value)
 
 
-def _python_info() -> str:
-    """Python's version and implementation, and how it was built: a GIL or free-threaded build, debug, dev mode.
-
-    The build is what makes the same termapy fast on one machine and slow
-    on another, so a report of a slow session names it.
-    """
-    import platform as _platform
-    import sys
-    import sysconfig
-
-    build = [_platform.python_implementation().lower()]
-    if sysconfig.get_config_var("Py_GIL_DISABLED"):
-        gil_on = getattr(sys, "_is_gil_enabled", lambda: True)()
-        build.append("free-threaded, GIL on" if gil_on else "free-threaded, GIL off")
-    else:
-        build.append("GIL build")
-    if hasattr(sys, "gettotalrefcount"):
-        build.append("debug build")
-    if sys.flags.dev_mode:
-        build.append("dev mode")
-    return f"{_platform.python_version()} ({', '.join(build)})"
-
-
 def _not_read() -> str:
     """The text for a machine fact termapy did not read: one it reads only on Windows, or one Windows did not give."""
     import sys
@@ -225,17 +202,12 @@ def _identity_facts() -> list[Fact]:
     """termapy, the Python that runs it, and the machine it runs on, by its parts, never its name."""
     # The host's facts are read here, behind host_info, not when the plugin
     # loads at every start (registry flag-paths-light).
-    import platform as _platform
     import sys
 
-    from termapy.builtins.commands._host_facts import (
-        CHECK_ADDITIONS,
-        CHECK_RUNS,
-        cpu_check_ms,
-        read_cpu_name,
-        read_memory,
-    )
+    from termapy.host_facts import read_cpu_name, read_memory, read_os
+    from termapy.speed_test import CHECK_ADDITIONS, CHECK_RUNS, cpu_check_ms, python_build
 
+    os_facts = read_os()
     check_ms = cpu_check_ms()
     check = {"additions": CHECK_ADDITIONS, "best_ms": round(check_ms, 1)}
     memory = read_memory()
@@ -247,13 +219,13 @@ def _identity_facts() -> list[Fact]:
         memory_fact = ("Memory", "memory", {"total_bytes": total, "free_bytes": free}, shown)
     return [
         _fact("Termapy Version", "termapy_version", VERSION),
-        _fact("Python", "python", _python_info()),
+        _fact("Python", "python", python_build()),
         _fact("Executable", "executable", sys.executable or None),
-        _fact("Platform", "platform", _platform.platform()),
-        _fact("OS Name", "os_name", _platform.system()),
-        _fact("OS Release", "os_release", _platform.release()),
-        _fact("Machine", "machine", _platform.machine()),
-        _fact("Processor", "processor", _platform.processor() or None, "(unknown)"),
+        _fact("Platform", "platform", os_facts.platform),
+        _fact("OS Name", "os_name", os_facts.system),
+        _fact("OS Release", "os_release", os_facts.release),
+        _fact("Machine", "machine", os_facts.machine),
+        _fact("Processor", "processor", os_facts.processor, "(unknown)"),
         _fact("CPU Name", "cpu_name", read_cpu_name(), _not_read()),
         _fact("CPUs", "cpu_count", os.cpu_count()),
         (
@@ -273,7 +245,7 @@ def _graphics_facts() -> tuple[list[Fact], dict[str, object] | None]:
     draws it, so these say what the terminal can draw with.  The data is
     None off Windows.
     """
-    from termapy.builtins.commands._host_facts import (
+    from termapy.host_facts import (
         read_displays,
         read_gpu_preferences,
         read_gpus,
@@ -326,7 +298,7 @@ def _graphics_facts() -> tuple[list[Fact], dict[str, object] | None]:
 
 def _power_facts() -> tuple[list[Fact], dict[str, object] | None]:
     """Plugged in or on battery, the power mode, and battery saver; Windows only, the data None elsewhere."""
-    from termapy.builtins.commands._host_facts import read_power
+    from termapy.host_facts import read_power
 
     power = read_power()
     if power is None:

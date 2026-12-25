@@ -210,6 +210,8 @@ class TableView:
         total: How many there are when ``records`` are the first rows of
             a longer list (``/help ss`` shows ten), so the title still
             counts them all; None counts ``records``.
+        notes: Plain lines shown after the rows, about the table as a
+            whole (``/app.speedtest``'s machine); none by default.
     """
 
     title: str
@@ -217,6 +219,7 @@ class TableView:
     columns: tuple[Column, ...]
     records: tuple[Record, ...]
     total: int | None = None
+    notes: tuple[str, ...] = ()
 
     def lines(self, width: int | None = None) -> list[tuple[str, str]]:
         """The table as ``(text, color)`` lines; ``""`` is the plain color.
@@ -252,8 +255,9 @@ class TableView:
             clickable: Whether the frontend can click (``IOHandle.can_click``);
                 where it cannot, a ``link_only`` column is left out.
         """
+        notes = [([Piece(note)], "") for note in self.notes]
         if not self.records:
-            return [([Piece(f"{self.title} - empty")], "")]
+            return [([Piece(f"{self.title} - empty")], ""), *notes]
         columns, cells = self._fitted(width, clickable)
         widths = [
             max(len(column.title), *(len(row[index]) for row in cells))
@@ -278,7 +282,7 @@ class TableView:
                 piece = Piece(cell, column.link(record) if cell else None, style)
                 pieces.extend((pad, piece) if column.right else (piece, pad))
             lines.append((_rstripped(pieces), ""))
-        return lines
+        return [*lines, *notes]
 
     def _fitted(self, width: int | None, clickable: bool) -> tuple[list[Column], list[list[str]]]:
         """The columns that show at ``width`` and their cells, one row per record."""

@@ -395,6 +395,7 @@ class CmdResult:
         records: Sequence[dict[str, Any]],
         *,
         data: dict[str, Any] | None = None,
+        notes: Sequence[str] = (),
     ) -> CmdResult:
         """A list answer: ``records`` as ``data``, their table as the view, their count as the value.
 
@@ -414,12 +415,14 @@ class CmdResult:
                 records, when each row is one value under a unique name
                 (``/env.list``): a consumer looks a name up rather than
                 searching.  The table still shows the records.
+            notes: Plain lines the table shows after its rows, about the
+                list as a whole; ``data`` carries what they say.
         """
         rows = tuple(records)
         return cls(
             value=len(rows),
             data=list(rows) if data is None else data,
-            view=TableView(title, noun, tuple(columns), rows),
+            view=TableView(title, noun, tuple(columns), rows, notes=tuple(notes)),
         )
 
     @classmethod

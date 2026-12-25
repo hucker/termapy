@@ -97,6 +97,7 @@ src/termapy/
 │   ├── script_picker.py    #   ScriptPicker -- pick a .run script to run or edit, or create one
 │   ├── session_changes.py  #   SessionChanges -- the settings a session changed, asked about before they would be lost
 │   ├── set_var_dialog.py   #   SetVarDialog -- two-field name/value prompt for /var.set
+│   ├── speed_screen.py     #   The screen `/app.speedtest` draws on in the TUI: a full screen of scrolling text, timed (`speed_test`)
 │   └── update_available.py #   UpdateAvailableDialog -- reports a newer termapy on PyPI (Info / OK)
 ├── firmware/               #              The device-side sources termapy ships, one command away: the `/firmware` registry
 ├── fonts/                  #              Fira Code Plain, the font of /ss.png and /ss.svg, with its license (OFL.txt)
@@ -183,6 +184,7 @@ src/termapy/
 ├── help_tooltip.py         #              The Help-button tooltip: version status + open-source attributions
 ├── highlighting.py         #              Syntax highlighting for the editors through Pygments: text and a lexer name become Textual's per-line highlight map, in UTF-8 byte offsets
 ├── history_nav.py          #              Command history: the one reader and writer of a config's history file, and the Up/Down cursor
+├── host_facts.py           #              What termapy reads of the machine it runs on: its OS, CPU, GPUs, displays, power and memory
 ├── idioms.py               #              The global idioms: what reads the same on every command, one row each
 ├── info_views.py           #              Read-only info views for the TUI
 ├── install_info.py         #              Detect how termapy was installed, for upgrade-command hints
@@ -210,6 +212,7 @@ src/termapy/
 ├── serial_port.py          # (890 lines)  Serial port I/O wrapper and reader data processor
 ├── session_log.py          #              Session log: a frontend's transcript of a config's sessions, written by one class in every frontend
 ├── session_watch.py        #              Session watch: what the running termapys do, as a log line for each start, change and exit, and each line their session logs gain
+├── speed_test.py           #              The speed test's layers: one load of numbered lines, timed through each part of the path received text takes
 ├── terminal_host.py        #              Base class for the TUI, CLI and MCP frontends: builds the PluginContext, owns the one TX path
 ├── title_bar.py            #              Title-bar rendering for the TUI App
 ├── tree_render.py          #              Render a 2-level file tree with box-drawing connectors
@@ -1282,6 +1285,7 @@ carries the current count).  Every test module and what it covers, from its docs
 | test_setting_replies.py             | A setting command answers with its value and nothing else (registry `setting-reply-is-value`)                                                              |
 | test_shutdown_race.py               | Contract tests for the SHUTDOWN_RACE exception tuple                                                                                                       |
 | test_spec_traceability.py           | SPEC.md and the tests agree: each requirement is tested or says why not, and the matrix is current                                                         |
+| test_speed_test.py                  | /app.speedtest: the rows each frontend times, the loopback row, its JSON rows, and the TUI's test screen                                                   |
 | test_status_bar.py                  | Behavioral tests for the StatusBar widget                                                                                                                  |
 | test_suggester.py                   | Behavioral tests for CommandSuggester -- prefix type-ahead logic                                                                                           |
 | test_suppression_audit.py           | Tests for scripts/suppression_audit.py -- the release-prep suppression gate                                                                                |

@@ -37,6 +37,7 @@ AREAS: dict[str, str] = {
     "CAP": "Captures",
     "LOG": "Session log",
     "BOARD": "Boards",
+    "SPEED": "Speed test",
     "NFR": "Non-functional",
 }
 

@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import json
 import os
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from termapy import breadcrumbs
@@ -47,8 +48,9 @@ from termapy.app_dirs import (
     load_app_state,
     seed_app_config,
 )
+from termapy.defaults import cfg_value
 from termapy.folder_ops import FILE_COLUMNS, file_record
-from termapy.folders import list_entries
+from termapy.folders import CAP, list_entries
 from termapy.plugins import CapabilitySet, CmdResult, Column, Command
 from termapy.plugins.params import ParamSpec
 from termapy.plugins.views import counted
@@ -302,6 +304,92 @@ def _handler_ver_info(ctx: PluginContext, args: str) -> CmdResult:
         },
         rows,
         value=VERSION,
+    )
+
+
+# ── /app.speedtest ────────────────────────────────────────────────────────────
+
+# The /app.speedtest columns: a layer's rate where it times lines, its time
+# or its frames per second where it times frames, and the lines the loopback
+# lost.
+_SPEED_COLUMNS = (
+    Column("LAYER", lambda record: record["layer"]),
+    Column(
+        "LINES/S",
+        lambda record: "-" if record["lines_per_s"] is None else f"{record['lines_per_s']:,}",
+        right=True,
+    ),
+    Column(
+        "TIME",
+        lambda record: (
+            f"{record['ms']:.0f} ms" if record["fps"] is None else f"{record['fps']:.0f} fps"
+        ),
+        right=True,
+    ),
+    Column(
+        "LOST", lambda record: "-" if record["lost"] is None else f"{record['lost']:,}", right=True
+    ),
+)
+
+
+def _handler_speedtest(ctx: PluginContext, args: str) -> CmdResult:
+    """Time a load of lines through each layer received text passes on its way to the screen.
+
+    ``cpu`` and, with a config loaded, ``log`` run here (``speed_test``);
+    the frontend times the rest through ``ctx.ui.speed_layers``, the
+    ``port`` loopback among them (``loop://`` unless ``port=`` names an
+    adapter), which the TUI takes on through its own receive path.  The
+    session's own port is refused: it is a device, and the load would go
+    to it.  Under the rows go the machine's facts (``read_machine``), a
+    host fact, so only where the frontend has ``host_info``.
+    """
+    from termapy.plugins.capabilities import refusal_text
+    from termapy.port_control import same_port
+    from termapy.speed_test import (
+        LOOPBACK,
+        ROW_ORDER,
+        PortTest,
+        SpeedTestError,
+        cpu_layer,
+        log_layer,
+        read_machine,
+    )
+
+    count = ctx.arg("lines")
+    port = ctx.arg("port") or LOOPBACK
+    if port != LOOPBACK:
+        if same_port(port, cfg_value(ctx.cfg, "serial.port")):
+            return CmdResult.fail(
+                msg=f"{port} is this config's port: port= names a loopback adapter, "
+                "its TX joined to its RX"
+            )
+        if not ctx.capabilities.device_writes:
+            return CmdResult.fail(
+                msg=refusal_text("app.speedtest port=", ["device_writes"], ctx.prefix)
+            )
+    baud = ctx.arg("baud") or cfg_value(ctx.cfg, "serial.baud_rate")
+    port_test = PortTest(port, int(baud), cap_folder=ctx.fs.folder(CAP))
+    folder = Path(ctx.config_path).parent if ctx.config_path else None
+    try:
+        layers = [cpu_layer()]
+        if folder is not None and folder.is_dir():
+            layers.append(log_layer(folder, count))
+        layers.extend(ctx.ui.speed_layers(count, port_test))
+    except (SpeedTestError, OSError) as e:
+        return CmdResult.fail(msg=f"Speed test error: {e}")
+    layers.sort(key=lambda layer: ROW_ORDER.index(layer.name))
+    records = [layer.record() for layer in layers]
+    machine = None
+    if ctx.capabilities.host_info:
+        sizes = [layer.size for layer in layers if layer.size is not None]
+        machine = read_machine(sizes[0] if sizes else None)
+    return CmdResult.table(
+        f"Speed Test on {port}",
+        "layer",
+        _SPEED_COLUMNS,
+        records,
+        data={"machine": None if machine is None else machine.record(), "layers": records},
+        notes=() if machine is None else machine.notes(),
     )
 
 
@@ -627,6 +715,68 @@ COMMAND = Command(
                 ),
             },
             state=True,
+        ),
+        "speedtest": Command(
+            help="Time each layer received text passes through, to find where a slow session loses time.",
+            long_help=(
+                "Times a load of numbered 64-byte lines, 2,000 unless lines= says, "
+                "through each part of the path received text takes to the screen, "
+                "one row per layer:\n"
+                "  cpu       Python arithmetic, the check {prefix}log.fingerprint records\n"
+                "  port      the lines out of a loopback and back in through termapy's reader\n"
+                "  log       session log appends in the config's folder, a flush per line\n"
+                "  rx        the TUI's handling of received lines, one per message (TUI)\n"
+                "  pane      the TUI's output pane rendering them, without drawing (TUI)\n"
+                "  screen    the frames per second the TUI draws, for 2 seconds (TUI)\n"
+                "  terminal  plain text written to the terminal, at most 2 seconds (CLI)\n"
+                "\n"
+                "The port row uses pyserial's loop:// unless port= names a loopback "
+                "adapter, its TX joined to its RX, never this config's port.  The "
+                "adapter opens 8N1 at the config's baud rate unless baud= gives one: at "
+                "115200, 2,000 lines take 11 seconds on the wire, about 180 lines a "
+                "second.  A rate near that means termapy keeps up.  LOST counts the "
+                "lines that came back changed or not at all.  In the TUI the lines also "
+                "go through its receive path, so the row times the whole system.\n"
+                "\n"
+                "The log row writes a scratch file and deletes it; with no config loaded "
+                "it is left out.  In the TUI a test screen fills, then closes, leaving "
+                "the session's pane and log as they were.  On a very slow machine, "
+                "lines=200 keeps the test short.  The TUI stays on screen: the screen "
+                "row first fills Textual's queue of 30 frames and does not time them, so the frames "
+                "it times wait for the terminal.  Textual draws at most 60 a second.\n"
+                "\n"
+                "Under the rows, three lines name the machine: its OS, CPU, memory, "
+                "power mode and GPUs, then termapy, Python, the terminal and the "
+                "screen's columns and rows.  --json gives them as machine and the rows "
+                "as layers.  Under MCP they show only with TERMAPY_MCP_HOST_INFO=1.  "
+                "Run it on a slow machine and on a good one: the layer far behind is "
+                "where the time goes."
+            ),
+            handler=_handler_speedtest,
+            cfg={
+                "serial.port": "refused as port=: it is a device, not a loopback",
+                "serial.baud_rate": "the port row's baud rate unless baud= gives one",
+            },
+            params=[
+                ParamSpec(
+                    "port",
+                    "str",
+                    default="",
+                    hint="<port>",
+                    help="a loopback adapter (default loop://)",
+                ),
+                ParamSpec(
+                    "baud", "int", default=0, min=0, hint="<rate>", help="the port row's baud rate"
+                ),
+                ParamSpec(
+                    "lines",
+                    "int",
+                    default=2000,
+                    min=1,
+                    hint="<count>",
+                    help="the lines in the load",
+                ),
+            ],
         ),
     },
 )

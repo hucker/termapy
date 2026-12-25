@@ -2272,6 +2272,12 @@ demo> /port.dtr maybe
 demo> /port.break -5
   Error: /port.break: invalid duration: '-5' (use a unit: us, ms, s, m, h, d or w; e.g. 500ms, 1.5s)
   Usage: /port.break {duration}
+demo> /print === section: speed test ===
+  === section: speed test ===
+demo> $(SPEED) <- /app.speedtest lines=100
+  $(SPEED) = 3
+demo> /app.speedtest port=DEMO
+  Error: DEMO is this config's port: port= names a loopback adapter, its TX joined to its RX
 demo> /print === section: capability gates (tui_mode + screen_capture) ===
   === section: capability gates (tui_mode + screen_capture) ===
 demo> /term.line_no on
@@ -2569,7 +2575,9 @@ demo> /search fingerprint
   (cfg) encoding: in the fingerprint; eol: in the fingerprint; serial.flow_c...
   (long_help) ... links the log.  Use --show to echo the fingerprint to the terminal as well.  With no confi...
 /log - Session log: start, stop, print, fingerprint, or open it.
-  2 matches.
+/app.speedtest {port=<port>} {baud=<rate>} {lines=<count>} - Time each layer received text passes through, to find where a slow session loses time.
+  (long_help) ...      Python arithmetic, the check /log.fingerprint records   port      the lines out of a ...
+  3 matches.
 demo> /print === section: coverage: memory and variables ===
   === section: coverage: memory and variables ===
 demo> /mem.and gFlags 0xFFFFFF00

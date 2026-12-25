@@ -1,5 +1,81 @@
 # Changelog
 
+## 0.87.0 (2026-12-24)
+
+`/app.speedtest` times each layer that received text passes through, so
+a slow machine can be compared with a good one. The board starters
+answer `build`, `profile` and `info`, and `build` names its revision and
+date. In VS Code's terminal, a text file opens in a VS Code tab. A
+`socket://` port no longer loses the start of a long reply.
+
+### A slow session
+
+- **`/app.speedtest` times a load of lines through each layer**: `cpu`,
+  `port` (a loopback through termapy's own send and reader), `log` (the
+  session log's writes), and in the TUI `rx`, `pane` and `screen`, or in
+  the CLI `terminal`. The answer is a table of lines per second, time
+  and lost lines. Compare each row with the same row on a good machine.
+- **Three lines under the rows name the machine**: the OS, CPU, memory,
+  Windows power mode and battery, the GPUs, termapy, Python, the
+  terminal and the screen size. They never name the machine or its user.
+  Under MCP they show only with `TERMAPY_MCP_HOST_INFO=1`.
+- **`port=COM7` uses a loopback adapter** with its TX joined to its RX,
+  at the config's baud rate or `baud=`. It refuses the config's own
+  port. `lines=200` keeps the test short on a very slow machine.
+- **`--json` gives `machine` and `layers`**, so
+  `termapy --demo -e "/app.speedtest" --json > speed.json` on two
+  machines gives two files to compare.
+- The TUI stays on screen while the test runs, and its pane, line count
+  and log are left as they were.
+
+### Boards
+
+- **The board monitors answer `build` and `profile`**: `build` is the
+  firmware's id, a hash of the files it was built from, then its
+  revision and date (`03155357 rev 1.9.0 2026-12-24`). `profile` is the
+  board's termapy profile: `/profile.load cmd=profile` loads it.
+- **The ready line names the revision**: `termapy monitor ready:
+  Raspberry Pi Pico, rev 1.9.0 of 2026-12-24`.
+- **`info` says what the board is and runs**: board, chip, ID, CPU
+  speed, language, runtime and its version, the SDK on Arduino, and the
+  firmware's revision, date and build. `info <key>` gives one value, and
+  in JSON framing a number stays a number. The starters' ID button is
+  now Info; the `id` command stays.
+- **`/profile.load cmd=` takes a reply in JSON framing** (fix): a board
+  in JSON framing had its `{"result": ...}` wrapper installed as the
+  profile, and an error reply installed with success. It now takes the
+  result, fails with the device's error, and passes over a reply that
+  arrives first, such as the on-connect `json on`'s.
+- **`/board.update` keeps a board's config on its board** (behavior
+  change): in a config named for a board, such as `pico`, naming another
+  board fails and changes nothing. Bare `/board.update` updates it.
+- To get the new commands onto a board, run `/board.update` in its
+  config, then the install line it prints. `/board.update` leaves your
+  buttons as they are, so rename an ID button to Info by hand.
+
+### Serial ports
+
+- **A long reply on a `socket://` port arrives whole** (fix): termapy
+  read a `socket://` port a byte at a time and kept at most 1 KB of
+  unread reply. A longer reply, such as a board's profile or a
+  `/mem.read`, lost its start when the command reading it fell behind.
+
+### VS Code
+
+- **A text file opens in a VS Code tab** when termapy runs in VS Code's
+  terminal: a click on a `.py`, `.md`, `.json`, `.txt`, `.log`, `.csv`,
+  `.toml` or `.pro` file, or a data folder's file. The new key
+  `vscode_file_types` lists the patterns; `[]` keeps the system apps.
+  What termapy prints into its own output is unchanged.
+- **The VS Code banner names the files** that open in VS Code, and it
+  now shows on macOS too. The demo's welcome names Alt+P for the
+  palette in VS Code.
+
+### Configs
+
+- **The New Config dialog's button says Create Config and Connect**, and
+  its tooltip names the folder and file a click makes.
+
 ## 0.86.0 (2026-12-23)
 
 `/port.reset.soft` and `/port.reset.hard` reset a board and show what it

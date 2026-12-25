@@ -23,18 +23,18 @@
       
       
       <link rel="icon" href="./assets/images/favicon.png">
-      <meta name="generator" content="zensical-0.1.7">
+      <meta name="generator" content="zensical-0.1.8">
     
     
       
-        <title>REPL Commands - Termapy Help v0.86.0</title>
+        <title>REPL Commands - Termapy Help v0.87.0</title>
       
     
     
       
         
       
-      <link rel="stylesheet" href="./assets/stylesheets/modern/main.eb881c21.min.css">
+      <link rel="stylesheet" href="./assets/stylesheets/modern/main.537d608f.min.css">
       
         
           
@@ -91,7 +91,7 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="./index.html" title="Termapy Help v0.86.0" class="md-header__button md-logo" aria-label="Termapy Help v0.86.0" data-md-component="logo">
+    <a href="./index.html" title="Termapy Help v0.87.0" class="md-header__button md-logo" aria-label="Termapy Help v0.87.0" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
@@ -106,7 +106,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            Termapy Help v0.86.0
+            Termapy Help v0.87.0
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -178,13 +178,13 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="./index.html" title="Termapy Help v0.86.0" class="md-nav__button md-logo" aria-label="Termapy Help v0.86.0" data-md-component="logo">
+    <a href="./index.html" title="Termapy Help v0.87.0" class="md-nav__button md-logo" aria-label="Termapy Help v0.87.0" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
 
     </a>
-    Termapy Help v0.86.0
+    Termapy Help v0.87.0
   </label>
   
   <ul class="md-nav__list" data-md-scrollfix>
@@ -1388,6 +1388,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-slow-session-appspeedtest" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        A slow session: <code>/app.speedtest</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#per-folder-file-commands" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1651,6 +1662,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-slow-session-appspeedtest" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        A slow session: <code>/app.speedtest</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#per-folder-file-commands" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1820,6 +1842,10 @@ case ignored. Suggestions cover:</p>
 </tr>
 </thead>
 <tbody>
+<tr>
+<td><code>/app.speedtest {port=&lt;port&gt;} {baud=&lt;rate&gt;} {lines=&lt;count&gt;}</code></td>
+<td>Time each layer received text passes through, to find where a session is slow</td>
+</tr>
 <tr>
 <td><code>/board</code></td>
 <td>List the dev boards termapy ships starters for, and which is plugged in</td>
@@ -2642,6 +2668,80 @@ optional <code>N</code>. <code>N&gt;0</code> saves or prints the <strong>last N<
 </table>
 <p>The CSVs in <code>prof/</code> have the per-folder file commands below
 (<code>/run.profile.list</code>, <code>.dump</code>, <code>.show</code>, ...).</p>
+<h2 id="a-slow-session-appspeedtest">A slow session: <code>/app.speedtest</code><a class="headerlink" href="#a-slow-session-appspeedtest" title="Permanent link">&para;</a></h2>
+<p>If received text appears slowly, run <code>/app.speedtest</code> on that machine. It
+times a load of numbered 64-byte lines through each layer that received
+text passes. The TUI shows <code>cpu</code>, <code>port</code>, <code>log</code>, <code>rx</code>, <code>pane</code> and <code>screen</code>,
+and stays on screen. The CLI shows <code>cpu</code>, <code>port</code>, <code>log</code> and <code>terminal</code>.
+Three lines under the rows name the machine.</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>demo&gt; /app.speedtest
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>Speed Test on loop:// - 6 layers
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>LAYER   LINES/S  TIME    LOST
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>------  -------  ------  ----
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>cpu           -   29 ms     -
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>port      5,956  336 ms     0
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>log     104,775   19 ms     -
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>rx        2,105  950 ms     -
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>pane     41,513   48 ms     -
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>screen        -  49 fps     -
+</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>Machine:  Windows 11 (10.0.26300), AMD Ryzen 9 7940HS (16 threads), 32.0 GB, power mode Balanced
+</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>Graphics: NVIDIA GeForce RTX 4080 Laptop GPU, AMD Radeon 780M
+</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>Software: termapy 0.86.0, Python 3.15.0 (cpython, GIL build), vscode 1.150.0, 120 x 40
+</span></code></pre></div>
+<ul>
+<li><code>cpu</code>: Python arithmetic, the check <code>/log.fingerprint</code> records.</li>
+<li><code>port</code>: the lines out through a loopback and back through termapy's
+  reader. In the TUI they then go through its receive path into the pane.</li>
+<li><code>log</code>: the lines appended to a scratch file in the config's folder, one
+  flush per line. The file is deleted after.</li>
+<li><code>rx</code>: the TUI's handling of received lines, one line per message.</li>
+<li><code>pane</code>: the TUI's output pane, 50 lines per write, without drawing.</li>
+<li><code>screen</code>: the frames per second the TUI draws for 2 seconds. Textual
+  queues up to 30 frames, so the row fills that queue first and does not
+  time it. The frames it times then wait for the terminal. Textual draws
+  at most 60 frames each second.</li>
+<li><code>terminal</code>: plain text written to the terminal, in the CLI only.</li>
+</ul>
+<p>The Machine line names the OS, the CPU, the memory and the Windows power
+mode. It also says when the machine runs on battery or battery saver. The
+Graphics line names the GPUs. The Software line names termapy, Python, the
+terminal and the screen's columns and rows. A fact that termapy does not
+read on this OS is left out. Under MCP the three lines show only with
+<code>TERMAPY_MCP_HOST_INFO=1</code>.</p>
+<p>The <code>port</code> row uses pyserial's <code>loop://</code> unless you name a loopback
+adapter, its TX joined to its RX:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>demo&gt; /app.speedtest port=COM7 lines=200
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>Speed Test on COM7 - 6 layers
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>LAYER   LINES/S  TIME     LOST
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>------  -------  -------  ----
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>cpu           -    27 ms     -
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>port        178  1123 ms     0
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>...
+</span></code></pre></div>
+<p>The adapter opens 8N1 at the config's baud rate. To use a different rate,
+give <code>baud=</code>. At 115200 a port carries about 180 of these lines each
+second. A <code>port</code> rate near that means termapy keeps up. LOST counts lines
+that came back changed or not at all. The command refuses the config's own
+port, because that port is a device.</p>
+<p>On a very slow machine, give <code>lines=200</code> to keep the test short.</p>
+<p>To compare two machines:</p>
+<ol>
+<li>On each machine, run <code>termapy --demo -e "/app.speedtest" --json &gt; speed.json</code>.</li>
+<li>Compare the two files layer by layer.</li>
+</ol>
+<p>Each file holds the machine's facts as <code>machine</code> and the rows as <code>layers</code>.
+To record more of the machine, run <code>/log.fingerprint</code>.</p>
+<p>To find the slow layer, compare each row with the same row on a good
+machine:</p>
+<ul>
+<li>If every row is slow, <code>cpu</code> included, the machine is slow. A power mode
+  that saves battery is one cause: the Machine line names it.</li>
+<li>If <code>log</code> is slow, the disk is slow, or software scans each file write.</li>
+<li>If <code>rx</code> is slow, the TUI's own handling of received lines is slow. An
+  <code>rx</code> rate near the port's rate shows text arriving in pieces.</li>
+<li>If <code>screen</code> or <code>terminal</code> is slow, the terminal program is slow. Run the
+  test in a different terminal program and compare.</li>
+</ul>
 <h2 id="per-folder-file-commands">Per-folder file commands<a class="headerlink" href="#per-folder-file-commands" title="Permanent link">&para;</a></h2>
 <p>Every per-config data folder has an owning command:</p>
 <ul>
@@ -2827,7 +2927,7 @@ config picks from, and <code>/dev.use</code> adds one to <code>dev/</code>.</p>
       <script id="__config" type="application/json">{"annotate":null,"base":".","features":["navigation.footer"],"redirect":null,"search":"./assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
     
     
-      <script src="./assets/javascripts/bundle.40ef154a.min.js"></script>
+      <script src="./assets/javascripts/bundle.3509a7a6.min.js"></script>
       
       
     

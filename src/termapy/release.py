@@ -14,10 +14,10 @@ from __future__ import annotations
 from datetime import date
 
 # Written by scripts/release_prep.py (bump_release), with pyproject.toml's version.
-VERSION = "0.86.0"
+VERSION = "0.87.0"
 
 # Written by scripts/release_prep.py (bump_release); ISO 8601.
-RELEASE_DATE = "2026-12-23"
+RELEASE_DATE = "2026-12-24"
 
 # English month names, so the spelling does not follow the machine's locale.
 _MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")

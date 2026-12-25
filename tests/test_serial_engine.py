@@ -429,8 +429,76 @@ class TestRxQueueBounded:
         )
         assert actual_ends == expected_ends, "the OLDEST chunks are the ones dropped"
 
+    def test_a_socket_burst_reaches_the_queue_whole_twice(self):
+        """A socket:// port says only whether a byte waits; a 9.5 KB burst still reaches the queue whole with nothing reading it, twice."""
+        # Arrange -- far more bytes than the queue holds chunks
+        from termapy.config import open_serial
+
+        payload = b"".join(f"{number:07d}\n".encode() for number in range(1, 1196))
+        assert len(payload) > 9 * RX_QUEUE_MAX_CHUNKS, "one chunk per byte would overflow"
+        device = _SocketDevice(payload)
+        cfg = default_cfg()
+        cfg["serial"]["port"] = device.url
+        engine = SerialEngine(cfg=cfg, capture=CaptureEngine(), open_fn=open_serial)
+        assert engine.connect(), engine.last_error
+        engine.start_reader()
+        try:
+            for count, run in enumerate(("first", "second"), start=1):
+                # Act -- the burst arrives while nothing reads the queue
+                device.send()
+                received = count * len(payload)
+                deadline = time.monotonic() + 10.0
+                while engine.byte_counts()[1] < received and time.monotonic() < deadline:
+                    time.sleep(0.01)
+                assert engine.byte_counts()[1] == received, f"{run} run: the reader read it all"
+                queued = []
+                while not engine.rx_queue.empty():
+                    queued.append(engine.rx_queue.get_nowait())
+
+                # Assert
+                actual = b"".join(queued)
+                assert actual == payload, f"{run} run: a byte per chunk dropped the oldest bytes"
+        finally:
+            engine.disconnect()
+            device.close()
+
 
 # -- Reconnect ----------------------------------------------------------------
+
+
+class _SocketDevice:
+    """A device behind a local TCP port, opened as ``socket://``: it sends ``payload`` each time it is asked.
+
+    pyserial's socket port answers ``in_waiting`` with 0 or 1 (a select),
+    never the count, so this is the port that read a byte at a time.
+    """
+
+    def __init__(self, payload: bytes) -> None:
+        self.payload = payload
+        self._server = socket.create_server(("127.0.0.1", 0))
+        self.url = f"socket://127.0.0.1:{self._server.getsockname()[1]}"
+        self._asks: list[threading.Event] = []
+        self._ask = threading.Semaphore(0)
+        self._done = threading.Event()
+        self._thread = threading.Thread(target=self._serve, daemon=True)
+        self._thread.start()
+
+    def _serve(self) -> None:
+        client, _ = self._server.accept()
+        with client:
+            while self._ask.acquire(timeout=10.0) and not self._done.is_set():
+                client.sendall(self.payload)
+            self._done.wait(10.0)
+
+    def send(self) -> None:
+        """Send the payload once more."""
+        self._ask.release()
+
+    def close(self) -> None:
+        self._done.set()
+        self._ask.release()
+        self._thread.join(5.0)
+        self._server.close()
 
 
 class _CountingOpen:

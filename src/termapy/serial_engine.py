@@ -44,8 +44,8 @@ if TYPE_CHECKING:
 # -- never a newer connection's.
 READER_JOIN_TIMEOUT_S = 2.0
 
-# Largest single ``port.read`` the reader issues, so the largest chunk it ever
-# queues.
+# Largest chunk the reader queues: its largest ``port.read``, or the most
+# ``read_waiting`` gathers after a one-byte read.
 RX_READ_MAX_BYTES = 4096
 
 # Bound on ``rx_queue``, in chunks: at most 4 MiB at ``RX_READ_MAX_BYTES``.
@@ -57,6 +57,26 @@ RX_READ_MAX_BYTES = 4096
 # connection.  When full the reader discards the OLDEST chunk (registry
 # ``rx-queue-bounded``).
 RX_QUEUE_MAX_CHUNKS = 1024
+
+
+def read_waiting(port: Any, first: bytes) -> bytes:
+    """``first``, and what else the port has waiting, read into one chunk of at most RX_READ_MAX_BYTES.
+
+    A port that can only say WHETHER a byte waits answers ``in_waiting`` with
+    1: pyserial's ``socket://`` (a select).  Read as it answers, such a port
+    goes a byte per read, and so a byte per queued chunk: the bounded queue
+    then holds 1 KB, and a reply longer than that, read by a busy consumer,
+    lost its oldest bytes (CI's macOS runners, 2026-12-24).  So after a
+    one-byte read the reader reads on while the port still reports bytes
+    waiting.  A port that reports its real count fills ``first`` itself.
+    """
+    data = first
+    while len(data) < RX_READ_MAX_BYTES:
+        more = getattr(port, "in_waiting", 0)
+        if not more:
+            break
+        data += port.read(min(more, RX_READ_MAX_BYTES - len(data)))
+    return data
 
 
 def shown_holder(holder: str, *, hides_host: bool | None = None) -> str:
@@ -833,6 +853,8 @@ class SerialEngine:
                 try:
                     waiting = getattr(port, "in_waiting", 0) or 1
                     data = port.read(min(waiting, RX_READ_MAX_BYTES))
+                    if len(data) == 1:
+                        data = read_waiting(port, data)
 
                     if data:
                         # One authoritative "device last spoke" clock.

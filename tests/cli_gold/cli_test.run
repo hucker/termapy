@@ -501,6 +501,14 @@ MEM.INFO
 /port.dtr maybe
 /port.break -5
 
+# ── Speed test ──────────────────────────────────────────────────────────────
+# /app.speedtest times this machine, so only its row count is the same each
+# run: cpu, port (on loop://) and log.  The gold's output is no terminal: no
+# terminal row.  The session's own port is a device, never a loopback.
+/print === section: speed test ===
+$(SPEED) <- /app.speedtest lines=100
+/app.speedtest port=DEMO
+
 # ── Capability gates (tui_mode + screen_capture) ────────────────────────────
 # Demo CLI lacks TUI capabilities, so commands declaring tui_mode or
 # screen_capture fail with a uniform "/cmd requires the <cap> capability,

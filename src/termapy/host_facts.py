@@ -1,11 +1,13 @@
-"""What ``/log.fingerprint`` reads of the machine: CPU name, GPUs, displays, power and memory on Windows.
+"""What termapy reads of the machine it runs on: its OS, CPU, GPUs, displays, power and memory.
 
-Windows only, from the standard library (``winreg`` and ``ctypes``): the
-fingerprint is there to compare a slow session with a fast one, and the
-slow one was a Windows laptop.  On another OS each reader answers None.
-The CPU check runs everywhere.  Nothing here names the person or the
-machine: a program's GPU preference names it by file name, never by path,
-and only for the terminals termapy draws in.
+``/log.fingerprint`` and ``/app.speedtest`` show these facts, both behind
+the ``host_info`` capability, to compare a slow session with a fast one.
+The OS is read everywhere (``read_os``, the one home of the ``platform``
+module here); the rest is Windows only, from the standard library
+(``winreg`` and ``ctypes``), because the slow machine was a Windows
+laptop, and on another OS each of those readers answers None.  Nothing
+here names the person or the machine: a program's GPU preference names it
+by file name, never by path, and only for the terminals termapy draws in.
 
 The codes are Microsoft's: the power modes are the overlay schemes on its
 page "Customize the Windows performance power slider", and a GPU
@@ -17,7 +19,6 @@ high-performance GPU).
 from __future__ import annotations
 
 import sys
-import time
 from dataclasses import dataclass
 from pathlib import PureWindowsPath
 
@@ -48,9 +49,27 @@ GPU_PREFERENCES: dict[str, str] = {
 # would show what else the person runs.
 TERMINAL_PROGRAMS = ("code.exe", "code - insiders.exe", "windowsterminal.exe")
 
-# The CPU check's loop: long enough to time, short enough to run three times.
-CHECK_ADDITIONS = 1_000_000
-CHECK_RUNS = 3
+
+@dataclass(frozen=True)
+class OsFacts:
+    """The OS by its parts, never the machine's name.
+
+    Attributes:
+        platform: Python's one-line platform (``Windows-11-10.0.26300-SP0``).
+        system: The OS's name (``Windows``, ``Linux``, ``Darwin``).
+        release: Its release (``11``, a Linux kernel's version).
+        machine: The CPU's architecture (``AMD64``, ``arm64``).
+        processor: The CPU as the OS names it, None where it names none.
+        summary: The OS in a few words, for one line of a report
+            (``Windows 11 (10.0.26300)``, ``macOS 15.1``, ``Linux 6.6.87``).
+    """
+
+    platform: str
+    system: str
+    release: str
+    machine: str
+    processor: str | None
+    summary: str
 
 
 @dataclass(frozen=True)
@@ -109,23 +128,6 @@ def power_mode(scheme: str) -> str:
     return POWER_MODES.get(scheme.lower(), scheme.lower())
 
 
-def cpu_check_ms() -> float:
-    """The fastest of three timings, in milliseconds, of a loop of CHECK_ADDITIONS additions.
-
-    Python's speed on this machine now: a laptop on battery or in a power
-    saving mode runs it slower than the same laptop plugged in.  It takes
-    about a third of a second.
-    """
-    best = float("inf")
-    for _ in range(CHECK_RUNS):
-        start = time.perf_counter()
-        total = 0
-        for number in range(CHECK_ADDITIONS):
-            total += number
-        best = min(best, time.perf_counter() - start)
-    return best * 1000
-
-
 def _registry_value(root: int, path: str, name: str) -> object:
     """One registry value, or None when the key or the value is missing."""
     if sys.platform != "win32":
@@ -137,6 +139,28 @@ def _registry_value(root: int, path: str, name: str) -> object:
             return winreg.QueryValueEx(key, name)[0]
     except OSError:
         return None
+
+
+def read_os() -> OsFacts:
+    """The OS this runs on: its name, release and architecture, on every OS."""
+    import platform
+
+    system = platform.system()
+    release = platform.release()
+    if system == "Windows":
+        summary = f"Windows {release} ({platform.version()})"
+    elif system == "Darwin":
+        summary = f"macOS {platform.mac_ver()[0] or release}"
+    else:
+        summary = f"{system} {release}"
+    return OsFacts(
+        platform=platform.platform(),
+        system=system,
+        release=release,
+        machine=platform.machine(),
+        processor=platform.processor() or None,
+        summary=summary,
+    )
 
 
 def read_cpu_name() -> str | None:

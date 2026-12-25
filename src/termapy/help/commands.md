@@ -123,6 +123,7 @@ In the TUI, each suggestion is a link:
 
 | Command                   | Description                                                                 |
 | ------------------------- | --------------------------------------------------------------------------- |
+| `/app.speedtest {port=<port>} {baud=<rate>} {lines=<count>}` | Time each layer received text passes through, to find where a session is slow |
 | `/board`                  | List the dev boards termapy ships starters for, and which is plugged in     |
 | `/board.firmware <board> {folder=<path>}` | Copy the code that runs on the board into the config's `firmware/` folder (a relative `folder=` is under the config's folder) and print the command that puts it on the board; never overwrites |
 | `/board.list`             | Same as bare `/board`                                                       |
@@ -336,6 +337,90 @@ optional `N`. `N>0` saves or prints the **last N** lines (most recent).
 
 The CSVs in `prof/` have the per-folder file commands below
 (`/run.profile.list`, `.dump`, `.show`, ...).
+
+## A slow session: `/app.speedtest`
+
+If received text appears slowly, run `/app.speedtest` on that machine. It
+times a load of numbered 64-byte lines through each layer that received
+text passes. The TUI shows `cpu`, `port`, `log`, `rx`, `pane` and `screen`,
+and stays on screen. The CLI shows `cpu`, `port`, `log` and `terminal`.
+Three lines under the rows name the machine.
+
+```text
+demo> /app.speedtest
+Speed Test on loop:// - 6 layers
+LAYER   LINES/S  TIME    LOST
+------  -------  ------  ----
+cpu           -   29 ms     -
+port      5,956  336 ms     0
+log     104,775   19 ms     -
+rx        2,105  950 ms     -
+pane     41,513   48 ms     -
+screen        -  49 fps     -
+Machine:  Windows 11 (10.0.26300), AMD Ryzen 9 7940HS (16 threads), 32.0 GB, power mode Balanced
+Graphics: NVIDIA GeForce RTX 4080 Laptop GPU, AMD Radeon 780M
+Software: termapy 0.86.0, Python 3.15.0 (cpython, GIL build), vscode 1.150.0, 120 x 40
+```
+
+- `cpu`: Python arithmetic, the check `/log.fingerprint` records.
+- `port`: the lines out through a loopback and back through termapy's
+  reader. In the TUI they then go through its receive path into the pane.
+- `log`: the lines appended to a scratch file in the config's folder, one
+  flush per line. The file is deleted after.
+- `rx`: the TUI's handling of received lines, one line per message.
+- `pane`: the TUI's output pane, 50 lines per write, without drawing.
+- `screen`: the frames per second the TUI draws for 2 seconds. Textual
+  queues up to 30 frames, so the row fills that queue first and does not
+  time it. The frames it times then wait for the terminal. Textual draws
+  at most 60 frames each second.
+- `terminal`: plain text written to the terminal, in the CLI only.
+
+The Machine line names the OS, the CPU, the memory and the Windows power
+mode. It also says when the machine runs on battery or battery saver. The
+Graphics line names the GPUs. The Software line names termapy, Python, the
+terminal and the screen's columns and rows. A fact that termapy does not
+read on this OS is left out. Under MCP the three lines show only with
+`TERMAPY_MCP_HOST_INFO=1`.
+
+The `port` row uses pyserial's `loop://` unless you name a loopback
+adapter, its TX joined to its RX:
+
+```text
+demo> /app.speedtest port=COM7 lines=200
+Speed Test on COM7 - 6 layers
+LAYER   LINES/S  TIME     LOST
+------  -------  -------  ----
+cpu           -    27 ms     -
+port        178  1123 ms     0
+...
+```
+
+The adapter opens 8N1 at the config's baud rate. To use a different rate,
+give `baud=`. At 115200 a port carries about 180 of these lines each
+second. A `port` rate near that means termapy keeps up. LOST counts lines
+that came back changed or not at all. The command refuses the config's own
+port, because that port is a device.
+
+On a very slow machine, give `lines=200` to keep the test short.
+
+To compare two machines:
+
+1. On each machine, run `termapy --demo -e "/app.speedtest" --json > speed.json`.
+2. Compare the two files layer by layer.
+
+Each file holds the machine's facts as `machine` and the rows as `layers`.
+To record more of the machine, run `/log.fingerprint`.
+
+To find the slow layer, compare each row with the same row on a good
+machine:
+
+- If every row is slow, `cpu` included, the machine is slow. A power mode
+  that saves battery is one cause: the Machine line names it.
+- If `log` is slow, the disk is slow, or software scans each file write.
+- If `rx` is slow, the TUI's own handling of received lines is slow. An
+  `rx` rate near the port's rate shows text arriving in pieces.
+- If `screen` or `terminal` is slow, the terminal program is slow. Run the
+  test in a different terminal program and compare.
 
 ## Per-folder file commands
 

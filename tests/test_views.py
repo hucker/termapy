@@ -71,6 +71,24 @@ def test_an_empty_table_is_its_title_alone():
     assert _view(records=()).lines() == [("Boards - empty", "")], "empty table is the title line"
 
 
+def test_notes_follow_the_rows_and_stay_out_of_the_data():
+    """A table's notes are plain lines after its rows, or after an empty table's title; data keeps the records alone."""
+    # Arrange
+    notes = ("Machine:  a laptop", "Software: termapy")
+
+    # Act
+    result = CmdResult.table("Boards", "board", _COLUMNS, _RECORDS, notes=notes)
+    empty = TableView("Boards", "board", _COLUMNS, (), notes=notes)
+
+    # Assert
+    assert isinstance(result.view, TableView)
+    lines = result.view.lines()
+    assert lines[-2:] == [(note, "") for note in notes], "notes last, in the plain color"
+    assert [text for text, _ in lines[:-2]][-1] == "lab      9600", "after the last row"
+    assert empty.lines() == [("Boards - empty", ""), *[(note, "") for note in notes]]
+    assert result.data == list(_RECORDS), "the notes are prose, not data"
+
+
 def test_the_count_reads_in_the_singular_for_one():
     """One record is '1 script', not '1 scripts'."""
     actual = (counted(1, "script"), counted(0, "script"), counted(7, "script"))

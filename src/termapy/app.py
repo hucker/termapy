@@ -19,7 +19,7 @@ from functools import partial
 from pathlib import Path
 from threading import Event
 from types import MappingProxyType
-from typing import Any, ParamSpec, TypeVar
+from typing import TYPE_CHECKING, Any, ParamSpec, TypeVar, cast
 
 from rich.cells import cell_len
 from rich.style import Style
@@ -171,6 +171,9 @@ from termapy.scripting import (  # noqa: E402
     render_progress_bar,
     transcript_commands,
 )
+
+if TYPE_CHECKING:
+    from termapy.speed_test import Layer, PortTest
 
 # Single source of truth for top-row hotkeys.
 # Maps button id -> (key spec, action name, footer label).
@@ -1247,6 +1250,7 @@ class SerialTerminal(TerminalHost, App):
         ctx.ui._get_screen_text_impl = lambda: self._on_main(self._get_screen_text)
         ctx.ui._exit_app_impl = self._exit_from_command
         ctx.ui._switch_ui_impl = self._switch_ui
+        ctx.ui._speed_layers_impl = self._speed_layers
         # The TUI's capabilities are its row of the one table, or the WEB
         # row when Textual says the screen is a browser page (registry
         # web-is-an-environment); nothing else asks "am I in a browser".
@@ -2432,6 +2436,33 @@ class SerialTerminal(TerminalHost, App):
         if self._ask_unsaved_wait("Exit"):
             self._on_main(self._exit_now)
 
+    def _speed_layers(self, count: int, port_test: "PortTest") -> "list[Layer]":
+        """``/app.speedtest``'s TUI rows (``ctx.ui.speed_layers``): the loopback, the receive path, the pane, the frames and the terminal.
+
+        Called from the command's worker, which waits while a screen of its
+        own is drawn and timed; the session's pane and log never see the load.
+        """
+        try:
+            # call_from_thread awaits a coroutine and returns its result; its
+            # annotation leaves the coroutine in the union.
+            return cast("list[Layer]", self.call_from_thread(self._speed_test, count, port_test))
+        except RuntimeError:
+            return []  # shutting down
+
+    async def _speed_test(self, count: int, port_test: "PortTest") -> "list[Layer]":
+        """Open the speed test's screen, time it, and close it again."""
+        from termapy.dialogs.speed_screen import SpeedScreen
+
+        screen = SpeedScreen(
+            max_lines=self.query_one("#output", RichLog).max_lines,
+            write_rx=lambda lines, pane: self._write_batch(lines, pane=pane),
+        )
+        await self.push_screen(screen)
+        try:
+            return await screen.measure(count, port_test)
+        finally:
+            await self.pop_screen()
+
     _BUTTON_DISPATCH: dict[str, str] = {
         # Title bar
         "title-right": "_btn_title_right",  # connect / disconnect / cancel reconnect
@@ -3338,7 +3369,9 @@ class SerialTerminal(TerminalHost, App):
         before, path, after = result.summary_parts
         self._write_link_segments(path_pieces(self.repl.ctx, path, before, after), color)
 
-    def _write_batch(self, lines: list[str], rows: list[str] | None = None) -> None:
+    def _write_batch(
+        self, lines: list[str], rows: list[str] | None = None, pane: RichLog | None = None
+    ) -> None:
         """Render a batch of received lines and hand every one to its consumers.
 
         Runs on main for each drain of ``_on_serial_rx``.  Every line goes
@@ -3356,10 +3389,16 @@ class SerialTerminal(TerminalHost, App):
         once ``_shutting_down`` is set so we don't touch a vanished
         widget tree.
 
+        ``/app.speedtest`` times this render on its test screen by passing
+        ``pane``: the lines are then rendered there alone, and the session's
+        line count, log and consumers never see them.
+
         Args:
             lines: Decoded text lines to display and log.
             rows: The hex view's rows to display in place of ``lines``, or
                 None in the text view.
+            pane: The speed test's pane to render into instead of the
+                output pane, or None for a session's received lines.
         """
         if self._shutting_down:
             return
@@ -3372,7 +3411,7 @@ class SerialTerminal(TerminalHost, App):
         # asking to leave find at a particular line; new data is
         # arriving and they should see it at the bottom of
         # #output, not be teleported back to the find position.
-        if self._find_overlay_active:
+        if pane is None and self._find_overlay_active:
             self._find_restore_scroll_on_close = False
             try:
                 from termapy.builtins.commands.find import dismiss
@@ -3384,10 +3423,13 @@ class SerialTerminal(TerminalHost, App):
                 self._find_overlay_active = False
             finally:
                 self._find_restore_scroll_on_close = True
-        try:
-            log = self.query_one("#output", RichLog)
-        except SHUTDOWN_RACE:
-            return  # widgets torn down between flag check and query
+        if pane is not None:
+            log = pane
+        else:
+            try:
+                log = self.query_one("#output", RichLog)
+            except SHUTDOWN_RACE:
+                return  # widgets torn down between flag check and query
         show_ts = cfg_value(self.cfg, "timestamps")
         flags = self.repl.ctx.ns("flags")
         show_ln = flags.get("line_no", False)
@@ -3411,13 +3453,13 @@ class SerialTerminal(TerminalHost, App):
         # Lines beyond what the pane keeps are counted (line numbers stay
         # true) but not rendered: RichLog would discard them on arrival.
         skip = max(0, len(shown) - log.max_lines) if log.max_lines else 0
-        self._line_counter += skip
+        counter = self._line_counter + skip
         renderables: list[Text] = []
         for index, text in enumerate(shown[skip:], skip):
-            self._line_counter += 1
+            counter += 1
             prefix = ""
             if show_ln:
-                prefix += f"{self._line_counter:>5} | "
+                prefix += f"{counter:>5} | "
             if show_ts:
                 prefix += f"[{format_timestamp()}] "
             shown_markup = None
@@ -3437,6 +3479,9 @@ class SerialTerminal(TerminalHost, App):
             # block, so wrapping for mixed-width lines can differ slightly
             # from the per-line rendering.
             log.write(Text("\n").join(renderables))
+        if pane is not None:
+            return  # the speed test's lines: no count, log or consumer
+        self._line_counter = counter
         self._log_lines("<", plain)
         self._feed_rx_consumers(lines)
 

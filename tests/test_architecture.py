@@ -6241,7 +6241,7 @@ RAW_MODULE_HOMES: dict[str, frozenset[str]] = {
     "platform": frozenset(
         {
             "config.py",  # which OS folder layout applies
-            "builtins/commands/log.py",  # /log.fingerprint: host_info
+            "host_facts.py",  # the OS for /log.fingerprint and /app.speedtest: host_info
         }
     ),
     # --serve's listener, the one network server (registry

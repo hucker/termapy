@@ -152,6 +152,44 @@ audiences:
   starter: naming another board is refused, and nothing changes. A config
   with any other name says which board it is by naming it.
 
+### 4.6 Speed test (SPEED)
+
+- **SPEED-LAYERS** `/app.speedtest` times a load of numbered 64-byte lines,
+  2,000 unless `lines=` gives a number, through each part of the path that
+  received text takes to the screen, so a slow machine can be compared with
+  a good one, layer by layer. It never uses the session's port. Its answer is
+  a table with one row per layer, and `--json` gives the same rows as
+  `layers`. The rows:
+  `cpu`, the fingerprint's timed CPU check; `port`, the load through a
+  loopback (SPEED-PORT); `log`, the lines appended to a scratch file in the
+  config's folder by the session log's writer, one write and flush per line,
+  the file deleted after, and left out with no config loaded; in the TUI,
+  `rx`, the TUI's own handling of received lines, one line per message as a
+  slow port delivers them, `pane`, the output pane rendering them without
+  drawing, and `screen`, the frames per second the TUI draws once Textual's
+  frame queue is full, so the frames it times wait for the terminal; and,
+  in the CLI, `terminal`, plain text written to the terminal, where one is
+  attached. The TUI stays on screen throughout: its rows draw on a test
+  screen, so the session's pane, line count and log are left as they were.
+- **SPEED-PORT** The `port` row writes the load to a loopback through
+  termapy's own write and reads it back through termapy's reader; in the
+  TUI each batch then goes through the TUI's receive path before it counts,
+  so the row times the whole system. The loopback is pyserial's `loop://`
+  unless `port=` names an adapter with its TX joined to its RX; that adapter
+  opens 8N1 at the config's baud rate unless `baud=` gives one. The row
+  counts the lines that came back changed or not at all as lost. It refuses
+  the config's own port, which is a device, and a named port where device
+  writes are withheld; a port that sends back no load line fails the test.
+- **SPEED-MACHINE** Under the rows, the answer names what the test ran on,
+  so a report of a slow session carries it: the OS, the CPU with its
+  threads, the memory, the power mode and whether it ran on battery or
+  battery saver; the GPUs; and termapy's version, Python's version and
+  build, the terminal, and the columns and rows of the screen it drew on.
+  A fact not read on this OS is left out. `--json` gives them as `machine`,
+  each fact typed. They never name the machine or its user, and where the
+  machine's facts are withheld (MCP without `TERMAPY_MCP_HOST_INFO=1`) the
+  rows show without them.
+
 ## 5. Non-functional (NFR)
 
 No rows yet. See §7 for how areas join this file.

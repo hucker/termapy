@@ -20,7 +20,7 @@ from pathlib import Path
 
 import pytest
 
-from termapy.builtins.commands import _host_facts as host
+from termapy import host_facts as host
 from termapy.cli import CLITerminal
 from termapy.defaults import default_cfg
 from termapy.plugins import CapabilitySet

@@ -606,3 +606,22 @@ class TestRawSendThroughTheAdapter:
         actual = [(run.returncode, run.stdout) for run in runs]
         expected = [(0, b"hello" + os.linesep.encode())] * 2
         assert actual == expected, [run.stderr for run in runs]
+
+
+class TestSpeedTestPortRow:
+    """/app.speedtest's port row on the adapter: every line out through termapy's write and back through its reader."""
+
+    @pytest.mark.rule("SPEED-PORT")
+    def test_the_port_row_carries_every_line_twice_running(self, loopback_device):
+        """hw_loopback: at 921600 baud the port row gets 500 lines back intact, and a second run does the same."""
+        # Arrange
+        from termapy.speed_test import PortTest
+
+        port_test = PortTest(loopback_device, BAUD)
+
+        # Act
+        runs = [port_test.run(500) for _ in range(2)]
+
+        # Assert
+        actual = [(layer.lines, layer.lost) for layer in runs]
+        assert actual == [(500, 0), (500, 0)]

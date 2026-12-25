@@ -55,6 +55,7 @@ if TYPE_CHECKING:
     from prompt_toolkit import PromptSession
 
     from termapy.cli_modes import SessionArgs
+    from termapy.speed_test import Layer, PortTest
 
 
 class CLITerminal(TerminalHost):
@@ -315,6 +316,7 @@ class CLITerminal(TerminalHost):
         self.ctx.ui._exit_app_impl = self._exit_from_command
         self.ctx.ui._switch_ui_impl = self._switch_ui
         self.ctx.ui._get_screen_text_impl = lambda: ""
+        self.ctx.ui._speed_layers_impl = self._speed_layers
         # The CLI's capabilities are its row of the one table (registry
         # web-is-an-environment).  block_until is added dynamically by the
         # script runner when running a .run file in CLI mode -- see
@@ -439,6 +441,20 @@ class CLITerminal(TerminalHost):
         """``/exit`` (``ctx.ui.exit_app``): leave, asking first when unsaved settings would go."""
         if self._may_leave("Exit"):
             self._request_exit(None)
+
+    def _speed_layers(self, count: int, port_test: PortTest) -> list[Layer]:
+        """``/app.speedtest``'s CLI rows (``ctx.ui.speed_layers``): the loopback, and plain text in the terminal when one is attached.
+
+        It writes to stdout, or to stderr when stdout goes to a file, so
+        ``-e "/app.speedtest" --json > speed.json`` still times the terminal.
+        """
+        from termapy.speed_test import terminal_layer, terminal_stream
+
+        layers = [port_test.run(count)]
+        stream = terminal_stream()
+        if stream is not None:
+            layers.append(terminal_layer(stream, count))
+        return layers
 
     def _may_leave(self, verb: str) -> bool:
         """Ask at the prompt before ``verb`` drops unsaved settings; a yes goes on, ``/cfg.save`` keeps them.

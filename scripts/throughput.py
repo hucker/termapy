@@ -346,6 +346,8 @@ def _layer_tui(
     cfg: dict, path: str, plan: Plan, cap_s: float, folder: Path
 ) -> tuple[list[str], Writer, float]:
     """The TUI, headless: lines reach the main thread and are rendered into the output pane."""
+    from textual.widgets import RichLog
+
     from termapy.app import SerialTerminal
 
     class CountingTui(SerialTerminal):
@@ -353,10 +355,13 @@ def _layer_tui(
 
         sink: Sink
 
-        def _write_batch(self, lines: list[str], rows: list[str] | None = None) -> None:
-            """Render and hand on the batch as usual, then record it."""
-            super()._write_batch(lines, rows)
-            self.sink.add_lines(lines)
+        def _write_batch(
+            self, lines: list[str], rows: list[str] | None = None, pane: RichLog | None = None
+        ) -> None:
+            """Render and hand on the batch as usual, then record a session's batch."""
+            super()._write_batch(lines, rows, pane)
+            if pane is None:
+                self.sink.add_lines(lines)
 
     sink = Sink()
 

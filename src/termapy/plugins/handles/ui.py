@@ -31,6 +31,7 @@ from termapy.plugins.capabilities import CapabilitySet, MissingCapability
 
 if TYPE_CHECKING:
     from termapy.plugins.command import CmdResult
+    from termapy.speed_test import Layer, PortTest
 
 
 def _no_switch_ui(mode: str) -> CmdResult:
@@ -51,6 +52,10 @@ class UIHandle:
     _get_screen_text_impl: Callable = lambda: ""
     _exit_app_impl: Callable = lambda: None
     _switch_ui_impl: Callable = _no_switch_ui
+    # A frontend with no rows of its own (MCP) still runs the loopback.
+    _speed_layers_impl: Callable[[int, PortTest], list[Layer]] = lambda count, port_test: [
+        port_test.run(count)
+    ]
 
     # What the gates ask: the context's CapabilitySet of the moment.
     _capabilities: Callable[[], CapabilitySet] = CapabilitySet
@@ -99,6 +104,28 @@ class UIHandle:
         ``""`` as the no-op sentinel rather than ``MissingCapability``.
         """
         return self._get_screen_text_impl()
+
+    # ── Speed test ───────────────────────────────────────────────────
+
+    def speed_layers(self, count: int, port_test: PortTest) -> list[Layer]:
+        """The speed test's rows this frontend times, for ``/app.speedtest``: the loopback's, and its own.
+
+        Every frontend runs ``port_test``; the TUI takes
+        its lines on through its own receive path.  The TUI also times its
+        receive path, its output pane, the frames its terminal draws and
+        plain text in that terminal; the CLI times its terminal; a frontend
+        with no terminal (MCP) times nothing more.  Not capability-gated:
+        the command checks ``device_writes`` before it names an adapter.
+
+        Args:
+            count: The lines of the load.
+            port_test: The loopback to run.
+
+        Raises:
+            SpeedTestError: The loopback did not open, or nothing came back.
+            OSError: A write to the loopback failed.
+        """
+        return self._speed_layers_impl(count, port_test)
 
     # ── App lifecycle ────────────────────────────────────────────────
 
